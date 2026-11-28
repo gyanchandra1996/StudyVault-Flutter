@@ -8,6 +8,8 @@ import 'package:study_vault_flutter/widgets/category_visual_picker.dart';
 import 'package:study_vault_flutter/widgets/formatted_note_content.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   test('App entry point and core services are importable and valid', () {
     expect(app_main.main, isA<Function>());
     expect(MainScreen, isNotNull);
