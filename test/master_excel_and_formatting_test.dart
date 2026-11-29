@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:study_vault_flutter/models/question.dart';
+import 'package:study_vault_flutter/services/csv_question_service.dart';
 import 'package:study_vault_flutter/services/master_excel_service.dart';
 import 'package:study_vault_flutter/widgets/formatted_ai_text.dart';
 import 'package:study_vault_flutter/widgets/reading_tracker_card.dart';
@@ -42,6 +44,32 @@ void main() {
       expect(parsed.quizItems.first.optionA, '3');
       expect(parsed.quizItems.first.optionB, '4');
       expect(parsed.quizItems.first.correctOptionIndex, 1);
+    });
+
+    test('does not misclassify Quiz sheet with Section column as unified Type sheet', () {
+      const csv = 'Question,Option A,Option B,Option C,Option D,Correct Option,Explanation,Section\n'
+          'Capital of India?,Mumbai,New Delhi,Kolkata,Chennai,B,New Delhi is capital,Indian Polity';
+      final parsed = MasterExcelService.parseCsvContent(csv);
+      expect(parsed.quizItems.length, 1);
+      expect(parsed.quizItems.first.category, 'Indian Polity');
+    });
+
+    test('CsvQuestionService and QuizQuestion.copyWith preserve categoryId', () {
+      const csv = 'Question,Option A,Option B,Option C,Option D,Correct Option,Explanation,Category\n'
+          'What is 1+1?,1,2,3,4,B,Math,Mathematics';
+      final res = CsvQuestionService.parseCsvQuestions(
+        csv,
+        defaultCategory: 'Algebra',
+        examId: 1,
+        categoryId: 42,
+      );
+      expect(res.validCount, 1);
+      expect(res.questions.first.categoryId, 42);
+      expect(res.questions.first.subject, 'Mathematics');
+
+      final edited = res.questions.first.copyWith(questionText: 'What is 2+0?');
+      expect(edited.categoryId, 42);
+      expect(edited.examId, 1);
     });
   });
 

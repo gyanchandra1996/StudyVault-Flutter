@@ -4,11 +4,14 @@ import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:open_file/open_file.dart';
 import 'package:provider/provider.dart';
+import '../models/category.dart';
 import '../models/question.dart';
+import '../database/category_repo.dart';
 import '../database/quiz_repo.dart';
 import '../providers/study_provider.dart';
 import '../providers/settings_provider.dart';
 import '../services/csv_question_service.dart';
+import '../services/master_excel_service.dart';
 
 class ImportQuestionsDialog extends StatefulWidget {
   final VoidCallback onImported;
@@ -30,7 +33,9 @@ class ImportQuestionsDialog extends StatefulWidget {
 
 class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
   final QuizRepo _quizRepo = QuizRepo();
+  final CategoryRepo _categoryRepo = CategoryRepo();
 
+  List<Category> _availableCategories = [];
   String? _selectedCategory;
   int? _selectedCategoryId;
   bool _autoDetectCategory = true;
@@ -51,12 +56,81 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
       _selectedCategoryId = widget.initialCategoryId;
       _autoDetectCategory = false;
     }
+    _loadCategories();
+  }
+
+  Future<void> _loadCategories() async {
+    final cats = await _categoryRepo.getCategoriesFlatByExam(widget.examId);
+    if (!mounted) return;
+    setState(() {
+      _availableCategories = cats;
+      if (_selectedCategoryId != null && _selectedCategory == null) {
+        final match = cats.where((c) => c.id == _selectedCategoryId).toList();
+        if (match.isNotEmpty) {
+          _selectedCategory = match.first.title;
+        }
+      } else if (_selectedCategory != null && _selectedCategoryId == null && _selectedCategory != 'Custom') {
+        final match = cats.where((c) => c.title.toLowerCase() == _selectedCategory!.toLowerCase()).toList();
+        if (match.isNotEmpty) {
+          _selectedCategoryId = match.first.id;
+        }
+      }
+    });
   }
 
   @override
   void dispose() {
     _customCatController.dispose();
     super.dispose();
+  }
+
+  Future<CsvImportResult> _parsePickedFile(File file) async {
+    final defaultCat = _autoDetectCategory
+        ? null
+        : (_selectedCategory == 'Custom'
+            ? (_customCatController.text.trim().isNotEmpty ? _customCatController.text.trim() : null)
+            : _selectedCategory);
+
+    if (file.path.toLowerCase().endsWith('.xlsx')) {
+      final parsed = await MasterExcelService.parseFile(file.path);
+      final detectedCats = <String>{};
+      final questions = parsed.quizItems.map((e) {
+        final catName = (defaultCat != null && defaultCat.isNotEmpty)
+            ? defaultCat
+            : (e.subcategory.trim().isNotEmpty ? e.subcategory.trim() : e.category.trim());
+        final finalCat = catName.isEmpty ? 'General' : catName;
+        detectedCats.add(finalCat);
+        return QuizQuestion(
+          questionText: e.questionText,
+          optionA: e.optionA,
+          optionB: e.optionB,
+          optionC: e.optionC,
+          optionD: e.optionD,
+          correctOptionIndex: e.correctOptionIndex,
+          explanation: e.explanation,
+          subject: finalCat,
+          examId: widget.examId,
+          categoryId: _autoDetectCategory ? null : _selectedCategoryId,
+        );
+      }).toList();
+
+      return CsvImportResult(
+        questions: questions,
+        totalRows: questions.length,
+        validCount: questions.length,
+        skippedCount: parsed.warnings.length,
+        detectedCategories: detectedCats.toList(),
+        errors: parsed.warnings,
+      );
+    }
+
+    final rawContent = await file.readAsString();
+    return CsvQuestionService.parseCsvQuestions(
+      rawContent,
+      defaultCategory: defaultCat,
+      examId: widget.examId,
+      categoryId: _autoDetectCategory ? null : _selectedCategoryId,
+    );
   }
 
   Future<void> _pickFile() async {
@@ -67,12 +141,11 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
     try {
       final res = await FilePicker.platform.pickFiles(
         type: FileType.custom,
-        allowedExtensions: ['csv', 'txt', 'tsv'],
+        allowedExtensions: ['xlsx', 'csv', 'txt', 'tsv'],
       );
 
       if (res != null && res.files.single.path != null) {
         final file = File(res.files.single.path!);
-        final rawContent = await file.readAsString();
 
         setState(() {
           _pickedFile = file;
@@ -80,25 +153,16 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
           _isParsing = true;
         });
 
-        final defaultCat = _autoDetectCategory
-            ? null
-            : (_customCatController.text.trim().isNotEmpty
-                ? _customCatController.text.trim()
-                : _selectedCategory);
+        final result = await _parsePickedFile(file);
 
-        final result = CsvQuestionService.parseCsvQuestions(
-          rawContent,
-          defaultCategory: defaultCat,
-          examId: widget.examId,
-          categoryId: _selectedCategoryId,
-        );
-
+        if (!mounted) return;
         setState(() {
           _importResult = result;
           _isParsing = false;
         });
       }
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _isParsing = false;
         _errorMessage = 'Error reading file: $e';
@@ -109,48 +173,96 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
   Future<void> _saveImportedQuestions() async {
     if (_importResult == null || _importResult!.questions.isEmpty) return;
 
-    setState(() => _isSaving = true);
+    setState(() {
+      _isSaving = true;
+      _errorMessage = null;
+    });
 
     try {
       final questions = _importResult!.questions;
+      final List<QuizQuestion> finalQuestions = [];
 
-      // If user chose a specific category override, apply it
-      final targetCat = _autoDetectCategory
-          ? null
-          : (_customCatController.text.trim().isNotEmpty
-              ? _customCatController.text.trim()
-              : _selectedCategory);
+      if (!_autoDetectCategory) {
+        final targetCatName = _selectedCategory == 'Custom'
+            ? _customCatController.text.trim()
+            : (_selectedCategory ?? widget.initialCategory ?? '').trim();
 
-      final finalQuestions = questions.map((q) {
-        return QuizQuestion(
-          id: q.id,
-          questionText: q.questionText,
-          optionA: q.optionA,
-          optionB: q.optionB,
-          optionC: q.optionC,
-          optionD: q.optionD,
-          correctOptionIndex: q.correctOptionIndex,
-          explanation: q.explanation,
-          subject: (targetCat != null && targetCat.isNotEmpty) ? targetCat : q.subject,
-          examId: widget.examId,
-          categoryId: _selectedCategoryId,
-        );
-      }).toList();
+        if (targetCatName.isEmpty) {
+          setState(() {
+            _isSaving = false;
+            _errorMessage = 'Please select or enter a target category before importing.';
+          });
+          return;
+        }
 
-      await _quizRepo.insertMultipleQuestions(finalQuestions);
+        int? resolvedCatId = (_selectedCategory != 'Custom') ? _selectedCategoryId : null;
+        if (resolvedCatId == null) {
+          final cat = await _categoryRepo.ensureCategory(
+            title: targetCatName,
+            examId: widget.examId,
+          );
+          resolvedCatId = cat.id;
+        }
+
+        for (final q in questions) {
+          finalQuestions.add(
+            q.copyWith(
+              subject: targetCatName,
+              examId: widget.examId ?? q.examId,
+              categoryId: resolvedCatId,
+            ),
+          );
+        }
+      } else {
+        // Auto-detect: map each question's detected category name to a real Category record
+        final Map<String, Category> resolvedCache = {};
+        for (final q in questions) {
+          final rawCat = q.subject.trim().isEmpty ? 'General' : q.subject.trim();
+          final cacheKey = rawCat.toLowerCase();
+          Category? resolved = resolvedCache[cacheKey];
+          if (resolved == null) {
+            resolved = await _categoryRepo.ensureCategory(
+              title: rawCat,
+              examId: widget.examId,
+            );
+            resolvedCache[cacheKey] = resolved;
+          }
+          finalQuestions.add(
+            q.copyWith(
+              subject: resolved.title,
+              examId: widget.examId ?? resolved.examId ?? q.examId,
+              categoryId: resolved.id,
+            ),
+          );
+        }
+      }
+
+      final summary = await _quizRepo.insertQuestionsDeduplicated(
+        finalQuestions,
+        updateUnlinkedCategory: true,
+      );
+
+      if (mounted) {
+        await Provider.of<StudyProvider>(context, listen: false).loadCategoriesForSelectedExam();
+      }
       widget.onImported();
 
       if (!mounted) return;
       Navigator.pop(context);
 
+      final addedCount = summary.inserted + summary.updated;
+      final dupMsg = summary.skippedDuplicates > 0
+          ? ' (${summary.skippedDuplicates} duplicates skipped)'
+          : '';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('🎉 Successfully imported ${finalQuestions.length} questions into Question Bank!'),
+          content: Text('🎉 Imported $addedCount questions into Question Bank$dupMsg!'),
           backgroundColor: Colors.green.shade800,
           duration: const Duration(seconds: 4),
         ),
       );
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _isSaving = false;
         _errorMessage = 'Failed to save questions to database: $e';
@@ -440,35 +552,63 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
                           ),
                           if (!_autoDetectCategory) ...[
                             const SizedBox(height: 6),
-                            DropdownButtonFormField<String>(
-                              value: _selectedCategory,
-                              isDense: true,
-                              decoration: InputDecoration(
-                                labelText: 'Target Category / Subject',
-                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                              ),
-                              items: [
-                                ...study.categories.map((c) => DropdownMenuItem(
-                                  value: c.title,
-                                  child: Text(c.title, style: const TextStyle(fontSize: 13)),
-                                )),
-                                const DropdownMenuItem(
-                                  value: 'General Knowledge',
-                                  child: Text('General Knowledge', style: TextStyle(fontSize: 13)),
-                                ),
-                                const DropdownMenuItem(
-                                  value: 'Custom',
-                                  child: Text('+ Other Custom Category', style: TextStyle(fontSize: 13, color: Colors.indigo)),
-                                ),
-                              ],
-                              onChanged: (val) {
-                                setState(() {
-                                  _selectedCategory = val;
-                                  final match = study.categories.where((c) => c.title == val).toList();
-                                  _selectedCategoryId = match.isNotEmpty ? match.first.id : null;
-                                  if (_pickedFile != null) _reparseFile();
-                                });
+                            Builder(
+                              builder: (context) {
+                                final categorySource = _availableCategories.isNotEmpty
+                                    ? _availableCategories
+                                    : study.categories;
+                                final seenTitles = <String>{};
+                                final uniqueCats = <Category>[];
+                                for (final c in categorySource) {
+                                  if (seenTitles.add(c.title)) {
+                                    uniqueCats.add(c);
+                                  }
+                                }
+                                final hasSelectedInList = _selectedCategory != null &&
+                                    (_selectedCategory == 'General Knowledge' ||
+                                        _selectedCategory == 'Custom' ||
+                                        seenTitles.contains(_selectedCategory));
+
+                                return DropdownButtonFormField<String>(
+                                  value: _selectedCategory,
+                                  isDense: true,
+                                  decoration: InputDecoration(
+                                    labelText: 'Target Category / Subject',
+                                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                  ),
+                                  items: [
+                                    if (!hasSelectedInList && _selectedCategory != null)
+                                      DropdownMenuItem(
+                                        value: _selectedCategory,
+                                        child: Text(_selectedCategory!, style: const TextStyle(fontSize: 13)),
+                                      ),
+                                    ...uniqueCats.map((c) => DropdownMenuItem(
+                                      value: c.title,
+                                      child: Text(
+                                        c.parentId != null ? '↳ ${c.title}' : c.title,
+                                        style: const TextStyle(fontSize: 13),
+                                      ),
+                                    )),
+                                    if (!seenTitles.contains('General Knowledge'))
+                                      const DropdownMenuItem(
+                                        value: 'General Knowledge',
+                                        child: Text('General Knowledge', style: TextStyle(fontSize: 13)),
+                                      ),
+                                    const DropdownMenuItem(
+                                      value: 'Custom',
+                                      child: Text('+ Other Custom Category', style: TextStyle(fontSize: 13, color: Colors.indigo)),
+                                    ),
+                                  ],
+                                  onChanged: (val) {
+                                    setState(() {
+                                      _selectedCategory = val;
+                                      final match = categorySource.where((c) => c.title == val).toList();
+                                      _selectedCategoryId = match.isNotEmpty ? match.first.id : null;
+                                      if (_pickedFile != null) _reparseFile();
+                                    });
+                                  },
+                                );
                               },
                             ),
                             if (_selectedCategory == 'Custom') ...[
@@ -631,20 +771,8 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
   void _reparseFile() async {
     if (_pickedFile == null) return;
     try {
-      final rawContent = await _pickedFile!.readAsString();
-      final defaultCat = _autoDetectCategory
-          ? null
-          : (_customCatController.text.trim().isNotEmpty
-              ? _customCatController.text.trim()
-              : _selectedCategory);
-
-      final result = CsvQuestionService.parseCsvQuestions(
-        rawContent,
-        defaultCategory: defaultCat,
-        examId: widget.examId,
-        categoryId: _selectedCategoryId,
-      );
-
+      final result = await _parsePickedFile(_pickedFile!);
+      if (!mounted) return;
       setState(() {
         _importResult = result;
       });

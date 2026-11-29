@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../services/share_service.dart';
 import '../models/category.dart';
 import '../models/pdf_document.dart';
+import '../models/question.dart';
 import '../models/quiz_result.dart';
 import '../database/category_repo.dart';
 import '../database/pdf_repo.dart';
@@ -41,6 +42,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
   List<Category> _subcategories = [];
   Map<int, CategoryStats> _allStats = {};
   List<PdfDocument> _pdfs = [];
+  List<QuizQuestion> _questions = [];
   List<QuizResult> _quizzes = [];
   bool _isLoading = true;
   bool _hasLoadedOnce = false;
@@ -58,11 +60,16 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
     final subs = await _catRepo.getSubcategories(widget.category.id!);
     final pdfDocs = await _pdfRepo.getPdfsByCategory(widget.category.id!);
     final statsMap = await _catRepo.getAllCategoryStats();
+    final catQuestions = await _quizRepo.getQuestionsByCategory(
+      widget.category.id!,
+      recursive: true,
+    );
 
+    final descendantIds = await _catRepo.getAllDescendantIds(widget.category.id!);
     final allQuizzes = await _quizRepo.getAllResults();
     final catQuizzes = allQuizzes.where((r) =>
-      r.displayCategory.toLowerCase() == widget.category.title.toLowerCase() ||
-      r.categoryId == widget.category.id
+      (r.categoryId != null && descendantIds.contains(r.categoryId)) ||
+      (r.categoryId == null && r.displayCategory.toLowerCase() == widget.category.title.toLowerCase())
     ).toList();
 
     if (!mounted) return;
@@ -70,6 +77,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
       _subcategories = subs;
       _allStats = statsMap;
       _pdfs = pdfDocs;
+      _questions = catQuestions;
       _quizzes = catQuizzes;
       _isLoading = false;
       _hasLoadedOnce = true;
@@ -530,6 +538,210 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                         ),
                       );
                     }),
+                  const SizedBox(height: 24),
+
+                  // Category Question Bank Section
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.help_outline_rounded, color: Colors.teal, size: 18),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Question Bank (${_questions.length})',
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                          ),
+                        ],
+                      ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (_questions.isNotEmpty)
+                            ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF1E3A8A),
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              icon: const Icon(Icons.play_arrow, size: 15),
+                              label: const Text('Start Quiz', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                              onPressed: () {
+                                final pool = List<QuizQuestion>.from(_questions)..shuffle();
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => QuizRunnerScreen(
+                                      questions: pool,
+                                      quizTitle: '${widget.category.title} Quiz',
+                                      categoryName: widget.category.title,
+                                      categoryId: widget.category.id,
+                                    ),
+                                  ),
+                                ).then((_) => _loadData());
+                              },
+                            ),
+                          if (settings.canEdit)
+                            IconButton(
+                              icon: const Icon(Icons.add_circle_outline, size: 20, color: Colors.indigo),
+                              tooltip: 'Add Question',
+                              onPressed: () {
+                                showDialog(
+                                  context: context,
+                                  builder: (_) => QuestionModal(
+                                    initialCategory: widget.category.title,
+                                    initialCategoryId: widget.category.id,
+                                    examId: widget.category.examId,
+                                    onSaved: _loadData,
+                                  ),
+                                );
+                              },
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  if (_questions.isEmpty)
+                    Container(
+                      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+                      decoration: BoxDecoration(
+                        color: Colors.teal.withOpacity(0.04),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.teal.withOpacity(0.18)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.inventory_2_outlined, size: 18, color: Colors.teal),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'No questions in ${widget.category.title} yet. Import from Excel/CSV or add manually.',
+                              style: const TextStyle(fontSize: 12, color: Colors.grey),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    ..._questions.take(10).toList().asMap().entries.map((entry) {
+                      final idx = entry.key;
+                      final q = entry.value;
+                      return Card(
+                        elevation: 1,
+                        margin: const EdgeInsets.only(bottom: 8),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          side: BorderSide(color: Colors.teal.withOpacity(0.15)),
+                        ),
+                        child: ExpansionTile(
+                          shape: const Border(),
+                          collapsedShape: const Border(),
+                          leading: CircleAvatar(
+                            radius: 15,
+                            backgroundColor: Colors.teal.withOpacity(0.12),
+                            child: Text(
+                              '${idx + 1}',
+                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.teal),
+                            ),
+                          ),
+                          title: Text(
+                            q.questionText,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                          ),
+                          subtitle: Text(
+                            q.subject,
+                            style: const TextStyle(fontSize: 11, color: Colors.grey),
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (settings.canEdit)
+                                IconButton(
+                                  icon: const Icon(Icons.edit_outlined, size: 18, color: Colors.blueGrey),
+                                  tooltip: 'Edit Question',
+                                  onPressed: () {
+                                    showDialog(
+                                      context: context,
+                                      builder: (_) => QuestionModal(
+                                        existingQuestion: q,
+                                        initialCategory: widget.category.title,
+                                        initialCategoryId: widget.category.id,
+                                        examId: widget.category.examId,
+                                        onSaved: _loadData,
+                                      ),
+                                    );
+                                  },
+                                ),
+                              if (settings.canDelete && q.id != null)
+                                IconButton(
+                                  icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
+                                  tooltip: 'Delete Question',
+                                  onPressed: () async {
+                                    await _quizRepo.deleteQuestion(q.id!);
+                                    _loadData();
+                                  },
+                                ),
+                            ],
+                          ),
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  ...q.options.asMap().entries.map((opt) {
+                                    final isCorrect = opt.key == q.correctOptionIndex;
+                                    return Padding(
+                                      padding: const EdgeInsets.symmetric(vertical: 2),
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            isCorrect ? Icons.check_circle : Icons.radio_button_unchecked,
+                                            size: 15,
+                                            color: isCorrect ? Colors.green : Colors.grey,
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Expanded(
+                                            child: Text(
+                                              opt.value,
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: isCorrect ? FontWeight.bold : FontWeight.normal,
+                                                color: isCorrect ? Colors.green.shade800 : null,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  }),
+                                  if (q.explanation.isNotEmpty) ...[
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      '💡 ${q.explanation}',
+                                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF1E3A8A)),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                  if (_questions.length > 10)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        'Showing 10 of ${_questions.length} questions. Start Quiz or open Assessments & Quizzes to practice all.',
+                        style: const TextStyle(fontSize: 11.5, color: Colors.grey),
+                      ),
+                    ),
                   const SizedBox(height: 24),
 
                   // Category Quizzes Section

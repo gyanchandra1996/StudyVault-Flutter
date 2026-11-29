@@ -47,6 +47,68 @@ class CategoryRepo {
     return res.map((m) => Category.fromMap(m)).toList();
   }
 
+  /// Returns all categories (including subcategories) belonging to [examId] (or untagged).
+  Future<List<Category>> getCategoriesFlatByExam(int? examId) async {
+    final all = await getAllCategories();
+    if (examId == null) return all;
+    return all.where((c) => c.examId == null || c.examId == examId).toList();
+  }
+
+  /// Finds an existing category matching [title], [parentId], and [examId]
+  /// (case-insensitive) or inserts a new one and returns it with a valid `id`.
+  Future<Category> ensureCategory({
+    required String title,
+    int? parentId,
+    int? examId,
+    String description = '',
+  }) async {
+    final clean = title.trim().isEmpty ? 'General' : title.trim();
+    final lower = clean.toLowerCase();
+    final all = await getAllCategories();
+
+    // Prefer exact examId match first, then fallback to examId == null
+    Category? fallback;
+    for (final c in all) {
+      if (c.parentId != parentId) continue;
+      if (c.title.trim().toLowerCase() != lower) continue;
+      if (examId == null || c.examId == examId) {
+        return c;
+      }
+      if (c.examId == null) {
+        fallback ??= c;
+      }
+    }
+    if (fallback != null) return fallback;
+
+    final insertedId = await insertCategory(
+      Category(
+        title: clean,
+        description: description,
+        parentId: parentId,
+        examId: examId,
+      ),
+    );
+    return Category(
+      id: insertedId,
+      title: clean,
+      description: description,
+      parentId: parentId,
+      examId: examId,
+    );
+  }
+
+  /// Resolves or creates a category (and optional subcategory) and returns the leaf [Category].
+  Future<Category> ensureCategoryByPath({
+    required String categoryTitle,
+    String? subcategoryTitle,
+    int? examId,
+  }) async {
+    final parent = await ensureCategory(title: categoryTitle, examId: examId);
+    final sub = subcategoryTitle?.trim() ?? '';
+    if (sub.isEmpty) return parent;
+    return ensureCategory(title: sub, parentId: parent.id, examId: examId);
+  }
+
   Future<int> insertCategory(Category category) async {
     final db = await dbProvider.database;
     return await db.insert('categories', category.toMap());

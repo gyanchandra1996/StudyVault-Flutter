@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../models/category.dart';
 import '../models/question.dart';
+import '../database/category_repo.dart';
 import '../database/quiz_repo.dart';
 import '../providers/study_provider.dart';
 import '../providers/settings_provider.dart';
@@ -10,6 +12,7 @@ class QuestionModal extends StatefulWidget {
   final int? examId;
   final String? initialCategory;
   final int? initialCategoryId;
+  final QuizQuestion? existingQuestion;
   final VoidCallback onSaved;
 
   const QuestionModal({
@@ -17,6 +20,7 @@ class QuestionModal extends StatefulWidget {
     this.examId,
     this.initialCategory,
     this.initialCategoryId,
+    this.existingQuestion,
     required this.onSaved,
   }) : super(key: key);
 
@@ -34,19 +38,56 @@ class _QuestionModalState extends State<QuestionModal> {
   final _explanationController = TextEditingController();
   final _customCategoryController = TextEditingController();
 
+  List<Category> _availableCategories = [];
   String? _selectedCategory;
   int? _selectedCategoryId;
   bool _isCustomCategory = false;
   int _correctOptionIndex = 0;
   final QuizRepo _quizRepo = QuizRepo();
+  final CategoryRepo _categoryRepo = CategoryRepo();
+
+  bool get _isEditing => widget.existingQuestion != null;
 
   @override
   void initState() {
     super.initState();
-    if (widget.initialCategory != null && widget.initialCategory!.isNotEmpty) {
+    final existing = widget.existingQuestion;
+    if (existing != null) {
+      _questionController.text = existing.questionText;
+      _optAController.text = existing.optionA;
+      _optBController.text = existing.optionB;
+      _optCController.text = existing.optionC;
+      _optDController.text = existing.optionD;
+      _explanationController.text = existing.explanation;
+      _correctOptionIndex = existing.correctOptionIndex.clamp(0, 3);
+      _selectedCategory = existing.subject;
+      _selectedCategoryId = existing.categoryId;
+    } else if (widget.initialCategory != null && widget.initialCategory!.isNotEmpty) {
       _selectedCategory = widget.initialCategory;
       _selectedCategoryId = widget.initialCategoryId;
     }
+    _loadCategories();
+  }
+
+  Future<void> _loadCategories() async {
+    final cats = await _categoryRepo.getCategoriesFlatByExam(
+      widget.examId ?? widget.existingQuestion?.examId,
+    );
+    if (!mounted) return;
+    setState(() {
+      _availableCategories = cats;
+      if (_selectedCategoryId != null) {
+        final match = cats.where((c) => c.id == _selectedCategoryId).toList();
+        if (match.isNotEmpty) {
+          _selectedCategory = match.first.title;
+        }
+      } else if (_selectedCategory != null) {
+        final match = cats.where((c) => c.title.toLowerCase() == _selectedCategory!.toLowerCase()).toList();
+        if (match.isNotEmpty) {
+          _selectedCategoryId = match.first.id;
+        }
+      }
+    });
   }
 
   @override
@@ -68,24 +109,56 @@ class _QuestionModalState extends State<QuestionModal> {
         ? (_customCategoryController.text.trim().isNotEmpty ? _customCategoryController.text.trim() : 'General')
         : (_selectedCategory ?? 'General');
 
-    final q = QuizQuestion(
-      questionText: _questionController.text.trim(),
-      optionA: _optAController.text.trim(),
-      optionB: _optBController.text.trim(),
-      optionC: _optCController.text.trim(),
-      optionD: _optDController.text.trim(),
-      correctOptionIndex: _correctOptionIndex,
-      explanation: _explanationController.text.trim(),
-      subject: catName,
-      examId: widget.examId,
-      categoryId: _selectedCategoryId,
-    );
+    final effectiveExamId = widget.examId ?? widget.existingQuestion?.examId;
+    int? resolvedCategoryId = _selectedCategoryId;
+    if (resolvedCategoryId == null) {
+      final cat = await _categoryRepo.ensureCategory(
+        title: catName,
+        examId: effectiveExamId,
+      );
+      resolvedCategoryId = cat.id;
+    }
 
-    await _quizRepo.insertQuestion(q);
+    if (_isEditing) {
+      final updated = widget.existingQuestion!.copyWith(
+        questionText: _questionController.text.trim(),
+        optionA: _optAController.text.trim(),
+        optionB: _optBController.text.trim(),
+        optionC: _optCController.text.trim(),
+        optionD: _optDController.text.trim(),
+        correctOptionIndex: _correctOptionIndex,
+        explanation: _explanationController.text.trim(),
+        subject: catName,
+        examId: effectiveExamId,
+        categoryId: resolvedCategoryId,
+      );
+      await _quizRepo.updateQuestion(updated);
+    } else {
+      final q = QuizQuestion(
+        questionText: _questionController.text.trim(),
+        optionA: _optAController.text.trim(),
+        optionB: _optBController.text.trim(),
+        optionC: _optCController.text.trim(),
+        optionD: _optDController.text.trim(),
+        correctOptionIndex: _correctOptionIndex,
+        explanation: _explanationController.text.trim(),
+        subject: catName,
+        examId: effectiveExamId,
+        categoryId: resolvedCategoryId,
+      );
+      await _quizRepo.insertQuestion(q);
+    }
+
+    if (mounted) {
+      await Provider.of<StudyProvider>(context, listen: false).loadCategoriesForSelectedExam();
+    }
     widget.onSaved();
+    if (!mounted) return;
     Navigator.pop(context);
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Question saved to Quiz Bank! ✅')),
+      SnackBar(
+        content: Text(_isEditing ? 'Question updated in Quiz Bank! ✅' : 'Question saved to Quiz Bank! ✅'),
+      ),
     );
   }
 
@@ -179,7 +252,16 @@ class _QuestionModalState extends State<QuestionModal> {
     final study = Provider.of<StudyProvider>(context);
     final settings = Provider.of<SettingsProvider>(context);
     final accent = settings.activeAccentColor;
-    final availableCategories = study.categories;
+    final availableCategories = _availableCategories.isNotEmpty
+        ? _availableCategories
+        : study.categories;
+    final seenTitles = <String>{};
+    final uniqueCats = <Category>[];
+    for (final c in availableCategories) {
+      if (seenTitles.add(c.title)) {
+        uniqueCats.add(c);
+      }
+    }
 
     if (_selectedCategory == null && !_isCustomCategory) {
       if (widget.initialCategory != null && widget.initialCategory!.isNotEmpty) {
@@ -222,9 +304,9 @@ class _QuestionModalState extends State<QuestionModal> {
                           child: Icon(Icons.add_task, color: accent, size: 20),
                         ),
                         const SizedBox(width: 10),
-                        const Text(
-                          'Add Question to Bank',
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                        Text(
+                          _isEditing ? 'Edit Question' : 'Add Question to Bank',
+                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                         ),
                       ],
                     ),
@@ -296,11 +378,23 @@ class _QuestionModalState extends State<QuestionModal> {
                             isDense: true,
                             value: _isCustomCategory ? '__custom__' : _selectedCategory,
                             items: [
-                              ...availableCategories.map((c) => DropdownMenuItem(
+                              if (!_isCustomCategory &&
+                                  _selectedCategory != null &&
+                                  _selectedCategory != 'General' &&
+                                  !seenTitles.contains(_selectedCategory))
+                                DropdownMenuItem(
+                                  value: _selectedCategory,
+                                  child: Text(_selectedCategory!, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
+                                ),
+                              ...uniqueCats.map((c) => DropdownMenuItem(
                                 value: c.title,
-                                child: Text(c.title, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
+                                child: Text(
+                                  c.parentId != null ? '↳ ${c.title}' : c.title,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 13),
+                                ),
                               )),
-                              if (!availableCategories.any((c) => c.title == 'General'))
+                              if (!seenTitles.contains('General'))
                                 const DropdownMenuItem(value: 'General', child: Text('General', style: TextStyle(fontSize: 13))),
                               DropdownMenuItem(
                                 value: '__custom__',

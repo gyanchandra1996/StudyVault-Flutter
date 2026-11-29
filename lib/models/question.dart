@@ -62,4 +62,34 @@ class QuizQuestion {
       createdAt: map['created_at'] as int?,
     );
   }
+
+  QuizQuestion copyWith({
+    int? id,
+    String? questionText,
+    String? optionA,
+    String? optionB,
+    String? optionC,
+    String? optionD,
+    int? correctOptionIndex,
+    String? explanation,
+    String? subject,
+    int? examId,
+    int? categoryId,
+    int? createdAt,
+  }) {
+    return QuizQuestion(
+      id: id ?? this.id,
+      questionText: questionText ?? this.questionText,
+      optionA: optionA ?? this.optionA,
+      optionB: optionB ?? this.optionB,
+      optionC: optionC ?? this.optionC,
+      optionD: optionD ?? this.optionD,
+      correctOptionIndex: correctOptionIndex ?? this.correctOptionIndex,
+      explanation: explanation ?? this.explanation,
+      subject: subject ?? this.subject,
+      examId: examId ?? this.examId,
+      categoryId: categoryId ?? this.categoryId,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
 }

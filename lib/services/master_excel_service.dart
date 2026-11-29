@@ -426,7 +426,23 @@ class MasterExcelService {
 
       // Mode 1: Unified Sheet with a "Type" / "Kind" column
       final typeCol = findCol(['record type', 'data type', 'type', 'kind', 'section']);
-      if (typeCol != -1) {
+      final isUnifiedTypeSheet = typeCol != -1 &&
+          dataRows.any((r) {
+            final kind = cellAt(r, typeCol).toLowerCase();
+            return kind.contains('handbook') ||
+                kind.contains('formula') ||
+                kind.contains('revision') ||
+                kind.contains('quiz') ||
+                kind.contains('mcq') ||
+                kind.contains('question') ||
+                kind.contains('flash') ||
+                kind.contains('card') ||
+                kind.contains('note') ||
+                kind.contains('categor') ||
+                kind.contains('folder') ||
+                kind.contains('subject');
+          });
+      if (isUnifiedTypeSheet) {
         final catCol = findCol(['category', 'subject', 'tab']);
         final subCol = findCol(['subcategory', 'sub_category', 'topic']);
         final titleCol = findCol(['title', 'question', 'name', 'term']);
@@ -518,7 +534,7 @@ class MasterExcelService {
         final dCol = findCol(['option d', 'opt d', 'option_d', 'opt4']);
         final corrCol = findCol(['correct option', 'correct', 'answer', 'ans']);
         final expCol = findCol(['explanation', 'detail', 'solution']);
-        final catCol = findCol(['category', 'subject']);
+        final catCol = findCol(['category', 'subject', 'section']);
         final subCol = findCol(['subcategory', 'sub_category', 'topic']);
 
         for (int rIdx = 0; rIdx < dataRows.length; rIdx++) {
@@ -665,11 +681,18 @@ class MasterExcelService {
     int skipped = 0;
 
     // Build category lookup cache (parentId|lowerTitle -> Category)
+    // Prefer categories matching examId over untagged (examId == null) ones.
     final allCats = await catRepo.getAllCategories();
     final Map<String, Category> catCache = {};
     for (final c in allCats) {
-      if (examId != null && c.examId != null && c.examId != examId) continue;
-      catCache['${c.parentId ?? "root"}::${c.title.trim().toLowerCase()}'] = c;
+      if (c.examId == null) {
+        catCache['${c.parentId ?? "root"}::${c.title.trim().toLowerCase()}'] = c;
+      }
+    }
+    for (final c in allCats) {
+      if (c.examId != null && (examId == null || c.examId == examId)) {
+        catCache['${c.parentId ?? "root"}::${c.title.trim().toLowerCase()}'] = c;
+      }
     }
 
     Future<Category> ensureCategory(String title, {int? parentId, String desc = ''}) async {
@@ -708,24 +731,14 @@ class MasterExcelService {
 
     // 2. Quizzes (and auto-link Categories & Subcategories)
     if (importQuizzes && parsed.quizItems.isNotEmpty) {
-      final existingQuestions = skipDuplicates
-          ? (await quizRepo.getAllQuestions()).map((q) => q.questionText.trim().toLowerCase()).toSet()
-          : <String>{};
-
       final toInsert = <QuizQuestion>[];
       for (final q in parsed.quizItems) {
-        final qKey = q.questionText.trim().toLowerCase();
-        if (skipDuplicates && existingQuestions.contains(qKey)) {
-          skipped++;
-          continue;
-        }
-        existingQuestions.add(qKey);
-
         final parentCat = await ensureCategory(q.category);
         Category targetCat = parentCat;
         if (q.subcategory.trim().isNotEmpty) {
           targetCat = await ensureCategory(q.subcategory, parentId: parentCat.id);
         }
+        if (targetCat.id == null) continue;
 
         toInsert.add(QuizQuestion(
           questionText: q.questionText,
@@ -735,15 +748,24 @@ class MasterExcelService {
           optionD: q.optionD,
           correctOptionIndex: q.correctOptionIndex,
           explanation: q.explanation,
-          subject: q.subcategory.trim().isNotEmpty ? q.subcategory.trim() : parentCat.title,
-          examId: examId,
+          subject: targetCat.title,
+          examId: examId ?? targetCat.examId,
           categoryId: targetCat.id,
         ));
       }
 
       if (toInsert.isNotEmpty) {
-        await quizRepo.insertMultipleQuestions(toInsert);
-        quizzesAdded = toInsert.length;
+        if (skipDuplicates) {
+          final summary = await quizRepo.insertQuestionsDeduplicated(
+            toInsert,
+            updateUnlinkedCategory: true,
+          );
+          quizzesAdded = summary.inserted + summary.updated;
+          skipped += summary.skippedDuplicates;
+        } else {
+          await quizRepo.insertMultipleQuestions(toInsert);
+          quizzesAdded = toInsert.length;
+        }
       }
     }
 
