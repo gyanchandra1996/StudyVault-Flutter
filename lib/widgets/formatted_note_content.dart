@@ -357,7 +357,7 @@ class FormattedNoteContent extends StatelessWidget {
           ];
           return selectable
               ? SelectableText.rich(TextSpan(style: baseStyle, children: spans))
-              : RichText(text: TextSpan(style: baseStyle, children: spans));
+              : Text.rich(TextSpan(style: baseStyle, children: spans));
         }
       }
     }
@@ -380,7 +380,7 @@ class FormattedNoteContent extends StatelessWidget {
     final spans = _parseInlineSpans(text, effectiveBase, isDark: isDark);
     return selectable
         ? SelectableText.rich(TextSpan(style: effectiveBase, children: spans))
-        : RichText(text: TextSpan(style: effectiveBase, children: spans));
+        : Text.rich(TextSpan(style: effectiveBase, children: spans));
   }
 
   List<InlineSpan> _parseInlineSpans(
