@@ -7,8 +7,11 @@ import '../database/category_repo.dart';
 import '../database/quiz_repo.dart';
 import '../providers/settings_provider.dart';
 import '../providers/study_provider.dart';
+import '../services/master_excel_service.dart';
+import '../services/share_service.dart';
 import '../widgets/ai_quiz_modal.dart';
 import '../widgets/import_questions_dialog.dart';
+import '../widgets/master_excel_import_modal.dart';
 import '../widgets/question_modal.dart';
 import 'quiz_runner_screen.dart';
 import 'quiz_scorecard_screen.dart';
@@ -190,6 +193,173 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
 
   int _questionCountForCategory(Category cat) {
     return _questionsForCategory(cat).length;
+  }
+
+  List<Category> _breadcrumbFor(Category cat) {
+    final byId = {
+      for (final c in _categories)
+        if (c.id != null) c.id!: c,
+    };
+    final path = <Category>[];
+    final visited = <int>{};
+    Category? cur = cat;
+    while (cur != null) {
+      if (cur.id != null && !visited.add(cur.id!)) break;
+      path.insert(0, cur);
+      cur = (cur.parentId != null) ? byId[cur.parentId!] : null;
+    }
+    return path;
+  }
+
+  List<QuizQuestion> get _uncategorizedQuestions {
+    final catIds = _categories.map((c) => c.id).whereType<int>().toSet();
+    final catTitles = _categories.map((c) => c.title.trim().toLowerCase()).toSet();
+    return _allQuestions.where((q) {
+      if (q.categoryId != null && catIds.contains(q.categoryId)) return false;
+      if (q.categoryId == null && catTitles.contains(q.subject.trim().toLowerCase())) {
+        return false;
+      }
+      return true;
+    }).toList();
+  }
+
+  Future<void> _openMasterImport() async {
+    await showDialog(
+      context: context,
+      builder: (_) => const MasterExcelImportModal(),
+    );
+    if (!mounted) return;
+    await Provider.of<StudyProvider>(context, listen: false).loadInitialData(force: true);
+    await _loadQuizData();
+  }
+
+  Future<void> _runMasterExport() async {
+    try {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Exporting Master Excel workbook...'), duration: Duration(seconds: 2)),
+      );
+      final file = await MasterExcelService.exportCurrentMasterWorkbook();
+      if (!mounted) return;
+      await ShareService.shareFile(file.path, title: 'Medhavi_Master_Data_Export.xlsx');
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Master Export failed: $e'), backgroundColor: Colors.red),
+      );
+    }
+  }
+
+  Future<void> _showCategoryEditorDialog({Category? existing, Category? parent}) async {
+    final isEdit = existing != null;
+    final titleCtrl = TextEditingController(text: existing?.title ?? '');
+    final descCtrl = TextEditingController(text: existing?.description ?? '');
+    final study = Provider.of<StudyProvider>(context, listen: false);
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Text(
+          isEdit
+              ? 'Edit Category'
+              : (parent != null ? 'New Subcategory in "${parent.title}"' : 'New Category'),
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: titleCtrl,
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: 'Category Name *',
+                hintText: 'e.g. Computer Science, Stack',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: descCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Description (optional)',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+              maxLines: 2,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF1E3A8A),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () async {
+              final title = titleCtrl.text.trim();
+              if (title.isEmpty) return;
+              final desc = descCtrl.text.trim();
+              if (isEdit) {
+                await _categoryRepo.updateCategory(
+                  existing.copyWith(title: title, description: desc),
+                );
+              } else {
+                await _categoryRepo.insertCategory(
+                  Category(
+                    title: title,
+                    description: desc,
+                    parentId: parent?.id,
+                    examId: parent?.examId ?? study.selectedExam?.id,
+                  ),
+                );
+              }
+              if (ctx.mounted) Navigator.pop(ctx);
+              if (mounted) {
+                await study.loadCategoriesForSelectedExam();
+                await _loadQuizData();
+              }
+            },
+            child: Text(isEdit ? 'Save' : 'Create'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _confirmDeleteCategory(Category cat) async {
+    if (cat.id == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete Category?'),
+        content: Text(
+          'Delete "${cat.title}" and its subcategories? Questions will remain safely in the Question Bank.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await _categoryRepo.deleteCategory(cat.id!);
+    if (_selectedCategory?.id == cat.id) {
+      final parentMatches = cat.parentId != null
+          ? _categories.where((c) => c.id == cat.parentId).toList()
+          : <Category>[];
+      _selectedCategory = parentMatches.isNotEmpty ? parentMatches.first : null;
+    }
+    if (!mounted) return;
+    await Provider.of<StudyProvider>(context, listen: false).loadCategoriesForSelectedExam();
+    await _loadQuizData();
   }
 
   void _showStartPracticeQuiz({
@@ -459,6 +629,55 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                 );
               },
             ),
+          if (settings.canEdit || settings.canManageFiles)
+            PopupMenuButton<String>(
+              icon: const Icon(Icons.more_vert),
+              tooltip: 'Category & Master Excel Tools',
+              onSelected: (val) {
+                if (val == 'new_cat') {
+                  _showCategoryEditorDialog(parent: _selectedCategory);
+                } else if (val == 'master_import') {
+                  _openMasterImport();
+                } else if (val == 'master_export') {
+                  _runMasterExport();
+                }
+              },
+              itemBuilder: (_) => [
+                if (settings.canEdit)
+                  PopupMenuItem(
+                    value: 'new_cat',
+                    child: Row(
+                      children: [
+                        const Icon(Icons.create_new_folder_outlined, size: 18, color: primaryBlue),
+                        const SizedBox(width: 8),
+                        Text(_selectedCategory == null ? 'New Category' : 'New Subcategory'),
+                      ],
+                    ),
+                  ),
+                if (settings.canManageFiles)
+                  const PopupMenuItem(
+                    value: 'master_import',
+                    child: Row(
+                      children: [
+                        Icon(Icons.upload_file_rounded, size: 18, color: Colors.teal),
+                        SizedBox(width: 8),
+                        Text('Master Excel Import'),
+                      ],
+                    ),
+                  ),
+                if (settings.canManageFiles)
+                  const PopupMenuItem(
+                    value: 'master_export',
+                    child: Row(
+                      children: [
+                        Icon(Icons.download_for_offline_outlined, size: 18, color: Colors.indigo),
+                        SizedBox(width: 8),
+                        Text('Master Excel Export'),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
         ],
         bottom: TabBar(
           controller: _tabController,
@@ -527,6 +746,53 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                     ),
                   ),
                 ),
+
+                // Breadcrumb bar when a category/subcategory is selected
+                if (_selectedCategory != null)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.fromLTRB(14, 4, 14, 6),
+                    color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          InkWell(
+                            onTap: () => setState(() => _selectedCategory = null),
+                            child: const Text(
+                              'All Categories',
+                              style: TextStyle(fontSize: 11.5, color: primaryBlue, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                          ..._breadcrumbFor(_selectedCategory!).map((crumb) {
+                            final isCurrent = crumb.id == _selectedCategory?.id;
+                            return Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Padding(
+                                  padding: EdgeInsets.symmetric(horizontal: 4),
+                                  child: Icon(Icons.chevron_right, size: 14, color: Colors.grey),
+                                ),
+                                InkWell(
+                                  onTap: isCurrent ? null : () => setState(() => _selectedCategory = crumb),
+                                  child: Text(
+                                    crumb.title,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: isCurrent ? FontWeight.bold : FontWeight.w600,
+                                      color: isCurrent
+                                          ? (isDark ? Colors.white : Colors.black87)
+                                          : primaryBlue,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            );
+                          }),
+                        ],
+                      ),
+                    ),
+                  ),
 
                 // Top Quick Action Strip
                 Container(
@@ -1152,8 +1418,11 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
     final savedQuizzes = catSavedItems.where((e) => !e.isAssessment).toList();
     final savedAssessments = catSavedItems.where((e) => e.isAssessment).toList();
 
-    final directSubcategoriesWithQuestions = _categories
-        .where((c) => c.parentId == selectedCat.id && _questionCountForCategory(c) > 0)
+    final directSubcategories = _categories
+        .where((c) => c.parentId == selectedCat.id)
+        .toList();
+    final directSubcategoriesWithQuestions = directSubcategories
+        .where((c) => _questionCountForCategory(c) > 0)
         .toList();
 
     final hasAnyQuiz = savedQuizzes.isNotEmpty || availableQuestions.isNotEmpty;
@@ -1175,34 +1444,162 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: const Color(0xFF1E3A8A).withOpacity(0.18)),
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.folder_special_rounded, color: Color(0xFF1E3A8A), size: 24),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              Row(
+                children: [
+                  const Icon(Icons.folder_special_rounded, color: Color(0xFF1E3A8A), size: 24),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          selectedCat.title,
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                        ),
+                        Text(
+                          '${availableQuestions.length} Questions • ${directSubcategories.length} Subcategories • $totalQuizzesCount Quizzes • $totalAssessmentsCount Assessments',
+                          style: const TextStyle(fontSize: 11.5, color: Colors.grey),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (settings.canEdit)
+                    PopupMenuButton<String>(
+                      icon: const Icon(Icons.more_vert, size: 20),
+                      onSelected: (val) {
+                        if (val == 'edit') {
+                          _showCategoryEditorDialog(existing: selectedCat);
+                        } else if (val == 'delete') {
+                          _confirmDeleteCategory(selectedCat);
+                        }
+                      },
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(value: 'edit', child: Text('Rename / Edit Category')),
+                        PopupMenuItem(
+                          value: 'delete',
+                          child: Text('Delete Category', style: TextStyle(color: Colors.red)),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+              if (settings.canEdit || settings.canManageFiles) ...[
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
                   children: [
-                    Text(
-                      selectedCat.title,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                    ),
-                    Text(
-                      '${availableQuestions.length} Questions • $totalQuizzesCount Quizzes • $totalAssessmentsCount Assessments',
-                      style: const TextStyle(fontSize: 11.5, color: Colors.grey),
-                    ),
+                    if (settings.canEdit)
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          foregroundColor: const Color(0xFF1E3A8A),
+                        ),
+                        icon: const Icon(Icons.create_new_folder_outlined, size: 15),
+                        label: const Text('+ Subcategory', style: TextStyle(fontSize: 11.5)),
+                        onPressed: () => _showCategoryEditorDialog(parent: selectedCat),
+                      ),
+                    if (settings.canManageFiles)
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          foregroundColor: Colors.teal,
+                        ),
+                        icon: const Icon(Icons.upload_file, size: 15),
+                        label: const Text('Import Excel/CSV', style: TextStyle(fontSize: 11.5)),
+                        onPressed: () {
+                          final study = Provider.of<StudyProvider>(context, listen: false);
+                          showDialog(
+                            context: context,
+                            builder: (_) => ImportQuestionsDialog(
+                              examId: study.selectedExam?.id,
+                              initialCategory: selectedCat.title,
+                              initialCategoryId: selectedCat.id,
+                              onImported: _loadQuizData,
+                            ),
+                          );
+                        },
+                      ),
+                    if (settings.canEdit)
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          foregroundColor: Colors.indigo,
+                        ),
+                        icon: const Icon(Icons.add_circle_outline, size: 15),
+                        label: const Text('Create Quiz/Test', style: TextStyle(fontSize: 11.5)),
+                        onPressed: () => _showCreateCategoryQuizDialog(),
+                      ),
                   ],
                 ),
-              ),
-              if (settings.canEdit)
-                TextButton.icon(
-                  icon: const Icon(Icons.add, size: 16),
-                  label: const Text('Create', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                  onPressed: () => _showCreateCategoryQuizDialog(),
-                ),
+              ],
             ],
           ),
         ),
+        if (directSubcategories.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              const Icon(Icons.account_tree_outlined, color: Color(0xFF1E3A8A), size: 18),
+              const SizedBox(width: 6),
+              Text(
+                'Subcategories (${directSubcategories.length})',
+                style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ...directSubcategories.map((sub) {
+            final subQs = _questionCountForCategory(sub);
+            final childCount = _categories.where((c) => c.parentId == sub.id).length;
+            return Card(
+              elevation: 0.8,
+              margin: const EdgeInsets.only(bottom: 6),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              child: ListTile(
+                dense: true,
+                leading: CircleAvatar(
+                  radius: 16,
+                  backgroundColor: const Color(0xFF1E3A8A).withOpacity(0.1),
+                  child: const Icon(Icons.folder_open, size: 17, color: Color(0xFF1E3A8A)),
+                ),
+                title: Text(sub.title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
+                subtitle: Text(
+                  '$subQs Questions${childCount > 0 ? " • $childCount Subcategories" : ""}',
+                  style: const TextStyle(fontSize: 11.5),
+                ),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (settings.canEdit)
+                      PopupMenuButton<String>(
+                        icon: const Icon(Icons.more_vert, size: 18),
+                        onSelected: (val) {
+                          if (val == 'sub') {
+                            _showCategoryEditorDialog(parent: sub);
+                          } else if (val == 'edit') {
+                            _showCategoryEditorDialog(existing: sub);
+                          } else if (val == 'delete') {
+                            _confirmDeleteCategory(sub);
+                          }
+                        },
+                        itemBuilder: (_) => const [
+                          PopupMenuItem(value: 'sub', child: Text('+ Add Subcategory')),
+                          PopupMenuItem(value: 'edit', child: Text('Rename / Edit')),
+                          PopupMenuItem(value: 'delete', child: Text('Delete', style: TextStyle(color: Colors.red))),
+                        ],
+                      ),
+                    const Icon(Icons.chevron_right, size: 18, color: Color(0xFF1E3A8A)),
+                  ],
+                ),
+                onTap: () => setState(() => _selectedCategory = sub),
+              ),
+            );
+          }),
+        ],
         const SizedBox(height: 16),
 
         // ==================== QUIZZES SECTION ====================
@@ -1312,7 +1709,6 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
             );
           }),
         ],
-
         const SizedBox(height: 18),
 
         // ==================== ASSESSMENTS SECTION ====================
@@ -1404,7 +1800,6 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
             );
           }),
         ],
-
         if (results.isNotEmpty) ...[
           const SizedBox(height: 18),
           Row(
@@ -1425,13 +1820,10 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
   }
 
   Widget _buildAllCategoriesOverview(SettingsProvider settings, List<QuizResult> results) {
-    final activeCategories = _categories.where((cat) {
-      final hasQs = _questionCountForCategory(cat) > 0;
-      final hasSaved = _savedQuizItems.any((s) => s.categoryId == cat.id);
-      return hasQs || hasSaved;
-    }).toList();
+    final rootCategories = _categories.where((c) => c.parentId == null).toList();
+    final uncategorizedQs = _uncategorizedQuestions;
 
-    if (activeCategories.isEmpty && results.isEmpty) {
+    if (rootCategories.isEmpty && uncategorizedQs.isEmpty && results.isEmpty) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -1447,31 +1839,34 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
               ),
               const SizedBox(height: 6),
               const Text(
-                'Import Excel/CSV questions into a category or generate with AI to see category-wise quizzes and assessments.',
+                'Optionally create a category, use Master Import, or import Excel/CSV questions to get started.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Colors.grey),
               ),
-              if (settings.canManageFiles) ...[
-                const SizedBox(height: 18),
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.teal,
-                    foregroundColor: Colors.white,
-                  ),
-                  icon: const Icon(Icons.upload_file),
-                  label: const Text('Import Excel / CSV Questions'),
-                  onPressed: () {
-                    final study = Provider.of<StudyProvider>(context, listen: false);
-                    showDialog(
-                      context: context,
-                      builder: (_) => ImportQuestionsDialog(
-                        examId: study.selectedExam?.id,
-                        onImported: _loadQuizData,
+              const SizedBox(height: 18),
+              Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                children: [
+                  if (settings.canEdit)
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.create_new_folder_outlined),
+                      label: const Text('New Category'),
+                      onPressed: () => _showCategoryEditorDialog(),
+                    ),
+                  if (settings.canManageFiles)
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.teal,
+                        foregroundColor: Colors.white,
                       ),
-                    );
-                  },
-                ),
-              ],
+                      icon: const Icon(Icons.upload_file),
+                      label: const Text('Master Excel Import'),
+                      onPressed: _openMasterImport,
+                    ),
+                ],
+              ),
             ],
           ),
         ),
@@ -1481,20 +1876,61 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
       children: [
-        if (activeCategories.isNotEmpty) ...[
+        if (settings.canEdit || settings.canManageFiles) ...[
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              if (settings.canEdit)
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    foregroundColor: const Color(0xFF1E3A8A),
+                  ),
+                  icon: const Icon(Icons.create_new_folder_outlined, size: 16),
+                  label: const Text('Create Category', style: TextStyle(fontSize: 12)),
+                  onPressed: () => _showCategoryEditorDialog(),
+                ),
+              if (settings.canManageFiles)
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    foregroundColor: Colors.teal,
+                  ),
+                  icon: const Icon(Icons.upload_file_rounded, size: 16),
+                  label: const Text('Master Import', style: TextStyle(fontSize: 12)),
+                  onPressed: _openMasterImport,
+                ),
+              if (settings.canManageFiles)
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    foregroundColor: Colors.indigo,
+                  ),
+                  icon: const Icon(Icons.download_for_offline_outlined, size: 16),
+                  label: const Text('Master Export', style: TextStyle(fontSize: 12)),
+                  onPressed: _runMasterExport,
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (rootCategories.isNotEmpty) ...[
           const Text(
             'Quizzes & Assessments by Category',
             style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 4),
           const Text(
-            'Select a category chip above or tap any category below to view its quizzes and assessments.',
+            'Tap any category to browse nested subcategories, import Excel/CSV, or start quizzes and assessments.',
             style: TextStyle(fontSize: 11.5, color: Colors.grey),
           ),
           const SizedBox(height: 12),
-          ...activeCategories.map((cat) {
+          ...rootCategories.map((cat) {
             final catQs = _questionsForCategory(cat);
-            final catSaved = _savedQuizItems.where((s) => s.categoryId == cat.id).toList();
+            final subCount = _categories.where((c) => c.parentId == cat.id).length;
+            final allowed = cat.id != null ? (_descendantsByCatId[cat.id!] ?? {cat.id!}) : <int>{};
+            final catSaved = _savedQuizItems.where((s) => allowed.contains(s.categoryId)).toList();
             final quizCount = catSaved.where((s) => !s.isAssessment).length + (catQs.isNotEmpty ? 1 : 0);
             final assessCount = catSaved.where((s) => s.isAssessment).length + (catQs.isNotEmpty ? 1 : 0);
             return Card(
@@ -1520,16 +1956,34 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '${cat.parentId != null ? "↳ " : ""}${cat.title}',
+                                  cat.title,
                                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                                 ),
                                 Text(
-                                  '${catQs.length} Questions • $quizCount Quizzes • $assessCount Assessments',
+                                  '${catQs.length} Qs • $subCount Subcategories • $quizCount Quizzes • $assessCount Assessments',
                                   style: const TextStyle(fontSize: 11.5, color: Colors.grey),
                                 ),
                               ],
                             ),
                           ),
+                          if (settings.canEdit)
+                            PopupMenuButton<String>(
+                              icon: const Icon(Icons.more_vert, size: 18),
+                              onSelected: (val) {
+                                if (val == 'sub') {
+                                  _showCategoryEditorDialog(parent: cat);
+                                } else if (val == 'edit') {
+                                  _showCategoryEditorDialog(existing: cat);
+                                } else if (val == 'delete') {
+                                  _confirmDeleteCategory(cat);
+                                }
+                              },
+                              itemBuilder: (_) => const [
+                                PopupMenuItem(value: 'sub', child: Text('+ Add Subcategory')),
+                                PopupMenuItem(value: 'edit', child: Text('Rename / Edit')),
+                                PopupMenuItem(value: 'delete', child: Text('Delete', style: TextStyle(color: Colors.red))),
+                              ],
+                            ),
                           const Icon(Icons.chevron_right, color: Color(0xFF1E3A8A)),
                         ],
                       ),
@@ -1586,6 +2040,89 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
               ),
             );
           }),
+        ],
+        if (uncategorizedQs.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Card(
+            elevation: 1,
+            margin: const EdgeInsets.only(bottom: 10),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      CircleAvatar(
+                        backgroundColor: Colors.teal.withOpacity(0.1),
+                        child: const Icon(Icons.quiz_outlined, color: Colors.teal),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'General / Uncategorized Questions',
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                            ),
+                            Text(
+                              '${uncategorizedQs.length} Questions • Works without creating categories',
+                              style: const TextStyle(fontSize: 11.5, color: Colors.grey),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.teal,
+                            side: const BorderSide(color: Colors.teal),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          icon: const Icon(Icons.quiz_outlined, size: 15),
+                          label: const Text('Start Quiz', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                          onPressed: () => _showQuizOrAssessmentDetails(
+                            title: 'General Practice Quiz',
+                            categoryName: 'General',
+                            categoryId: null,
+                            isAssessment: false,
+                            questions: uncategorizedQs,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF1E3A8A),
+                            foregroundColor: Colors.white,
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          icon: const Icon(Icons.timer_outlined, size: 15),
+                          label: const Text('Start Assessment', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                          onPressed: () => _showQuizOrAssessmentDetails(
+                            title: 'General Timed Assessment',
+                            categoryName: 'General',
+                            categoryId: null,
+                            isAssessment: true,
+                            questions: uncategorizedQs,
+                            durationMinutes: 15,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
         ],
         if (results.isNotEmpty) ...[
           const SizedBox(height: 16),

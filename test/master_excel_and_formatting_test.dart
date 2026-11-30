@@ -132,6 +132,21 @@ void main() {
       expect(res.categoryPaths[1].category, 'History');
       expect(res.categoryPaths[1].subcategory, '');
     });
+
+    test('MasterExcelService.splitCategorySegments handles multi-level nested paths', () {
+      expect(
+        MasterExcelService.splitCategorySegments('Computer Science > Data Structures', 'Stack'),
+        ['Computer Science', 'Data Structures', 'Stack'],
+      );
+      expect(
+        MasterExcelService.splitCategorySegments('Computer Science', 'Data Structures › Queue'),
+        ['Computer Science', 'Data Structures', 'Queue'],
+      );
+      expect(
+        MasterExcelService.splitCategorySegments('Mathematics', ''),
+        ['Mathematics'],
+      );
+    });
   });
 
   group('FormattedAiText markdown helpers', () {

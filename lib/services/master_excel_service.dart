@@ -309,11 +309,22 @@ class MasterExcelService {
     final catRows = <List<String>>[
       ['Category', 'Subcategory', 'Description'],
     ];
-    for (final c in allCats) {
-      if (c.parentId != null && catById.containsKey(c.parentId)) {
-        catRows.add([catById[c.parentId]!.title, c.title, c.description]);
-      } else if (c.parentId == null) {
-        catRows.add([c.title, '', c.description]);
+    // Export in topological order (roots first, then children, then grandchildren...)
+    final exportedIds = <int>{};
+    bool addedInPass = true;
+    while (addedInPass) {
+      addedInPass = false;
+      for (final c in allCats) {
+        if (c.id == null || exportedIds.contains(c.id)) continue;
+        if (c.parentId == null) {
+          catRows.add([c.title, '', c.description]);
+          exportedIds.add(c.id!);
+          addedInPass = true;
+        } else if (exportedIds.contains(c.parentId) && catById.containsKey(c.parentId)) {
+          catRows.add([catById[c.parentId]!.title, c.title, c.description]);
+          exportedIds.add(c.id!);
+          addedInPass = true;
+        }
       }
     }
 
@@ -692,6 +703,21 @@ class MasterExcelService {
 
   // ==================== DATABASE & HANDBOOK COMMIT ====================
 
+  /// Splits raw Category and Subcategory strings into an ordered hierarchy path
+  /// (supporting nested delimiters like `>` or `›`).
+  static List<String> splitCategorySegments(String rawCat, [String rawSub = '']) {
+    final segments = <String>[];
+    for (final part in [rawCat, rawSub]) {
+      final trimmed = part.trim();
+      if (trimmed.isEmpty) continue;
+      for (final seg in trimmed.split(RegExp(r'\s*[>›]\s*'))) {
+        final s = seg.trim();
+        if (s.isNotEmpty) segments.add(s);
+      }
+    }
+    return segments;
+  }
+
   static Future<MasterExcelCommitResult> commitImport(
     MasterExcelParseResult parsed, {
     int? examId,
@@ -780,17 +806,35 @@ class MasterExcelService {
       return created;
     }
 
+    Future<Category> ensureCategoryPath(
+      String rawCat,
+      String rawSub, {
+      String desc = '',
+    }) async {
+      final segments = splitCategorySegments(rawCat, rawSub);
+      if (segments.isEmpty) {
+        throw ArgumentError('Category path cannot be empty.');
+      }
+      Category current = await ensureCategory(
+        segments.first,
+        desc: segments.length == 1 ? desc : '',
+        anyLevelWhenRoot: true,
+      );
+      for (int i = 1; i < segments.length; i++) {
+        current = await ensureCategory(
+          segments[i],
+          parentId: current.id,
+          desc: i == segments.length - 1 ? desc : '',
+        );
+      }
+      return current;
+    }
+
     // 1. Categories
     if (importCategories) {
       for (final c in parsed.categoryItems) {
-        if (c.category.trim().isEmpty) continue;
-        final parent = await ensureCategory(
-          c.category,
-          desc: c.subcategory.isEmpty ? c.description : '',
-        );
-        if (c.subcategory.trim().isNotEmpty) {
-          await ensureCategory(c.subcategory, parentId: parent.id, desc: c.description);
-        }
+        if (c.category.trim().isEmpty && c.subcategory.trim().isEmpty) continue;
+        await ensureCategoryPath(c.category, c.subcategory, desc: c.description);
       }
     }
 
@@ -815,13 +859,7 @@ class MasterExcelService {
           }
         }
 
-        Category targetCat;
-        if (rawSub.isNotEmpty) {
-          final parentCat = await ensureCategory(rawCat, anyLevelWhenRoot: true);
-          targetCat = await ensureCategory(rawSub, parentId: parentCat.id);
-        } else {
-          targetCat = await ensureCategory(rawCat, anyLevelWhenRoot: true);
-        }
+        final targetCat = await ensureCategoryPath(rawCat, rawSub);
         if (targetCat.id == null) {
           uncategorizedSkipped++;
           continue;

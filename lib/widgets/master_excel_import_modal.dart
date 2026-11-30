@@ -509,28 +509,112 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                             final missingCatCount = parsed.quizItems
                                 .where((q) => q.category.trim().isEmpty && q.subcategory.trim().isEmpty)
                                 .length;
+                            final existingNames = _availableCategories
+                                .map((c) => c.title.trim().toLowerCase())
+                                .toSet();
                             final detectedQuizCats = parsed.quizItems
                                 .map((q) {
-                                  final c = q.category.trim();
-                                  final s = q.subcategory.trim();
-                                  if (c.isEmpty && s.isEmpty) return '';
-                                  return s.isNotEmpty ? '$c › $s' : c;
+                                  final segs = MasterExcelService.splitCategorySegments(q.category, q.subcategory);
+                                  return segs.join(' › ');
                                 })
                                 .where((s) => s.isNotEmpty)
                                 .toSet()
                                 .toList();
+                            final catHierarchyRows = <({String path, bool exists})>[];
+                            final seenPaths = <String>{};
+                            for (final c in parsed.categoryItems) {
+                              final segs = MasterExcelService.splitCategorySegments(c.category, c.subcategory);
+                              if (segs.isEmpty) continue;
+                              final path = segs.join(' › ');
+                              if (seenPaths.add(path.toLowerCase())) {
+                                catHierarchyRows.add((
+                                  path: path,
+                                  exists: existingNames.contains(segs.last.toLowerCase()),
+                                ));
+                              }
+                            }
+                            for (final path in detectedQuizCats) {
+                              if (seenPaths.add(path.toLowerCase())) {
+                                final lastSeg = path.split(' › ').last.trim().toLowerCase();
+                                catHierarchyRows.add((
+                                  path: path,
+                                  exists: existingNames.contains(lastSeg),
+                                ));
+                              }
+                            }
 
                             return Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                if (detectedQuizCats.isNotEmpty)
-                                  Padding(
-                                    padding: const EdgeInsets.only(bottom: 8),
-                                    child: Text(
-                                      'Quiz Categories: ${detectedQuizCats.join(", ")}',
-                                      style: const TextStyle(fontSize: 11.5, color: Colors.indigo, fontWeight: FontWeight.w600),
-                                    ),
+                                if (catHierarchyRows.isNotEmpty) ...[
+                                  const Text(
+                                    'Category Hierarchy Preview (Existing vs New):',
+                                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.indigo),
                                   ),
+                                  const SizedBox(height: 6),
+                                  Wrap(
+                                    spacing: 6,
+                                    runSpacing: 6,
+                                    children: catHierarchyRows.take(12).map((row) {
+                                      return Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                        decoration: BoxDecoration(
+                                          color: row.exists
+                                              ? Colors.green.withOpacity(0.1)
+                                              : Colors.blue.withOpacity(0.1),
+                                          borderRadius: BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: row.exists
+                                                ? Colors.green.withOpacity(0.35)
+                                                : Colors.blue.withOpacity(0.35),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          '${row.path} (${row.exists ? "Existing" : "New"})',
+                                          style: TextStyle(
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: row.exists ? Colors.green.shade800 : Colors.blue.shade800,
+                                          ),
+                                        ),
+                                      );
+                                    }).toList(),
+                                  ),
+                                  const SizedBox(height: 8),
+                                ],
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(10),
+                                  margin: const EdgeInsets.only(bottom: 8),
+                                  decoration: BoxDecoration(
+                                    color: Colors.indigo.withOpacity(0.04),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(color: Colors.indigo.withOpacity(0.15)),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Sample Questions Preview (${parsed.quizItems.length} total):',
+                                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      ...parsed.quizItems.take(3).map((q) {
+                                        final segs = MasterExcelService.splitCategorySegments(q.category, q.subcategory);
+                                        final catLabel = segs.isNotEmpty ? segs.join(' › ') : 'Uncategorized';
+                                        return Padding(
+                                          padding: const EdgeInsets.only(bottom: 3),
+                                          child: Text(
+                                            '• [$catLabel] ${q.questionText}',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(fontSize: 11),
+                                          ),
+                                        );
+                                      }),
+                                    ],
+                                  ),
+                                ),
                                 if (missingCatCount > 0) ...[
                                   Container(
                                     padding: const EdgeInsets.all(10),
