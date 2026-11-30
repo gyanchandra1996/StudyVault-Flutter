@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:study_vault_flutter/models/question.dart';
+import 'package:study_vault_flutter/models/quiz_result.dart';
 import 'package:study_vault_flutter/services/csv_question_service.dart';
 import 'package:study_vault_flutter/services/master_excel_service.dart';
 import 'package:study_vault_flutter/widgets/formatted_ai_text.dart';
@@ -70,6 +71,52 @@ void main() {
       final edited = res.questions.first.copyWith(questionText: 'What is 2+0?');
       expect(edited.categoryId, 42);
       expect(edited.examId, 1);
+    });
+
+    test('CsvQuestionService forceDefaultCategory overrides file category and tracks missingCategoryCount', () {
+      const csvWithCat = 'Question,Option A,Option B,Option C,Option D,Correct Option,Explanation,Category\n'
+          'Q1?,1,2,3,4,A,Exp,History';
+      final forced = CsvQuestionService.parseCsvQuestions(
+        csvWithCat,
+        defaultCategory: 'Physics',
+        examId: 2,
+        categoryId: 99,
+        forceDefaultCategory: true,
+      );
+      expect(forced.validCount, 1);
+      expect(forced.questions.first.categoryId, 99);
+      expect(forced.questions.first.subject, 'Physics');
+      expect(forced.missingCategoryCount, 0);
+
+      const csvNoCat = 'Question,Option A,Option B,Option C,Option D,Correct Option,Explanation\n'
+          'Q2?,1,2,3,4,B,Exp';
+      final missing = CsvQuestionService.parseCsvQuestions(csvNoCat);
+      expect(missing.validCount, 1);
+      expect(missing.missingCategoryCount, 1);
+    });
+
+    test('CategoryQuizItem serializes and deserializes cleanly', () {
+      final item = CategoryQuizItem(
+        id: 'quiz-1',
+        title: 'Polity Timed Test',
+        categoryId: 7,
+        categoryName: 'Indian Polity',
+        isAssessment: true,
+        durationMinutes: 20,
+        questionIds: [101, 102, 103],
+        questionCount: 3,
+        negativeRate: 0.25,
+        marksPerQuestion: 2.0,
+      );
+      final restored = CategoryQuizItem.fromJson(item.toJson());
+      expect(restored.id, 'quiz-1');
+      expect(restored.categoryId, 7);
+      expect(restored.categoryName, 'Indian Polity');
+      expect(restored.isAssessment, isTrue);
+      expect(restored.durationMinutes, 20);
+      expect(restored.questionIds, [101, 102, 103]);
+      expect(restored.negativeRate, 0.25);
+      expect(restored.marksPerQuestion, 2.0);
     });
   });
 

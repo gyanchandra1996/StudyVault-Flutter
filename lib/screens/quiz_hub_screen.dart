@@ -1158,7 +1158,11 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
 
     final hasAnyQuiz = savedQuizzes.isNotEmpty || availableQuestions.isNotEmpty;
     final hasAnyAssessment =
-        savedAssessments.isNotEmpty || availableQuestions.isNotEmpty || results.isNotEmpty;
+        savedAssessments.isNotEmpty || availableQuestions.isNotEmpty;
+    final totalQuizzesCount = savedQuizzes.length +
+        (availableQuestions.isNotEmpty ? 1 + directSubcategoriesWithQuestions.length : 0);
+    final totalAssessmentsCount =
+        savedAssessments.length + (availableQuestions.isNotEmpty ? 1 : 0);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
@@ -1184,7 +1188,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                       style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                     ),
                     Text(
-                      '${availableQuestions.length} Questions • ${savedQuizzes.length + (availableQuestions.isNotEmpty ? 1 : 0)} Quizzes • ${savedAssessments.length + (availableQuestions.isNotEmpty ? 1 : 0)} Assessments',
+                      '${availableQuestions.length} Questions • $totalQuizzesCount Quizzes • $totalAssessmentsCount Assessments',
                       style: const TextStyle(fontSize: 11.5, color: Colors.grey),
                     ),
                   ],
@@ -1210,7 +1214,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                 const Icon(Icons.quiz_outlined, color: Colors.teal, size: 19),
                 const SizedBox(width: 6),
                 Text(
-                  'Quizzes (${savedQuizzes.length + (availableQuestions.isNotEmpty ? 1 + directSubcategoriesWithQuestions.length : 0)})',
+                  'Quizzes ($totalQuizzesCount)',
                   style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold),
                 ),
               ],
@@ -1320,7 +1324,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                 const Icon(Icons.assignment_turned_in_outlined, color: Color(0xFF1E3A8A), size: 19),
                 const SizedBox(width: 6),
                 Text(
-                  'Assessments (${savedAssessments.length + (availableQuestions.isNotEmpty ? 1 : 0)})',
+                  'Assessments ($totalAssessmentsCount)',
                   style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold),
                 ),
               ],
