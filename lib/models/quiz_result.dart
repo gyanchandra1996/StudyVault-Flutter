@@ -97,3 +97,77 @@ class QuizResult {
     );
   }
 }
+
+/// Represents a category-scoped Quiz or Timed Assessment created by the user/admin
+/// or derived from a category's Question Bank.
+class CategoryQuizItem {
+  final String id;
+  final String title;
+  final int categoryId;
+  final String categoryName;
+  final bool isAssessment;
+  final int? durationMinutes;
+  final List<int> questionIds;
+  final int questionCount;
+  final double negativeRate;
+  final double marksPerQuestion;
+  final int createdAt;
+
+  CategoryQuizItem({
+    required this.id,
+    required this.title,
+    required this.categoryId,
+    required this.categoryName,
+    this.isAssessment = false,
+    this.durationMinutes,
+    this.questionIds = const [],
+    this.questionCount = 10,
+    this.negativeRate = 0.0,
+    this.marksPerQuestion = 1.0,
+    int? createdAt,
+  }) : createdAt = createdAt ?? DateTime.now().millisecondsSinceEpoch;
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'title': title,
+      'category_id': categoryId,
+      'category_name': categoryName,
+      'is_assessment': isAssessment,
+      'duration_minutes': durationMinutes,
+      'question_ids': questionIds,
+      'question_count': questionCount,
+      'negative_rate': negativeRate,
+      'marks_per_question': marksPerQuestion,
+      'created_at': createdAt,
+    };
+  }
+
+  factory CategoryQuizItem.fromJson(Map<String, dynamic> map) {
+    final rawIds = map['question_ids'];
+    final parsedIds = <int>[];
+    if (rawIds is List) {
+      for (final item in rawIds) {
+        if (item is int) {
+          parsedIds.add(item);
+        } else if (item != null) {
+          final v = int.tryParse(item.toString());
+          if (v != null) parsedIds.add(v);
+        }
+      }
+    }
+    return CategoryQuizItem(
+      id: (map['id'] as String?) ?? DateTime.now().microsecondsSinceEpoch.toString(),
+      title: (map['title'] as String?) ?? 'Category Quiz',
+      categoryId: (map['category_id'] as int?) ?? 0,
+      categoryName: (map['category_name'] as String?) ?? '',
+      isAssessment: (map['is_assessment'] as bool?) ?? false,
+      durationMinutes: map['duration_minutes'] as int?,
+      questionIds: parsedIds,
+      questionCount: (map['question_count'] as int?) ?? 10,
+      negativeRate: ((map['negative_rate'] as num?) ?? 0.0).toDouble(),
+      marksPerQuestion: ((map['marks_per_question'] as num?) ?? 1.0).toDouble(),
+      createdAt: map['created_at'] as int?,
+    );
+  }
+}

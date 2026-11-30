@@ -10,6 +10,8 @@ class CsvImportResult {
   final int skippedCount;
   final List<String> detectedCategories;
   final List<String> errors;
+  final List<({String category, String subcategory})> categoryPaths;
+  final int missingCategoryCount;
 
   CsvImportResult({
     required this.questions,
@@ -18,6 +20,8 @@ class CsvImportResult {
     required this.skippedCount,
     required this.detectedCategories,
     required this.errors,
+    this.categoryPaths = const [],
+    this.missingCategoryCount = 0,
   });
 }
 
@@ -126,6 +130,7 @@ class CsvQuestionService {
     String? defaultCategory,
     int? examId,
     int? categoryId,
+    bool forceDefaultCategory = false,
   }) {
     // 1. Strip UTF-8 BOM if present from Excel
     String cleanText = rawCsv;
@@ -155,6 +160,7 @@ class CsvQuestionService {
     int correctCol = -1;
     int expCol = -1;
     int catCol = -1;
+    int subCol = -1;
 
     for (int i = 0; i < rawRows.length && i < 5; i++) {
       final row = rawRows[i].map((c) => c.toLowerCase().trim()).toList();
@@ -171,17 +177,27 @@ class CsvQuestionService {
         optDCol = row.indexWhere((c) => c.contains('option d') || c == 'optiond' || c == 'd' || c == 'opt4' || c == 'option 4');
         correctCol = row.indexWhere((c) => c.contains('correct') || c.contains('answer') || c == 'ans' || c == 'key');
         expCol = row.indexWhere((c) => c.contains('explanation') || c.contains('solution') || c == 'exp' || c == 'reason');
-        catCol = row.indexWhere((c) => c.contains('category') || c.contains('subject') || c.contains('topic') || c == 'section');
+        subCol = row.indexWhere((c) => c.contains('subcategory') || c.contains('sub_category') || c.contains('sub category'));
+        // Prefer exact match for Category/Subject before substring, and avoid matching Subcategory
+        catCol = row.indexWhere((c) => c == 'category' || c == 'subject' || c == 'section' || c == 'topic');
+        if (catCol == -1) {
+          catCol = row.indexWhere((c) =>
+              !c.contains('sub') &&
+              (c.contains('category') || c.contains('subject') || c.contains('topic') || c == 'section'));
+        }
         break;
       }
     }
 
     final questions = <QuizQuestion>[];
+    final categoryPaths = <({String category, String subcategory})>[];
     final detectedCats = <String>{};
     final errors = <String>[];
     int skippedCount = 0;
+    int missingCategoryCount = 0;
 
     final startIndex = headerIndex != -1 ? headerIndex + 1 : 0;
+    final cleanDefault = defaultCategory?.trim() ?? '';
 
     for (int i = startIndex; i < rawRows.length; i++) {
       final row = rawRows[i];
@@ -196,7 +212,8 @@ class CsvQuestionService {
       String optD = '';
       String correctStr = '0';
       String explanation = '';
-      String category = defaultCategory?.trim().isNotEmpty == true ? defaultCategory!.trim() : 'General';
+      String category = cleanDefault;
+      String subcategory = '';
 
       if (headerIndex != -1) {
         if (qCol != -1 && qCol < row.length) qText = row[qCol].trim();
@@ -206,11 +223,20 @@ class CsvQuestionService {
         if (optDCol != -1 && optDCol < row.length) optD = row[optDCol].trim();
         if (correctCol != -1 && correctCol < row.length) correctStr = row[correctCol].trim();
         if (expCol != -1 && expCol < row.length) explanation = row[expCol].trim();
-        if (catCol != -1 && catCol < row.length && row[catCol].trim().isNotEmpty) {
-          category = row[catCol].trim();
+        if (!forceDefaultCategory) {
+          if (catCol != -1 && catCol < row.length && row[catCol].trim().isNotEmpty) {
+            category = row[catCol].trim();
+          }
+          if (subCol != -1 && subCol < row.length && row[subCol].trim().isNotEmpty) {
+            subcategory = row[subCol].trim();
+          }
+          if (category.isEmpty && subcategory.isNotEmpty) {
+            category = subcategory;
+            subcategory = '';
+          }
         }
       } else {
-        // Fallback positional indexing: Q, A, B, C, D, Correct, Exp, Cat
+        // Fallback positional indexing: Q, A, B, C, D, Correct, Exp, Cat, Subcat
         if (row.isNotEmpty) qText = row[0].trim();
         if (row.length > 1) optA = row[1].trim();
         if (row.length > 2) optB = row[2].trim();
@@ -218,7 +244,14 @@ class CsvQuestionService {
         if (row.length > 4) optD = row[4].trim();
         if (row.length > 5) correctStr = row[5].trim();
         if (row.length > 6) explanation = row[6].trim();
-        if (row.length > 7 && row[7].trim().isNotEmpty) category = row[7].trim();
+        if (!forceDefaultCategory) {
+          if (row.length > 7 && row[7].trim().isNotEmpty) category = row[7].trim();
+          if (row.length > 8 && row[8].trim().isNotEmpty) subcategory = row[8].trim();
+          if (category.isEmpty && subcategory.isNotEmpty) {
+            category = subcategory;
+            subcategory = '';
+          }
+        }
       }
 
       if (qText.isEmpty || (optA.isEmpty && optB.isEmpty)) {
@@ -227,8 +260,16 @@ class CsvQuestionService {
         continue;
       }
 
+      if (category.trim().isEmpty && subcategory.trim().isEmpty) {
+        missingCategoryCount++;
+      } else {
+        final displayCat = subcategory.isNotEmpty ? '$category › $subcategory' : category;
+        detectedCats.add(displayCat);
+      }
+
       final correctIndex = _parseCorrectOptionIndex(correctStr);
-      detectedCats.add(category);
+      final effectiveSubject = subcategory.isNotEmpty ? subcategory : category;
+      categoryPaths.add((category: category, subcategory: subcategory));
 
       questions.add(
         QuizQuestion(
@@ -239,7 +280,7 @@ class CsvQuestionService {
           optionD: optD.isNotEmpty ? optD : 'Option D',
           correctOptionIndex: correctIndex,
           explanation: explanation,
-          subject: category,
+          subject: effectiveSubject,
           examId: examId,
           categoryId: categoryId,
         ),
@@ -253,6 +294,8 @@ class CsvQuestionService {
       skippedCount: skippedCount,
       detectedCategories: detectedCats.toList(),
       errors: errors,
+      categoryPaths: categoryPaths,
+      missingCategoryCount: missingCategoryCount,
     );
   }
 

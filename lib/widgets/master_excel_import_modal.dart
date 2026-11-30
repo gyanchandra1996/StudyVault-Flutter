@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:open_file/open_file.dart';
 import 'package:provider/provider.dart';
+import '../database/category_repo.dart';
+import '../models/category.dart';
 import '../providers/settings_provider.dart';
 import '../providers/study_provider.dart';
 import '../services/master_excel_service.dart';
@@ -19,6 +21,8 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
   MasterExcelParseResult? _parseResult;
   MasterExcelCommitResult? _commitResult;
   int? _selectedExamId;
+  String? _fallbackCategory;
+  List<Category> _availableCategories = [];
   bool _isBusy = false;
   String? _errorMessage;
   String? _infoMessage;
@@ -33,11 +37,15 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (mounted) {
         final study = Provider.of<StudyProvider>(context, listen: false);
+        final examId = study.selectedExam?.id;
+        final cats = await CategoryRepo().getCategoriesFlatByExam(examId);
+        if (!mounted) return;
         setState(() {
-          _selectedExamId = study.selectedExam?.id;
+          _selectedExamId = examId;
+          _availableCategories = cats;
         });
       }
     });
@@ -162,6 +170,7 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
       final summary = await MasterExcelService.commitImport(
         _parseResult!,
         examId: _selectedExamId,
+        fallbackCategory: _fallbackCategory,
         importHandbook: _importHandbook,
         importQuizzes: _importQuizzes,
         importFlashcards: _importFlashcards,
@@ -343,7 +352,14 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                                 child: Text(e.title),
                               )),
                         ],
-                        onChanged: (v) => setState(() => _selectedExamId = v),
+                        onChanged: (v) async {
+                          final cats = await CategoryRepo().getCategoriesFlatByExam(v);
+                          if (!mounted) return;
+                          setState(() {
+                            _selectedExamId = v;
+                            _availableCategories = cats;
+                          });
+                        },
                       ),
                       const SizedBox(height: 14),
                     ],
@@ -487,6 +503,93 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                         onChanged: (v) => setState(() => _skipDuplicates = v),
                       ),
 
+                      if (_importQuizzes && parsed.quizItems.isNotEmpty) ...[
+                        Builder(
+                          builder: (_) {
+                            final missingCatCount = parsed.quizItems
+                                .where((q) => q.category.trim().isEmpty && q.subcategory.trim().isEmpty)
+                                .length;
+                            final detectedQuizCats = parsed.quizItems
+                                .map((q) {
+                                  final c = q.category.trim();
+                                  final s = q.subcategory.trim();
+                                  if (c.isEmpty && s.isEmpty) return '';
+                                  return s.isNotEmpty ? '$c › $s' : c;
+                                })
+                                .where((s) => s.isNotEmpty)
+                                .toSet()
+                                .toList();
+
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (detectedQuizCats.isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    child: Text(
+                                      'Quiz Categories: ${detectedQuizCats.join(", ")}',
+                                      style: const TextStyle(fontSize: 11.5, color: Colors.indigo, fontWeight: FontWeight.w600),
+                                    ),
+                                  ),
+                                if (missingCatCount > 0) ...[
+                                  Container(
+                                    padding: const EdgeInsets.all(10),
+                                    margin: const EdgeInsets.only(bottom: 10),
+                                    decoration: BoxDecoration(
+                                      color: Colors.orange.withOpacity(0.1),
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(color: Colors.orange.withOpacity(0.35)),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          '⚠️ $missingCatCount quiz row(s) have no Category in the Excel file.',
+                                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.deepOrange),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        DropdownButtonFormField<String?>(
+                                          value: _availableCategories.any((c) => c.title == _fallbackCategory)
+                                              ? _fallbackCategory
+                                              : null,
+                                          isDense: true,
+                                          decoration: const InputDecoration(
+                                            labelText: 'Action for uncategorized quiz rows',
+                                            border: OutlineInputBorder(),
+                                            isDense: true,
+                                          ),
+                                          items: () {
+                                            final seenTitles = <String>{};
+                                            final uniqueCats = <Category>[];
+                                            for (final c in _availableCategories) {
+                                              if (seenTitles.add(c.title)) uniqueCats.add(c);
+                                            }
+                                            return [
+                                              const DropdownMenuItem<String?>(
+                                                value: null,
+                                                child: Text('Skip uncategorized rows (Recommended)', style: TextStyle(fontSize: 12)),
+                                              ),
+                                              ...uniqueCats.map((c) => DropdownMenuItem<String?>(
+                                                    value: c.title,
+                                                    child: Text(
+                                                      c.parentId != null ? '↳ ${c.title}' : c.title,
+                                                      style: const TextStyle(fontSize: 12),
+                                                    ),
+                                                  )),
+                                            ];
+                                          }(),
+                                          onChanged: (val) => setState(() => _fallbackCategory = val),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            );
+                          },
+                        ),
+                      ],
+
                       if (parsed.warnings.isNotEmpty) ...[
                         const SizedBox(height: 4),
                         Text(
@@ -530,7 +633,8 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                           '• Flashcards Added: ${_commitResult!.flashcardsAdded}\n'
                           '• Categories/Folders Created: ${_commitResult!.categoriesCreated}\n'
                           '• Notes Added: ${_commitResult!.notesAdded}\n'
-                          '• Duplicates Skipped: ${_commitResult!.skippedDuplicates}',
+                          '• Duplicates Skipped: ${_commitResult!.skippedDuplicates}'
+                          '${_commitResult!.uncategorizedSkipped > 0 ? '\n• Skipped (Missing Category): ${_commitResult!.uncategorizedSkipped}' : ''}',
                           style: const TextStyle(fontSize: 12, height: 1.45, fontWeight: FontWeight.w500),
                         ),
                       ),

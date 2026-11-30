@@ -51,7 +51,8 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
   @override
   void initState() {
     super.initState();
-    if (widget.initialCategory != null && widget.initialCategory!.isNotEmpty) {
+    if (widget.initialCategoryId != null ||
+        (widget.initialCategory != null && widget.initialCategory!.isNotEmpty)) {
       _selectedCategory = widget.initialCategory;
       _selectedCategoryId = widget.initialCategoryId;
       _autoDetectCategory = false;
@@ -64,12 +65,12 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
     if (!mounted) return;
     setState(() {
       _availableCategories = cats;
-      if (_selectedCategoryId != null && _selectedCategory == null) {
+      if (_selectedCategoryId != null) {
         final match = cats.where((c) => c.id == _selectedCategoryId).toList();
         if (match.isNotEmpty) {
           _selectedCategory = match.first.title;
         }
-      } else if (_selectedCategory != null && _selectedCategoryId == null && _selectedCategory != 'Custom') {
+      } else if (_selectedCategory != null && _selectedCategory != 'Custom') {
         final match = cats.where((c) => c.title.toLowerCase() == _selectedCategory!.toLowerCase()).toList();
         if (match.isNotEmpty) {
           _selectedCategoryId = match.first.id;
@@ -94,12 +95,37 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
     if (file.path.toLowerCase().endsWith('.xlsx')) {
       final parsed = await MasterExcelService.parseFile(file.path);
       final detectedCats = <String>{};
+      final categoryPaths = <({String category, String subcategory})>[];
+      int missingCategoryCount = 0;
+
       final questions = parsed.quizItems.map((e) {
-        final catName = (defaultCat != null && defaultCat.isNotEmpty)
-            ? defaultCat
-            : (e.subcategory.trim().isNotEmpty ? e.subcategory.trim() : e.category.trim());
-        final finalCat = catName.isEmpty ? 'General' : catName;
-        detectedCats.add(finalCat);
+        if (!_autoDetectCategory && defaultCat != null && defaultCat.isNotEmpty) {
+          detectedCats.add(defaultCat);
+          categoryPaths.add((category: defaultCat, subcategory: ''));
+          return QuizQuestion(
+            questionText: e.questionText,
+            optionA: e.optionA,
+            optionB: e.optionB,
+            optionC: e.optionC,
+            optionD: e.optionD,
+            correctOptionIndex: e.correctOptionIndex,
+            explanation: e.explanation,
+            subject: defaultCat,
+            examId: widget.examId,
+            categoryId: _selectedCategoryId,
+          );
+        }
+
+        final rawCat = e.category.trim();
+        final rawSub = e.subcategory.trim();
+        final effectiveCat = rawCat.isNotEmpty ? rawCat : rawSub;
+        final effectiveSub = rawCat.isNotEmpty ? rawSub : '';
+        if (effectiveCat.isEmpty) {
+          missingCategoryCount++;
+        } else {
+          detectedCats.add(effectiveSub.isNotEmpty ? '$effectiveCat › $effectiveSub' : effectiveCat);
+        }
+        categoryPaths.add((category: effectiveCat, subcategory: effectiveSub));
         return QuizQuestion(
           questionText: e.questionText,
           optionA: e.optionA,
@@ -108,9 +134,9 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
           optionD: e.optionD,
           correctOptionIndex: e.correctOptionIndex,
           explanation: e.explanation,
-          subject: finalCat,
+          subject: effectiveSub.isNotEmpty ? effectiveSub : effectiveCat,
           examId: widget.examId,
-          categoryId: _autoDetectCategory ? null : _selectedCategoryId,
+          categoryId: null,
         );
       }).toList();
 
@@ -121,6 +147,8 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
         skippedCount: parsed.warnings.length,
         detectedCategories: detectedCats.toList(),
         errors: parsed.warnings,
+        categoryPaths: categoryPaths,
+        missingCategoryCount: missingCategoryCount,
       );
     }
 
@@ -130,6 +158,7 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
       defaultCategory: defaultCat,
       examId: widget.examId,
       categoryId: _autoDetectCategory ? null : _selectedCategoryId,
+      forceDefaultCategory: !_autoDetectCategory,
     );
   }
 
@@ -196,36 +225,75 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
         }
 
         int? resolvedCatId = (_selectedCategory != 'Custom') ? _selectedCategoryId : null;
+        int? resolvedExamId = widget.examId;
         if (resolvedCatId == null) {
-          final cat = await _categoryRepo.ensureCategory(
-            title: targetCatName,
+          final cat = await _categoryRepo.resolveCategoryForImport(
+            categoryTitle: targetCatName,
             examId: widget.examId,
           );
           resolvedCatId = cat.id;
+          resolvedExamId ??= cat.examId;
+        }
+        if (resolvedCatId == null) {
+          setState(() {
+            _isSaving = false;
+            _errorMessage = 'Could not resolve target category "$targetCatName". Please try again.';
+          });
+          return;
         }
 
         for (final q in questions) {
           finalQuestions.add(
             q.copyWith(
               subject: targetCatName,
-              examId: widget.examId ?? q.examId,
+              examId: resolvedExamId ?? q.examId,
               categoryId: resolvedCatId,
             ),
           );
         }
       } else {
-        // Auto-detect: map each question's detected category name to a real Category record
+        // Validate that every row has an explicit category before saving
+        if (_importResult!.missingCategoryCount > 0) {
+          setState(() {
+            _isSaving = false;
+            _errorMessage =
+                '${_importResult!.missingCategoryCount} question(s) have no Category column/value in the file. '
+                'Add a Category value in Excel/CSV or choose "Assign all questions to a specific category" above.';
+          });
+          return;
+        }
+
+        // Auto-detect: map each question's category/subcategory path to a real Category record
         final Map<String, Category> resolvedCache = {};
-        for (final q in questions) {
-          final rawCat = q.subject.trim().isEmpty ? 'General' : q.subject.trim();
-          final cacheKey = rawCat.toLowerCase();
+        final paths = _importResult!.categoryPaths;
+        for (int i = 0; i < questions.length; i++) {
+          final q = questions[i];
+          final rawCat = i < paths.length ? paths[i].category.trim() : q.subject.trim();
+          final rawSub = i < paths.length ? paths[i].subcategory.trim() : '';
+          if (rawCat.isEmpty && rawSub.isEmpty) {
+            setState(() {
+              _isSaving = false;
+              _errorMessage = 'One or more questions are missing a category mapping.';
+            });
+            return;
+          }
+
+          final cacheKey = '${rawCat.toLowerCase()}::${rawSub.toLowerCase()}';
           Category? resolved = resolvedCache[cacheKey];
           if (resolved == null) {
-            resolved = await _categoryRepo.ensureCategory(
-              title: rawCat,
+            resolved = await _categoryRepo.resolveCategoryForImport(
+              categoryTitle: rawCat,
+              subcategoryTitle: rawSub,
               examId: widget.examId,
             );
             resolvedCache[cacheKey] = resolved;
+          }
+          if (resolved.id == null) {
+            setState(() {
+              _isSaving = false;
+              _errorMessage = 'Failed to resolve category "${rawSub.isNotEmpty ? rawSub : rawCat}".';
+            });
+            return;
           }
           finalQuestions.add(
             q.copyWith(
@@ -240,6 +308,7 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
       final summary = await _quizRepo.insertQuestionsDeduplicated(
         finalQuestions,
         updateUnlinkedCategory: true,
+        requireCategoryId: true,
       );
 
       if (mounted) {
@@ -557,20 +626,36 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
                                 final categorySource = _availableCategories.isNotEmpty
                                     ? _availableCategories
                                     : study.categories;
-                                final seenTitles = <String>{};
-                                final uniqueCats = <Category>[];
-                                for (final c in categorySource) {
-                                  if (seenTitles.add(c.title)) {
-                                    uniqueCats.add(c);
+                                final byId = {
+                                  for (final c in categorySource)
+                                    if (c.id != null) c.id!: c,
+                                };
+                                String labelFor(Category c) {
+                                  if (c.parentId != null && byId.containsKey(c.parentId)) {
+                                    return '${byId[c.parentId]!.title} › ${c.title}';
+                                  }
+                                  return c.parentId != null ? '↳ ${c.title}' : c.title;
+                                }
+
+                                String? dropdownVal;
+                                if (_selectedCategory == 'Custom') {
+                                  dropdownVal = '__custom__';
+                                } else if (_selectedCategoryId != null &&
+                                    categorySource.any((c) => c.id == _selectedCategoryId)) {
+                                  dropdownVal = 'id_$_selectedCategoryId';
+                                } else if (_selectedCategory != null) {
+                                  final byTitle = categorySource
+                                      .where((c) => c.title.toLowerCase() == _selectedCategory!.toLowerCase())
+                                      .toList();
+                                  if (byTitle.isNotEmpty && byTitle.first.id != null) {
+                                    dropdownVal = 'id_${byTitle.first.id}';
+                                  } else {
+                                    dropdownVal = 'title_$_selectedCategory';
                                   }
                                 }
-                                final hasSelectedInList = _selectedCategory != null &&
-                                    (_selectedCategory == 'General Knowledge' ||
-                                        _selectedCategory == 'Custom' ||
-                                        seenTitles.contains(_selectedCategory));
 
                                 return DropdownButtonFormField<String>(
-                                  value: _selectedCategory,
+                                  value: dropdownVal,
                                   isDense: true,
                                   decoration: InputDecoration(
                                     labelText: 'Target Category / Subject',
@@ -578,33 +663,42 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
                                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                   ),
                                   items: [
-                                    if (!hasSelectedInList && _selectedCategory != null)
+                                    if (dropdownVal != null &&
+                                        dropdownVal.startsWith('title_') &&
+                                        _selectedCategory != null)
                                       DropdownMenuItem(
-                                        value: _selectedCategory,
+                                        value: dropdownVal,
                                         child: Text(_selectedCategory!, style: const TextStyle(fontSize: 13)),
                                       ),
-                                    ...uniqueCats.map((c) => DropdownMenuItem(
-                                      value: c.title,
+                                    ...categorySource.where((c) => c.id != null).map((c) => DropdownMenuItem(
+                                      value: 'id_${c.id}',
                                       child: Text(
-                                        c.parentId != null ? '↳ ${c.title}' : c.title,
+                                        labelFor(c),
+                                        overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(fontSize: 13),
                                       ),
                                     )),
-                                    if (!seenTitles.contains('General Knowledge'))
-                                      const DropdownMenuItem(
-                                        value: 'General Knowledge',
-                                        child: Text('General Knowledge', style: TextStyle(fontSize: 13)),
-                                      ),
                                     const DropdownMenuItem(
-                                      value: 'Custom',
+                                      value: '__custom__',
                                       child: Text('+ Other Custom Category', style: TextStyle(fontSize: 13, color: Colors.indigo)),
                                     ),
                                   ],
                                   onChanged: (val) {
                                     setState(() {
-                                      _selectedCategory = val;
-                                      final match = categorySource.where((c) => c.title == val).toList();
-                                      _selectedCategoryId = match.isNotEmpty ? match.first.id : null;
+                                      if (val == '__custom__') {
+                                        _selectedCategory = 'Custom';
+                                        _selectedCategoryId = null;
+                                      } else if (val != null && val.startsWith('id_')) {
+                                        final id = int.tryParse(val.substring(3));
+                                        final match = categorySource.where((c) => c.id == id).toList();
+                                        if (match.isNotEmpty) {
+                                          _selectedCategory = match.first.title;
+                                          _selectedCategoryId = match.first.id;
+                                        }
+                                      } else if (val != null && val.startsWith('title_')) {
+                                        _selectedCategory = val.substring(6);
+                                        _selectedCategoryId = null;
+                                      }
                                       if (_pickedFile != null) _reparseFile();
                                     });
                                   },
@@ -711,9 +805,16 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    'Categories detected: ${_importResult!.detectedCategories.join(", ")}',
+                                    _importResult!.detectedCategories.isEmpty
+                                        ? 'Categories detected: None'
+                                        : 'Target categories: ${_importResult!.detectedCategories.join(", ")}',
                                     style: const TextStyle(fontSize: 11, color: Colors.black87),
                                   ),
+                                  if (_autoDetectCategory && _importResult!.missingCategoryCount > 0)
+                                    Text(
+                                      '⚠️ ${_importResult!.missingCategoryCount} rows have no Category column/value (select a category above or add Category in file)',
+                                      style: TextStyle(fontSize: 11, color: Colors.red.shade800, fontWeight: FontWeight.w600),
+                                    ),
                                   if (_importResult!.skippedCount > 0)
                                     Text(
                                       '⚠️ ${_importResult!.skippedCount} rows skipped (blank or incomplete)',

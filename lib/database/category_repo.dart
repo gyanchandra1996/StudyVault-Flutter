@@ -103,10 +103,76 @@ class CategoryRepo {
     String? subcategoryTitle,
     int? examId,
   }) async {
-    final parent = await ensureCategory(title: categoryTitle, examId: examId);
+    final parent = await resolveCategoryForImport(
+      categoryTitle: categoryTitle,
+      examId: examId,
+    );
     final sub = subcategoryTitle?.trim() ?? '';
     if (sub.isEmpty) return parent;
-    return ensureCategory(title: sub, parentId: parent.id, examId: examId);
+    return ensureCategory(
+      title: sub,
+      parentId: parent.id,
+      examId: examId ?? parent.examId,
+    );
+  }
+
+  /// Finds an existing category by [title] across root and nested levels for [examId],
+  /// preferring exact [examId] and root categories first, then untagged/nested ones.
+  Future<Category?> findCategoryByTitle(String title, {int? examId}) async {
+    final clean = title.trim();
+    if (clean.isEmpty) return null;
+    final lower = clean.toLowerCase();
+    final all = await getAllCategories();
+
+    Category? bestMatch;
+    int bestScore = -1;
+    for (final c in all) {
+      if (c.title.trim().toLowerCase() != lower) continue;
+      if (examId != null && c.examId != null && c.examId != examId) continue;
+
+      int score = 0;
+      if (examId != null && c.examId == examId) score += 4;
+      if (c.examId == null) score += 2;
+      if (c.parentId == null) score += 1;
+
+      if (score > bestScore) {
+        bestScore = score;
+        bestMatch = c;
+      }
+    }
+    return bestMatch;
+  }
+
+  /// Resolves or creates a category (and optional subcategory) for Excel/CSV imports.
+  /// When only [categoryTitle] is provided, matches existing categories at ANY level
+  /// (root or subcategory) before creating a new root category, preventing duplicate
+  /// top-level folders for existing subcategories.
+  Future<Category> resolveCategoryForImport({
+    required String categoryTitle,
+    String? subcategoryTitle,
+    int? examId,
+  }) async {
+    String catClean = categoryTitle.trim();
+    String subClean = subcategoryTitle?.trim() ?? '';
+    if (catClean.isEmpty && subClean.isNotEmpty) {
+      catClean = subClean;
+      subClean = '';
+    }
+    if (catClean.isEmpty) {
+      throw ArgumentError('Category title cannot be empty during import.');
+    }
+
+    final existingParent = await findCategoryByTitle(catClean, examId: examId);
+    final parent = existingParent ??
+        await ensureCategory(title: catClean, examId: examId);
+
+    if (subClean.isEmpty) return parent;
+
+    return ensureCategory(
+      title: subClean,
+      parentId: parent.id,
+      examId: examId ?? parent.examId,
+    );
   }
 
   Future<int> insertCategory(Category category) async {
@@ -284,9 +350,15 @@ class CategoryRepo {
 
   Future<int> deleteCategory(int id) async {
     final db = await dbProvider.database;
-    // Recursively delete children
+    // Recursively delete children and unlink any questions referencing deleted categories
     final descendants = await getAllDescendantIds(id);
     final placeholders = List.filled(descendants.length, '?').join(',');
+    await db.update(
+      'quiz_questions',
+      {'category_id': null},
+      where: 'category_id IN ($placeholders)',
+      whereArgs: descendants.toList(),
+    );
     await db.delete(
       'categories',
       where: 'id IN ($placeholders)',

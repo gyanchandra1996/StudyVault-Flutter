@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/question.dart';
 import '../models/quiz_result.dart';
 import 'app_database.dart';
@@ -87,17 +89,40 @@ class QuizRepo {
     await batch.commit(noResult: true);
   }
 
+  Future<List<QuizQuestion>> getQuestionsByIds(List<int> ids) async {
+    if (ids.isEmpty) return [];
+    final db = await dbProvider.database;
+    final placeholders = List.filled(ids.length, '?').join(',');
+    final res = await db.query(
+      'quiz_questions',
+      where: 'id IN ($placeholders)',
+      whereArgs: ids,
+    );
+    final byId = {
+      for (final m in res)
+        if (m['id'] != null) (m['id'] as int): QuizQuestion.fromMap(m),
+    };
+    return [
+      for (final id in ids)
+        if (byId.containsKey(id)) byId[id]!,
+    ];
+  }
+
   /// Inserts [questions] while avoiding duplicate question texts.
-  /// If an existing question has no `category_id` (or belongs to a different
-  /// unlinked import) and [updateUnlinkedCategory] is true, its `category_id`,
-  /// `subject`, and `exam_id` are updated instead of creating a duplicate.
+  /// If an existing question has no valid `category_id` (null or deleted category)
+  /// and [updateUnlinkedCategory] is true, its `category_id`, `subject`, and
+  /// `exam_id` are updated instead of creating a duplicate.
   Future<QuestionImportSummary> insertQuestionsDeduplicated(
     List<QuizQuestion> questions, {
     bool updateUnlinkedCategory = true,
+    bool requireCategoryId = false,
   }) async {
     if (questions.isEmpty) return const QuestionImportSummary();
     final db = await dbProvider.database;
     final existing = await getAllQuestions();
+    final validCatRows = await db.rawQuery('SELECT id FROM categories');
+    final validCatIds = validCatRows.map((r) => r['id'] as int?).whereType<int>().toSet();
+
     final Map<String, QuizQuestion> existingByText = {};
     for (final q in existing) {
       existingByText[q.questionText.trim().toLowerCase()] = q;
@@ -110,15 +135,16 @@ class QuizRepo {
 
     for (final q in questions) {
       final key = q.questionText.trim().toLowerCase();
-      if (key.isEmpty) {
+      if (key.isEmpty || (requireCategoryId && q.categoryId == null)) {
         skipped++;
         continue;
       }
       final match = existingByText[key];
       if (match != null) {
+        final isUnlinked = match.categoryId == null || !validCatIds.contains(match.categoryId);
         if (updateUnlinkedCategory &&
             match.id != null &&
-            match.categoryId == null &&
+            isUnlinked &&
             q.categoryId != null) {
           batch.update(
             'quiz_questions',
@@ -208,10 +234,55 @@ class QuizRepo {
         final selected = userAnswers[i];
         final q = questions[i];
         if (selected != null && selected != q.correctOptionIndex) {
-          mistakes[q.questionText.trim()] = q;
+          mistakes[q.questionText.trim()] = (q.categoryId == null && r.categoryId != null)
+              ? q.copyWith(categoryId: r.categoryId, subject: r.displayCategory)
+              : q;
         }
       }
     }
     return mistakes.values.toList();
+  }
+
+  static const String _categoryQuizzesPrefsKey = 'category_quizzes_v1';
+
+  Future<List<CategoryQuizItem>> getAllCategoryQuizItems() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_categoryQuizzesPrefsKey);
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final list = jsonDecode(raw) as List<dynamic>;
+      return list
+          .whereType<Map>()
+          .map((m) => CategoryQuizItem.fromJson(Map<String, dynamic>.from(m)))
+          .toList()
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> saveCategoryQuizItem(CategoryQuizItem item) async {
+    final all = await getAllCategoryQuizItems();
+    final idx = all.indexWhere((e) => e.id == item.id);
+    if (idx != -1) {
+      all[idx] = item;
+    } else {
+      all.insert(0, item);
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _categoryQuizzesPrefsKey,
+      jsonEncode(all.map((e) => e.toJson()).toList()),
+    );
+  }
+
+  Future<void> deleteCategoryQuizItem(String id) async {
+    final all = await getAllCategoryQuizItems();
+    all.removeWhere((e) => e.id == id);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _categoryQuizzesPrefsKey,
+      jsonEncode(all.map((e) => e.toJson()).toList()),
+    );
   }
 }

@@ -31,10 +31,12 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
   Map<int, Set<int>> _descendantsByCatId = {};
   Category? _selectedCategory; // null = All Categories
   int? _lastLoadedExamId;
+  int _lastDataVersion = -1;
 
   List<QuizQuestion> _allQuestions = [];
   List<QuizQuestion> _mistakeQuestions = [];
   List<QuizResult> _pastResults = [];
+  List<CategoryQuizItem> _savedQuizItems = [];
   bool _isLoading = true;
   bool _hasLoadedOnce = false;
   String _searchQuery = '';
@@ -60,6 +62,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
     final study = Provider.of<StudyProvider>(context, listen: false);
     final examId = study.selectedExam?.id;
     _lastLoadedExamId = examId;
+    _lastDataVersion = study.dataVersion;
 
     final cats = await _categoryRepo.getCategoriesFlatByExam(examId);
     final Map<int, Set<int>> descMap = {};
@@ -69,9 +72,19 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
       }
     }
 
-    final questions = await _quizRepo.getAllQuestions();
+    final catIdSet = cats.map((c) => c.id).whereType<int>().toSet();
+    final allRawQuestions = await _quizRepo.getAllQuestions();
+    final questions = examId == null
+        ? allRawQuestions
+        : allRawQuestions
+            .where((q) =>
+                q.examId == null ||
+                q.examId == examId ||
+                (q.categoryId != null && catIdSet.contains(q.categoryId)))
+            .toList();
     final results = await _quizRepo.getAllResults();
     final mistakes = await _quizRepo.getMistakeQuestions();
+    final savedItems = await _quizRepo.getAllCategoryQuizItems();
 
     if (!mounted) return;
     setState(() {
@@ -84,6 +97,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
       _allQuestions = questions;
       _pastResults = results;
       _mistakeQuestions = mistakes;
+      _savedQuizItems = savedItems;
       _isLoading = false;
       _hasLoadedOnce = true;
     });
@@ -139,10 +153,43 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
       .where((q) => _matchesSelectedCategory(categoryId: q.categoryId, subjectOrName: q.subject))
       .toList();
 
-  int _questionCountForCategory(Category cat) {
-    if (cat.id == null) return 0;
+  List<CategoryQuizItem> get _filteredSavedItems => _savedQuizItems
+      .where((item) => _matchesSelectedCategory(categoryId: item.categoryId, subjectOrName: item.categoryName))
+      .toList();
+
+  List<QuizQuestion> _questionsForCategory(Category cat) {
+    if (cat.id == null) return [];
     final allowed = _descendantsByCatId[cat.id!] ?? {cat.id!};
-    return _allQuestions.where((q) => q.categoryId != null && allowed.contains(q.categoryId)).length;
+    return _allQuestions.where((q) {
+      if (q.categoryId != null) return allowed.contains(q.categoryId);
+      return q.subject.trim().toLowerCase() == cat.title.trim().toLowerCase();
+    }).toList();
+  }
+
+  List<QuizQuestion> _questionsForSavedItem(CategoryQuizItem item) {
+    final allowed = _descendantsByCatId[item.categoryId] ?? {item.categoryId};
+    final catQuestions = _allQuestions.where((q) {
+      if (q.categoryId != null) return allowed.contains(q.categoryId);
+      return q.subject.trim().toLowerCase() == item.categoryName.trim().toLowerCase();
+    }).toList();
+
+    if (item.questionIds.isNotEmpty) {
+      final byId = {
+        for (final q in catQuestions)
+          if (q.id != null) q.id!: q,
+      };
+      final assigned = [
+        for (final id in item.questionIds)
+          if (byId.containsKey(id)) byId[id]!,
+      ];
+      if (assigned.isNotEmpty) return assigned;
+    }
+    final count = item.questionCount.clamp(1, catQuestions.isEmpty ? 1 : catQuestions.length);
+    return catQuestions.take(count).toList();
+  }
+
+  int _questionCountForCategory(Category cat) {
+    return _questionsForCategory(cat).length;
   }
 
   void _showStartPracticeQuiz({
@@ -328,7 +375,10 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                         categoryId: resolvedCategoryId ?? (selected.isNotEmpty ? selected.first.categoryId : null),
                       ),
                     ),
-                  ).then((_) => _loadQuizData());
+                  ).then((_) {
+                    study.notifyDataChanged();
+                    _loadQuizData();
+                  });
                 },
               ),
             ],
@@ -345,7 +395,9 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
     final isDark = Theme.of(context).brightness == Brightness.dark;
     const primaryBlue = Color(0xFF1E3A8A);
 
-    if (_hasLoadedOnce && study.selectedExam?.id != _lastLoadedExamId) {
+    if (_hasLoadedOnce &&
+        (study.selectedExam?.id != _lastLoadedExamId ||
+            study.dataVersion != _lastDataVersion)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _loadQuizData();
       });
@@ -369,6 +421,12 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
         title: const Text('Assessments & Quizzes', style: TextStyle(fontWeight: FontWeight.bold)),
         elevation: 0.5,
         actions: [
+          if (settings.canEdit)
+            IconButton(
+              icon: const Icon(Icons.add_circle_outline, color: primaryBlue),
+              tooltip: 'Create Category Quiz / Assessment',
+              onPressed: () => _showCreateCategoryQuizDialog(),
+            ),
           if (settings.canManageFiles)
             IconButton(
               icon: const Icon(Icons.table_chart, color: Colors.teal),
@@ -409,7 +467,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
           unselectedLabelColor: isDark ? Colors.white60 : Colors.black54,
           indicatorWeight: 3,
           tabs: [
-            Tab(text: 'Assessments (${filteredResults.length})'),
+            Tab(text: 'Quizzes & Tests (${_selectedCategory == null ? _categories.where((c) => _questionCountForCategory(c) > 0).length : _filteredSavedItems.length + (filteredQuestions.isNotEmpty ? 2 : 0)})'),
             Tab(text: 'Mistake Bank (${filteredMistakes.length})'),
             Tab(text: 'Question Bank (${filteredQuestions.length})'),
           ],
@@ -532,7 +590,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                     controller: _tabController,
                     children: [
                       // TAB 1: Category Quizzes & Assessments
-                      _buildPastResultsTab(settings, filteredResults, filteredQuestions),
+                      _buildQuizzesAndAssessmentsTab(settings, filteredResults, filteredQuestions),
 
                       // TAB 2: Mistake Bank
                       _buildMistakeBankTab(filteredMistakes),
@@ -554,13 +612,822 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
     );
   }
 
-  Widget _buildPastResultsTab(
+  void _launchQuizRunner({
+    required String title,
+    required List<QuizQuestion> questions,
+    required String categoryName,
+    required int? categoryId,
+    int? durationMinutes,
+    double negativeRate = 0.0,
+    double marksPerQuestion = 1.0,
+    bool shuffleQuestions = true,
+  }) {
+    if (questions.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('No questions available in "$categoryName" yet.')),
+      );
+      return;
+    }
+    final study = Provider.of<StudyProvider>(context, listen: false);
+    final pool = List<QuizQuestion>.from(questions);
+    if (shuffleQuestions) pool.shuffle();
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => QuizRunnerScreen(
+          quizTitle: title,
+          questions: pool,
+          durationMinutes: durationMinutes,
+          categoryName: categoryName,
+          categoryId: categoryId,
+          negativeRate: negativeRate,
+          marksPerQuestion: marksPerQuestion,
+        ),
+      ),
+    ).then((_) {
+      study.notifyDataChanged();
+      _loadQuizData();
+    });
+  }
+
+  void _showQuizOrAssessmentDetails({
+    required String title,
+    required String categoryName,
+    required int? categoryId,
+    required bool isAssessment,
+    required List<QuizQuestion> questions,
+    int? durationMinutes,
+    double negativeRate = 0.0,
+    double marksPerQuestion = 1.0,
+    String? savedItemId,
+  }) {
+    final settings = Provider.of<SettingsProvider>(context, listen: false);
+    const primaryBlue = Color(0xFF1E3A8A);
+    final accent = isAssessment ? primaryBlue : Colors.teal;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => Dialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 500, maxHeight: 620),
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  CircleAvatar(
+                    backgroundColor: accent.withOpacity(0.12),
+                    child: Icon(
+                      isAssessment ? Icons.assignment_outlined : Icons.quiz_outlined,
+                      color: accent,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Category: $categoryName',
+                          style: TextStyle(fontSize: 12, color: accent, fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (savedItemId != null && settings.canDelete)
+                    IconButton(
+                      icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                      tooltip: 'Delete ${isAssessment ? "Assessment" : "Quiz"}',
+                      onPressed: () async {
+                        await _quizRepo.deleteCategoryQuizItem(savedItemId);
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        _loadQuizData();
+                      },
+                    ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(ctx),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  Chip(
+                    avatar: Icon(Icons.help_outline, size: 15, color: accent),
+                    label: Text('${questions.length} Questions', style: const TextStyle(fontSize: 12)),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  Chip(
+                    avatar: Icon(
+                      isAssessment ? Icons.timer_outlined : Icons.all_inclusive,
+                      size: 15,
+                      color: accent,
+                    ),
+                    label: Text(
+                      durationMinutes != null ? '$durationMinutes min Timed' : 'Untimed Mode',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  if (negativeRate > 0)
+                    Chip(
+                      label: Text(
+                        '+${marksPerQuestion.toStringAsFixed(0)} / -${(negativeRate * marksPerQuestion).toStringAsFixed(2)}',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Assigned Questions (${questions.length}):',
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+              ),
+              const SizedBox(height: 8),
+              Flexible(
+                child: questions.isEmpty
+                    ? Container(
+                        padding: const EdgeInsets.all(16),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.withOpacity(0.08),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          'No questions found in "$categoryName". Import Excel/CSV or add questions first.',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: Colors.grey, fontSize: 12.5),
+                        ),
+                      )
+                    : ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: questions.length,
+                        separatorBuilder: (_, __) => const Divider(height: 10),
+                        itemBuilder: (_, idx) {
+                          final q = questions[idx];
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              CircleAvatar(
+                                radius: 11,
+                                backgroundColor: accent.withOpacity(0.12),
+                                child: Text(
+                                  '${idx + 1}',
+                                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: accent),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      q.questionText,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),
+                                    ),
+                                    Text(
+                                      q.subject,
+                                      style: const TextStyle(fontSize: 10.5, color: Colors.grey),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('Close'),
+                  ),
+                  const Spacer(),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: accent,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    icon: const Icon(Icons.play_arrow_rounded, size: 20),
+                    label: Text(
+                      isAssessment ? 'Start Assessment' : 'Start Quiz',
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    onPressed: questions.isEmpty
+                        ? null
+                        : () {
+                            Navigator.pop(ctx);
+                            _launchQuizRunner(
+                              title: title,
+                              questions: questions,
+                              categoryName: categoryName,
+                              categoryId: categoryId,
+                              durationMinutes: durationMinutes,
+                              negativeRate: negativeRate,
+                              marksPerQuestion: marksPerQuestion,
+                            );
+                          },
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showCreateCategoryQuizDialog({bool defaultIsAssessment = false}) {
+    if (_categories.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Create or import a category first.')),
+      );
+      return;
+    }
+
+    Category targetCategory = _selectedCategory ??
+        _categories.firstWhere(
+          (c) => _questionCountForCategory(c) > 0,
+          orElse: () => _categories.first,
+        );
+    bool isAssessment = defaultIsAssessment;
+    final titleCtrl = TextEditingController(
+      text: '${targetCategory.title} ${isAssessment ? "Assessment" : "Quiz"}',
+    );
+    int durationMinutes = 15;
+    double negativeRate = 0.0;
+    double marksPerQuestion = 1.0;
+    bool pickSpecific = false;
+    final Set<int> selectedQuestionIds = {};
+    int questionCount = 10;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final catQuestions = _questionsForCategory(targetCategory);
+          final maxQ = catQuestions.length;
+          if (questionCount > maxQ && maxQ > 0) {
+            questionCount = maxQ;
+          }
+
+          return Dialog(
+            insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            child: Container(
+              constraints: const BoxConstraints(maxWidth: 520, maxHeight: 680),
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.playlist_add_check_rounded, color: Color(0xFF1E3A8A)),
+                      const SizedBox(width: 8),
+                      const Expanded(
+                        child: Text(
+                          'Create Category Quiz / Assessment',
+                          style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.pop(ctx),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SegmentedButton<bool>(
+                            segments: const [
+                              ButtonSegment(value: false, icon: Icon(Icons.quiz_outlined), label: Text('Quiz')),
+                              ButtonSegment(value: true, icon: Icon(Icons.assignment_outlined), label: Text('Assessment')),
+                            ],
+                            selected: {isAssessment},
+                            onSelectionChanged: (vals) {
+                              setDialogState(() {
+                                isAssessment = vals.first;
+                                if (titleCtrl.text.trim().isEmpty ||
+                                    titleCtrl.text.endsWith('Quiz') ||
+                                    titleCtrl.text.endsWith('Assessment')) {
+                                  titleCtrl.text = '${targetCategory.title} ${isAssessment ? "Assessment" : "Quiz"}';
+                                }
+                              });
+                            },
+                          ),
+                          const SizedBox(height: 12),
+                          DropdownButtonFormField<int>(
+                            value: targetCategory.id,
+                            isDense: true,
+                            decoration: const InputDecoration(
+                              labelText: 'Category',
+                              border: OutlineInputBorder(),
+                            ),
+                            items: _categories
+                                .where((c) => c.id != null)
+                                .map((c) => DropdownMenuItem<int>(
+                                      value: c.id!,
+                                      child: Text(
+                                        '${c.parentId != null ? "↳ " : ""}${c.title} (${_questionCountForCategory(c)} Qs)',
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontSize: 13),
+                                      ),
+                                    ))
+                                .toList(),
+                            onChanged: (catId) {
+                              if (catId == null) return;
+                              final found = _categories.where((c) => c.id == catId).toList();
+                              if (found.isNotEmpty) {
+                                setDialogState(() {
+                                  targetCategory = found.first;
+                                  selectedQuestionIds.clear();
+                                  final newMax = _questionsForCategory(targetCategory).length;
+                                  questionCount = newMax > 10 ? 10 : (newMax > 0 ? newMax : 1);
+                                  titleCtrl.text = '${targetCategory.title} ${isAssessment ? "Assessment" : "Quiz"}';
+                                });
+                              }
+                            },
+                          ),
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: titleCtrl,
+                            decoration: InputDecoration(
+                              labelText: isAssessment ? 'Assessment Title' : 'Quiz Title',
+                              border: const OutlineInputBorder(),
+                              isDense: true,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          if (catQuestions.isEmpty)
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: Colors.orange.withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                'No questions in "${targetCategory.title}" yet. Import Excel/CSV or add questions first.',
+                                style: const TextStyle(fontSize: 12, color: Colors.deepOrange),
+                              ),
+                            )
+                          else ...[
+                            SwitchListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: Text('Select Specific Questions (${catQuestions.length} available)', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                              value: pickSpecific,
+                              onChanged: (v) => setDialogState(() => pickSpecific = v),
+                            ),
+                            if (!pickSpecific) ...[
+                              const Text('Number of Questions:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                              const SizedBox(height: 6),
+                              Builder(builder: (_) {
+                                final counts = [3, 5, 10, 15, 20, maxQ]
+                                    .where((n) => n > 0 && n <= maxQ)
+                                    .toSet()
+                                    .toList()
+                                  ..sort();
+                                return Wrap(
+                                  spacing: 6,
+                                  children: counts.map((n) {
+                                    final sel = questionCount == n;
+                                    return ChoiceChip(
+                                      label: Text(n == maxQ ? 'All ($n)' : '$n Qs'),
+                                      selected: sel,
+                                      onSelected: (_) => setDialogState(() => questionCount = n),
+                                    );
+                                  }).toList(),
+                                );
+                              }),
+                            ] else ...[
+                              Container(
+                                height: 180,
+                                decoration: BoxDecoration(
+                                  border: Border.all(color: Colors.grey.shade300),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: ListView.builder(
+                                  itemCount: catQuestions.length,
+                                  itemBuilder: (_, i) {
+                                    final q = catQuestions[i];
+                                    final qid = q.id;
+                                    if (qid == null) return const SizedBox.shrink();
+                                    final checked = selectedQuestionIds.contains(qid);
+                                    return CheckboxListTile(
+                                      dense: true,
+                                      value: checked,
+                                      title: Text(
+                                        q.questionText,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontSize: 12),
+                                      ),
+                                      onChanged: (v) {
+                                        setDialogState(() {
+                                          if (v == true) {
+                                            selectedQuestionIds.add(qid);
+                                          } else {
+                                            selectedQuestionIds.remove(qid);
+                                          }
+                                        });
+                                      },
+                                    );
+                                  },
+                                ),
+                              ),
+                            ],
+                          ],
+                          if (isAssessment) ...[
+                            const SizedBox(height: 12),
+                            const Text('Duration:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                            const SizedBox(height: 6),
+                            Wrap(
+                              spacing: 6,
+                              children: [5, 10, 15, 20, 30, 45].map((m) {
+                                return ChoiceChip(
+                                  label: Text('${m}m'),
+                                  selected: durationMinutes == m,
+                                  onSelected: (_) => setDialogState(() => durationMinutes = m),
+                                );
+                              }).toList(),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        child: const Text('Cancel'),
+                      ),
+                      const Spacer(),
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF1E3A8A),
+                          foregroundColor: Colors.white,
+                        ),
+                        icon: const Icon(Icons.save_outlined, size: 18),
+                        label: Text('Save ${isAssessment ? "Assessment" : "Quiz"}'),
+                        onPressed: catQuestions.isEmpty ||
+                                (pickSpecific && selectedQuestionIds.isEmpty) ||
+                                targetCategory.id == null
+                            ? null
+                            : () async {
+                                final title = titleCtrl.text.trim().isNotEmpty
+                                    ? titleCtrl.text.trim()
+                                    : '${targetCategory.title} ${isAssessment ? "Assessment" : "Quiz"}';
+                                final qIds = pickSpecific
+                                    ? selectedQuestionIds.toList()
+                                    : const <int>[];
+                                final item = CategoryQuizItem(
+                                  id: DateTime.now().microsecondsSinceEpoch.toString(),
+                                  title: title,
+                                  categoryId: targetCategory.id!,
+                                  categoryName: targetCategory.title,
+                                  isAssessment: isAssessment,
+                                  durationMinutes: isAssessment ? durationMinutes : null,
+                                  questionIds: qIds,
+                                  questionCount: pickSpecific ? qIds.length : questionCount,
+                                  negativeRate: negativeRate,
+                                  marksPerQuestion: marksPerQuestion,
+                                );
+                                await _quizRepo.saveCategoryQuizItem(item);
+                                if (ctx.mounted) Navigator.pop(ctx);
+                                if (mounted) {
+                                  setState(() => _selectedCategory = targetCategory);
+                                  Provider.of<StudyProvider>(context, listen: false).notifyDataChanged();
+                                  _loadQuizData();
+                                }
+                              },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildQuizzesAndAssessmentsTab(
     SettingsProvider settings,
     List<QuizResult> results,
     List<QuizQuestion> availableQuestions,
   ) {
-    final catTitle = _selectedCategory?.title;
-    if (results.isEmpty) {
+    final selectedCat = _selectedCategory;
+    if (selectedCat == null) {
+      return _buildAllCategoriesOverview(settings, results);
+    }
+
+    final catSavedItems = _filteredSavedItems;
+    final savedQuizzes = catSavedItems.where((e) => !e.isAssessment).toList();
+    final savedAssessments = catSavedItems.where((e) => e.isAssessment).toList();
+
+    final directSubcategoriesWithQuestions = _categories
+        .where((c) => c.parentId == selectedCat.id && _questionCountForCategory(c) > 0)
+        .toList();
+
+    final hasAnyQuiz = savedQuizzes.isNotEmpty || availableQuestions.isNotEmpty;
+    final hasAnyAssessment =
+        savedAssessments.isNotEmpty || availableQuestions.isNotEmpty || results.isNotEmpty;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
+      children: [
+        // Category Summary Banner
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1E3A8A).withOpacity(0.06),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFF1E3A8A).withOpacity(0.18)),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.folder_special_rounded, color: Color(0xFF1E3A8A), size: 24),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      selectedCat.title,
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                    ),
+                    Text(
+                      '${availableQuestions.length} Questions • ${savedQuizzes.length + (availableQuestions.isNotEmpty ? 1 : 0)} Quizzes • ${savedAssessments.length + (availableQuestions.isNotEmpty ? 1 : 0)} Assessments',
+                      style: const TextStyle(fontSize: 11.5, color: Colors.grey),
+                    ),
+                  ],
+                ),
+              ),
+              if (settings.canEdit)
+                TextButton.icon(
+                  icon: const Icon(Icons.add, size: 16),
+                  label: const Text('Create', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                  onPressed: () => _showCreateCategoryQuizDialog(),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        // ==================== QUIZZES SECTION ====================
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.quiz_outlined, color: Colors.teal, size: 19),
+                const SizedBox(width: 6),
+                Text(
+                  'Quizzes (${savedQuizzes.length + (availableQuestions.isNotEmpty ? 1 + directSubcategoriesWithQuestions.length : 0)})',
+                  style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+            if (settings.canEdit)
+              TextButton.icon(
+                icon: const Icon(Icons.add_circle_outline, size: 15, color: Colors.teal),
+                label: const Text('+ Quiz', style: TextStyle(fontSize: 12, color: Colors.teal)),
+                onPressed: () => _showCreateCategoryQuizDialog(defaultIsAssessment: false),
+              ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        if (!hasAnyQuiz)
+          _buildCategoryEmptyBox(
+            icon: Icons.quiz_outlined,
+            color: Colors.teal,
+            title: 'No Quizzes in ${selectedCat.title}',
+            subtitle: 'Import Excel/CSV questions into ${selectedCat.title} to unlock category quizzes.',
+            settings: settings,
+          )
+        else ...[
+          if (availableQuestions.isNotEmpty)
+            _buildPlayableItemCard(
+              title: '${selectedCat.title} Practice Quiz',
+              subtitle: '${availableQuestions.length} Questions • Untimed • Auto-synced from ${selectedCat.title}',
+              badgeText: 'QUIZ',
+              color: Colors.teal,
+              icon: Icons.quiz_rounded,
+              buttonLabel: 'Start Quiz',
+              onTapDetails: () => _showQuizOrAssessmentDetails(
+                title: '${selectedCat.title} Practice Quiz',
+                categoryName: selectedCat.title,
+                categoryId: selectedCat.id,
+                isAssessment: false,
+                questions: availableQuestions,
+              ),
+              onTapStart: () => _launchQuizRunner(
+                title: '${selectedCat.title} Practice Quiz',
+                questions: availableQuestions,
+                categoryName: selectedCat.title,
+                categoryId: selectedCat.id,
+                durationMinutes: null,
+              ),
+            ),
+          ...directSubcategoriesWithQuestions.map((sub) {
+            final subQs = _questionsForCategory(sub);
+            return _buildPlayableItemCard(
+              title: '${sub.title} Topic Quiz',
+              subtitle: '${subQs.length} Questions • Subtopic of ${selectedCat.title}',
+              badgeText: 'TOPIC QUIZ',
+              color: Colors.teal.shade700,
+              icon: Icons.topic_outlined,
+              buttonLabel: 'Start Quiz',
+              onTapDetails: () => _showQuizOrAssessmentDetails(
+                title: '${sub.title} Topic Quiz',
+                categoryName: sub.title,
+                categoryId: sub.id,
+                isAssessment: false,
+                questions: subQs,
+              ),
+              onTapStart: () => _launchQuizRunner(
+                title: '${sub.title} Topic Quiz',
+                questions: subQs,
+                categoryName: sub.title,
+                categoryId: sub.id,
+                durationMinutes: null,
+              ),
+            );
+          }),
+          ...savedQuizzes.map((item) {
+            final itemQs = _questionsForSavedItem(item);
+            return _buildPlayableItemCard(
+              title: item.title,
+              subtitle: '${itemQs.length} Questions • Custom Category Quiz',
+              badgeText: 'CUSTOM QUIZ',
+              color: Colors.teal,
+              icon: Icons.playlist_play_rounded,
+              buttonLabel: 'Start Quiz',
+              onTapDetails: () => _showQuizOrAssessmentDetails(
+                title: item.title,
+                categoryName: item.categoryName,
+                categoryId: item.categoryId,
+                isAssessment: false,
+                questions: itemQs,
+                savedItemId: item.id,
+              ),
+              onTapStart: () => _launchQuizRunner(
+                title: item.title,
+                questions: itemQs,
+                categoryName: item.categoryName,
+                categoryId: item.categoryId,
+                durationMinutes: null,
+              ),
+            );
+          }),
+        ],
+
+        const SizedBox(height: 18),
+
+        // ==================== ASSESSMENTS SECTION ====================
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.assignment_turned_in_outlined, color: Color(0xFF1E3A8A), size: 19),
+                const SizedBox(width: 6),
+                Text(
+                  'Assessments (${savedAssessments.length + (availableQuestions.isNotEmpty ? 1 : 0)})',
+                  style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+            if (settings.canEdit)
+              TextButton.icon(
+                icon: const Icon(Icons.add_circle_outline, size: 15, color: Color(0xFF1E3A8A)),
+                label: const Text('+ Assessment', style: TextStyle(fontSize: 12, color: Color(0xFF1E3A8A))),
+                onPressed: () => _showCreateCategoryQuizDialog(defaultIsAssessment: true),
+              ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        if (!hasAnyAssessment)
+          _buildCategoryEmptyBox(
+            icon: Icons.assignment_outlined,
+            color: const Color(0xFF1E3A8A),
+            title: 'No Assessments in ${selectedCat.title}',
+            subtitle: 'Add questions or create a timed assessment for ${selectedCat.title}.',
+            settings: settings,
+          )
+        else ...[
+          if (availableQuestions.isNotEmpty)
+            _buildPlayableItemCard(
+              title: '${selectedCat.title} Timed Assessment',
+              subtitle: '${availableQuestions.length} Questions • 15 min Timed Mock Test',
+              badgeText: 'ASSESSMENT',
+              color: const Color(0xFF1E3A8A),
+              icon: Icons.timer_outlined,
+              buttonLabel: 'Start Assessment',
+              onTapDetails: () => _showQuizOrAssessmentDetails(
+                title: '${selectedCat.title} Timed Assessment',
+                categoryName: selectedCat.title,
+                categoryId: selectedCat.id,
+                isAssessment: true,
+                questions: availableQuestions,
+                durationMinutes: 15,
+              ),
+              onTapStart: () => _launchQuizRunner(
+                title: '${selectedCat.title} Timed Assessment',
+                questions: availableQuestions,
+                categoryName: selectedCat.title,
+                categoryId: selectedCat.id,
+                durationMinutes: 15,
+              ),
+            ),
+          ...savedAssessments.map((item) {
+            final itemQs = _questionsForSavedItem(item);
+            final mins = item.durationMinutes ?? 15;
+            return _buildPlayableItemCard(
+              title: item.title,
+              subtitle: '${itemQs.length} Questions • $mins min Timed Assessment',
+              badgeText: 'CUSTOM ASSESSMENT',
+              color: const Color(0xFF1E3A8A),
+              icon: Icons.fact_check_outlined,
+              buttonLabel: 'Start Assessment',
+              onTapDetails: () => _showQuizOrAssessmentDetails(
+                title: item.title,
+                categoryName: item.categoryName,
+                categoryId: item.categoryId,
+                isAssessment: true,
+                questions: itemQs,
+                durationMinutes: mins,
+                negativeRate: item.negativeRate,
+                marksPerQuestion: item.marksPerQuestion,
+                savedItemId: item.id,
+              ),
+              onTapStart: () => _launchQuizRunner(
+                title: item.title,
+                questions: itemQs,
+                categoryName: item.categoryName,
+                categoryId: item.categoryId,
+                durationMinutes: mins,
+                negativeRate: item.negativeRate,
+                marksPerQuestion: item.marksPerQuestion,
+              ),
+            );
+          }),
+        ],
+
+        if (results.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              const Icon(Icons.history_edu, color: Colors.indigo, size: 19),
+              const SizedBox(width: 6),
+              Text(
+                'Completed Results (${results.length})',
+                style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ...results.map((r) => _buildResultHistoryCard(r, settings)),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildAllCategoriesOverview(SettingsProvider settings, List<QuizResult> results) {
+    final activeCategories = _categories.where((cat) {
+      final hasQs = _questionCountForCategory(cat) > 0;
+      final hasSaved = _savedQuizItems.any((s) => s.categoryId == cat.id);
+      return hasQs || hasSaved;
+    }).toList();
+
+    if (activeCategories.isEmpty && results.isEmpty) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -569,53 +1436,19 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
             children: [
               const Icon(Icons.quiz_outlined, size: 64, color: Colors.grey),
               const SizedBox(height: 12),
-              Text(
-                catTitle != null
-                    ? 'No Quizzes or Assessments in $catTitle'
-                    : 'No Quiz Attempts Yet!',
+              const Text(
+                'No Category Quizzes or Assessments Yet!',
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 6),
-              Text(
-                catTitle != null
-                    ? (availableQuestions.isNotEmpty
-                        ? '${availableQuestions.length} questions ready in $catTitle. Start a quiz or timed assessment!'
-                        : 'Import Excel/CSV questions into $catTitle or generate with AI to start practicing.')
-                    : 'Take practice mock tests or generate quizzes with AI to build your score history.',
+              const Text(
+                'Import Excel/CSV questions into a category or generate with AI to see category-wise quizzes and assessments.',
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.grey),
+                style: TextStyle(color: Colors.grey),
               ),
-              const SizedBox(height: 20),
-              if (availableQuestions.isNotEmpty)
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 8,
-                  alignment: WrapAlignment.center,
-                  children: [
-                    OutlinedButton.icon(
-                      icon: const Icon(Icons.quiz_outlined),
-                      label: const Text('Start Quiz'),
-                      onPressed: () => _showStartPracticeQuiz(
-                        customQuestions: availableQuestions,
-                        defaultUntimed: true,
-                      ),
-                    ),
-                    ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF1E3A8A),
-                        foregroundColor: Colors.white,
-                      ),
-                      icon: const Icon(Icons.play_arrow),
-                      label: const Text('Start Assessment'),
-                      onPressed: () => _showStartPracticeQuiz(
-                        customQuestions: availableQuestions,
-                        defaultUntimed: false,
-                      ),
-                    ),
-                  ],
-                )
-              else if (settings.canManageFiles)
+              if (settings.canManageFiles) ...[
+                const SizedBox(height: 18),
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.teal,
@@ -629,91 +1462,330 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                       context: context,
                       builder: (_) => ImportQuestionsDialog(
                         examId: study.selectedExam?.id,
-                        initialCategory: _selectedCategory?.title,
-                        initialCategoryId: _selectedCategory?.id,
                         onImported: _loadQuizData,
                       ),
                     );
                   },
                 ),
+              ],
             ],
           ),
         ),
       );
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 80),
-      itemCount: results.length,
-      itemBuilder: (ctx, idx) {
-        final r = results[idx];
-        final percent = r.scorePercentage;
-        final isPass = percent >= 50;
-
-        return Card(
-          elevation: 1.5,
-          margin: const EdgeInsets.only(bottom: 12),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          child: ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            leading: CircleAvatar(
-              radius: 22,
-              backgroundColor: isPass ? Colors.green.withOpacity(0.15) : Colors.red.withOpacity(0.15),
-              child: Text(
-                '$percent%',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                  color: isPass ? Colors.green.shade800 : Colors.red.shade800,
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
+      children: [
+        if (activeCategories.isNotEmpty) ...[
+          const Text(
+            'Quizzes & Assessments by Category',
+            style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Select a category chip above or tap any category below to view its quizzes and assessments.',
+            style: TextStyle(fontSize: 11.5, color: Colors.grey),
+          ),
+          const SizedBox(height: 12),
+          ...activeCategories.map((cat) {
+            final catQs = _questionsForCategory(cat);
+            final catSaved = _savedQuizItems.where((s) => s.categoryId == cat.id).toList();
+            final quizCount = catSaved.where((s) => !s.isAssessment).length + (catQs.isNotEmpty ? 1 : 0);
+            final assessCount = catSaved.where((s) => s.isAssessment).length + (catQs.isNotEmpty ? 1 : 0);
+            return Card(
+              elevation: 1.5,
+              margin: const EdgeInsets.only(bottom: 10),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    InkWell(
+                      onTap: () => setState(() => _selectedCategory = cat),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            backgroundColor: const Color(0xFF1E3A8A).withOpacity(0.1),
+                            child: const Icon(Icons.folder_outlined, color: Color(0xFF1E3A8A)),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${cat.parentId != null ? "↳ " : ""}${cat.title}',
+                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                                ),
+                                Text(
+                                  '${catQs.length} Questions • $quizCount Quizzes • $assessCount Assessments',
+                                  style: const TextStyle(fontSize: 11.5, color: Colors.grey),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(Icons.chevron_right, color: Color(0xFF1E3A8A)),
+                        ],
+                      ),
+                    ),
+                    if (catQs.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.teal,
+                                side: const BorderSide(color: Colors.teal),
+                                visualDensity: VisualDensity.compact,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              ),
+                              icon: const Icon(Icons.quiz_outlined, size: 15),
+                              label: const Text('Start Quiz', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                              onPressed: () => _showQuizOrAssessmentDetails(
+                                title: '${cat.title} Practice Quiz',
+                                categoryName: cat.title,
+                                categoryId: cat.id,
+                                isAssessment: false,
+                                questions: catQs,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF1E3A8A),
+                                foregroundColor: Colors.white,
+                                visualDensity: VisualDensity.compact,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              ),
+                              icon: const Icon(Icons.timer_outlined, size: 15),
+                              label: const Text('Start Assessment', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                              onPressed: () => _showQuizOrAssessmentDetails(
+                                title: '${cat.title} Timed Assessment',
+                                categoryName: cat.title,
+                                categoryId: cat.id,
+                                isAssessment: true,
+                                questions: catQs,
+                                durationMinutes: 15,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
                 ),
               ),
-            ),
-            title: Text(r.quizTitle, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 4),
-                Text('Score: ${r.correctAnswers}/${r.totalQuestions} • Category: ${r.displayCategory}'),
-                Text(
-                  'Duration: ${(r.durationSeconds / 60).toStringAsFixed(1)} min',
-                  style: const TextStyle(fontSize: 11, color: Colors.grey),
-                ),
-              ],
-            ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (settings.canDelete && r.id != null)
-                  IconButton(
-                    icon: const Icon(Icons.delete_outline, size: 20, color: Colors.redAccent),
-                    tooltip: 'Delete Result',
-                    onPressed: () async {
-                      await _quizRepo.deleteQuizResult(r.id!);
-                      _loadQuizData();
-                    },
-                  ),
-                const Icon(Icons.chevron_right, color: Color(0xFF1E3A8A)),
-              ],
-            ),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => QuizScorecardScreen(
-                    quizTitle: r.quizTitle,
-                    categoryName: r.displayCategory,
-                    categoryId: r.categoryId,
-                    questions: r.parsedQuestions,
-                    selectedAnswers: r.parsedUserAnswers,
-                    correctCount: r.correctAnswers,
-                    durationSeconds: r.durationSeconds,
-                  ),
-                ),
-              ).then((_) => _loadQuizData());
-            },
+            );
+          }),
+        ],
+        if (results.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Text(
+            'Recent Completed Results (${results.length})',
+            style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold),
           ),
-        );
-      },
+          const SizedBox(height: 8),
+          ...results.map((r) => _buildResultHistoryCard(r, settings)),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildCategoryEmptyBox({
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String subtitle,
+    required SettingsProvider settings,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.05),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: color.withOpacity(0.18)),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, size: 36, color: color),
+          const SizedBox(height: 8),
+          Text(title, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+          const SizedBox(height: 4),
+          Text(subtitle, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+          if (settings.canManageFiles) ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.upload_file, size: 16, color: Colors.teal),
+              label: const Text('Import Excel / CSV', style: TextStyle(fontSize: 12, color: Colors.teal)),
+              onPressed: () {
+                final study = Provider.of<StudyProvider>(context, listen: false);
+                showDialog(
+                  context: context,
+                  builder: (_) => ImportQuestionsDialog(
+                    examId: study.selectedExam?.id,
+                    initialCategory: _selectedCategory?.title,
+                    initialCategoryId: _selectedCategory?.id,
+                    onImported: _loadQuizData,
+                  ),
+                );
+              },
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPlayableItemCard({
+    required String title,
+    required String subtitle,
+    required String badgeText,
+    required Color color,
+    required IconData icon,
+    required String buttonLabel,
+    required VoidCallback onTapDetails,
+    required VoidCallback onTapStart,
+  }) {
+    return Card(
+      elevation: 1.2,
+      margin: const EdgeInsets.only(bottom: 10),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: color.withOpacity(0.2)),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTapDetails,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 20,
+                backgroundColor: color.withOpacity(0.12),
+                child: Icon(icon, color: color, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: color.withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            badgeText,
+                            style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: color),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                    const SizedBox(height: 2),
+                    Text(subtitle, style: const TextStyle(fontSize: 11.5, color: Colors.grey)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: color,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  visualDensity: VisualDensity.compact,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+                icon: const Icon(Icons.play_arrow, size: 15),
+                label: Text(buttonLabel, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                onPressed: onTapStart,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildResultHistoryCard(QuizResult r, SettingsProvider settings) {
+    final percent = r.scorePercentage;
+    final isPass = percent >= 50;
+
+    return Card(
+      elevation: 1.5,
+      margin: const EdgeInsets.only(bottom: 10),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        leading: CircleAvatar(
+          radius: 22,
+          backgroundColor: isPass ? Colors.green.withOpacity(0.15) : Colors.red.withOpacity(0.15),
+          child: Text(
+            '$percent%',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 13,
+              color: isPass ? Colors.green.shade800 : Colors.red.shade800,
+            ),
+          ),
+        ),
+        title: Text(r.quizTitle, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5)),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 3),
+            Text('Score: ${r.correctAnswers}/${r.totalQuestions} • Category: ${r.displayCategory}', style: const TextStyle(fontSize: 12)),
+            Text(
+              'Duration: ${(r.durationSeconds / 60).toStringAsFixed(1)} min',
+              style: const TextStyle(fontSize: 11, color: Colors.grey),
+            ),
+          ],
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (settings.canDelete && r.id != null)
+              IconButton(
+                icon: const Icon(Icons.delete_outline, size: 20, color: Colors.redAccent),
+                tooltip: 'Delete Result',
+                onPressed: () async {
+                  await _quizRepo.deleteQuizResult(r.id!);
+                  if (mounted) {
+                    Provider.of<StudyProvider>(context, listen: false).notifyDataChanged();
+                  }
+                  _loadQuizData();
+                },
+              ),
+            const Icon(Icons.chevron_right, color: Color(0xFF1E3A8A)),
+          ],
+        ),
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => QuizScorecardScreen(
+                quizTitle: r.quizTitle,
+                categoryName: r.displayCategory,
+                categoryId: r.categoryId,
+                questions: r.parsedQuestions,
+                selectedAnswers: r.parsedUserAnswers,
+                correctCount: r.correctAnswers,
+                durationSeconds: r.durationSeconds,
+              ),
+            ),
+          ).then((_) => _loadQuizData());
+        },
+      ),
     );
   }
 

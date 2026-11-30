@@ -4,7 +4,9 @@ import '../providers/settings_provider.dart';
 import '../providers/study_provider.dart';
 import '../services/ai_service.dart';
 import '../services/offline_quiz_generator.dart';
+import '../database/category_repo.dart';
 import '../database/quiz_repo.dart';
+import '../models/category.dart';
 import '../models/question.dart';
 import '../screens/quiz_runner_screen.dart';
 
@@ -43,6 +45,8 @@ class _AiQuizModalState extends State<AiQuizModal> {
   bool _isLoading = false;
   String? _errorMessage;
   final QuizRepo _quizRepo = QuizRepo();
+  final CategoryRepo _categoryRepo = CategoryRepo();
+  List<Category> _availableCategories = [];
 
   // Quick subject suggestions
   final List<Map<String, String>> _topicSuggestions = [
@@ -59,12 +63,56 @@ class _AiQuizModalState extends State<AiQuizModal> {
   @override
   void initState() {
     super.initState();
-    if (widget.initialCategory != null && widget.initialCategory!.isNotEmpty) {
+    if (widget.initialCategoryId != null ||
+        (widget.initialCategory != null && widget.initialCategory!.isNotEmpty)) {
       _selectedCategory = widget.initialCategory;
       _selectedCategoryId = widget.initialCategoryId;
-      _titleController.text = '${widget.initialCategory} 1';
+      if (_selectedCategory != null && _selectedCategory!.isNotEmpty) {
+        _titleController.text = '$_selectedCategory 1';
+      }
     }
     _promptController.addListener(_onPromptChanged);
+    _loadCategories();
+  }
+
+  Future<void> _loadCategories() async {
+    final cats = List<Category>.from(
+      await _categoryRepo.getCategoriesFlatByExam(widget.examId),
+    );
+    if (_selectedCategoryId != null && !cats.any((c) => c.id == _selectedCategoryId)) {
+      final existing = await _categoryRepo.getCategoryById(_selectedCategoryId!);
+      if (existing != null) cats.add(existing);
+    }
+    if (!mounted) return;
+    setState(() {
+      _availableCategories = cats;
+      if (_selectedCategoryId != null) {
+        final match = cats.where((c) => c.id == _selectedCategoryId).toList();
+        if (match.isNotEmpty) {
+          _selectedCategory = match.first.title;
+          if (_titleController.text.isEmpty) {
+            _titleController.text = '${match.first.title} 1';
+          }
+        }
+      } else if (_selectedCategory != null) {
+        final match = cats.where((c) => c.title.toLowerCase() == _selectedCategory!.toLowerCase()).toList();
+        if (match.isNotEmpty) {
+          _selectedCategoryId = match.first.id;
+          _selectedCategory = match.first.title;
+        }
+      }
+    });
+  }
+
+  Future<int?> _resolveTargetCategoryId(String categoryName) async {
+    if (!_isCustomCategory && _selectedCategoryId != null) {
+      return _selectedCategoryId;
+    }
+    final cat = await _categoryRepo.resolveCategoryForImport(
+      categoryTitle: categoryName,
+      examId: widget.examId,
+    );
+    return cat.id;
   }
 
   void _onPromptChanged() {
@@ -139,6 +187,7 @@ class _AiQuizModalState extends State<AiQuizModal> {
     });
 
     try {
+      final resolvedCategoryId = await _resolveTargetCategoryId(categoryName);
       final questions = await AiService.generateQuestions(
         provider: settings.aiProvider,
         apiKey: settings.activeApiKey,
@@ -147,7 +196,7 @@ class _AiQuizModalState extends State<AiQuizModal> {
         category: categoryName,
         count: count,
         examId: widget.examId,
-        categoryId: _selectedCategoryId,
+        categoryId: resolvedCategoryId,
       );
 
       final taggedQuestions = questions.map((q) => QuizQuestion(
@@ -160,10 +209,13 @@ class _AiQuizModalState extends State<AiQuizModal> {
         explanation: q.explanation,
         subject: categoryName,
         examId: widget.examId,
-        categoryId: _selectedCategoryId,
+        categoryId: resolvedCategoryId,
       )).toList();
 
-      await _quizRepo.insertMultipleQuestions(taggedQuestions);
+      await _quizRepo.insertQuestionsDeduplicated(taggedQuestions, updateUnlinkedCategory: true);
+      if (mounted) {
+        await Provider.of<StudyProvider>(context, listen: false).loadCategoriesForSelectedExam();
+      }
       widget.onGenerated();
 
       if (!mounted) return;
@@ -176,7 +228,7 @@ class _AiQuizModalState extends State<AiQuizModal> {
             questions: taggedQuestions,
             quizTitle: quizTitle,
             categoryName: categoryName,
-            categoryId: _selectedCategoryId,
+            categoryId: resolvedCategoryId,
             durationMinutes: _isUntimed ? null : _durationMinutes,
             negativeRate: _negativeRate,
             marksPerQuestion: _marksPerQuestion,
@@ -203,15 +255,19 @@ class _AiQuizModalState extends State<AiQuizModal> {
     });
 
     try {
+      final resolvedCategoryId = await _resolveTargetCategoryId(categoryName);
       final questions = OfflineQuizGenerator.generateOfflineQuestions(
         topic: topic,
         category: categoryName,
         count: count,
         examId: widget.examId,
-        categoryId: _selectedCategoryId,
+        categoryId: resolvedCategoryId,
       );
 
-      await _quizRepo.insertMultipleQuestions(questions);
+      await _quizRepo.insertQuestionsDeduplicated(questions, updateUnlinkedCategory: true);
+      if (mounted) {
+        await Provider.of<StudyProvider>(context, listen: false).loadCategoriesForSelectedExam();
+      }
       widget.onGenerated();
 
       if (!mounted) return;
@@ -224,7 +280,7 @@ class _AiQuizModalState extends State<AiQuizModal> {
             questions: questions,
             quizTitle: '$quizTitle (Practice)',
             categoryName: categoryName,
-            categoryId: _selectedCategoryId,
+            categoryId: resolvedCategoryId,
             durationMinutes: _isUntimed ? null : _durationMinutes,
             negativeRate: _negativeRate,
             marksPerQuestion: _marksPerQuestion,
@@ -307,7 +363,20 @@ class _AiQuizModalState extends State<AiQuizModal> {
     final accent = settings.activeAccentColor;
 
     // Initialize category if not set
-    final availableCategories = study.categories;
+    final availableCategories = _availableCategories.isNotEmpty
+        ? _availableCategories
+        : study.categories;
+    final byId = {
+      for (final c in availableCategories)
+        if (c.id != null) c.id!: c,
+    };
+    String labelFor(Category c) {
+      if (c.parentId != null && byId.containsKey(c.parentId)) {
+        return '${byId[c.parentId]!.title} › ${c.title}';
+      }
+      return c.parentId != null ? '↳ ${c.title}' : c.title;
+    }
+
     if (_selectedCategory == null && !_isCustomCategory) {
       if (widget.initialCategory != null && widget.initialCategory!.isNotEmpty) {
         _selectedCategory = widget.initialCategory;
@@ -321,6 +390,23 @@ class _AiQuizModalState extends State<AiQuizModal> {
       }
       if (_titleController.text.isEmpty) {
         _titleController.text = '$_selectedCategory 1';
+      }
+    }
+
+    String? dropdownVal;
+    if (_isCustomCategory) {
+      dropdownVal = '__custom__';
+    } else if (_selectedCategoryId != null &&
+        availableCategories.any((c) => c.id == _selectedCategoryId)) {
+      dropdownVal = 'id_$_selectedCategoryId';
+    } else if (_selectedCategory != null) {
+      final match = availableCategories
+          .where((c) => c.title.toLowerCase() == _selectedCategory!.toLowerCase())
+          .toList();
+      if (match.isNotEmpty && match.first.id != null) {
+        dropdownVal = 'id_${match.first.id}';
+      } else {
+        dropdownVal = 'title_$_selectedCategory';
       }
     }
 
@@ -402,14 +488,22 @@ class _AiQuizModalState extends State<AiQuizModal> {
                         child: DropdownButton<String>(
                           isDense: true,
                           isExpanded: true,
-                          value: _isCustomCategory ? '__custom__' : _selectedCategory,
+                          value: dropdownVal,
                           items: [
-                            ...availableCategories.map((c) => DropdownMenuItem(
-                              value: c.title,
-                              child: Text(c.title, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
+                            if (!_isCustomCategory &&
+                                dropdownVal != null &&
+                                dropdownVal.startsWith('title_') &&
+                                _selectedCategory != null)
+                              DropdownMenuItem(
+                                value: dropdownVal,
+                                child: Text(_selectedCategory!, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
+                              ),
+                            ...availableCategories.where((c) => c.id != null).map((c) => DropdownMenuItem(
+                              value: 'id_${c.id}',
+                              child: Text(labelFor(c), overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
                             )),
-                            if (!availableCategories.any((c) => c.title == 'General'))
-                              const DropdownMenuItem(value: 'General', child: Text('General', style: TextStyle(fontSize: 13))),
+                            if (!availableCategories.any((c) => c.title.toLowerCase() == 'general'))
+                              const DropdownMenuItem(value: 'title_General', child: Text('General', style: TextStyle(fontSize: 13))),
                             DropdownMenuItem(
                               value: '__custom__',
                               child: Text('➕ Create New Subject...', style: TextStyle(color: accent, fontWeight: FontWeight.bold, fontSize: 13)),
@@ -421,14 +515,27 @@ class _AiQuizModalState extends State<AiQuizModal> {
                                 _isCustomCategory = true;
                                 _selectedCategoryId = null;
                               });
-                            } else if (val != null) {
-                              final match = availableCategories.where((c) => c.title == val).toList();
+                            } else if (val != null && val.startsWith('id_')) {
+                              final id = int.tryParse(val.substring(3));
+                              final match = availableCategories.where((c) => c.id == id).toList();
+                              if (match.isNotEmpty) {
+                                setState(() {
+                                  _isCustomCategory = false;
+                                  _selectedCategory = match.first.title;
+                                  _selectedCategoryId = match.first.id;
+                                  if (_titleController.text.isEmpty || _titleController.text.endsWith('1')) {
+                                    _titleController.text = '${match.first.title} 1';
+                                  }
+                                });
+                              }
+                            } else if (val != null && val.startsWith('title_')) {
+                              final title = val.substring(6);
                               setState(() {
                                 _isCustomCategory = false;
-                                _selectedCategory = val;
-                                _selectedCategoryId = match.isNotEmpty ? match.first.id : null;
+                                _selectedCategory = title;
+                                _selectedCategoryId = null;
                                 if (_titleController.text.isEmpty || _titleController.text.endsWith('1')) {
-                                  _titleController.text = '$val 1';
+                                  _titleController.text = '$title 1';
                                 }
                               });
                             }

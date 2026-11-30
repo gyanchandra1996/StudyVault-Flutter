@@ -19,6 +19,7 @@ class StudyProvider extends ChangeNotifier {
   List<PdfDocument> _recentPdfs = [];
   bool _isLoading = false;
   Future<void>? _inFlightLoad;
+  int _dataVersion = 0;
 
   List<Exam> get exams => _exams;
   Exam? get selectedExam => _selectedExam;
@@ -30,6 +31,12 @@ class StudyProvider extends ChangeNotifier {
       categoryId != null ? (_categoryStats[categoryId] ?? const CategoryStats()) : const CategoryStats();
   List<PdfDocument> get recentPdfs => _recentPdfs;
   bool get isLoading => _isLoading;
+  int get dataVersion => _dataVersion;
+
+  void notifyDataChanged() {
+    _dataVersion++;
+    notifyListeners();
+  }
 
   Future<void> loadInitialData({bool force = false}) {
     if (_inFlightLoad != null && !force) return _inFlightLoad!;
@@ -75,19 +82,20 @@ class StudyProvider extends ChangeNotifier {
     _recentPdfs = await _pdfRepo.getRecentPdfs();
 
     _isLoading = false;
+    _dataVersion++;
     notifyListeners();
   }
 
   void selectExam(Exam? exam) async {
     _selectedExam = exam;
     await loadCategoriesForSelectedExam();
-    notifyListeners();
   }
 
   Future<void> loadCategoriesForSelectedExam() async {
     _categories = await _categoryRepo.getCategoriesByExam(_selectedExam?.id);
     _categoryStats = await _categoryRepo.getAllCategoryStats();
     _categoryPdfCounts = _categoryStats.map((k, v) => MapEntry(k, v.pdfCount));
+    _dataVersion++;
     notifyListeners();
   }
 
@@ -138,6 +146,7 @@ class StudyProvider extends ChangeNotifier {
     _recentPdfs = await _pdfRepo.getRecentPdfs();
     _categoryStats = await _categoryRepo.getAllCategoryStats();
     _categoryPdfCounts = _categoryStats.map((k, v) => MapEntry(k, v.pdfCount));
+    _dataVersion++;
     notifyListeners();
   }
 }

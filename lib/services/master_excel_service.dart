@@ -115,6 +115,7 @@ class MasterExcelCommitResult {
   final int flashcardsAdded;
   final int notesAdded;
   final int skippedDuplicates;
+  final int uncategorizedSkipped;
 
   const MasterExcelCommitResult({
     this.categoriesCreated = 0,
@@ -123,6 +124,7 @@ class MasterExcelCommitResult {
     this.flashcardsAdded = 0,
     this.notesAdded = 0,
     this.skippedDuplicates = 0,
+    this.uncategorizedSkipped = 0,
   });
 
   int get totalAdded =>
@@ -411,11 +413,24 @@ class MasterExcelService {
       final header = rows.first.map((h) => h.trim().toLowerCase()).toList();
       final dataRows = rows.length > 1 ? rows.sublist(1) : const <List<String>>[];
 
-      int findCol(List<String> candidates) {
+      int findCol(
+        List<String> candidates, {
+        List<String> excludeSubstrings = const [],
+      }) {
+        // Pass 1: exact header match (normalized underscores/spaces)
+        for (int i = 0; i < header.length; i++) {
+          final h = header[i].replaceAll('_', ' ').trim();
+          for (final c in candidates) {
+            final cn = c.replaceAll('_', ' ').trim();
+            if (h == cn) return i;
+          }
+        }
+        // Pass 2: substring match respecting exclusions
         for (int i = 0; i < header.length; i++) {
           final h = header[i];
+          if (excludeSubstrings.any((ex) => h.contains(ex))) continue;
           for (final c in candidates) {
-            if (h == c || h.contains(c)) return i;
+            if (h.contains(c)) return i;
           }
         }
         return -1;
@@ -443,8 +458,11 @@ class MasterExcelService {
                 kind.contains('subject');
           });
       if (isUnifiedTypeSheet) {
-        final catCol = findCol(['category', 'subject', 'tab']);
-        final subCol = findCol(['subcategory', 'sub_category', 'topic']);
+        final catCol = findCol(
+          ['category', 'subject', 'tab', 'section'],
+          excludeSubstrings: ['sub'],
+        );
+        final subCol = findCol(['subcategory', 'sub_category', 'sub category', 'topic']);
         final titleCol = findCol(['title', 'question', 'name', 'term']);
         final contentCol = findCol(['formula', 'description', 'desc', 'answer', 'content', 'note']);
         final optACol = findCol(['option a', 'opt a', 'option_a']);
@@ -473,6 +491,13 @@ class MasterExcelService {
             final oC = cellAt(r, optCCol);
             final oD = cellAt(r, optDCol);
             if (q.isNotEmpty && oA.isNotEmpty && oB.isNotEmpty) {
+              final rawCat = cellAt(r, catCol);
+              final rawSub = cellAt(r, subCol);
+              final effectiveCat = rawCat.isNotEmpty ? rawCat : rawSub;
+              final effectiveSub = rawCat.isNotEmpty ? rawSub : '';
+              if (effectiveCat.isEmpty) {
+                warnings.add('$sheetName row ${rIdx + 2}: Missing category for question "$q".');
+              }
               quizzes.add(ExcelQuizEntry(
                 questionText: q,
                 optionA: oA,
@@ -481,8 +506,8 @@ class MasterExcelService {
                 optionD: oD.isNotEmpty ? oD : 'All of these',
                 correctOptionIndex: _parseCorrectIndex(cellAt(r, ansCol), [oA, oB, oC, oD]),
                 explanation: cellAt(r, expCol),
-                category: cellAt(r, catCol).isNotEmpty ? cellAt(r, catCol) : 'General',
-                subcategory: cellAt(r, subCol),
+                category: effectiveCat,
+                subcategory: effectiveSub,
               ));
             } else {
               warnings.add('$sheetName row ${rIdx + 2}: Skipped incomplete Quiz row.');
@@ -534,8 +559,11 @@ class MasterExcelService {
         final dCol = findCol(['option d', 'opt d', 'option_d', 'opt4']);
         final corrCol = findCol(['correct option', 'correct', 'answer', 'ans']);
         final expCol = findCol(['explanation', 'detail', 'solution']);
-        final catCol = findCol(['category', 'subject', 'section']);
-        final subCol = findCol(['subcategory', 'sub_category', 'topic']);
+        final catCol = findCol(
+          ['category', 'subject', 'section', 'main category'],
+          excludeSubstrings: ['sub'],
+        );
+        final subCol = findCol(['subcategory', 'sub_category', 'sub category', 'topic']);
 
         for (int rIdx = 0; rIdx < dataRows.length; rIdx++) {
           final r = dataRows[rIdx];
@@ -548,6 +576,15 @@ class MasterExcelService {
             warnings.add('$sheetName row ${rIdx + 2}: Missing question or options.');
             continue;
           }
+          final rawCat = catCol != -1
+              ? cellAt(r, catCol)
+              : (qCol == -1 && r.length >= 8 ? cellAt(r, 7) : '');
+          final rawSub = subCol != -1 ? cellAt(r, subCol) : '';
+          final effectiveCat = rawCat.isNotEmpty ? rawCat : rawSub;
+          final effectiveSub = rawCat.isNotEmpty ? rawSub : '';
+          if (effectiveCat.isEmpty) {
+            warnings.add('$sheetName row ${rIdx + 2}: Missing category for question "$qText".');
+          }
           quizzes.add(ExcelQuizEntry(
             questionText: qText,
             optionA: oA,
@@ -559,10 +596,8 @@ class MasterExcelService {
               [oA, oB, oC, oD],
             ),
             explanation: cellAt(r, expCol != -1 ? expCol : 6),
-            category: cellAt(r, catCol != -1 ? catCol : 7).isNotEmpty
-                ? cellAt(r, catCol != -1 ? catCol : 7)
-                : 'General',
-            subcategory: cellAt(r, subCol),
+            category: effectiveCat,
+            subcategory: effectiveSub,
           ));
         }
       } else if (sLower.contains('handbook') ||
@@ -613,7 +648,7 @@ class MasterExcelService {
           }
         }
       } else if (sLower.contains('categor') || sLower.contains('folder') || sLower.contains('subject') || hasSubcategory) {
-        final catCol = findCol(['category', 'subject', 'parent']);
+        final catCol = findCol(['category', 'subject', 'parent'], excludeSubstrings: ['sub']);
         final subCol = findCol(['subcategory', 'sub_category', 'sub category', 'topic']);
         final descCol = findCol(['description', 'desc']);
         for (final r in dataRows) {
@@ -660,6 +695,7 @@ class MasterExcelService {
   static Future<MasterExcelCommitResult> commitImport(
     MasterExcelParseResult parsed, {
     int? examId,
+    String? fallbackCategory,
     bool importHandbook = true,
     bool importQuizzes = true,
     bool importFlashcards = true,
@@ -679,26 +715,51 @@ class MasterExcelService {
     int flashcardsAdded = 0;
     int notesAdded = 0;
     int skipped = 0;
+    int uncategorizedSkipped = 0;
 
-    // Build category lookup cache (parentId|lowerTitle -> Category)
-    // Prefer categories matching examId over untagged (examId == null) ones.
-    final allCats = await catRepo.getAllCategories();
-    final Map<String, Category> catCache = {};
-    for (final c in allCats) {
-      if (c.examId == null) {
-        catCache['${c.parentId ?? "root"}::${c.title.trim().toLowerCase()}'] = c;
+    // Maintain a working list & lookup cache of categories so nested/existing
+    // subcategories are matched accurately instead of creating duplicate root folders.
+    final workingCats = List<Category>.from(await catRepo.getAllCategories());
+
+    Category? findBestMatch(String title, {int? parentId, bool anyLevel = false}) {
+      final lower = title.trim().toLowerCase();
+      if (lower.isEmpty) return null;
+      Category? best;
+      int bestScore = -1;
+      for (final c in workingCats) {
+        if (!anyLevel && c.parentId != parentId) continue;
+        if (c.title.trim().toLowerCase() != lower) continue;
+        if (examId != null && c.examId != null && c.examId != examId) continue;
+
+        int score = 0;
+        if (examId != null && c.examId == examId) score += 4;
+        if (c.examId == null) score += 2;
+        if (c.parentId == null) score += 1;
+        if (score > bestScore) {
+          bestScore = score;
+          best = c;
+        }
       }
-    }
-    for (final c in allCats) {
-      if (c.examId != null && (examId == null || c.examId == examId)) {
-        catCache['${c.parentId ?? "root"}::${c.title.trim().toLowerCase()}'] = c;
-      }
+      return best;
     }
 
-    Future<Category> ensureCategory(String title, {int? parentId, String desc = ''}) async {
-      final clean = title.trim().isEmpty ? 'General' : title.trim();
-      final key = '${parentId ?? "root"}::${clean.toLowerCase()}';
-      if (catCache.containsKey(key)) return catCache[key]!;
+    Future<Category> ensureCategory(
+      String title, {
+      int? parentId,
+      String desc = '',
+      bool anyLevelWhenRoot = false,
+    }) async {
+      final clean = title.trim();
+      if (clean.isEmpty) {
+        throw ArgumentError('Category title cannot be empty.');
+      }
+      final existing = findBestMatch(
+        clean,
+        parentId: parentId,
+        anyLevel: anyLevelWhenRoot && parentId == null,
+      );
+      if (existing != null) return existing;
+
       final insertedId = await catRepo.insertCategory(
         Category(
           title: clean,
@@ -714,7 +775,7 @@ class MasterExcelService {
         parentId: parentId,
         examId: examId,
       );
-      catCache[key] = created;
+      workingCats.add(created);
       categoriesCreated++;
       return created;
     }
@@ -722,7 +783,11 @@ class MasterExcelService {
     // 1. Categories
     if (importCategories) {
       for (final c in parsed.categoryItems) {
-        final parent = await ensureCategory(c.category, desc: c.subcategory.isEmpty ? c.description : '');
+        if (c.category.trim().isEmpty) continue;
+        final parent = await ensureCategory(
+          c.category,
+          desc: c.subcategory.isEmpty ? c.description : '',
+        );
         if (c.subcategory.trim().isNotEmpty) {
           await ensureCategory(c.subcategory, parentId: parent.id, desc: c.description);
         }
@@ -732,13 +797,35 @@ class MasterExcelService {
     // 2. Quizzes (and auto-link Categories & Subcategories)
     if (importQuizzes && parsed.quizItems.isNotEmpty) {
       final toInsert = <QuizQuestion>[];
+      final cleanFallback = fallbackCategory?.trim() ?? '';
+
       for (final q in parsed.quizItems) {
-        final parentCat = await ensureCategory(q.category);
-        Category targetCat = parentCat;
-        if (q.subcategory.trim().isNotEmpty) {
-          targetCat = await ensureCategory(q.subcategory, parentId: parentCat.id);
+        String rawCat = q.category.trim();
+        String rawSub = q.subcategory.trim();
+        if (rawCat.isEmpty && rawSub.isNotEmpty) {
+          rawCat = rawSub;
+          rawSub = '';
         }
-        if (targetCat.id == null) continue;
+        if (rawCat.isEmpty) {
+          if (cleanFallback.isNotEmpty) {
+            rawCat = cleanFallback;
+          } else {
+            uncategorizedSkipped++;
+            continue;
+          }
+        }
+
+        Category targetCat;
+        if (rawSub.isNotEmpty) {
+          final parentCat = await ensureCategory(rawCat, anyLevelWhenRoot: true);
+          targetCat = await ensureCategory(rawSub, parentId: parentCat.id);
+        } else {
+          targetCat = await ensureCategory(rawCat, anyLevelWhenRoot: true);
+        }
+        if (targetCat.id == null) {
+          uncategorizedSkipped++;
+          continue;
+        }
 
         toInsert.add(QuizQuestion(
           questionText: q.questionText,
@@ -759,6 +846,7 @@ class MasterExcelService {
           final summary = await quizRepo.insertQuestionsDeduplicated(
             toInsert,
             updateUnlinkedCategory: true,
+            requireCategoryId: true,
           );
           quizzesAdded = summary.inserted + summary.updated;
           skipped += summary.skippedDuplicates;
@@ -858,6 +946,7 @@ class MasterExcelService {
       flashcardsAdded: flashcardsAdded,
       notesAdded: notesAdded,
       skippedDuplicates: skipped,
+      uncategorizedSkipped: uncategorizedSkipped,
     );
   }
 
@@ -1098,6 +1187,9 @@ class MasterExcelService {
         final target = _extractAttr(attrs, 'Target');
         if (id != null && target != null) {
           var normalized = target.replaceAll('\\', '/');
+          if (normalized.startsWith('./')) {
+            normalized = normalized.substring(2);
+          }
           if (normalized.startsWith('/')) {
             normalized = normalized.substring(1);
           } else if (!normalized.startsWith('xl/')) {

@@ -70,9 +70,17 @@ class _QuestionModalState extends State<QuestionModal> {
   }
 
   Future<void> _loadCategories() async {
-    final cats = await _categoryRepo.getCategoriesFlatByExam(
-      widget.examId ?? widget.existingQuestion?.examId,
+    final cats = List<Category>.from(
+      await _categoryRepo.getCategoriesFlatByExam(
+        widget.examId ?? widget.existingQuestion?.examId,
+      ),
     );
+    if (_selectedCategoryId != null && !cats.any((c) => c.id == _selectedCategoryId)) {
+      final existingCat = await _categoryRepo.getCategoryById(_selectedCategoryId!);
+      if (existingCat != null) {
+        cats.add(existingCat);
+      }
+    }
     if (!mounted) return;
     setState(() {
       _availableCategories = cats;
@@ -85,6 +93,7 @@ class _QuestionModalState extends State<QuestionModal> {
         final match = cats.where((c) => c.title.toLowerCase() == _selectedCategory!.toLowerCase()).toList();
         if (match.isNotEmpty) {
           _selectedCategoryId = match.first.id;
+          _selectedCategory = match.first.title;
         }
       }
     });
@@ -110,10 +119,10 @@ class _QuestionModalState extends State<QuestionModal> {
         : (_selectedCategory ?? 'General');
 
     final effectiveExamId = widget.examId ?? widget.existingQuestion?.examId;
-    int? resolvedCategoryId = _selectedCategoryId;
+    int? resolvedCategoryId = _isCustomCategory ? null : _selectedCategoryId;
     if (resolvedCategoryId == null) {
-      final cat = await _categoryRepo.ensureCategory(
-        title: catName,
+      final cat = await _categoryRepo.resolveCategoryForImport(
+        categoryTitle: catName,
         examId: effectiveExamId,
       );
       resolvedCategoryId = cat.id;
@@ -255,12 +264,15 @@ class _QuestionModalState extends State<QuestionModal> {
     final availableCategories = _availableCategories.isNotEmpty
         ? _availableCategories
         : study.categories;
-    final seenTitles = <String>{};
-    final uniqueCats = <Category>[];
-    for (final c in availableCategories) {
-      if (seenTitles.add(c.title)) {
-        uniqueCats.add(c);
+    final byId = {
+      for (final c in availableCategories)
+        if (c.id != null) c.id!: c,
+    };
+    String labelFor(Category c) {
+      if (c.parentId != null && byId.containsKey(c.parentId)) {
+        return '${byId[c.parentId]!.title} › ${c.title}';
       }
+      return c.parentId != null ? '↳ ${c.title}' : c.title;
     }
 
     if (_selectedCategory == null && !_isCustomCategory) {
@@ -273,6 +285,23 @@ class _QuestionModalState extends State<QuestionModal> {
       } else {
         _selectedCategory = 'General';
         _selectedCategoryId = null;
+      }
+    }
+
+    String? dropdownVal;
+    if (_isCustomCategory) {
+      dropdownVal = '__custom__';
+    } else if (_selectedCategoryId != null &&
+        availableCategories.any((c) => c.id == _selectedCategoryId)) {
+      dropdownVal = 'id_$_selectedCategoryId';
+    } else if (_selectedCategory != null) {
+      final match = availableCategories
+          .where((c) => c.title.toLowerCase() == _selectedCategory!.toLowerCase())
+          .toList();
+      if (match.isNotEmpty && match.first.id != null) {
+        dropdownVal = 'id_${match.first.id}';
+      } else {
+        dropdownVal = 'title_$_selectedCategory';
       }
     }
 
@@ -376,26 +405,26 @@ class _QuestionModalState extends State<QuestionModal> {
                           child: DropdownButton<String>(
                             isExpanded: true,
                             isDense: true,
-                            value: _isCustomCategory ? '__custom__' : _selectedCategory,
+                            value: dropdownVal,
                             items: [
                               if (!_isCustomCategory &&
-                                  _selectedCategory != null &&
-                                  _selectedCategory != 'General' &&
-                                  !seenTitles.contains(_selectedCategory))
+                                  dropdownVal != null &&
+                                  dropdownVal.startsWith('title_') &&
+                                  _selectedCategory != null)
                                 DropdownMenuItem(
-                                  value: _selectedCategory,
+                                  value: dropdownVal,
                                   child: Text(_selectedCategory!, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
                                 ),
-                              ...uniqueCats.map((c) => DropdownMenuItem(
-                                value: c.title,
+                              ...availableCategories.where((c) => c.id != null).map((c) => DropdownMenuItem(
+                                value: 'id_${c.id}',
                                 child: Text(
-                                  c.parentId != null ? '↳ ${c.title}' : c.title,
+                                  labelFor(c),
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(fontSize: 13),
                                 ),
                               )),
-                              if (!seenTitles.contains('General'))
-                                const DropdownMenuItem(value: 'General', child: Text('General', style: TextStyle(fontSize: 13))),
+                              if (!availableCategories.any((c) => c.title.toLowerCase() == 'general'))
+                                const DropdownMenuItem(value: 'title_General', child: Text('General', style: TextStyle(fontSize: 13))),
                               DropdownMenuItem(
                                 value: '__custom__',
                                 child: Text('➕ New Category...', style: TextStyle(color: accent, fontWeight: FontWeight.bold, fontSize: 13)),
@@ -407,12 +436,21 @@ class _QuestionModalState extends State<QuestionModal> {
                                   _isCustomCategory = true;
                                   _selectedCategoryId = null;
                                 });
-                              } else if (val != null) {
-                                final match = availableCategories.where((c) => c.title == val).toList();
+                              } else if (val != null && val.startsWith('id_')) {
+                                final id = int.tryParse(val.substring(3));
+                                final match = availableCategories.where((c) => c.id == id).toList();
+                                if (match.isNotEmpty) {
+                                  setState(() {
+                                    _isCustomCategory = false;
+                                    _selectedCategory = match.first.title;
+                                    _selectedCategoryId = match.first.id;
+                                  });
+                                }
+                              } else if (val != null && val.startsWith('title_')) {
                                 setState(() {
                                   _isCustomCategory = false;
-                                  _selectedCategory = val;
-                                  _selectedCategoryId = match.isNotEmpty ? match.first.id : null;
+                                  _selectedCategory = val.substring(6);
+                                  _selectedCategoryId = null;
                                 });
                               }
                             },
