@@ -118,6 +118,20 @@ void main() {
       expect(restored.negativeRate, 0.25);
       expect(restored.marksPerQuestion, 2.0);
     });
+
+    test('CsvQuestionService extracts categoryPaths for multi-category Excel/CSV auto-detect', () {
+      const csv = 'Question,Option A,Option B,Option C,Option D,Correct Option,Explanation,Category,Subcategory\n'
+          'Q1?,A1,B1,C1,D1,A,Exp1,Science,Physics\n'
+          'Q2?,A2,B2,C2,D2,C,Exp2,History,';
+      final res = CsvQuestionService.parseCsvQuestions(csv);
+      expect(res.validCount, 2);
+      expect(res.missingCategoryCount, 0);
+      expect(res.categoryPaths.length, 2);
+      expect(res.categoryPaths[0].category, 'Science');
+      expect(res.categoryPaths[0].subcategory, 'Physics');
+      expect(res.categoryPaths[1].category, 'History');
+      expect(res.categoryPaths[1].subcategory, '');
+    });
   });
 
   group('FormattedAiText markdown helpers', () {
