@@ -254,79 +254,100 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
     final titleCtrl = TextEditingController(text: existing?.title ?? '');
     final descCtrl = TextEditingController(text: existing?.description ?? '');
     final study = Provider.of<StudyProvider>(context, listen: false);
+    String? validationError;
 
     await showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: Text(
-          isEdit
-              ? 'Edit Category'
-              : (parent != null ? 'New Subcategory in "${parent.title}"' : 'New Category'),
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: titleCtrl,
-              autofocus: true,
-              decoration: const InputDecoration(
-                labelText: 'Category Name *',
-                hintText: 'e.g. Computer Science, Stack',
-                border: OutlineInputBorder(),
-                isDense: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          title: Text(
+            isEdit
+                ? 'Edit Category'
+                : (parent != null ? 'New Subcategory in "${parent.title}"' : 'New Category'),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: titleCtrl,
+                autofocus: true,
+                decoration: InputDecoration(
+                  labelText: 'Category Name *',
+                  hintText: 'e.g. Computer Science, Stack',
+                  errorText: validationError,
+                  border: const OutlineInputBorder(),
+                  isDense: true,
+                ),
+                onChanged: (_) {
+                  if (validationError != null) {
+                    setDialogState(() => validationError = null);
+                  }
+                },
               ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: descCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Description (optional)',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+                maxLines: 2,
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
             ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: descCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Description (optional)',
-                border: OutlineInputBorder(),
-                isDense: true,
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF1E3A8A),
+                foregroundColor: Colors.white,
               ),
-              maxLines: 2,
+              onPressed: () async {
+                final title = titleCtrl.text.trim();
+                if (title.isEmpty) {
+                  setDialogState(() => validationError = 'Please enter a category name.');
+                  return;
+                }
+                final targetParentId = isEdit ? existing.parentId : parent?.id;
+                final duplicateExists = _categories.any((c) =>
+                    c.parentId == targetParentId &&
+                    c.id != existing?.id &&
+                    c.title.trim().toLowerCase() == title.toLowerCase());
+                if (duplicateExists) {
+                  setDialogState(() => validationError = 'A category named "$title" already exists here.');
+                  return;
+                }
+                final desc = descCtrl.text.trim();
+                if (isEdit) {
+                  await _categoryRepo.updateCategory(
+                    existing.copyWith(title: title, description: desc),
+                  );
+                } else {
+                  await _categoryRepo.insertCategory(
+                    Category(
+                      title: title,
+                      description: desc,
+                      parentId: parent?.id,
+                      examId: parent?.examId ?? study.selectedExam?.id,
+                    ),
+                  );
+                }
+                if (ctx.mounted) Navigator.pop(ctx);
+                if (mounted) {
+                  await study.loadCategoriesForSelectedExam();
+                  await _loadQuizData();
+                }
+              },
+              child: Text(isEdit ? 'Save' : 'Create'),
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF1E3A8A),
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () async {
-              final title = titleCtrl.text.trim();
-              if (title.isEmpty) return;
-              final desc = descCtrl.text.trim();
-              if (isEdit) {
-                await _categoryRepo.updateCategory(
-                  existing.copyWith(title: title, description: desc),
-                );
-              } else {
-                await _categoryRepo.insertCategory(
-                  Category(
-                    title: title,
-                    description: desc,
-                    parentId: parent?.id,
-                    examId: parent?.examId ?? study.selectedExam?.id,
-                  ),
-                );
-              }
-              if (ctx.mounted) Navigator.pop(ctx);
-              if (mounted) {
-                await study.loadCategoriesForSelectedExam();
-                await _loadQuizData();
-              }
-            },
-            child: Text(isEdit ? 'Save' : 'Create'),
-          ),
-        ],
       ),
     );
   }
@@ -1463,6 +1484,16 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                           '${availableQuestions.length} Questions • ${directSubcategories.length} Subcategories • $totalQuizzesCount Quizzes • $totalAssessmentsCount Assessments',
                           style: const TextStyle(fontSize: 11.5, color: Colors.grey),
                         ),
+                        if (selectedCat.description.trim().isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              selectedCat.description.trim(),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 11, color: Colors.blueGrey),
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -2033,6 +2064,33 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                             ),
                           ),
                         ],
+                      ),
+                    ] else if (settings.canManageFiles) ...[
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.teal,
+                            side: const BorderSide(color: Colors.teal),
+                            visualDensity: VisualDensity.compact,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          ),
+                          icon: const Icon(Icons.upload_file, size: 15),
+                          label: const Text('Import Excel / CSV Questions', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                          onPressed: () {
+                            final study = Provider.of<StudyProvider>(context, listen: false);
+                            showDialog(
+                              context: context,
+                              builder: (_) => ImportQuestionsDialog(
+                                examId: study.selectedExam?.id,
+                                initialCategory: cat.title,
+                                initialCategoryId: cat.id,
+                                onImported: _loadQuizData,
+                              ),
+                            );
+                          },
+                        ),
                       ),
                     ],
                   ],

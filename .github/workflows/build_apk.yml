@@ -91,10 +91,10 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: github.ref == 'refs/heads/main'
         with:
-          tag_name: v2.9.3
-          name: "Medhavi (मेधावी) Flutter v2.9.3 - Category-Wise Excel Import, Question Bank Sync & Quiz/Assessment Hub"
+          tag_name: v2.9.4
+          name: "Medhavi (मेधावी) Flutter v2.9.4 - Multi-Level Category Management, Master Import/Export & Quiz Hub"
           body: |
-            ### 📱 Medhavi (मेधावी) Flutter v2.9.3 Official Release APK
+            ### 📱 Medhavi (मेधावी) Flutter v2.9.4 Official Release APK
             - **1. Category-Wise Excel & CSV Import**: Questions imported from a category automatically map to that category (`category_id`), while auto-detect & Master Excel imports resolve Category/Subcategory hierarchies without losing links or creating duplicates.
             - **2. Question Bank Synchronization**: Imported and edited questions stay synchronized between Categories and Question Bank with deduplication.
             - **3. Category-Wise Quizzes & Assessments**: Dedicated category-filtered Quizzes and Timed Assessments sections with empty states, custom quiz/assessment creation, details preview, and Start Quiz / Start Assessment flows.
