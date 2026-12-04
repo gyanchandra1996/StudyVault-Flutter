@@ -91,6 +91,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     final name = p.basename(filePath);
 
     if (ext == '.pdf') {
+      final size = await file.length();
       await _saveRecentPath(filePath);
       if (!mounted) return;
       Navigator.push(
@@ -100,6 +101,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
             pdf: PdfDocument(
               title: p.basenameWithoutExtension(filePath),
               localPath: filePath,
+              fileSize: size,
             ),
           ),
         ),
