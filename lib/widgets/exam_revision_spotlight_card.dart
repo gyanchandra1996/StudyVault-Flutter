@@ -154,10 +154,12 @@ class _ExamRevisionSpotlightCardState extends State<ExamRevisionSpotlightCard> {
                 ),
                 TextButton(
                   onPressed: () {
-                    showDialog(
-                      context: context,
-                      builder: (_) => QuickRevisionHandbookModal(
-                        initialTabIndex: subject['tabIndex'] as int,
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => QuickRevisionHandbookModal(
+                          initialTabIndex: subject['tabIndex'] as int,
+                        ),
                       ),
                     ).then((_) => _loadRevised());
                   },

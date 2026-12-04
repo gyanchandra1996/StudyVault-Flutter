@@ -272,9 +272,9 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
         );
         break;
       case 'gk_cheat_sheets':
-        showDialog(
-          context: context,
-          builder: (_) => const QuickRevisionHandbookModal(),
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const QuickRevisionHandbookModal()),
         );
         break;
       case 'custom_pdf':

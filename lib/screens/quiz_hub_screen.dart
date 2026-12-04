@@ -18,8 +18,13 @@ import 'quiz_scorecard_screen.dart';
 
 class QuizHubScreen extends StatefulWidget {
   final VoidCallback? onOpenDrawer;
+  final bool embeddedInEduSpace;
 
-  const QuizHubScreen({Key? key, this.onOpenDrawer}) : super(key: key);
+  const QuizHubScreen({
+    Key? key,
+    this.onOpenDrawer,
+    this.embeddedInEduSpace = false,
+  }) : super(key: key);
 
   @override
   State<QuizHubScreen> createState() => _QuizHubScreenState();
@@ -47,7 +52,10 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(
+      length: widget.embeddedInEduSpace ? 2 : 3,
+      vsync: this,
+    );
     _loadQuizData(showLoading: true);
   }
 
@@ -598,121 +606,143 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
     final filteredMistakes = _filteredMistakes;
     final filteredQuestions = _filteredQuestions;
 
-    return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
-        leading: widget.onOpenDrawer != null
-            ? IconButton(
-                icon: const Icon(Icons.menu_rounded),
-                tooltip: 'Open Navigation Menu',
-                onPressed: widget.onOpenDrawer,
-              )
-            : null,
-        title: const Text('Assessments & Quizzes', style: TextStyle(fontWeight: FontWeight.bold)),
-        elevation: 0.5,
-        actions: [
-          if (settings.canEdit)
-            IconButton(
-              icon: const Icon(Icons.add_circle_outline, color: primaryBlue),
-              tooltip: 'Create Category Quiz / Assessment',
-              onPressed: () => _showCreateCategoryQuizDialog(),
-            ),
-          if (settings.canManageFiles)
-            IconButton(
-              icon: const Icon(Icons.table_chart, color: Colors.teal),
-              tooltip: 'Import Excel / CSV Questions',
-              onPressed: () {
-                showDialog(
-                  context: context,
-                  builder: (_) => ImportQuestionsDialog(
-                    examId: study.selectedExam?.id,
-                    initialCategory: _selectedCategory?.title,
-                    initialCategoryId: _selectedCategory?.id,
-                    onImported: _loadQuizData,
-                  ),
-                );
-              },
-            ),
-          if (settings.isAiEnabled && settings.isAiQuizEnabled && settings.canEdit)
-            IconButton(
-              icon: const Icon(Icons.auto_awesome, color: Colors.purple),
-              tooltip: 'AI Create Quiz',
-              onPressed: () {
-                showDialog(
-                  context: context,
-                  builder: (_) => AiQuizModal(
-                    examId: study.selectedExam?.id,
-                    initialCategory: _selectedCategory?.title,
-                    initialCategoryId: _selectedCategory?.id,
-                    onGenerated: _loadQuizData,
-                  ),
-                );
-              },
-            ),
-          if (settings.canEdit || settings.canManageFiles)
-            PopupMenuButton<String>(
-              icon: const Icon(Icons.more_vert),
-              tooltip: 'Category & Master Excel Tools',
-              onSelected: (val) {
-                if (val == 'new_cat') {
-                  _showCategoryEditorDialog(parent: _selectedCategory);
-                } else if (val == 'master_import') {
-                  _openMasterImport();
-                } else if (val == 'master_export') {
-                  _runMasterExport();
-                }
-              },
-              itemBuilder: (_) => [
-                if (settings.canEdit)
-                  PopupMenuItem(
-                    value: 'new_cat',
-                    child: Row(
-                      children: [
-                        const Icon(Icons.create_new_folder_outlined, size: 18, color: primaryBlue),
-                        const SizedBox(width: 8),
-                        Text(_selectedCategory == null ? 'New Category' : 'New Subcategory'),
-                      ],
-                    ),
-                  ),
-                if (settings.canManageFiles)
-                  const PopupMenuItem(
-                    value: 'master_import',
-                    child: Row(
-                      children: [
-                        Icon(Icons.upload_file_rounded, size: 18, color: Colors.teal),
-                        SizedBox(width: 8),
-                        Text('Master Excel Import'),
-                      ],
-                    ),
-                  ),
-                if (settings.canManageFiles)
-                  const PopupMenuItem(
-                    value: 'master_export',
-                    child: Row(
-                      children: [
-                        Icon(Icons.download_for_offline_outlined, size: 18, color: Colors.indigo),
-                        SizedBox(width: 8),
-                        Text('Master Excel Export'),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-        ],
-        bottom: TabBar(
-          controller: _tabController,
-          indicatorColor: primaryBlue,
-          labelColor: primaryBlue,
-          unselectedLabelColor: isDark ? Colors.white60 : Colors.black54,
-          indicatorWeight: 3,
-          tabs: [
-            Tab(text: 'Quizzes & Tests (${_selectedCategory == null ? _categories.where((c) => _questionCountForCategory(c) > 0).length : _filteredSavedItems.length + (filteredQuestions.isNotEmpty ? 2 : 0)})'),
-            Tab(text: 'Mistake Bank (${filteredMistakes.length})'),
-            Tab(text: 'Question Bank (${filteredQuestions.length})'),
+    final quizTabs = <Tab>[
+      Tab(text: 'Quizzes & Tests (${_selectedCategory == null ? _categories.where((c) => _questionCountForCategory(c) > 0).length : _filteredSavedItems.length + (filteredQuestions.isNotEmpty ? 2 : 0)})'),
+      if (!widget.embeddedInEduSpace) Tab(text: 'Mistake Bank (${filteredMistakes.length})'),
+      Tab(text: 'Question Bank (${filteredQuestions.length})'),
+    ];
+
+    final List<Widget> actionWidgets = [
+      if (settings.canEdit)
+        IconButton(
+          icon: const Icon(Icons.add_circle_outline, color: primaryBlue),
+          tooltip: 'Create Category Quiz / Assessment',
+          onPressed: () => _showCreateCategoryQuizDialog(),
+        ),
+      if (settings.canManageFiles)
+        IconButton(
+          icon: const Icon(Icons.table_chart, color: Colors.teal),
+          tooltip: 'Import Excel / CSV Questions',
+          onPressed: () {
+            showDialog(
+              context: context,
+              builder: (_) => ImportQuestionsDialog(
+                examId: study.selectedExam?.id,
+                initialCategory: _selectedCategory?.title,
+                initialCategoryId: _selectedCategory?.id,
+                onImported: _loadQuizData,
+              ),
+            );
+          },
+        ),
+      if (settings.isAiEnabled && settings.isAiQuizEnabled && settings.canEdit)
+        IconButton(
+          icon: const Icon(Icons.auto_awesome, color: Colors.purple),
+          tooltip: 'AI Create Quiz',
+          onPressed: () {
+            showDialog(
+              context: context,
+              builder: (_) => AiQuizModal(
+                examId: study.selectedExam?.id,
+                initialCategory: _selectedCategory?.title,
+                initialCategoryId: _selectedCategory?.id,
+                onGenerated: _loadQuizData,
+              ),
+            );
+          },
+        ),
+      if (settings.canEdit || settings.canManageFiles)
+        PopupMenuButton<String>(
+          icon: const Icon(Icons.more_vert),
+          tooltip: 'Category & Master Excel/CSV Tools',
+          onSelected: (val) {
+            if (val == 'new_cat') {
+              _showCategoryEditorDialog(parent: _selectedCategory);
+            } else if (val == 'master_import') {
+              _openMasterImport();
+            } else if (val == 'master_export') {
+              _runMasterExport();
+            }
+          },
+          itemBuilder: (_) => [
+            if (settings.canEdit)
+              PopupMenuItem(
+                value: 'new_cat',
+                child: Row(
+                  children: [
+                    const Icon(Icons.create_new_folder_outlined, size: 18, color: primaryBlue),
+                    const SizedBox(width: 8),
+                    Text(_selectedCategory == null ? 'New Category' : 'New Subcategory'),
+                  ],
+                ),
+              ),
+            if (settings.canManageFiles)
+              const PopupMenuItem(
+                value: 'master_import',
+                child: Row(
+                  children: [
+                    Icon(Icons.upload_file_rounded, size: 18, color: Colors.teal),
+                    SizedBox(width: 8),
+                    Text('Master Excel / CSV Import'),
+                  ],
+                ),
+              ),
+            if (settings.canManageFiles)
+              const PopupMenuItem(
+                value: 'master_export',
+                child: Row(
+                  children: [
+                    Icon(Icons.download_for_offline_outlined, size: 18, color: Colors.indigo),
+                    SizedBox(width: 8),
+                    Text('Master Excel Export'),
+                  ],
+                ),
+              ),
           ],
         ),
-      ),
+    ];
+
+    return Scaffold(
+      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+      appBar: widget.embeddedInEduSpace
+          ? AppBar(
+              backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+              automaticallyImplyLeading: false,
+              toolbarHeight: 46,
+              elevation: 0.5,
+              title: TabBar(
+                controller: _tabController,
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                indicatorColor: primaryBlue,
+                labelColor: primaryBlue,
+                unselectedLabelColor: isDark ? Colors.white60 : Colors.black54,
+                indicatorWeight: 2.5,
+                tabs: quizTabs,
+              ),
+              actions: actionWidgets,
+            )
+          : AppBar(
+              backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+              leading: widget.onOpenDrawer != null
+                  ? IconButton(
+                      icon: const Icon(Icons.menu_rounded),
+                      tooltip: 'Open Navigation Menu',
+                      onPressed: widget.onOpenDrawer,
+                    )
+                  : null,
+              title: const Text('Assessments & Quizzes', style: TextStyle(fontWeight: FontWeight.bold)),
+              elevation: 0.5,
+              actions: actionWidgets,
+              bottom: TabBar(
+                controller: _tabController,
+                indicatorColor: primaryBlue,
+                labelColor: primaryBlue,
+                unselectedLabelColor: isDark ? Colors.white60 : Colors.black54,
+                indicatorWeight: 3,
+                tabs: quizTabs,
+              ),
+            ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : Column(
@@ -879,8 +909,9 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                       // TAB 1: Category Quizzes & Assessments
                       _buildQuizzesAndAssessmentsTab(settings, filteredResults, filteredQuestions),
 
-                      // TAB 2: Mistake Bank
-                      _buildMistakeBankTab(filteredMistakes),
+                      // TAB 2: Mistake Bank (when standalone)
+                      if (!widget.embeddedInEduSpace)
+                        _buildMistakeBankTab(filteredMistakes),
 
                       // TAB 3: Question Bank Explorer
                       _buildQuestionPoolTab(settings, filteredQuestions, study),

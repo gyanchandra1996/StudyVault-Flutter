@@ -574,9 +574,9 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                       title: 'Exam Revision',
                       subtitle: 'Handbook & Formulas',
                       onTap: () {
-                        showDialog(
-                          context: context,
-                          builder: (_) => const QuickRevisionHandbookModal(),
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const QuickRevisionHandbookModal()),
                         );
                       },
                     ),
@@ -656,7 +656,8 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                       title: 'Import CSV',
                       subtitle: 'Question Bank',
                       onTap: () {
-                        if (widget.onNavigateToTab != null) widget.onNavigateToTab!(3); // Go to Quizzes Tab
+                        Provider.of<StudyProvider>(context, listen: false).requestEduSpaceTab(1);
+                        if (widget.onNavigateToTab != null) widget.onNavigateToTab!(1); // Go to EduSpace Quiz Tab
                       },
                     ),
                     _buildInstantActionCard(

@@ -346,6 +346,231 @@ class MasterExcelService {
     return await file.writeAsBytes(bytes, flush: true);
   }
 
+  static String _csvEscape(String value) {
+    if (value.contains(',') || value.contains('"') || value.contains('\n') || value.contains('\r')) {
+      return '"${value.replaceAll('"', '""')}"';
+    }
+    return value;
+  }
+
+  static String _rowsToCsv(List<List<String>> rows) {
+    return rows.map((r) => r.map(_csvEscape).join(',')).join('\n');
+  }
+
+  /// Builds a unified Master CSV template that imports Handbook, Quiz,
+  /// Flashcards, Categories, and Notes from a single `.csv` file.
+  static String buildMasterCsvTemplate() {
+    final rows = <List<String>>[
+      [
+        'Type',
+        'Category',
+        'Subcategory',
+        'Title',
+        'Content',
+        'Option A',
+        'Option B',
+        'Option C',
+        'Option D',
+        'Correct Option',
+        'Explanation',
+      ],
+      [
+        'Category',
+        'Computer Science',
+        'Data Structures',
+        '',
+        'Stacks, Queues, Trees & Graphs',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+      ],
+      [
+        'Handbook',
+        'Math Formulas',
+        '',
+        'Compound Interest Shortcut',
+        'A = P * (1 + R/100)^T | 2-Year (CI - SI) = P * (R/100)^2',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+      ],
+      [
+        'Quiz',
+        'Computer Science',
+        'Data Structures',
+        'Which data structure follows LIFO (Last In, First Out)?',
+        '',
+        'Queue',
+        'Stack',
+        'Linked List',
+        'Binary Tree',
+        'B',
+        'Stack pushes and pops elements from the top (LIFO order).',
+      ],
+      [
+        'Flashcard',
+        'General Science',
+        '',
+        'pH range of human blood',
+        '7.35 to 7.45 (slightly basic)',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+      ],
+      [
+        'Note',
+        'General',
+        '',
+        'Revision Checklist',
+        'Revise weak formulas daily for 20 minutes and attempt 15 mixed MCQs.',
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+      ],
+    ];
+    return _rowsToCsv(rows);
+  }
+
+  static Future<File> saveMasterCsvTemplateFile() async {
+    final dir = await getApplicationDocumentsDirectory();
+    final file = File('${dir.path}/Medhavi_Master_Import_Template.csv');
+    return await file.writeAsString(buildMasterCsvTemplate(), flush: true);
+  }
+
+  /// Exports Categories, Handbook Formulas, Quizzes, Flashcards, and Notes into one unified Master CSV.
+  static Future<File> exportCurrentMasterCsv() async {
+    final catRepo = CategoryRepo();
+    final quizRepo = QuizRepo();
+    final fcRepo = FlashcardRepo();
+    final noteRepo = NoteRepo();
+
+    final allCats = await catRepo.getAllCategories();
+    final catById = {for (final c in allCats) if (c.id != null) c.id!: c};
+    final questions = await quizRepo.getAllQuestions();
+    final flashcards = await fcRepo.getAllFlashcards();
+    final notes = await noteRepo.getAllNotes();
+
+    final rows = <List<String>>[
+      [
+        'Type',
+        'Category',
+        'Subcategory',
+        'Title',
+        'Content',
+        'Option A',
+        'Option B',
+        'Option C',
+        'Option D',
+        'Correct Option',
+        'Explanation',
+      ],
+    ];
+
+    // Categories
+    final exportedIds = <int>{};
+    bool added = true;
+    while (added) {
+      added = false;
+      for (final c in allCats) {
+        if (c.id == null || exportedIds.contains(c.id)) continue;
+        if (c.parentId == null) {
+          rows.add(['Category', c.title, '', '', c.description, '', '', '', '', '', '']);
+          exportedIds.add(c.id!);
+          added = true;
+        } else if (exportedIds.contains(c.parentId) && catById.containsKey(c.parentId)) {
+          rows.add(['Category', catById[c.parentId]!.title, c.title, '', c.description, '', '', '', '', '', '']);
+          exportedIds.add(c.id!);
+          added = true;
+        }
+      }
+    }
+
+    // Custom Handbook
+    final prefs = await SharedPreferences.getInstance();
+    final customJson = prefs.getString('revision_handbook_custom_tabs_v2');
+    if (customJson != null && customJson.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(customJson) as Map<String, dynamic>;
+        decoded.forEach((tab, list) {
+          if (list is List) {
+            for (final item in list) {
+              if (item is Map) {
+                rows.add([
+                  'Handbook',
+                  tab,
+                  '',
+                  item['title']?.toString() ?? '',
+                  item['desc']?.toString() ?? '',
+                  '',
+                  '',
+                  '',
+                  '',
+                  '',
+                  '',
+                ]);
+              }
+            }
+          }
+        });
+      } catch (_) {}
+    }
+
+    // Quizzes
+    const letters = ['A', 'B', 'C', 'D'];
+    for (final q in questions) {
+      String catName = q.subject;
+      String subName = '';
+      if (q.categoryId != null && catById.containsKey(q.categoryId)) {
+        final c = catById[q.categoryId]!;
+        if (c.parentId != null && catById.containsKey(c.parentId)) {
+          catName = catById[c.parentId]!.title;
+          subName = c.title;
+        } else {
+          catName = c.title;
+        }
+      }
+      rows.add([
+        'Quiz',
+        catName,
+        subName,
+        q.questionText,
+        '',
+        q.optionA,
+        q.optionB,
+        q.optionC,
+        q.optionD,
+        letters[q.correctOptionIndex.clamp(0, 3)],
+        q.explanation,
+      ]);
+    }
+
+    // Flashcards
+    for (final f in flashcards) {
+      rows.add(['Flashcard', f.category, '', f.question, f.answer, '', '', '', '', '', '']);
+    }
+
+    // Notes
+    for (final n in notes) {
+      rows.add(['Note', 'General', '', n.pdfTitle ?? 'Study Note', n.noteText, '', '', '', '', '', '']);
+    }
+
+    final dir = await getApplicationDocumentsDirectory();
+    final file = File('${dir.path}/Medhavi_Master_Data_Export.csv');
+    return await file.writeAsString(_rowsToCsv(rows), flush: true);
+  }
+
   // ==================== PARSING ENTRYPOINTS ====================
 
   static Future<MasterExcelParseResult> parseFile(String filePath) async {
@@ -370,7 +595,26 @@ class MasterExcelService {
     var clean = rawText;
     if (clean.startsWith('\uFEFF')) clean = clean.substring(1);
     final rows = _parseCsvRows(clean);
-    return classifySheets({'Sheet1': rows});
+    if (rows.isEmpty) return const MasterExcelParseResult();
+
+    // Support multi-section Master CSVs (e.g. rows starting with "# Handbook" or "--- Quiz ---")
+    final sections = <String, List<List<String>>>{};
+    String currentSection = 'Sheet1';
+    for (final row in rows) {
+      final nonEmpty = row.where((c) => c.trim().isNotEmpty).toList();
+      if (nonEmpty.length == 1) {
+        final marker = nonEmpty.first.trim();
+        final match = RegExp(r'^(?:#+|---+|===+)\s*([A-Za-z0-9 &_-]+?)\s*(?:---+|===+)?$').firstMatch(marker);
+        if (match != null) {
+          currentSection = match.group(1)!.trim();
+          sections.putIfAbsent(currentSection, () => []);
+          continue;
+        }
+      }
+      sections.putIfAbsent(currentSection, () => []).add(row);
+    }
+
+    return classifySheets(sections);
   }
 
   static MasterExcelParseResult parseXlsxBytes(Uint8List bytes) {

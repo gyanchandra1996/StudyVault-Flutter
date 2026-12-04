@@ -478,105 +478,105 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
     final settings = Provider.of<SettingsProvider>(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     if (_isLoading) {
-      return const Dialog(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()));
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
     }
 
     final extraCustomEntries = _extraCustomTabEntries();
     final totalCount = _totalTopicCount();
     final revisedCount = _revisedKeys.length.clamp(0, totalCount);
     final progressRatio = totalCount > 0 ? (revisedCount / totalCount).clamp(0.0, 1.0) : 0.0;
+    final topPad = MediaQuery.of(context).padding.top;
 
-    return Dialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 18),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 600, maxHeight: 790),
-        child: Column(
-          children: [
-            // Gradient Header with Progress Tracker & Recall Mode Toggle
-            Container(
-              padding: const EdgeInsets.fromLTRB(16, 14, 10, 12),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Colors.deepOrange.shade800, Colors.amber.shade800],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+    return Scaffold(
+      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+      body: Column(
+        children: [
+          // Gradient Header with Back Button, Progress Tracker & Recall Mode Toggle
+          Container(
+            padding: EdgeInsets.fromLTRB(8, topPad + 10, 12, 12),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Colors.deepOrange.shade800, Colors.amber.shade800],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.18),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(Icons.auto_stories_rounded, color: Colors.white, size: 22),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+                      tooltip: 'Back',
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.18),
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                      const SizedBox(width: 10),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                      child: const Icon(Icons.auto_stories_rounded, color: Colors.white, size: 22),
+                    ),
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Exam Revision & Handbook',
+                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+                          ),
+                          Text(
+                            'Interactive Formulas, Rules, Active Recall & Progress',
+                            style: TextStyle(color: Colors.white70, fontSize: 11),
+                          ),
+                        ],
+                      ),
+                    ),
+                    // Mode switch: List vs Flash Recall
+                    InkWell(
+                      onTap: () {
+                        setState(() {
+                          _isRecallMode = !_isRecallMode;
+                          _recallIndex = 0;
+                          _isAnswerRevealed = false;
+                        });
+                      },
+                      borderRadius: BorderRadius.circular(14),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: _isRecallMode ? Colors.white : Colors.white.withOpacity(0.18),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
-                              'Exam Revision & Handbook',
-                              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+                            Icon(
+                              _isRecallMode ? Icons.list_alt_rounded : Icons.style_rounded,
+                              size: 14,
+                              color: _isRecallMode ? Colors.deepOrange.shade800 : Colors.white,
                             ),
+                            const SizedBox(width: 4),
                             Text(
-                              'Interactive Formulas, Rules, Active Recall & Progress',
-                              style: TextStyle(color: Colors.white70, fontSize: 11),
+                              _isRecallMode ? 'List' : 'Flash Recall',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: _isRecallMode ? Colors.deepOrange.shade800 : Colors.white,
+                              ),
                             ),
                           ],
                         ),
                       ),
-                      // Mode switch: List vs Flash Recall
-                      InkWell(
-                        onTap: () {
-                          setState(() {
-                            _isRecallMode = !_isRecallMode;
-                            _recallIndex = 0;
-                            _isAnswerRevealed = false;
-                          });
-                        },
-                        borderRadius: BorderRadius.circular(14),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                          decoration: BoxDecoration(
-                            color: _isRecallMode ? Colors.white : Colors.white.withOpacity(0.18),
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                _isRecallMode ? Icons.list_alt_rounded : Icons.style_rounded,
-                                size: 14,
-                                color: _isRecallMode ? Colors.deepOrange.shade800 : Colors.white,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                _isRecallMode ? 'List' : 'Flash Recall',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: _isRecallMode ? Colors.deepOrange.shade800 : Colors.white,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.close, color: Colors.white),
-                        onPressed: () => Navigator.pop(context),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
                   // Revision Progress Strip
                   Row(
                     children: [
@@ -740,7 +740,6 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
               ),
             ),
           ],
-        ),
       ),
     );
   }

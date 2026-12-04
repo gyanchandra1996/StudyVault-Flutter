@@ -20,6 +20,11 @@ class StudyProvider extends ChangeNotifier {
   bool _isLoading = false;
   Future<void>? _inFlightLoad;
   int _dataVersion = 0;
+  final ValueNotifier<int> eduSpaceTabNotifier = ValueNotifier<int>(0);
+
+  void requestEduSpaceTab(int tabIndex) {
+    eduSpaceTabNotifier.value = tabIndex;
+  }
 
   List<Exam> get exams => _exams;
   Exam? get selectedExam => _selectedExam;

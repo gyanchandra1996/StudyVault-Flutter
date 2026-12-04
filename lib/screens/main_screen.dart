@@ -450,11 +450,11 @@ class _MainScreenState extends State<MainScreen> {
               inactiveColor: inactiveColor,
             ),
 
-            // 1: Study
+            // 1: EduSpace
             _buildNavItem(
               index: 1,
-              icon: Icons.menu_book_rounded,
-              label: 'Study',
+              icon: Icons.school_rounded,
+              label: 'EduSpace',
               isActive: _currentIndex == 1,
               activeColor: activeColor,
               inactiveColor: inactiveColor,
@@ -515,12 +515,12 @@ class _MainScreenState extends State<MainScreen> {
               ),
             ),
 
-            // 3: Quizzes
+            // 3: Utility Tools (Replaced Quizzes tab; Quizzes merged into EduSpace)
             _buildNavItem(
-              index: 3,
-              icon: Icons.assignment_turned_in_rounded,
-              label: 'Quizzes',
-              isActive: _currentIndex == 3,
+              index: 2,
+              icon: Icons.handyman_rounded,
+              label: 'Utility',
+              isActive: _currentIndex == 2,
               activeColor: activeColor,
               inactiveColor: inactiveColor,
             ),
@@ -763,25 +763,18 @@ class _MainScreenState extends State<MainScreen> {
                   onTap: () => _selectTab(0),
                 ),
                 buildNavTile(
-                  icon: Icons.menu_book_rounded,
+                  icon: Icons.school_rounded,
                   color: const Color(0xFF2563EB),
-                  title: 'Study Center & Categories',
+                  title: 'EduSpace (Notes, Quiz & Mistakes)',
                   selected: _currentIndex == 1,
                   onTap: () => _selectTab(1),
                 ),
                 buildNavTile(
-                  icon: Icons.apps_rounded,
+                  icon: Icons.handyman_rounded,
                   color: Colors.teal,
-                  title: 'Study Utilities & E-Books',
+                  title: 'Utility Tools & E-Books',
                   selected: _currentIndex == 2,
                   onTap: () => _selectTab(2),
-                ),
-                buildNavTile(
-                  icon: Icons.assignment_turned_in_rounded,
-                  color: Colors.indigo,
-                  title: 'Assessments & Quizzes',
-                  selected: _currentIndex == 3,
-                  onTap: () => _selectTab(3),
                 ),
                 buildNavTile(
                   icon: Icons.settings_rounded,
@@ -807,9 +800,9 @@ class _MainScreenState extends State<MainScreen> {
                   color: Colors.deepOrange,
                   title: 'Exam Revision & Handbook',
                   subtitle: 'Formulas, grammar, polity & recall',
-                  onTap: () => showDialog(
-                    context: context,
-                    builder: (_) => const QuickRevisionHandbookModal(),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const QuickRevisionHandbookModal()),
                   ),
                 ),
                 buildNavTile(

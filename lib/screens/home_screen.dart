@@ -1074,9 +1074,9 @@ class _HomeScreenState extends State<HomeScreen>
                             Expanded(
                               child: InkWell(
                                 onTap: () {
-                                  showDialog(
-                                    context: context,
-                                    builder: (_) => const QuickRevisionHandbookModal(),
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(builder: (_) => const QuickRevisionHandbookModal()),
                                   );
                                 },
                                 borderRadius: BorderRadius.circular(8),

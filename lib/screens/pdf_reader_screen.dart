@@ -271,9 +271,12 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
   }
 
   void _onDocumentLoaded(PdfDocumentLoadedDetails details) {
-    setState(() {
-      _pageCount = details.document.pages.count;
-    });
+    final newCount = details.document.pages.count;
+    if (_pageCount != newCount) {
+      setState(() {
+        _pageCount = newCount;
+      });
+    }
     if (widget.pdf.lastPage > 1 && widget.pdf.lastPage <= _pageCount) {
       _pdfViewerController.jumpToPage(widget.pdf.lastPage);
     }
@@ -405,14 +408,22 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
       pageSpacing: 4,
     );
 
-    if (_filterMode == 'original') {
-      return RepaintBoundary(child: pdfViewer);
-    }
+    // Wrap in an opaque backing + ColorFiltered compositing layer in all modes
+    // (matches Sepia Paper's layer stability and prevents tile-swap flicker on scroll).
+    final Color backingColor = _filterMode == 'original'
+        ? const Color(0xFFF1F5F9)
+        : Colors.white;
+    final ColorFilter activeFilter = _filterMode == 'original'
+        ? const ColorFilter.mode(Colors.transparent, BlendMode.dst)
+        : _getActiveColorFilter();
 
     return RepaintBoundary(
       child: ColorFiltered(
-        colorFilter: _getActiveColorFilter(),
-        child: pdfViewer,
+        colorFilter: activeFilter,
+        child: ColoredBox(
+          color: backingColor,
+          child: pdfViewer,
+        ),
       ),
     );
   }
@@ -424,9 +435,9 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
     final bool isSepia = _filterMode == 'sepia';
     final bool isNight = _filterMode == 'night';
 
-    final Color? scaffoldBg = isSepia
+    final Color scaffoldBg = isSepia
         ? const Color(0xFFF3E5C8)
-        : (isNight ? const Color(0xFF0B0F17) : null);
+        : (isNight ? const Color(0xFF0B0F17) : const Color(0xFFF1F5F9));
     final Color barBg = isSepia
         ? const Color(0xFFEBD9B7)
         : (isNight

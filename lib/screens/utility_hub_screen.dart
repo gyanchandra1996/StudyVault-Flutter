@@ -8,6 +8,7 @@ import '../widgets/syllabus_tracker_modal.dart';
 import '../widgets/exam_analytics_modal.dart';
 import '../widgets/backup_restore_modal.dart';
 import '../database/ebook_repo.dart';
+import 'all_in_one_file_viewer_screen.dart';
 import 'document_vault_screen.dart';
 import 'ebook_library_screen.dart';
 import 'brain_games/brain_games_hub_screen.dart';
@@ -26,8 +27,10 @@ class UtilityHubScreen extends StatefulWidget {
   State<UtilityHubScreen> createState() => _UtilityHubScreenState();
 }
 
-class _UtilityHubScreenState extends State<UtilityHubScreen> with AutomaticKeepAliveClientMixin {
+class _UtilityHubScreenState extends State<UtilityHubScreen>
+    with AutomaticKeepAliveClientMixin, SingleTickerProviderStateMixin {
   final EbookRepo _ebookRepo = EbookRepo();
+  late TabController _tabController;
   Map<String, int> _ebookStats = const {'total': 0, 'pdf': 0, 'image': 0};
 
   @override
@@ -36,7 +39,14 @@ class _UtilityHubScreenState extends State<UtilityHubScreen> with AutomaticKeepA
   @override
   void initState() {
     super.initState();
+    _tabController = TabController(length: 4, vsync: this);
     _loadEbookStats();
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadEbookStats() async {
@@ -64,9 +74,19 @@ class _UtilityHubScreenState extends State<UtilityHubScreen> with AutomaticKeepA
                 onPressed: widget.onOpenDrawer,
               )
             : null,
-        title: const Text('Study Utility Suite', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text('Utility Tools', style: TextStyle(fontWeight: FontWeight.bold)),
         elevation: 0.5,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.file_present_rounded, color: primaryBlue),
+            tooltip: 'All-in-One File Viewer',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const AllInOneFileViewerScreen()),
+              );
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.timer_outlined, color: primaryBlue),
             tooltip: 'Focus Timer',
@@ -79,12 +99,45 @@ class _UtilityHubScreenState extends State<UtilityHubScreen> with AutomaticKeepA
             },
           ),
         ],
+        bottom: TabBar(
+          controller: _tabController,
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
+          indicatorColor: primaryBlue,
+          labelColor: primaryBlue,
+          unselectedLabelColor: isDark ? Colors.white60 : Colors.black54,
+          indicatorWeight: 3,
+          tabs: const [
+            Tab(icon: Icon(Icons.apps_rounded, size: 18), text: 'All Tools'),
+            Tab(icon: Icon(Icons.folder_copy_rounded, size: 18), text: 'Files & Docs'),
+            Tab(icon: Icon(Icons.picture_as_pdf_rounded, size: 18), text: 'PDF & Image'),
+            Tab(icon: Icon(Icons.auto_awesome_rounded, size: 18), text: 'Study & AI'),
+          ],
+        ),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          // ==================== TAB 0: ALL TOOLS ====================
+          SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildBigUtilityTile(
+                  icon: Icons.file_present_rounded,
+                  color: const Color(0xFF4F46E5),
+                  title: 'All-in-One File Viewer',
+                  subtitle: 'Open PPTX, PPT, DOCX, DOC, PDF, Excel, CSV, TXT, Images & all files in one place',
+                  badge: 'ALL FILES',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const AllInOneFileViewerScreen()),
+                    );
+                  },
+                ),
+                const SizedBox(height: 12),
             // Pomodoro Focus Timer Quick Trigger (scoped Consumer avoids rebuilding full screen every second)
             Consumer<PomodoroProvider>(
               builder: (context, pomodoro, _) => Container(
@@ -472,9 +525,9 @@ class _UtilityHubScreenState extends State<UtilityHubScreen> with AutomaticKeepA
                   color: Colors.purple,
                   title: 'Quick Revision Handbook',
                   onTap: () {
-                    showDialog(
-                      context: context,
-                      builder: (_) => const QuickRevisionHandbookModal(),
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const QuickRevisionHandbookModal()),
                     );
                   },
                 ),
@@ -528,6 +581,234 @@ class _UtilityHubScreenState extends State<UtilityHubScreen> with AutomaticKeepA
             const SizedBox(height: 40),
           ],
         ),
+      ),
+
+          // ==================== TAB 1: FILES & DOCS ====================
+          SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildBigUtilityTile(
+                  icon: Icons.file_present_rounded,
+                  color: const Color(0xFF4F46E5),
+                  title: 'All-in-One File Viewer',
+                  subtitle: 'Read PPTX slides, DOCX/DOC documents, PDF, Excel, CSV, TXT, Images & any file',
+                  badge: 'PPTX • DOC • ALL',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const AllInOneFileViewerScreen()),
+                    );
+                  },
+                ),
+                const SizedBox(height: 10),
+                _buildBigUtilityTile(
+                  icon: Icons.shield,
+                  color: Colors.deepOrange,
+                  title: 'DigiLocker ID Vault',
+                  subtitle: 'Securely store Aadhaar, PAN Card, Admit Cards & Exam Certificates with PIN lock',
+                  badge: 'SECURE VAULT',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const DocumentVaultScreen()),
+                    );
+                  },
+                ),
+                const SizedBox(height: 10),
+                _buildBigUtilityTile(
+                  icon: Icons.auto_stories_rounded,
+                  color: Colors.indigo,
+                  title: 'My E-Book Shelf (PDF & Images)',
+                  subtitle: '${_ebookStats['pdf'] ?? 0} PDF E-Books • ${_ebookStats['image'] ?? 0} Image Books',
+                  badge: '${_ebookStats['total'] ?? 0} BOOKS',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const EbookLibraryScreen()),
+                    ).then((_) => _loadEbookStats());
+                  },
+                ),
+                const SizedBox(height: 10),
+                _buildBigUtilityTile(
+                  icon: Icons.edit_note_rounded,
+                  color: Colors.blueGrey,
+                  title: 'Study Notes & Points',
+                  subtitle: 'Manage all your consolidated notes and quick points',
+                  badge: 'NOTES',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const NotesScreen()),
+                    );
+                  },
+                ),
+                const SizedBox(height: 10),
+                _buildBigUtilityTile(
+                  icon: Icons.cloud_sync_outlined,
+                  color: primaryBlue,
+                  title: 'Backup & Restore',
+                  subtitle: 'Export or restore your complete study vault & database',
+                  badge: 'BACKUP',
+                  onTap: () {
+                    showDialog(
+                      context: context,
+                      builder: (_) => const BackupRestoreModal(),
+                    );
+                  },
+                ),
+                const SizedBox(height: 40),
+              ],
+            ),
+          ),
+
+          // ==================== TAB 2: PDF & IMAGE TOOLS ====================
+          SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildBigUtilityTile(
+                  icon: Icons.handyman_outlined,
+                  color: Colors.teal,
+                  title: 'Complete PDF & Exam Form Suite',
+                  subtitle: 'Merge, Split, Compress PDFs, Passport Photo, Signature Pad & Resizer',
+                  badge: 'ALL TOOLS',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const ToolsHubScreen()),
+                    );
+                  },
+                ),
+                const SizedBox(height: 12),
+                GridView.count(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisCount: 3,
+                  crossAxisSpacing: 10,
+                  mainAxisSpacing: 10,
+                  childAspectRatio: 0.88,
+                  children: [
+                    _buildSmallToolCard(
+                      icon: Icons.camera_alt_outlined,
+                      color: Colors.indigo,
+                      title: 'Camera to PDF',
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CameraToPdfScreen())),
+                    ),
+                    _buildSmallToolCard(
+                      icon: Icons.portrait_rounded,
+                      color: Colors.blue,
+                      title: 'Passport Photo Maker',
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ToolsHubScreen())),
+                    ),
+                    _buildSmallToolCard(
+                      icon: Icons.gesture,
+                      color: Colors.deepPurple,
+                      title: 'Digital Sign Pad',
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ToolsHubScreen())),
+                    ),
+                    _buildSmallToolCard(
+                      icon: Icons.photo_size_select_large,
+                      color: Colors.cyan.shade700,
+                      title: 'Image Resizer & Compress',
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ToolsHubScreen())),
+                    ),
+                    _buildSmallToolCard(
+                      icon: Icons.auto_fix_high_rounded,
+                      color: Colors.pink,
+                      title: 'BG Remover & Replacer',
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ToolsHubScreen())),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 40),
+              ],
+            ),
+          ),
+
+          // ==================== TAB 3: STUDY & AI TOOLS ====================
+          SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildBigUtilityTile(
+                  icon: Icons.auto_stories,
+                  color: Colors.deepOrange,
+                  title: 'Exam Revision & Handbook',
+                  subtitle: 'Full-page formulas, grammar, polity, history & active recall',
+                  badge: 'FULL PAGE',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const QuickRevisionHandbookModal()),
+                    );
+                  },
+                ),
+                const SizedBox(height: 10),
+                _buildBigUtilityTile(
+                  icon: Icons.style,
+                  color: Colors.purple,
+                  title: 'Spaced Memory Flashcards',
+                  subtitle: 'Leitner system flashcards for formulas, vocab, articles & short revisions',
+                  badge: 'LEITNER MEMORY',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const FlashcardsScreen()),
+                    );
+                  },
+                ),
+                const SizedBox(height: 10),
+                _buildBigUtilityTile(
+                  icon: Icons.psychology_rounded,
+                  color: Colors.amber.shade800,
+                  title: 'Brain Games & Mental Focus',
+                  subtitle: 'Speed Math, 2048 Merge, Simon Memory, Schulte Grid, Tic-Tac-Toe & Decision Spinner',
+                  badge: '12 GAMES',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const BrainGamesHubScreen()),
+                    );
+                  },
+                ),
+                const SizedBox(height: 12),
+                GridView.count(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisCount: 3,
+                  crossAxisSpacing: 10,
+                  mainAxisSpacing: 10,
+                  childAspectRatio: 0.88,
+                  children: [
+                    _buildSmallToolCard(
+                      icon: Icons.auto_awesome,
+                      color: Colors.amber.shade900,
+                      title: 'AI Notes to PDF',
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ToolsHubScreen())),
+                    ),
+                    _buildSmallToolCard(
+                      icon: Icons.checklist_rtl_rounded,
+                      color: Colors.green,
+                      title: 'Syllabus Tracker',
+                      onTap: () => showDialog(context: context, builder: (_) => const SyllabusTrackerModal()),
+                    ),
+                    _buildSmallToolCard(
+                      icon: Icons.analytics_outlined,
+                      color: Colors.deepOrange,
+                      title: 'Exam Analytics',
+                      onTap: () => showDialog(context: context, builder: (_) => const ExamAnalyticsModal()),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 40),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -116,7 +116,9 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
         await _catRepo.insertCategory(newCat);
         await _loadData();
         if (mounted) {
-          Provider.of<StudyProvider>(context, listen: false).refreshRecentPdfs();
+          final study = Provider.of<StudyProvider>(context, listen: false);
+          await study.loadCategoriesForSelectedExam();
+          await study.refreshRecentPdfs();
         }
       },
     );

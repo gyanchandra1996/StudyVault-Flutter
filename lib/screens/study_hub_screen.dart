@@ -16,6 +16,7 @@ import '../widgets/question_modal.dart';
 import '../widgets/category_visual_picker.dart';
 import 'categories_screen.dart';
 import 'category_detail_screen.dart';
+import 'quiz_hub_screen.dart';
 import 'quiz_runner_screen.dart';
 import 'quiz_scorecard_screen.dart';
 
@@ -28,10 +29,13 @@ class StudyHubScreen extends StatefulWidget {
   State<StudyHubScreen> createState() => _StudyHubScreenState();
 }
 
-class _StudyHubScreenState extends State<StudyHubScreen> with AutomaticKeepAliveClientMixin {
+class _StudyHubScreenState extends State<StudyHubScreen>
+    with AutomaticKeepAliveClientMixin, SingleTickerProviderStateMixin {
   final QuizRepo _quizRepo = QuizRepo();
   final CategoryRepo _categoryRepo = CategoryRepo();
   final PdfRepo _pdfRepo = PdfRepo();
+  late TabController _eduTabController;
+  StudyProvider? _studyProviderRef;
 
   List<QuizQuestion> _allQuestions = [];
   List<QuizQuestion> _mistakeQuestions = [];
@@ -53,7 +57,25 @@ class _StudyHubScreenState extends State<StudyHubScreen> with AutomaticKeepAlive
   @override
   void initState() {
     super.initState();
+    _eduTabController = TabController(length: 3, vsync: this);
+    _studyProviderRef = Provider.of<StudyProvider>(context, listen: false);
+    _studyProviderRef!.eduSpaceTabNotifier.addListener(_onEduSpaceTabRequested);
     _loadAllStudyData(showLoading: true);
+  }
+
+  void _onEduSpaceTabRequested() {
+    if (!mounted || _studyProviderRef == null) return;
+    final target = _studyProviderRef!.eduSpaceTabNotifier.value.clamp(0, 2);
+    if (_eduTabController.index != target) {
+      _eduTabController.animateTo(target);
+    }
+  }
+
+  @override
+  void dispose() {
+    _studyProviderRef?.eduSpaceTabNotifier.removeListener(_onEduSpaceTabRequested);
+    _eduTabController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadAllStudyData({bool showLoading = false}) async {
@@ -65,7 +87,12 @@ class _StudyHubScreenState extends State<StudyHubScreen> with AutomaticKeepAlive
     final mistakes = await _quizRepo.getMistakeQuestions();
 
     final study = Provider.of<StudyProvider>(context, listen: false);
-    await study.loadInitialData();
+    if (_hasLoadedOnce) {
+      await study.loadCategoriesForSelectedExam();
+      await study.refreshRecentPdfs();
+    } else {
+      await study.loadInitialData();
+    }
     final statsMap = await _categoryRepo.getAllCategoryStats();
 
     // Load subcategories for each root category and merge/deduplicate by category title
@@ -193,6 +220,9 @@ class _StudyHubScreenState extends State<StudyHubScreen> with AutomaticKeepAlive
       onSave: (newCat) async {
         final newId = await _categoryRepo.insertCategory(newCat);
         _selectedCategoryId = newId;
+        if (mounted) {
+          await Provider.of<StudyProvider>(context, listen: false).loadCategoriesForSelectedExam();
+        }
         await _loadAllStudyData();
       },
     );
@@ -414,12 +444,12 @@ class _StudyHubScreenState extends State<StudyHubScreen> with AutomaticKeepAlive
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Study Center',
+                    'EduSpace',
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(
-                    'Learn • Practice • Score',
+                    'Notes • Quiz • Mistake',
                     style: TextStyle(fontSize: 11, color: Colors.grey, fontWeight: FontWeight.w500),
                   ),
                 ],
@@ -481,16 +511,72 @@ class _StudyHubScreenState extends State<StudyHubScreen> with AutomaticKeepAlive
               onPressed: _showAddCategoryDialog,
             ),
         ],
+        bottom: TabBar(
+          controller: _eduTabController,
+          indicatorColor: const Color(0xFF4F46E5),
+          labelColor: const Color(0xFF4F46E5),
+          unselectedLabelColor: isDark ? Colors.white60 : Colors.black54,
+          indicatorWeight: 3,
+          tabs: [
+            Tab(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.menu_book_rounded, size: 17),
+                  const SizedBox(width: 5),
+                  Flexible(
+                    child: Text(
+                      'Notes (${filteredCategories.length})',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Tab(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.quiz_rounded, size: 17),
+                  SizedBox(width: 5),
+                  Text('Quiz'),
+                ],
+              ),
+            ),
+            Tab(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.error_outline_rounded, size: 17),
+                  const SizedBox(width: 5),
+                  Flexible(
+                    child: Text(
+                      'Mistake (${_mistakeQuestions.length})',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: _loadAllStudyData,
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+          : TabBarView(
+              controller: _eduTabController,
+              children: [
+                // ==================== TOP TAB 1: NOTES (Categories, Subcategories & PDFs) ====================
+                RefreshIndicator(
+                  onRefresh: _loadAllStudyData,
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                     // Search Bar
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -581,25 +667,7 @@ class _StudyHubScreenState extends State<StudyHubScreen> with AutomaticKeepAlive
 
                     const SizedBox(height: 10),
 
-                    // Filter Selector Chips: [All Subjects & Hierarchy | Quizzes & Tests | Mistake Bank]
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Row(
-                        children: [
-                          _buildFilterTab(0, 'Subjects & Topics (${filteredCategories.length})'),
-                          const SizedBox(width: 8),
-                          _buildFilterTab(1, 'Quizzes (${_pastResults.length})'),
-                          const SizedBox(width: 8),
-                          _buildFilterTab(2, 'Mistakes (${_mistakeQuestions.length})'),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 14),
-
-                    // Content Switch based on selected tab
-                    if (_selectedFilterTab == 0) ...[
-                      // ==================== TAB 0: CATEGORIES GRID & SELECTED SUBCATEGORY PANEL ====================
+                    // ==================== CATEGORIES GRID & SELECTED SUBCATEGORY PANEL ====================
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: Row(
@@ -744,120 +812,24 @@ class _StudyHubScreenState extends State<StudyHubScreen> with AutomaticKeepAlive
                           },
                         ),
                       ],
-                    ] else if (_selectedFilterTab == 1) ...[
-                      // ==================== TAB 1: QUIZZES & TESTS ====================
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Past Assessments (${_pastResults.length})',
-                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                            ),
-                            ElevatedButton.icon(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: primaryBlue,
-                                foregroundColor: Colors.white,
-                                visualDensity: VisualDensity.compact,
-                              ),
-                              icon: const Icon(Icons.play_arrow, size: 16),
-                              label: const Text('New Quiz'),
-                              onPressed: () => _showStartPracticeQuiz(),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      if (_pastResults.isEmpty)
-                        Container(
-                          margin: const EdgeInsets.all(16),
-                          padding: const EdgeInsets.all(24),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Center(
-                            child: Column(
-                              children: [
-                                const Icon(Icons.quiz_outlined, size: 48, color: Colors.grey),
-                                const SizedBox(height: 8),
-                                const Text('No quiz attempts yet!', style: TextStyle(fontWeight: FontWeight.bold)),
-                                const SizedBox(height: 4),
-                                const Text('Tap "New Quiz", "AI Create Quiz", or "Import CSV" to begin.'),
-                              ],
-                            ),
-                          ),
-                        )
-                      else
-                        ListView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          itemCount: _pastResults.length,
-                          itemBuilder: (ctx, idx) {
-                            final r = _pastResults[idx];
-                            final percent = r.scorePercentage;
-                            final isPass = percent >= 50;
+                      const SizedBox(height: 40),
+                    ],
+                  ),
+                ),
+              ),
 
-                            return Card(
-                              elevation: 1,
-                              margin: const EdgeInsets.only(bottom: 10),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                              child: ListTile(
-                                leading: CircleAvatar(
-                                  backgroundColor: isPass ? Colors.green.withOpacity(0.15) : Colors.red.withOpacity(0.15),
-                                  child: Text(
-                                    '$percent%',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 12,
-                                      color: isPass ? Colors.green.shade700 : Colors.red.shade700,
-                                    ),
-                                  ),
-                                ),
-                                title: Text(r.quizTitle, style: const TextStyle(fontWeight: FontWeight.w600)),
-                                subtitle: Text(
-                                  'Score: ${r.correctAnswers}/${r.totalQuestions} • Category: ${r.displayCategory}',
-                                  style: const TextStyle(fontSize: 12),
-                                ),
-                                trailing: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    if (settings.canDelete && r.id != null)
-                                      IconButton(
-                                        icon: const Icon(Icons.delete_outline, size: 20, color: Colors.redAccent),
-                                        tooltip: 'Delete Quiz Result',
-                                        onPressed: () async {
-                                          await _quizRepo.deleteQuizResult(r.id!);
-                                          _loadAllStudyData();
-                                        },
-                                      ),
-                                    const Icon(Icons.chevron_right, color: Colors.grey),
-                                  ],
-                                ),
-                                onTap: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => QuizScorecardScreen(
-                                        quizTitle: r.quizTitle,
-                                        categoryName: r.displayCategory,
-                                        categoryId: r.categoryId,
-                                        questions: r.parsedQuestions,
-                                        selectedAnswers: r.parsedUserAnswers,
-                                        correctCount: r.correctAnswers,
-                                        durationSeconds: r.durationSeconds,
-                                      ),
-                                    ),
-                                  ).then((_) => _loadAllStudyData());
-                                },
-                              ),
-                            );
-                          },
-                        ),
-                    ] else ...[
-                      // ==================== TAB 2: MISTAKE BANK ====================
+              // ==================== TOP TAB 2: QUIZ (Full QuizHub merged into EduSpace) ====================
+              const QuizHubScreen(embeddedInEduSpace: true),
+
+              // ==================== TOP TAB 3: MISTAKE BANK ====================
+              RefreshIndicator(
+                onRefresh: _loadAllStudyData,
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.only(top: 14, bottom: 40),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: Row(
@@ -980,13 +952,13 @@ class _StudyHubScreenState extends State<StudyHubScreen> with AutomaticKeepAlive
                             );
                           },
                         ),
+                      const SizedBox(height: 40),
                     ],
-
-                    const SizedBox(height: 40),
-                  ],
+                  ),
                 ),
               ),
-            ),
+            ],
+          ),
     );
   }
 

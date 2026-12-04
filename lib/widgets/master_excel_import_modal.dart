@@ -118,6 +118,54 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
     }
   }
 
+  Future<void> _downloadCsvTemplate() async {
+    setState(() {
+      _isBusy = true;
+      _errorMessage = null;
+      _infoMessage = null;
+    });
+    try {
+      final file = await MasterExcelService.saveMasterCsvTemplateFile();
+      if (!mounted) return;
+      setState(() {
+        _isBusy = false;
+        _infoMessage = 'Master CSV template saved: ${file.path}';
+      });
+      await ShareService.shareFile(file.path, title: 'Medhavi Master Import Template.csv');
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isBusy = false;
+          _errorMessage = 'CSV template export failed: $e';
+        });
+      }
+    }
+  }
+
+  Future<void> _exportCurrentToCsv() async {
+    setState(() {
+      _isBusy = true;
+      _errorMessage = null;
+      _infoMessage = null;
+    });
+    try {
+      final file = await MasterExcelService.exportCurrentMasterCsv();
+      if (!mounted) return;
+      setState(() {
+        _isBusy = false;
+        _infoMessage = 'Exported all data to Master CSV: ${file.path}';
+      });
+      await ShareService.shareFile(file.path, title: 'Medhavi Master Data Export.csv');
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isBusy = false;
+          _errorMessage = 'CSV export failed: $e';
+        });
+      }
+    }
+  }
+
   Future<void> _pickExcelFile() async {
     setState(() {
       _errorMessage = null;
@@ -241,11 +289,11 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Master Excel Data Import',
+                          'Master Excel & CSV Import',
                           style: TextStyle(color: Colors.white, fontSize: 16.5, fontWeight: FontWeight.bold),
                         ),
                         Text(
-                          'Import Handbook Formulas, Quizzes, Flashcards, Categories & Notes together',
+                          'Import Handbook, Quizzes, Flashcards, Categories & Notes from .csv or .xlsx',
                           style: TextStyle(color: Colors.white70, fontSize: 11),
                         ),
                       ],
@@ -291,7 +339,7 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
 
                     // Step 1: Template & Export Buttons
                     const Text(
-                      '1. EXCEL MASTER WORKBOOK (.xlsx)',
+                      '1. MASTER TEMPLATE & EXPORT (.csv / .xlsx)',
                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey),
                     ),
                     const SizedBox(height: 8),
@@ -300,18 +348,28 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                       runSpacing: 8,
                       children: [
                         OutlinedButton.icon(
+                          icon: const Icon(Icons.table_chart_outlined, size: 16, color: Colors.teal),
+                          label: const Text('Sample Master .csv', style: TextStyle(fontSize: 12)),
+                          onPressed: _isBusy ? null : _downloadCsvTemplate,
+                        ),
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.upload_file_rounded, size: 16, color: Colors.green),
+                          label: const Text('Export Data (.csv)', style: TextStyle(fontSize: 12)),
+                          onPressed: _isBusy ? null : _exportCurrentToCsv,
+                        ),
+                        OutlinedButton.icon(
                           icon: const Icon(Icons.download_rounded, size: 16, color: Colors.teal),
                           label: const Text('Open Sample .xlsx', style: TextStyle(fontSize: 12)),
                           onPressed: _isBusy ? null : _downloadTemplate,
                         ),
                         OutlinedButton.icon(
                           icon: const Icon(Icons.share_outlined, size: 16, color: Colors.indigo),
-                          label: const Text('Share Template', style: TextStyle(fontSize: 12)),
+                          label: const Text('Share .xlsx', style: TextStyle(fontSize: 12)),
                           onPressed: _isBusy ? null : _shareTemplate,
                         ),
                         OutlinedButton.icon(
                           icon: const Icon(Icons.upload_rounded, size: 16, color: primaryBlue),
-                          label: const Text('Export My Data (.xlsx)', style: TextStyle(fontSize: 12)),
+                          label: const Text('Export Data (.xlsx)', style: TextStyle(fontSize: 12)),
                           onPressed: _isBusy ? null : _exportCurrentToExcel,
                         ),
                       ],

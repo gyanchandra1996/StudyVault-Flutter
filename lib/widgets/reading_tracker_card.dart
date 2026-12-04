@@ -103,6 +103,11 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard> with AutomaticK
     });
   }
 
+  static String _formatHours(int minutes) {
+    if (minutes <= 0) return '0.0h';
+    return '${(minutes / 60.0).toStringAsFixed(1)}h';
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
@@ -259,8 +264,8 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard> with AutomaticK
                         ),
                         child: Text(
                           selectedDay != null
-                              ? '${selectedDay['day']}: ${selectedDay['minutes'] ?? 0}m'
-                              : '${totalWeekMinutes}m total',
+                              ? '${selectedDay['day']}: ${_formatHours((selectedDay['minutes'] as int?) ?? 0)}'
+                              : '${_formatHours(totalWeekMinutes)} total',
                           style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.bold,
@@ -275,9 +280,9 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard> with AutomaticK
                   // Compact Summary Metrics Row
                   Row(
                     children: [
-                      _buildMiniMetric('Today', '${_todayMinutes}m', accent),
+                      _buildMiniMetric('Today', _formatHours(_todayMinutes), accent),
                       const SizedBox(width: 6),
-                      _buildMiniMetric('Avg', '${avgDailyMinutes}m', Colors.teal),
+                      _buildMiniMetric('Avg', _formatHours(avgDailyMinutes), Colors.teal),
                       const SizedBox(width: 6),
                       _buildMiniMetric('Streak', '${_streakDays}d', Colors.deepOrange),
                     ],
@@ -378,23 +383,25 @@ class WeeklyLineChartPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (weekData.isEmpty) return;
 
-    final List<int> values = weekData.map((d) => (d['minutes'] as int?) ?? 0).toList();
-    final int rawMax = values.fold<int>(0, (m, v) => v > m ? v : m);
-    final int maxScale = rawMax <= 30
-        ? 30
-        : (((rawMax + 14) ~/ 15) * 15);
+    final List<double> values =
+        weekData.map((d) => ((d['minutes'] as int?) ?? 0) / 60.0).toList();
+    final double rawMax = values.fold<double>(0.0, (m, v) => v > m ? v : m);
+    final double maxScale = rawMax <= 1.0 ? 1.0 : ((rawMax * 2).ceil() / 2.0);
 
     final gridColor = (isDark ? Colors.white : Colors.grey).withOpacity(0.18);
     final labelColor = isDark ? Colors.white60 : Colors.grey.shade600;
 
-    // Measure max Y-axis label width dynamically so 3-4 digit numbers never clip
-    final yTicks = [0, (maxScale / 2).round(), maxScale];
+    // Measure max Y-axis label width dynamically so hour labels never clip
+    final yTicks = <double>[0.0, maxScale / 2, maxScale];
     double maxTickW = 0;
-    final tickPainters = <int, TextPainter>{};
+    final tickPainters = <double, TextPainter>{};
     for (final tick in yTicks) {
+      final tickText = tick == tick.roundToDouble()
+          ? '${tick.toInt()}h'
+          : '${tick.toStringAsFixed(1)}h';
       final tp = TextPainter(
         text: TextSpan(
-          text: '${tick}m',
+          text: tickText,
           style: TextStyle(fontSize: 9.5, color: labelColor, fontWeight: FontWeight.w500),
         ),
         textDirection: TextDirection.ltr,
@@ -497,7 +504,7 @@ class WeeklyLineChartPainter extends CustomPainter {
     // Draw points, value labels, and X-axis day labels
     for (int i = 0; i < n; i++) {
       final pt = points[i];
-      final mins = values[i];
+      final hrs = values[i];
       final dayLabel = (weekData[i]['day'] as String?) ?? '';
       final isToday = (weekData[i]['isToday'] as bool?) ?? false;
       final isSelected = selectedIndex == i;
@@ -519,10 +526,10 @@ class WeeklyLineChartPainter extends CustomPainter {
       }
 
       // Value label above point (clamped cleanly inside canvas bounds)
-      if (mins > 0 || isToday || isSelected) {
+      if (hrs > 0 || isToday || isSelected) {
         final valTp = TextPainter(
           text: TextSpan(
-            text: '${mins}m',
+            text: '${hrs.toStringAsFixed(1)}h',
             style: TextStyle(
               fontSize: 9.5,
               fontWeight: (isToday || isSelected) ? FontWeight.bold : FontWeight.w600,
