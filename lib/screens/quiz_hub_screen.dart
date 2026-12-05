@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/category.dart';
 import '../models/question.dart';
@@ -313,7 +313,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF1E3A8A),
+                backgroundColor: const Color(0xFF5B3DF5),
                 foregroundColor: Colors.white,
               ),
               onPressed: () async {
@@ -444,7 +444,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                     color: const Color(0xFF2563EB).withOpacity(0.12),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(Icons.quiz_rounded, color: Color(0xFF1E3A8A)),
+                  child: const Icon(Icons.quiz_rounded, color: Color(0xFF5B3DF5)),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -466,13 +466,13 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF1E3A8A).withOpacity(0.08),
+                          color: const Color(0xFF5B3DF5).withOpacity(0.08),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.folder_outlined, size: 15, color: Color(0xFF1E3A8A)),
+                            const Icon(Icons.folder_outlined, size: 15, color: Color(0xFF5B3DF5)),
                             const SizedBox(width: 6),
                             Flexible(
                               child: Text(
@@ -480,7 +480,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                                 style: const TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
-                                  color: Color(0xFF1E3A8A),
+                                  color: Color(0xFF5B3DF5),
                                 ),
                               ),
                             ),
@@ -506,7 +506,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                       return ChoiceChip(
                         label: Text('$c Qs'),
                         selected: isSel,
-                        selectedColor: const Color(0xFF1E3A8A),
+                        selectedColor: const Color(0xFF5B3DF5),
                         labelStyle: TextStyle(color: isSel ? Colors.white : Colors.black87),
                         onSelected: (val) {
                           if (val) setDialogState(() => questionCount = c);
@@ -534,7 +534,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                         return ChoiceChip(
                           label: Text('${m}m'),
                           selected: isSel,
-                          selectedColor: const Color(0xFF1E3A8A),
+                          selectedColor: const Color(0xFF5B3DF5),
                           labelStyle: TextStyle(color: isSel ? Colors.white : Colors.black87, fontSize: 12),
                           onSelected: (val) {
                             if (val) setDialogState(() => durationMinutes = m);
@@ -550,7 +550,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
               TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF1E3A8A),
+                  backgroundColor: const Color(0xFF5B3DF5),
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
@@ -592,7 +592,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
     final study = Provider.of<StudyProvider>(context);
     final settings = Provider.of<SettingsProvider>(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const primaryBlue = Color(0xFF1E3A8A);
+    const primaryBlue = Color(0xFF5B3DF5);
 
     if (_hasLoadedOnce &&
         (study.selectedExam?.id != _lastLoadedExamId ||
@@ -703,7 +703,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
     ];
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F5FF),
       appBar: widget.embeddedInEduSpace
           ? AppBar(
               backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
@@ -981,7 +981,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
     String? savedItemId,
   }) {
     final settings = Provider.of<SettingsProvider>(context, listen: false);
-    const primaryBlue = Color(0xFF1E3A8A);
+    const primaryBlue = Color(0xFF5B3DF5);
     final accent = isAssessment ? primaryBlue : Colors.teal;
 
     showDialog(
@@ -1221,7 +1221,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.playlist_add_check_rounded, color: Color(0xFF1E3A8A)),
+                      const Icon(Icons.playlist_add_check_rounded, color: Color(0xFF5B3DF5)),
                       const SizedBox(width: 8),
                       const Expanded(
                         child: Text(
@@ -1408,7 +1408,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                       const Spacer(),
                       ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF1E3A8A),
+                          backgroundColor: const Color(0xFF5B3DF5),
                           foregroundColor: Colors.white,
                         ),
                         icon: const Icon(Icons.save_outlined, size: 18),
@@ -1492,16 +1492,16 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: const Color(0xFF1E3A8A).withOpacity(0.06),
+            color: const Color(0xFF5B3DF5).withOpacity(0.06),
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFF1E3A8A).withOpacity(0.18)),
+            border: Border.all(color: const Color(0xFF5B3DF5).withOpacity(0.18)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  const Icon(Icons.folder_special_rounded, color: Color(0xFF1E3A8A), size: 24),
+                  const Icon(Icons.folder_special_rounded, color: Color(0xFF5B3DF5), size: 24),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -1558,7 +1558,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
                           visualDensity: VisualDensity.compact,
-                          foregroundColor: const Color(0xFF1E3A8A),
+                          foregroundColor: const Color(0xFF5B3DF5),
                         ),
                         icon: const Icon(Icons.create_new_folder_outlined, size: 15),
                         label: const Text('+ Subcategory', style: TextStyle(fontSize: 11.5)),
@@ -1605,7 +1605,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
           const SizedBox(height: 14),
           Row(
             children: [
-              const Icon(Icons.account_tree_outlined, color: Color(0xFF1E3A8A), size: 18),
+              const Icon(Icons.account_tree_outlined, color: Color(0xFF5B3DF5), size: 18),
               const SizedBox(width: 6),
               Text(
                 'Subcategories (${directSubcategories.length})',
@@ -1625,8 +1625,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                 dense: true,
                 leading: CircleAvatar(
                   radius: 16,
-                  backgroundColor: const Color(0xFF1E3A8A).withOpacity(0.1),
-                  child: const Icon(Icons.folder_open, size: 17, color: Color(0xFF1E3A8A)),
+                  backgroundColor: const Color(0xFF5B3DF5).withOpacity(0.1),
+                  child: const Icon(Icons.folder_open, size: 17, color: Color(0xFF5B3DF5)),
                 ),
                 title: Text(sub.title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
                 subtitle: Text(
@@ -1654,7 +1654,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                           PopupMenuItem(value: 'delete', child: Text('Delete', style: TextStyle(color: Colors.red))),
                         ],
                       ),
-                    const Icon(Icons.chevron_right, size: 18, color: Color(0xFF1E3A8A)),
+                    const Icon(Icons.chevron_right, size: 18, color: Color(0xFF5B3DF5)),
                   ],
                 ),
                 onTap: () => setState(() => _selectedCategory = sub),
@@ -1779,7 +1779,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
           children: [
             Row(
               children: [
-                const Icon(Icons.assignment_turned_in_outlined, color: Color(0xFF1E3A8A), size: 19),
+                const Icon(Icons.assignment_turned_in_outlined, color: Color(0xFF5B3DF5), size: 19),
                 const SizedBox(width: 6),
                 Text(
                   'Assessments ($totalAssessmentsCount)',
@@ -1789,8 +1789,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
             ),
             if (settings.canEdit)
               TextButton.icon(
-                icon: const Icon(Icons.add_circle_outline, size: 15, color: Color(0xFF1E3A8A)),
-                label: const Text('+ Assessment', style: TextStyle(fontSize: 12, color: Color(0xFF1E3A8A))),
+                icon: const Icon(Icons.add_circle_outline, size: 15, color: Color(0xFF5B3DF5)),
+                label: const Text('+ Assessment', style: TextStyle(fontSize: 12, color: Color(0xFF5B3DF5))),
                 onPressed: () => _showCreateCategoryQuizDialog(defaultIsAssessment: true),
               ),
           ],
@@ -1799,7 +1799,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
         if (!hasAnyAssessment)
           _buildCategoryEmptyBox(
             icon: Icons.assignment_outlined,
-            color: const Color(0xFF1E3A8A),
+            color: const Color(0xFF5B3DF5),
             title: 'No Assessments in ${selectedCat.title}',
             subtitle: 'Add questions or create a timed assessment for ${selectedCat.title}.',
             settings: settings,
@@ -1810,7 +1810,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
               title: '${selectedCat.title} Timed Assessment',
               subtitle: '${availableQuestions.length} Questions • 15 min Timed Mock Test',
               badgeText: 'ASSESSMENT',
-              color: const Color(0xFF1E3A8A),
+              color: const Color(0xFF5B3DF5),
               icon: Icons.timer_outlined,
               buttonLabel: 'Start Assessment',
               onTapDetails: () => _showQuizOrAssessmentDetails(
@@ -1836,7 +1836,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
               title: item.title,
               subtitle: '${itemQs.length} Questions • $mins min Timed Assessment',
               badgeText: 'CUSTOM ASSESSMENT',
-              color: const Color(0xFF1E3A8A),
+              color: const Color(0xFF5B3DF5),
               icon: Icons.fact_check_outlined,
               buttonLabel: 'Start Assessment',
               onTapDetails: () => _showQuizOrAssessmentDetails(
@@ -1947,7 +1947,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                     visualDensity: VisualDensity.compact,
-                    foregroundColor: const Color(0xFF1E3A8A),
+                    foregroundColor: const Color(0xFF5B3DF5),
                   ),
                   icon: const Icon(Icons.create_new_folder_outlined, size: 16),
                   label: const Text('Create Category', style: TextStyle(fontSize: 12)),
@@ -2009,8 +2009,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                       child: Row(
                         children: [
                           CircleAvatar(
-                            backgroundColor: const Color(0xFF1E3A8A).withOpacity(0.1),
-                            child: const Icon(Icons.folder_outlined, color: Color(0xFF1E3A8A)),
+                            backgroundColor: const Color(0xFF5B3DF5).withOpacity(0.1),
+                            child: const Icon(Icons.folder_outlined, color: Color(0xFF5B3DF5)),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -2046,7 +2046,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                                 PopupMenuItem(value: 'delete', child: Text('Delete', style: TextStyle(color: Colors.red))),
                               ],
                             ),
-                          const Icon(Icons.chevron_right, color: Color(0xFF1E3A8A)),
+                          const Icon(Icons.chevron_right, color: Color(0xFF5B3DF5)),
                         ],
                       ),
                     ),
@@ -2077,7 +2077,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                           Expanded(
                             child: ElevatedButton.icon(
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF1E3A8A),
+                                backgroundColor: const Color(0xFF5B3DF5),
                                 foregroundColor: Colors.white,
                                 visualDensity: VisualDensity.compact,
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -2190,7 +2190,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                       Expanded(
                         child: ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF1E3A8A),
+                            backgroundColor: const Color(0xFF5B3DF5),
                             foregroundColor: Colors.white,
                             visualDensity: VisualDensity.compact,
                           ),
@@ -2396,7 +2396,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                   _loadQuizData();
                 },
               ),
-            const Icon(Icons.chevron_right, color: Color(0xFF1E3A8A)),
+            const Icon(Icons.chevron_right, color: Color(0xFF5B3DF5)),
           ],
         ),
         onTap: () {
@@ -2510,7 +2510,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                         ),
                         child: Text(
                           '💡 Explanation: ${q.explanation}',
-                          style: const TextStyle(fontSize: 11.5, color: Color(0xFF1E3A8A)),
+                          style: const TextStyle(fontSize: 11.5, color: Color(0xFF5B3DF5)),
                         ),
                       ),
                     ],
@@ -2622,13 +2622,13 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       child: ListTile(
                         leading: CircleAvatar(
-                          backgroundColor: const Color(0xFF1E3A8A).withOpacity(0.1),
+                          backgroundColor: const Color(0xFF5B3DF5).withOpacity(0.1),
                           child: Text(
                             '${idx + 1}',
                             style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF1E3A8A),
+                              color: Color(0xFF5B3DF5),
                             ),
                           ),
                         ),

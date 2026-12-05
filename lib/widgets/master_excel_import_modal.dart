@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:open_file/open_file.dart';
 import 'package:provider/provider.dart';
@@ -250,7 +250,7 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
     final settings = Provider.of<SettingsProvider>(context);
     final study = Provider.of<StudyProvider>(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const primaryBlue = Color(0xFF1E3A8A);
+    const primaryBlue = Color(0xFF5B3DF5);
 
     final parsed = _parseResult;
 

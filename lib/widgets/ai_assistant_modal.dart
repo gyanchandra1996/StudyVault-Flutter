@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -637,7 +637,7 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                                   decoration: BoxDecoration(
-                                    color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+                                    color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF6F5FF),
                                     borderRadius: BorderRadius.circular(16),
                                   ),
                                   child: Row(
@@ -686,7 +686,7 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
                                   decoration: BoxDecoration(
                                     color: isUser
                                         ? accent
-                                        : (isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9)),
+                                        : (isDark ? const Color(0xFF1E293B) : const Color(0xFFF6F5FF)),
                                     borderRadius: BorderRadius.circular(16).copyWith(
                                       bottomRight: isUser ? const Radius.circular(0) : null,
                                       bottomLeft: !isUser ? const Radius.circular(0) : null,
@@ -900,7 +900,7 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
                           borderSide: BorderSide(color: Colors.grey.withOpacity(0.3)),
                         ),
                         filled: true,
-                        fillColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
+                        fillColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF6F5FF),
                       ),
                       textCapitalization: TextCapitalization.sentences,
                       onSubmitted: (_) => _sendMessage(),

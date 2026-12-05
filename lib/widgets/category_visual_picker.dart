@@ -324,10 +324,10 @@ Future<void> showCategoryEditorDialog({
                           child: Container(
                             padding: const EdgeInsets.symmetric(vertical: 9),
                             decoration: BoxDecoration(
-                              color: !useCustomImage ? const Color(0xFF1E3A8A) : Colors.grey.withOpacity(0.1),
+                              color: !useCustomImage ? const Color(0xFF5B3DF5) : Colors.grey.withOpacity(0.1),
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
-                                color: !useCustomImage ? const Color(0xFF1E3A8A) : Colors.grey.withOpacity(0.25),
+                                color: !useCustomImage ? const Color(0xFF5B3DF5) : Colors.grey.withOpacity(0.25),
                               ),
                             ),
                             child: Row(
@@ -360,10 +360,10 @@ Future<void> showCategoryEditorDialog({
                           child: Container(
                             padding: const EdgeInsets.symmetric(vertical: 9),
                             decoration: BoxDecoration(
-                              color: useCustomImage ? const Color(0xFF1E3A8A) : Colors.grey.withOpacity(0.1),
+                              color: useCustomImage ? const Color(0xFF5B3DF5) : Colors.grey.withOpacity(0.1),
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
-                                color: useCustomImage ? const Color(0xFF1E3A8A) : Colors.grey.withOpacity(0.25),
+                                color: useCustomImage ? const Color(0xFF5B3DF5) : Colors.grey.withOpacity(0.25),
                               ),
                             ),
                             child: Row(
@@ -556,7 +556,7 @@ Future<void> showCategoryEditorDialog({
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF1E3A8A),
+                backgroundColor: const Color(0xFF5B3DF5),
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),

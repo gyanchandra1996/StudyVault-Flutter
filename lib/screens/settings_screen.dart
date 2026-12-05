@@ -1,4 +1,4 @@
-import 'dart:io';
+﻿import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -58,7 +58,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   void _showEditProfileDialog(BuildContext context, SettingsProvider settings) {
     final nameController = TextEditingController(text: settings.userProfile.name);
-    const primaryBlue = Color(0xFF1E3A8A);
+    const primaryBlue = Color(0xFF5B3DF5);
 
     showDialog(
       context: context,
@@ -191,7 +191,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final settings = Provider.of<SettingsProvider>(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const primaryBlue = Color(0xFF1E3A8A);
+    const primaryBlue = Color(0xFF5B3DF5);
     final userProfile = settings.userProfile;
     final hasProfilePic = userProfile.profilePicturePath.isNotEmpty &&
         !kIsWeb &&
@@ -216,13 +216,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFF1E3A8A), Color(0xFF2563EB)],
+                colors: [Color(0xFF5B3DF5), Color(0xFF8B5CF6)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(20),
               boxShadow: [
-                BoxShadow(color: Colors.blue.withOpacity(0.25), blurRadius: 10, offset: const Offset(0, 4)),
+                BoxShadow(color: const Color(0xFF5B3DF5).withOpacity(0.28), blurRadius: 12, offset: const Offset(0, 4)),
               ],
             ),
             child: Column(

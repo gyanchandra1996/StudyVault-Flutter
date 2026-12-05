@@ -1,4 +1,4 @@
-import 'dart:io';
+﻿import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
@@ -290,7 +290,7 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
           'DigiLocker ID Vault',
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white),
         ),
-        backgroundColor: const Color(0xFF1E3A8A),
+        backgroundColor: const Color(0xFF5B3DF5),
         foregroundColor: Colors.white,
         elevation: 0,
         actions: [
@@ -317,10 +317,10 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
           // Security header banner
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            color: const Color(0xFF1E3A8A).withOpacity(0.08),
+            color: const Color(0xFF5B3DF5).withOpacity(0.08),
             child: Row(
               children: [
-                const Icon(Icons.verified_user, size: 18, color: Color(0xFF1E3A8A)),
+                const Icon(Icons.verified_user, size: 18, color: Color(0xFF5B3DF5)),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -329,7 +329,7 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                         : 'DigiLocker Secure ID Vault • 100% Offline Encrypted',
                     style: const TextStyle(
                       fontSize: 12,
-                      color: Color(0xFF1E3A8A),
+                      color: Color(0xFF5B3DF5),
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -604,7 +604,7 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                                       width: double.infinity,
                                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                       decoration: BoxDecoration(
-                                        color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                                        color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F5FF),
                                         borderRadius: BorderRadius.circular(8),
                                         border: Border.all(
                                           color: isDark ? Colors.white10 : const Color(0xFFEDF2F7),
@@ -683,7 +683,7 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
       ),
       floatingActionButton: settings.canManageFiles
           ? FloatingActionButton.extended(
-              backgroundColor: const Color(0xFF1E3A8A),
+              backgroundColor: const Color(0xFF5B3DF5),
               foregroundColor: Colors.white,
               icon: const Icon(Icons.add_a_photo),
               label: const Text('Add Document'),

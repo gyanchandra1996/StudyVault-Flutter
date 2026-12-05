@@ -1,4 +1,4 @@
-import 'dart:io';
+﻿import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -16,6 +16,10 @@ import '../widgets/ai_quiz_modal.dart';
 import '../widgets/quick_revision_handbook_modal.dart';
 import '../widgets/exam_revision_spotlight_card.dart';
 import '../widgets/master_control_section.dart';
+import '../widgets/task_reminder_sheet.dart';
+import '../widgets/exam_analytics_modal.dart';
+import '../services/task_reminder_service.dart';
+import 'all_in_one_file_viewer_screen.dart';
 import 'pdf_reader_screen.dart';
 import 'quiz_runner_screen.dart';
 import 'document_vault_screen.dart';
@@ -100,7 +104,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             title: Row(
               children: const [
-                Icon(Icons.quiz, color: Color(0xFF1E3A8A)),
+                Icon(Icons.quiz, color: Color(0xFF5B3DF5)),
                 SizedBox(width: 8),
                 Text('Start Assessment', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               ],
@@ -133,7 +137,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                         label: Text(c == maxCount ? 'All ($c)' : '$c Qs',
                             style: TextStyle(fontSize: 11, color: isSel ? Colors.white : null)),
                         selected: isSel,
-                        selectedColor: const Color(0xFF1E3A8A),
+                        selectedColor: const Color(0xFF5B3DF5),
                         visualDensity: VisualDensity.compact,
                         onSelected: (_) {
                           setDialogState(() {
@@ -149,7 +153,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                   // Time Duration
                   Row(
                     children: [
-                      const Icon(Icons.timer_outlined, size: 16, color: Color(0xFF1E3A8A)),
+                      const Icon(Icons.timer_outlined, size: 16, color: Color(0xFF5B3DF5)),
                       const SizedBox(width: 4),
                       const Text('Time Duration:', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                       const Spacer(),
@@ -159,7 +163,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                           children: [
                             Checkbox(
                               value: isUntimed,
-                              activeColor: const Color(0xFF1E3A8A),
+                              activeColor: const Color(0xFF5B3DF5),
                               visualDensity: VisualDensity.compact,
                               onChanged: (val) => setDialogState(() => isUntimed = val ?? false),
                             ),
@@ -178,7 +182,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                         return ChoiceChip(
                           label: Text('${m}m', style: TextStyle(fontSize: 11, color: isSel ? Colors.white : null)),
                           selected: isSel,
-                          selectedColor: const Color(0xFF1E3A8A),
+                          selectedColor: const Color(0xFF5B3DF5),
                           visualDensity: VisualDensity.compact,
                           onSelected: (_) => setDialogState(() => durationMinutes = m),
                         );
@@ -195,7 +199,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
               ),
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF1E3A8A),
+                  backgroundColor: const Color(0xFF5B3DF5),
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
@@ -243,13 +247,13 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
     );
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    const primaryBlue = Color(0xFF1E3A8A); // DigiLocker Deep Royal Blue
-    const brightBlue = Color(0xFF2563EB);
+    const primaryBlue = Color(0xFF5B3DF5); // New Medhavi Purple-Indigo
+    const brightBlue = Color(0xFF8B5CF6);
 
     final userName = settingsState.name.isNotEmpty ? settingsState.name : 'Scholar';
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F5FF),
       body: RefreshIndicator(
         onRefresh: () async {
           await Provider.of<StudyProvider>(context, listen: false).loadInitialData();
@@ -261,207 +265,366 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // ==================== 1. DIGILOCKER ROYAL BLUE HEADER ====================
+              // ==================== 1. TOP BAR + PURPLE HERO BANNER (Matches Image 2) ====================
+              SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                  child: Row(
+                    children: [
+                      if (widget.onOpenDrawer != null) ...[
+                        InkWell(
+                          onTap: widget.onOpenDrawer,
+                          borderRadius: BorderRadius.circular(10),
+                          child: Padding(
+                            padding: const EdgeInsets.all(6),
+                            child: Icon(
+                              Icons.menu_rounded,
+                              color: isDark ? Colors.white : const Color(0xFF1E293B),
+                              size: 24,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF312E81) : const Color(0xFFEDE9FE),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(Icons.school_rounded, color: primaryBlue, size: 22),
+                      ),
+                      const SizedBox(width: 10),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Medhavi',
+                            style: TextStyle(
+                              color: isDark ? Colors.white : const Color(0xFF1E293B),
+                              fontWeight: FontWeight.bold,
+                              fontSize: 19,
+                              letterSpacing: 0.2,
+                            ),
+                          ),
+                          const Text(
+                            'SMART EXAM VAULT',
+                            style: TextStyle(
+                              color: Color(0xFF64748B),
+                              fontWeight: FontWeight.w700,
+                              fontSize: 9.5,
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Spacer(),
+                      // Notification Bell with Live Reminder Badge
+                      AnimatedBuilder(
+                        animation: TaskReminderService.instance,
+                        builder: (context, _) {
+                          final count = TaskReminderService.instance.activeCount;
+                          return InkWell(
+                            onTap: () => showTaskReminderSheet(context),
+                            borderRadius: BorderRadius.circular(14),
+                            child: Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                                borderRadius: BorderRadius.circular(14),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(0.04),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  Icon(
+                                    Icons.notifications_none_rounded,
+                                    color: isDark ? Colors.white : const Color(0xFF1E293B),
+                                    size: 22,
+                                  ),
+                                  Positioned(
+                                    top: -4,
+                                    right: -4,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 4.5, vertical: 1),
+                                      decoration: const BoxDecoration(
+                                        color: Color(0xFFEF4444),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: Text(
+                                        '${count > 0 ? count : 1}',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 9.5,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(width: 10),
+                      // Profile Avatar
+                      InkWell(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const DigiProfileScreen()),
+                          );
+                        },
+                        child: CircleAvatar(
+                          radius: 19,
+                          backgroundColor: const Color(0xFFEDE9FE),
+                          child: (settingsState.pic.isNotEmpty && !kIsWeb)
+                              ? ClipOval(
+                                  child: Image.file(
+                                    File(settingsState.pic),
+                                    width: 38,
+                                    height: 38,
+                                    fit: BoxFit.cover,
+                                    cacheWidth: 96,
+                                    errorBuilder: (_, __, ___) => Text(
+                                      userName.isNotEmpty ? userName[0].toUpperCase() : 'M',
+                                      style: const TextStyle(
+                                        color: primaryBlue,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 15,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              : Text(
+                                  userName.isNotEmpty ? userName[0].toUpperCase() : 'M',
+                                  style: const TextStyle(
+                                    color: primaryBlue,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Hero Greeting Card
               Container(
-                width: double.infinity,
-                padding: const EdgeInsets.only(top: 48, bottom: 24, left: 16, right: 16),
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
+                margin: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
                     colors: [primaryBlue, brightBlue],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
-                  borderRadius: BorderRadius.only(
-                    bottomLeft: Radius.circular(28),
-                    bottomRight: Radius.circular(28),
-                  ),
+                  borderRadius: BorderRadius.circular(24),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black26,
-                      blurRadius: 10,
-                      offset: Offset(0, 4),
+                      color: primaryBlue.withOpacity(0.28),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: InkWell(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const DigiProfileScreen()),
+                    );
+                  },
+                  borderRadius: BorderRadius.circular(20),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${DateTime.now().hour < 12 ? "Good Morning" : DateTime.now().hour < 17 ? "Good Afternoon" : "Good Evening"}, $userName! 👋',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 18.5,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'Ready for today\'s session? Medhavi Vault documents are at par with physical certificates as per IT ACT 2000.',
+                              style: TextStyle(
+                                color: Colors.white.withOpacity(0.90),
+                                fontSize: 11.5,
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      // Stacked Books & Cap Illustration
+                      Container(
+                        width: 72,
+                        height: 72,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.16),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Positioned(
+                              bottom: 10,
+                              child: Icon(Icons.menu_book_rounded, color: Colors.amberAccent, size: 36),
+                            ),
+                            Positioned(
+                              top: 10,
+                              child: Icon(Icons.school_rounded, color: Colors.white, size: 34),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 16),
+
+              // ==================== 2. PRIMARY STUDY DESK CARD ====================
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                  borderRadius: BorderRadius.circular(22),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.04),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
                     ),
                   ],
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Top Bar: Sidebar Menu, Logo, PiP Icon, Avatar
                     Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        if (widget.onOpenDrawer != null) ...[
-                          InkWell(
-                            onTap: widget.onOpenDrawer,
-                            borderRadius: BorderRadius.circular(10),
-                            child: Container(
-                              padding: const EdgeInsets.all(7),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.18),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Icon(Icons.menu_rounded, color: Colors.white, size: 20),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                        ],
-                        // Shield Emblem & App Title
-                        Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Icon(Icons.verified_user_rounded, color: primaryBlue, size: 20),
-                        ),
-                        const SizedBox(width: 8),
-                        const Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        Row(
                           children: [
+                            const Icon(Icons.menu_book_rounded, color: primaryBlue, size: 19),
+                            const SizedBox(width: 8),
                             Text(
-                              'Medhavi',
+                              'Primary Study Desk',
                               style: TextStyle(
-                                color: Colors.white,
+                                fontSize: 16,
                                 fontWeight: FontWeight.bold,
-                                fontSize: 18,
-                                letterSpacing: 0.3,
-                              ),
-                            ),
-                            Text(
-                              'SMART EXAM VAULT',
-                              style: TextStyle(
-                                color: Colors.white70,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 9,
-                                letterSpacing: 0.8,
+                                color: isDark ? Colors.white : const Color(0xFF1E293B),
                               ),
                             ),
                           ],
                         ),
-                        const Spacer(),
-
-                        const SizedBox(width: 8),
-
-                        // Profile Avatar (Clickable: Opens Profile & Photo Upload)
                         InkWell(
                           onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(builder: (_) => const DigiProfileScreen()),
-                            );
+                            if (widget.onNavigateToTab != null) widget.onNavigateToTab!(1);
                           },
-                          child: CircleAvatar(
-                            radius: 17,
-                            backgroundColor: Colors.white,
-                            child: (settingsState.pic.isNotEmpty && !kIsWeb)
-                                ? ClipOval(
-                                    child: Image.file(
-                                      File(settingsState.pic),
-                                      width: 34,
-                                      height: 34,
-                                      fit: BoxFit.cover,
-                                      cacheWidth: 96,
-                                      errorBuilder: (_, __, ___) => Text(
-                                        userName.isNotEmpty ? userName[0].toUpperCase() : 'M',
-                                        style: const TextStyle(
-                                          color: primaryBlue,
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 14,
-                                        ),
-                                      ),
-                                    ),
-                                  )
-                                : Text(
-                                    userName.isNotEmpty ? userName[0].toUpperCase() : 'M',
-                                    style: const TextStyle(
-                                      color: primaryBlue,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 14,
-                                    ),
-                                  ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'See All Subjects',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: primaryBlue,
+                                ),
+                              ),
+                              SizedBox(width: 3),
+                              Icon(Icons.arrow_forward_rounded, size: 14, color: primaryBlue),
+                            ],
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 20),
-
-                    // Greeting & Citizen Name (Clickable to open Profile & Upload Picture)
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Expanded(
-                          child: InkWell(
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(builder: (_) => const DigiProfileScreen()),
-                              );
-                            },
-                            borderRadius: BorderRadius.circular(12),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        '${DateTime.now().hour < 12 ? "Good Morning" : DateTime.now().hour < 17 ? "Good Afternoon" : "Good Evening"}, $userName! ${DateTime.now().hour < 12 ? "🌅" : DateTime.now().hour < 17 ? "☀️" : "🌙"}',
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 20,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                    const Icon(Icons.chevron_right, color: Colors.white70, size: 20),
-                                  ],
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'Ready for today’s session? Medhavi Vault documents are at par with physical certificates as per IT ACT 2000.',
-                                  style: TextStyle(
-                                    color: Colors.white.withOpacity(0.88),
-                                    fontSize: 12,
-                                    height: 1.3,
-                                  ),
-                                ),
-                              ],
+                    const SizedBox(height: 10),
+                    const ExamCountdownWidget(),
+                    const SizedBox(height: 10),
+                    // Task Reminder with Alarm Bar
+                    InkWell(
+                      onTap: () => showTaskReminderSheet(context),
+                      borderRadius: BorderRadius.circular(16),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF3F0FF),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: primaryBlue.withOpacity(0.18)),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: primaryBlue.withOpacity(0.12),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Icon(Icons.alarm_add_rounded, color: primaryBlue, size: 20),
                             ),
-                          ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Task Reminders & Alarms',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13.5,
+                                      color: isDark ? Colors.white : const Color(0xFF1E293B),
+                                    ),
+                                  ),
+                                  const Text(
+                                    'Schedule any study task with alarm notification',
+                                    style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                              decoration: BoxDecoration(
+                                color: primaryBlue,
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: const Text(
+                                'Set Alarm',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 14),
-
-              // ==================== 2. PRIMARY STUDY DESK / ISSUED DOCUMENTS ====================
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Primary Study Desk',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                        color: isDark ? Colors.white : const Color(0xFF1E293B),
                       ),
                     ),
-                    TextButton(
-                      onPressed: () {
-                        if (widget.onNavigateToTab != null) widget.onNavigateToTab!(1); // Go to Study
-                      },
-                      child: const Text('See All Subjects'),
-                    ),
                   ],
                 ),
               ),
-
-              // Target Exam Countdown Widget (Streak & XP merged with minimal info)
-              const ExamCountdownWidget(),
 
               const SizedBox(height: 12),
 
@@ -473,21 +636,21 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
 
               const SizedBox(height: 16),
 
-              // ==================== 4. DIGILOCKER UTILITY (Requested!) ====================
+              // ==================== 4. EXAM & STUDY UTILITY (4 Pastel Tiles matching Image 2) ====================
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Row(
                   children: [
                     Icon(
-                      Icons.apps_rounded,
-                      color: isDark ? Colors.lightBlue.shade200 : primaryBlue,
-                      size: 20,
+                      Icons.grid_view_rounded,
+                      color: isDark ? Colors.purple.shade200 : primaryBlue,
+                      size: 19,
                     ),
                     const SizedBox(width: 8),
                     Text(
                       'Exam & Study Utility',
                       style: TextStyle(
-                        fontSize: 17,
+                        fontSize: 16,
                         fontWeight: FontWeight.bold,
                         color: isDark ? Colors.white : const Color(0xFF1E293B),
                       ),
@@ -499,13 +662,82 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
 
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _buildPastelQuickTile(
+                        icon: Icons.school_rounded,
+                        bgColor: const Color(0xFFE0ECFF),
+                        iconColor: const Color(0xFF2563EB),
+                        title: 'Prepare\nfor Exam',
+                        isDark: isDark,
+                        onTap: () {
+                          Provider.of<StudyProvider>(context, listen: false).requestEduSpaceTab(1);
+                          if (widget.onNavigateToTab != null) widget.onNavigateToTab!(1);
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildPastelQuickTile(
+                        icon: Icons.picture_as_pdf_rounded,
+                        bgColor: const Color(0xFFDCFCE7),
+                        iconColor: const Color(0xFF059669),
+                        title: 'View PDF\nNotes',
+                        isDark: isDark,
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const AllInOneFileViewerScreen()),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildPastelQuickTile(
+                        icon: Icons.bar_chart_rounded,
+                        bgColor: const Color(0xFFFFEDD5),
+                        iconColor: const Color(0xFFEA580C),
+                        title: 'Study\nAnalytics',
+                        isDark: isDark,
+                        onTap: () {
+                          showDialog(
+                            context: context,
+                            builder: (_) => ExamAnalyticsModal(onRefresh: _loadAssessmentData),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildPastelQuickTile(
+                        icon: Icons.handyman_rounded,
+                        bgColor: const Color(0xFFEDE9FE),
+                        iconColor: primaryBlue,
+                        title: 'More\nTools',
+                        isDark: isDark,
+                        onTap: () {
+                          if (widget.onNavigateToTab != null) widget.onNavigateToTab!(2);
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 16),
+
+              // Secondary Utility Grid (ID Vault, Brain Games, Flashcards, Focus Timer, Utility Tools, Exam Revision)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: GridView.count(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   crossAxisCount: 3,
                   crossAxisSpacing: 10,
                   mainAxisSpacing: 10,
-                  childAspectRatio: 0.88,
+                  childAspectRatio: 0.92,
                   children: [
                     _buildUtilityCard(
                       icon: Icons.shield,
@@ -533,7 +765,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                     ),
                     _buildUtilityCard(
                       icon: Icons.style,
-                      color: Colors.purple,
+                      color: primaryBlue,
                       title: 'Flashcards',
                       subtitle: 'Spaced Memory',
                       onTap: () {
@@ -547,7 +779,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                       icon: Icons.timer_outlined,
                       color: Colors.blue,
                       title: 'Focus Timer',
-                      subtitle: 'Study Session',
+                      subtitle: 'Study & Alarm',
                       onTap: () {
                         if (widget.onTriggerPip != null) {
                           widget.onTriggerPip!();
@@ -559,8 +791,8 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                     _buildUtilityCard(
                       icon: Icons.handyman_outlined,
                       color: Colors.teal,
-                      title: 'Utility Tools',
-                      subtitle: 'Exam & PDF Suite',
+                      title: 'All Tools',
+                      subtitle: 'PDF & Study Suite',
                       onTap: () {
                         Navigator.push(
                           context,
@@ -781,6 +1013,54 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
               const SizedBox(height: 40),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPastelQuickTile({
+    required IconData icon,
+    required Color bgColor,
+    required Color iconColor,
+    required String title,
+    required bool isDark,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF1E293B) : bgColor,
+          borderRadius: BorderRadius.circular(18),
+          border: isDark ? Border.all(color: iconColor.withOpacity(0.25)) : null,
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(9),
+              decoration: BoxDecoration(
+                color: isDark ? iconColor.withOpacity(0.15) : Colors.white.withOpacity(0.7),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: iconColor, size: 22),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                height: 1.2,
+                color: isDark ? Colors.white : const Color(0xFF1E293B),
+              ),
+            ),
+          ],
         ),
       ),
     );

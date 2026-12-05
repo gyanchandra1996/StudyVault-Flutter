@@ -165,7 +165,7 @@ class SettingsProvider extends ChangeNotifier {
         return const Color(0xFF2563EB);
       case 'indigo':
       default:
-        return const Color(0xFF6366F1);
+        return const Color(0xFF5B3DF5);
     }
   }
 

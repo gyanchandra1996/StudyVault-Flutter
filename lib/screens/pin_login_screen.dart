@@ -96,15 +96,15 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
   Widget build(BuildContext context) {
     final settings = Provider.of<SettingsProvider>(context);
     final user = settings.userProfile;
-    const primaryBlue = Color(0xFF1E3A8A);
-    const brightBlue = Color(0xFF2563EB);
+    const primaryBlue = Color(0xFF5B3DF5);
+    const brightBlue = Color(0xFF8B5CF6);
 
     final bool hasValidPic = user.profilePicturePath.isNotEmpty &&
         !kIsWeb &&
         File(user.profilePicturePath).existsSync();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5F9),
+      backgroundColor: const Color(0xFFF6F5FF),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),

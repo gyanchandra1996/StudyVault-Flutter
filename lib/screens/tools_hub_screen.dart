@@ -1,4 +1,4 @@
-import 'dart:io';
+﻿import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -9,9 +9,6 @@ import 'package:syncfusion_flutter_pdf/pdf.dart';
 import 'package:open_file/open_file.dart';
 import '../widgets/ai_notes_generator_modal.dart';
 import '../widgets/pdf_tools_modal.dart';
-import '../widgets/signature_cleaner_dialog.dart';
-import '../widgets/background_remover_dialog.dart';
-import '../widgets/digital_signature_pad_dialog.dart';
 import '../widgets/syllabus_tracker_modal.dart';
 import '../widgets/exam_analytics_modal.dart';
 import '../widgets/quick_revision_handbook_modal.dart';
@@ -54,46 +51,6 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
       'color': Colors.amber.shade800,
       'description': 'Speed Math Blitz, Schulte Focus Grid, Memory Match & Stroop Reflex to warm up your cognitive speed before mock tests.',
       'badge': 'BRAIN WARM-UP',
-    },
-    {
-      'id': 'passport_photo',
-      'title': 'Passport Size Photo Maker',
-      'hindi': 'पासपोर्ट साइज फोटो',
-      'category': 'image',
-      'icon': Icons.portrait,
-      'color': Colors.blue,
-      'description': 'Standard 3.5×4.5 cm exam photo with Name & Date of Photo (DOP) stamp for SSC, UPSC & IBPS forms.',
-      'badge': 'EXAM ESSENTIAL',
-    },
-    {
-      'id': 'custom_image_size',
-      'title': 'Custom Image Resizer & Compressor',
-      'hindi': 'इमेज साइज व कम्प्रेसर',
-      'category': 'image',
-      'icon': Icons.photo_size_select_large,
-      'color': Colors.teal,
-      'description': 'Compress photos and signatures to exact KB limits (e.g. 20-50 KB) and custom width/height.',
-      'badge': 'EXAM RESIZER',
-    },
-    {
-      'id': 'image_bg_remover',
-      'title': 'Image Background Remover & Color Replacer',
-      'hindi': 'इमेज बैकग्राउंड रिमूवर व कलर चेंज',
-      'category': 'image',
-      'icon': Icons.auto_fix_high_rounded,
-      'color': Colors.purple.shade700,
-      'description': 'Isolate candidate photo from background. 1-tap replace with Pure White (SSC/UPSC), Light Blue (State/Railway), or Transparent PNG.',
-      'badge': 'AI ESSENTIAL',
-    },
-    {
-      'id': 'signature_pad',
-      'title': 'Digital Signature Pad & Generator',
-      'hindi': 'डिजिटल हस्ताक्षर पैड',
-      'category': 'image',
-      'icon': Icons.gesture_rounded,
-      'color': Colors.indigo.shade700,
-      'description': 'Sign directly on screen with finger or stylus. Smooth ink strokes, blue/black ink selector, and 1-tap export in 10–20 KB format.',
-      'badge': 'SIGNATURE',
     },
     {
       'id': 'custom_pdf',
@@ -144,16 +101,6 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
       'color': Colors.teal.shade700,
       'description': 'AI synthesizes comprehensive study notes on any topic and compiles them directly into formatted PDF.',
       'badge': 'SMART AI',
-    },
-    {
-      'id': 'signature_cleaner',
-      'title': 'Govt Signature Whitener & Compressor',
-      'hindi': 'हस्ताक्षर क्लीनर व 10-20 KB कंप्रेसर',
-      'category': 'image',
-      'icon': Icons.draw_outlined,
-      'color': Colors.deepPurple,
-      'description': 'Whitens paper background, removes mobile camera shadows, sharpens blue/black ink, and compresses strictly to 10–20 KB for SSC, UPSC & IBPS forms.',
-      'badge': 'GOVT FORMS',
     },
     {
       'id': 'syllabus_tracker',
@@ -233,30 +180,6 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
         Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => const BrainGamesHubScreen()),
-        );
-        break;
-      case 'passport_photo':
-        _showPassportPhotoModal();
-        break;
-      case 'custom_image_size':
-        _showCustomImageSizeModal();
-        break;
-      case 'image_bg_remover':
-        showDialog(
-          context: context,
-          builder: (_) => const BackgroundRemoverDialog(),
-        );
-        break;
-      case 'signature_pad':
-        showDialog(
-          context: context,
-          builder: (_) => const DigitalSignaturePadDialog(),
-        );
-        break;
-      case 'signature_cleaner':
-        showDialog(
-          context: context,
-          builder: (_) => const SignatureCleanerDialog(),
         );
         break;
       case 'syllabus_tracker':
@@ -414,10 +337,10 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const primaryBlue = Color(0xFF1E3A8A);
+    const primaryBlue = Color(0xFF5B3DF5);
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F5FF),
       appBar: AppBar(
         title: const Text(
           'Exam Utility Suite',
@@ -442,7 +365,7 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFF1E3A8A), Color(0xFF2563EB)],
+                  colors: [Color(0xFF4F46E5), Color(0xFF7C3AED)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -471,12 +394,12 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Exam Utility Suite',
+                          'Study & PDF Tools Suite',
                           style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
                         ),
                         SizedBox(height: 4),
                         Text(
-                          'Passport photo with crop & zoom, signature pad, background remover, and custom PDF generator for exams.',
+                          'PDF generator, merge/split, AI notes to PDF, syllabus tracker, analytics & brain games.',
                           style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.3),
                         ),
                       ],
@@ -493,8 +416,6 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
           child: Row(
             children: [
               _buildFilterPill('all', 'All Tools (${_allTools.length})', Icons.apps),
-              const SizedBox(width: 8),
-              _buildFilterPill('image', 'Image & Photo (${_allTools.where((t) => t['category'] == 'image').length})', Icons.photo),
               const SizedBox(width: 8),
               _buildFilterPill('study', 'Study & Exam (${_allTools.where((t) => t['category'] == 'study').length})', Icons.school),
               const SizedBox(width: 8),

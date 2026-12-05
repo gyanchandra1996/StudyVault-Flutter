@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../services/share_service.dart';
 import '../models/category.dart';
@@ -313,7 +313,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
       ),
       floatingActionButton: settings.canCreateContent
           ? FloatingActionButton.extended(
-              backgroundColor: const Color(0xFF1E3A8A),
+              backgroundColor: const Color(0xFF5B3DF5),
               foregroundColor: Colors.white,
               icon: const Icon(Icons.add),
               label: const Text('Add Content'),
@@ -562,7 +562,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                           if (_questions.isNotEmpty)
                             ElevatedButton.icon(
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF1E3A8A),
+                                backgroundColor: const Color(0xFF5B3DF5),
                                 foregroundColor: Colors.white,
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -726,7 +726,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                                     const SizedBox(height: 6),
                                     Text(
                                       '💡 ${q.explanation}',
-                                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF1E3A8A)),
+                                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF5B3DF5)),
                                     ),
                                   ],
                                 ],

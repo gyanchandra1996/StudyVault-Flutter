@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/settings_provider.dart';
 
@@ -16,7 +16,7 @@ class MasterEditViewControlSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final settings = Provider.of<SettingsProvider>(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const primaryBlue = Color(0xFF1E3A8A);
+    const primaryBlue = Color(0xFF5B3DF5);
 
     final isFullControl = settings.isEditMode &&
         settings.allowEditActions &&
@@ -349,7 +349,7 @@ class MasterEditViewControlSection extends StatelessWidget {
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
         subtitle: Text(subtitle, style: const TextStyle(fontSize: 11.5)),
         value: value,
-        activeColor: activeColor ?? const Color(0xFF1E3A8A),
+        activeColor: activeColor ?? const Color(0xFF5B3DF5),
         onChanged: onChanged,
       ),
     );

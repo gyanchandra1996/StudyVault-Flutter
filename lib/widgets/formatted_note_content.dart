@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'formatted_ai_text.dart';
 
 /// Cleanly formats study notes, handbook formulas, grammar rules, and timelines
@@ -20,7 +20,7 @@ class FormattedNoteContent extends StatelessWidget {
     Key? key,
     required this.data,
     this.textColor,
-    this.accentColor = const Color(0xFF1E3A8A),
+    this.accentColor = const Color(0xFF5B3DF5),
     this.fontSize = 13.5,
     this.selectable = true,
     this.maxBlocks,

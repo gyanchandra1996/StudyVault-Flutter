@@ -1,4 +1,4 @@
-import 'dart:io';
+﻿import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -212,7 +212,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                     ),
                     child: const Text(
                       'View-Only Mode: Enable Master Edit Mode to add or edit notes.',
-                      style: TextStyle(fontSize: 11.5, color: Color(0xFF1E3A8A)),
+                      style: TextStyle(fontSize: 11.5, color: Color(0xFF5B3DF5)),
                     ),
                   ),
                 const SizedBox(height: 16),
@@ -411,7 +411,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
     // Wrap in an opaque backing + ColorFiltered compositing layer in all modes
     // (matches Sepia Paper's layer stability and prevents tile-swap flicker on scroll).
     final Color backingColor = _filterMode == 'original'
-        ? const Color(0xFFF1F5F9)
+        ? const Color(0xFFF6F5FF)
         : Colors.white;
     final ColorFilter activeFilter = _filterMode == 'original'
         ? const ColorFilter.mode(Colors.transparent, BlendMode.dst)
@@ -437,7 +437,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
 
     final Color scaffoldBg = isSepia
         ? const Color(0xFFF3E5C8)
-        : (isNight ? const Color(0xFF0B0F17) : const Color(0xFFF1F5F9));
+        : (isNight ? const Color(0xFF0B0F17) : const Color(0xFFF6F5FF));
     final Color barBg = isSepia
         ? const Color(0xFFEBD9B7)
         : (isNight

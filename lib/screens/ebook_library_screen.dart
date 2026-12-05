@@ -13,7 +13,9 @@ import '../models/pdf_document.dart';
 import '../providers/settings_provider.dart';
 import '../services/pdf_storage_service.dart';
 import '../services/share_service.dart';
+import '../services/task_reminder_service.dart';
 import '../widgets/master_control_section.dart';
+import '../widgets/task_reminder_sheet.dart';
 import 'pdf_reader_screen.dart';
 
 class EbookLibraryScreen extends StatefulWidget {
@@ -34,7 +36,7 @@ class _EbookLibraryScreenState extends State<EbookLibraryScreen> {
   bool _hasLoadedOnce = false;
   String _selectedFilter = 'all'; // 'all', 'pdf', 'image', 'favorites'
   String _searchQuery = '';
-  bool _isGridView = true;
+  bool _isGridView = false;
 
   @override
   void initState() {
@@ -139,7 +141,7 @@ class _EbookLibraryScreenState extends State<EbookLibraryScreen> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
           title: Row(
             children: [
-              const Icon(Icons.picture_as_pdf, color: Color(0xFF1E3A8A)),
+              const Icon(Icons.picture_as_pdf, color: Color(0xFF5B3DF5)),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -180,7 +182,7 @@ class _EbookLibraryScreenState extends State<EbookLibraryScreen> {
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF1E3A8A),
+                backgroundColor: const Color(0xFF5B3DF5),
                 foregroundColor: Colors.white,
               ),
               onPressed: () => Navigator.pop(ctx, true),
@@ -323,7 +325,7 @@ class _EbookLibraryScreenState extends State<EbookLibraryScreen> {
           children: [
             Icon(
               mediaType == 'pdf' ? Icons.picture_as_pdf : Icons.photo_library_outlined,
-              color: const Color(0xFF1E3A8A),
+              color: const Color(0xFF5B3DF5),
             ),
             const SizedBox(width: 8),
             Text(
@@ -381,7 +383,7 @@ class _EbookLibraryScreenState extends State<EbookLibraryScreen> {
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF1E3A8A),
+              backgroundColor: const Color(0xFF5B3DF5),
               foregroundColor: Colors.white,
             ),
             onPressed: () async {
@@ -561,7 +563,8 @@ class _EbookLibraryScreenState extends State<EbookLibraryScreen> {
   Widget build(BuildContext context) {
     final settings = Provider.of<SettingsProvider>(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const primaryBlue = Color(0xFF1E3A8A);
+    const primaryPurple = Color(0xFF5B3DF5);
+    const brightPurple = Color(0xFF8B5CF6);
 
     final filtered = _ebooks.where((e) {
       if (_selectedFilter == 'pdf' && !e.isPdf) return false;
@@ -579,56 +582,228 @@ class _EbookLibraryScreenState extends State<EbookLibraryScreen> {
     }).toList();
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F5FF),
       appBar: AppBar(
-        title: const Text('E-Book Library & Reader', style: TextStyle(fontWeight: FontWeight.bold)),
-        actions: [
-          IconButton(
-            icon: Icon(_isGridView ? Icons.view_list : Icons.grid_view),
-            tooltip: _isGridView ? 'List View' : 'Grid View',
-            onPressed: () => setState(() => _isGridView = !_isGridView),
-          ),
-          if (settings.canManageFiles)
-            IconButton(
-              icon: const Icon(Icons.add_circle_outline),
-              tooltip: 'Add E-Book',
-              onPressed: _showAddEbookSheet,
+        backgroundColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF6F5FF),
+        elevation: 0,
+        titleSpacing: 0,
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(7),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF312E81) : const Color(0xFFEDE9FE),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(Icons.menu_book_rounded, color: primaryPurple, size: 20),
             ),
+            const SizedBox(width: 10),
+            const Expanded(
+              child: Text(
+                'E-Book Library & Reader',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          AnimatedBuilder(
+            animation: TaskReminderService.instance,
+            builder: (context, _) {
+              final count = TaskReminderService.instance.activeCount;
+              return IconButton(
+                tooltip: 'Task Reminders',
+                onPressed: () => showTaskReminderSheet(context),
+                icon: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    const Icon(Icons.notifications_none_rounded),
+                    if (count > 0)
+                      Positioned(
+                        top: -2,
+                        right: -2,
+                        child: Container(
+                          padding: const EdgeInsets.all(3),
+                          decoration: const BoxDecoration(color: Color(0xFFEF4444), shape: BoxShape.circle),
+                          child: Text(
+                            '$count',
+                            style: const TextStyle(color: Colors.white, fontSize: 8.5, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert_rounded),
+            tooltip: 'More Options',
+            onSelected: (val) {
+              if (val == 'toggle_view') {
+                setState(() => _isGridView = !_isGridView);
+              } else if (val == 'add_pdf') {
+                _pickAndAddPdfEbook();
+              } else if (val == 'add_img') {
+                _pickAndAddImageEbook();
+              } else if (val == 'refresh') {
+                _loadEbooks(showLoading: true);
+              }
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: 'toggle_view',
+                child: Row(
+                  children: [
+                    Icon(_isGridView ? Icons.view_list_rounded : Icons.grid_view_rounded, size: 18, color: primaryPurple),
+                    const SizedBox(width: 8),
+                    Text(_isGridView ? 'Card List View' : 'Grid View'),
+                  ],
+                ),
+              ),
+              if (settings.canManageFiles) ...[
+                const PopupMenuItem(
+                  value: 'add_pdf',
+                  child: Row(
+                    children: [
+                      Icon(Icons.picture_as_pdf_rounded, size: 18, color: Color(0xFFE11D48)),
+                      SizedBox(width: 8),
+                      Text('Add E-Book PDF'),
+                    ],
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: 'add_img',
+                  child: Row(
+                    children: [
+                      Icon(Icons.photo_library_rounded, size: 18, color: primaryPurple),
+                      SizedBox(width: 8),
+                      Text('Add E-Book Images'),
+                    ],
+                  ),
+                ),
+              ],
+              const PopupMenuItem(
+                value: 'refresh',
+                child: Row(
+                  children: [
+                    Icon(Icons.refresh_rounded, size: 18),
+                    SizedBox(width: 8),
+                    Text('Refresh Library'),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ],
       ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton: settings.canManageFiles
-          ? FloatingActionButton.extended(
-              backgroundColor: primaryBlue,
-              foregroundColor: Colors.white,
-              icon: const Icon(Icons.menu_book_rounded),
-              label: const Text('Add E-Book'),
-              onPressed: _showAddEbookSheet,
+          ? Container(
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [primaryPurple, brightPurple],
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                ),
+                borderRadius: BorderRadius.circular(28),
+                boxShadow: [
+                  BoxShadow(
+                    color: primaryPurple.withOpacity(0.35),
+                    blurRadius: 14,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: FloatingActionButton.extended(
+                backgroundColor: Colors.transparent,
+                elevation: 0,
+                foregroundColor: Colors.white,
+                icon: const Icon(Icons.library_add_rounded),
+                label: const Text('Add E-Book', style: TextStyle(fontWeight: FontWeight.bold)),
+                onPressed: _showAddEbookSheet,
+              ),
             )
           : null,
-      body: Column(
+      body: Stack(
         children: [
-          // Search + Filters
+          // Soft bottom wave & book-leaf illustrations matching screenshot
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(
+                painter: _EbookBottomWavePainter(isDark: isDark),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: 8,
+            left: 14,
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: isDark ? 0.25 : 0.72,
+                child: const Row(
+                  children: [
+                    Icon(Icons.eco_rounded, color: Color(0xFF10B981), size: 24),
+                    SizedBox(width: 2),
+                    Icon(Icons.menu_book_rounded, color: Color(0xFF8B5CF6), size: 36),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: 8,
+            right: 14,
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: isDark ? 0.25 : 0.72,
+                child: const Row(
+                  children: [
+                    Icon(Icons.library_books_rounded, color: Color(0xFFF59E0B), size: 34),
+                    SizedBox(width: 2),
+                    Icon(Icons.eco_rounded, color: Color(0xFF10B981), size: 22),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Column(
+        children: [
+          // Search Bar (Matches Screenshot)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: TextField(
-              controller: _searchController,
-              onChanged: (v) => setState(() => _searchQuery = v.trim()),
-              decoration: InputDecoration(
-                hintText: 'Search E-Books by title, author, subject...',
-                prefixIcon: const Icon(Icons.search, size: 20),
-                suffixIcon: _searchQuery.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear, size: 18),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() => _searchQuery = '');
-                        },
-                      )
-                    : null,
-                filled: true,
-                fillColor: isDark ? const Color(0xFF1E293B) : Colors.white,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                isDense: true,
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+            child: Container(
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: [
+                  BoxShadow(
+                    color: primaryPurple.withOpacity(0.06),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: TextField(
+                controller: _searchController,
+                onChanged: (v) => setState(() => _searchQuery = v.trim()),
+                decoration: InputDecoration(
+                  hintText: 'Search E-Books by title, author, subject...',
+                  hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                  prefixIcon: const Icon(Icons.search_rounded, size: 20, color: primaryPurple),
+                  suffixIcon: _searchQuery.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.clear, size: 18),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _searchQuery = '');
+                          },
+                        )
+                      : null,
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                ),
               ),
             ),
           ),
@@ -657,16 +832,30 @@ class _EbookLibraryScreenState extends State<EbookLibraryScreen> {
                 children: [
                   Expanded(
                     child: OutlinedButton.icon(
-                      icon: const Icon(Icons.picture_as_pdf, size: 16, color: Colors.red),
-                      label: const Text('+ E-Book PDF', style: TextStyle(fontSize: 12)),
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+                        foregroundColor: isDark ? Colors.white : const Color(0xFF1E293B),
+                        side: BorderSide(color: isDark ? Colors.white12 : const Color(0xFFE0DAFF)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                      ),
+                      icon: const Icon(Icons.picture_as_pdf_rounded, size: 16, color: Color(0xFFE11D48)),
+                      label: const Text('+ E-Book PDF', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
                       onPressed: _pickAndAddPdfEbook,
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: OutlinedButton.icon(
-                      icon: const Icon(Icons.photo_library_outlined, size: 16, color: Colors.indigo),
-                      label: const Text('+ E-Book Images', style: TextStyle(fontSize: 12)),
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+                        foregroundColor: isDark ? Colors.white : const Color(0xFF1E293B),
+                        side: BorderSide(color: isDark ? Colors.white12 : const Color(0xFFE0DAFF)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                      ),
+                      icon: const Icon(Icons.photo_library_rounded, size: 16, color: primaryPurple),
+                      label: const Text('+ E-Book Images', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
                       onPressed: _pickAndAddImageEbook,
                     ),
                   ),
@@ -675,11 +864,11 @@ class _EbookLibraryScreenState extends State<EbookLibraryScreen> {
             ),
           ],
 
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
 
           Expanded(
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
+                ? const Center(child: CircularProgressIndicator(color: primaryPurple))
                 : filtered.isEmpty
                     ? Center(
                         child: Padding(
@@ -687,7 +876,7 @@ class _EbookLibraryScreenState extends State<EbookLibraryScreen> {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.auto_stories_outlined, size: 54, color: Colors.indigo.withOpacity(0.45)),
+                              Icon(Icons.auto_stories_outlined, size: 54, color: primaryPurple.withOpacity(0.45)),
                               const SizedBox(height: 12),
                               const Text(
                                 'Your E-Book Shelf is Empty',
@@ -707,7 +896,7 @@ class _EbookLibraryScreenState extends State<EbookLibraryScreen> {
                       )
                     : (_isGridView
                         ? GridView.builder(
-                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 80),
+                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 90),
                             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                               crossAxisCount: 2,
                               crossAxisSpacing: 12,
@@ -718,11 +907,13 @@ class _EbookLibraryScreenState extends State<EbookLibraryScreen> {
                             itemBuilder: (ctx, i) => _buildEbookGridCard(filtered[i], settings, isDark),
                           )
                         : ListView.builder(
-                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 80),
+                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 90),
                             itemCount: filtered.length,
                             itemBuilder: (ctx, i) => _buildEbookListTile(filtered[i], settings),
                           )),
           ),
+        ],
+      ),
         ],
       ),
     );
@@ -730,17 +921,26 @@ class _EbookLibraryScreenState extends State<EbookLibraryScreen> {
 
   Widget _buildFilterChip(String id, String label) {
     final selected = _selectedFilter == id;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    const primaryPurple = Color(0xFF5B3DF5);
     return ChoiceChip(
+      avatar: selected
+          ? const Icon(Icons.check_rounded, size: 15, color: Colors.white)
+          : null,
+      showCheckmark: false,
       label: Text(
         label,
         style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: selected ? Colors.white : null,
+          color: selected ? Colors.white : (isDark ? Colors.white70 : const Color(0xFF334155)),
         ),
       ),
       selected: selected,
-      selectedColor: const Color(0xFF1E3A8A),
+      selectedColor: primaryPurple,
+      backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+      side: BorderSide(color: selected ? primaryPurple : const Color(0xFFE0DAFF)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       onSelected: (_) => setState(() => _selectedFilter = id),
     );
   }
@@ -889,56 +1089,218 @@ class _EbookLibraryScreenState extends State<EbookLibraryScreen> {
   }
 
   Widget _buildEbookListTile(EbookItem ebook, SettingsProvider settings) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      child: ListTile(
-        onTap: () => _openEbook(ebook),
-        leading: CircleAvatar(
-          backgroundColor: (ebook.isPdf ? Colors.red : Colors.indigo).withOpacity(0.12),
-          child: Icon(
-            ebook.isPdf ? Icons.picture_as_pdf_rounded : Icons.photo_library_outlined,
-            color: ebook.isPdf ? Colors.red : Colors.indigo,
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    const primaryPurple = Color(0xFF5B3DF5);
+    final hasCoverImage = ebook.isImageBased &&
+        ebook.filePath.isNotEmpty &&
+        File(ebook.filePath).existsSync();
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: isDark ? Colors.white12 : const Color(0xFFE9E5FF)),
+        boxShadow: [
+          BoxShadow(
+            color: primaryPurple.withOpacity(0.06),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
-        ),
-        title: Text(ebook.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-        subtitle: Text(
-          '${ebook.mediaLabel} • ${ebook.subject} • Page ${ebook.lastPage}/${ebook.totalPages}',
-          style: const TextStyle(fontSize: 11.5, color: Colors.grey),
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              icon: Icon(
-                ebook.isFavorite == 1 ? Icons.star : Icons.star_border,
-                color: ebook.isFavorite == 1 ? Colors.amber : Colors.grey,
-                size: 20,
-              ),
-              onPressed: () async {
-                if (ebook.id != null) {
-                  await _ebookRepo.toggleFavorite(ebook.id!, ebook.isFavorite != 1);
-                  await _loadEbooks();
-                }
-              },
-            ),
-            if (settings.canEdit)
-              IconButton(
-                icon: const Icon(Icons.edit_outlined, size: 18, color: Colors.blueGrey),
-                onPressed: () => _showMetadataDialog(
-                  defaultTitle: ebook.title,
-                  mediaType: ebook.mediaType,
-                  filePath: ebook.filePath,
-                  extraPaths: ebook.imagePages,
-                  existing: ebook,
+        ],
+      ),
+      child: InkWell(
+        onTap: () => _openEbook(ebook),
+        borderRadius: BorderRadius.circular(22),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              // Left Illustrated / Cover Thumbnail matching Screenshot
+              Container(
+                width: 96,
+                height: 112,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: ebook.isPdf
+                        ? [const Color(0xFFFFEDE2), const Color(0xFFEDE9FE)]
+                        : [const Color(0xFFE0ECFF), const Color(0xFFEDE9FE)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (hasCoverImage)
+                      Image.file(File(ebook.filePath), fit: BoxFit.cover)
+                    else
+                      Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Positioned(
+                            bottom: 12,
+                            left: 10,
+                            child: Icon(Icons.eco_rounded, size: 18, color: const Color(0xFF10B981).withOpacity(0.65)),
+                          ),
+                          Positioned(
+                            bottom: 12,
+                            right: 10,
+                            child: Icon(Icons.eco_rounded, size: 16, color: const Color(0xFF10B981).withOpacity(0.65)),
+                          ),
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const SizedBox(height: 10),
+                              Icon(
+                                ebook.isPdf ? Icons.library_books_rounded : Icons.collections_rounded,
+                                size: 42,
+                                color: ebook.isPdf ? const Color(0xFFEA580C) : primaryPurple,
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    Positioned(
+                      top: 6,
+                      left: 6,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: ebook.isPdf ? const Color(0xFFBE123C) : primaryPurple,
+                          borderRadius: BorderRadius.circular(7),
+                        ),
+                        child: Text(
+                          ebook.isPdf ? 'PDF' : '${ebook.imagePages.length} IMG',
+                          style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            if (settings.canDelete)
-              IconButton(
-                icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
-                onPressed: () => _confirmDelete(ebook),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            ebook.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, height: 1.25),
+                          ),
+                        ),
+                        InkWell(
+                          onTap: () async {
+                            if (ebook.id != null) {
+                              await _ebookRepo.toggleFavorite(ebook.id!, ebook.isFavorite != 1);
+                              await _loadEbooks();
+                            }
+                          },
+                          child: Icon(
+                            ebook.isFavorite == 1 ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                            color: ebook.isFavorite == 1 ? const Color(0xFFE11D48) : Colors.grey,
+                            size: 20,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      ebook.author.isNotEmpty ? '${ebook.subject} • ${ebook.author}' : ebook.subject,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: primaryPurple),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        const Icon(Icons.description_outlined, size: 14, color: Color(0xFF64748B)),
+                        const SizedBox(width: 4),
+                        Text(
+                          'P.${ebook.lastPage}/${ebook.totalPages}',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        if (settings.canEdit)
+                          InkWell(
+                            onTap: () => _showMetadataDialog(
+                              defaultTitle: ebook.title,
+                              mediaType: ebook.mediaType,
+                              filePath: ebook.filePath,
+                              extraPaths: ebook.imagePages,
+                              existing: ebook,
+                            ),
+                            borderRadius: BorderRadius.circular(10),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: primaryPurple.withOpacity(0.10),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.edit_outlined, size: 14, color: primaryPurple),
+                                  SizedBox(width: 4),
+                                  Text('Edit', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: primaryPurple)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        const SizedBox(width: 8),
+                        if (settings.canDelete || settings.canEdit)
+                          InkWell(
+                            onTap: () {
+                              if (!settings.canDelete) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: const Text('Safety Lock: Enable Delete Actions in Master Control to delete E-Books.'),
+                                    action: SnackBarAction(
+                                      label: 'Enable',
+                                      onPressed: () => showMasterControlModal(context),
+                                    ),
+                                  ),
+                                );
+                                return;
+                              }
+                              _confirmDelete(ebook);
+                            },
+                            borderRadius: BorderRadius.circular(10),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFFE4E6),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.delete_outline_rounded, size: 14, color: Color(0xFFE11D48)),
+                                  SizedBox(width: 4),
+                                  Text('Delete', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFFE11D48))),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -1056,7 +1418,7 @@ class _EbookImageReaderScreenState extends State<EbookImageReaderScreen> {
 
     final Color scaffoldBg = isSepia
         ? const Color(0xFFF3E5C8)
-        : (isNight ? const Color(0xFF0B0F17) : (isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC)));
+        : (isNight ? const Color(0xFF0B0F17) : (isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F5FF)));
     final Color barBg = isSepia
         ? const Color(0xFFEBD9B7)
         : (isNight ? const Color(0xFF141B29) : (isDark ? const Color(0xFF1E293B) : Colors.white));
@@ -1200,4 +1562,28 @@ class _EbookImageReaderScreenState extends State<EbookImageReaderScreen> {
             ),
     );
   }
+}
+
+class _EbookBottomWavePainter extends CustomPainter {
+  final bool isDark;
+  const _EbookBottomWavePainter({required this.isDark});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = (isDark ? const Color(0xFF5B3DF5) : const Color(0xFFE0DAFF)).withOpacity(0.45)
+      ..style = PaintingStyle.fill;
+
+    final path = Path()
+      ..moveTo(0, size.height)
+      ..lineTo(0, size.height * 0.87)
+      ..quadraticBezierTo(size.width * 0.30, size.height * 0.82, size.width * 0.65, size.height * 0.88)
+      ..quadraticBezierTo(size.width * 0.88, size.height * 0.92, size.width, size.height * 0.85)
+      ..lineTo(size.width, size.height)
+      ..close();
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _EbookBottomWavePainter oldDelegate) => oldDelegate.isDark != isDark;
 }

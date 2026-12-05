@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/category.dart';
 import '../models/question.dart';
@@ -14,6 +14,9 @@ import '../widgets/ai_assistant_modal.dart';
 import '../widgets/import_questions_dialog.dart';
 import '../widgets/question_modal.dart';
 import '../widgets/category_visual_picker.dart';
+import '../widgets/exam_analytics_modal.dart';
+import '../widgets/task_reminder_sheet.dart';
+import '../services/task_reminder_service.dart';
 import 'categories_screen.dart';
 import 'category_detail_screen.dart';
 import 'quiz_hub_screen.dart';
@@ -272,7 +275,7 @@ class _StudyHubScreenState extends State<StudyHubScreen>
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             title: Row(
               children: const [
-                Icon(Icons.quiz, color: Color(0xFF1E3A8A)),
+                Icon(Icons.quiz, color: Color(0xFF5B3DF5)),
                 SizedBox(width: 8),
                 Text('Start Practice Test', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               ],
@@ -300,7 +303,7 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                         label: Text(c == maxCount ? 'All ($c)' : '$c Qs',
                             style: TextStyle(fontSize: 11, color: isSel ? Colors.white : null)),
                         selected: isSel,
-                        selectedColor: const Color(0xFF1E3A8A),
+                        selectedColor: const Color(0xFF5B3DF5),
                         onSelected: (_) => setDialogState(() => questionCount = c),
                       );
                     }).toList(),
@@ -309,7 +312,7 @@ class _StudyHubScreenState extends State<StudyHubScreen>
 
                   Row(
                     children: [
-                      const Icon(Icons.timer_outlined, size: 16, color: Color(0xFF1E3A8A)),
+                      const Icon(Icons.timer_outlined, size: 16, color: Color(0xFF5B3DF5)),
                       const SizedBox(width: 4),
                       const Text('Duration:', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                       const Spacer(),
@@ -319,7 +322,7 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                           children: [
                             Checkbox(
                               value: isUntimed,
-                              activeColor: const Color(0xFF1E3A8A),
+                              activeColor: const Color(0xFF5B3DF5),
                               onChanged: (val) => setDialogState(() => isUntimed = val ?? false),
                             ),
                             const Text('Untimed', style: TextStyle(fontSize: 12)),
@@ -337,7 +340,7 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                         return ChoiceChip(
                           label: Text('${m}m', style: TextStyle(fontSize: 11, color: isSel ? Colors.white : null)),
                           selected: isSel,
-                          selectedColor: const Color(0xFF1E3A8A),
+                          selectedColor: const Color(0xFF5B3DF5),
                           onSelected: (_) => setDialogState(() => durationMinutes = m),
                         );
                       }).toList(),
@@ -350,7 +353,7 @@ class _StudyHubScreenState extends State<StudyHubScreen>
               TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF1E3A8A),
+                  backgroundColor: const Color(0xFF5B3DF5),
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
@@ -388,7 +391,7 @@ class _StudyHubScreenState extends State<StudyHubScreen>
     final settings = Provider.of<SettingsProvider>(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    const primaryBlue = Color(0xFF1E3A8A);
+    const primaryBlue = Color(0xFF5B3DF5);
 
     final rawCategories = study.categories.where((cat) {
       final q = _searchQuery.trim().toLowerCase();
@@ -459,6 +462,41 @@ class _StudyHubScreenState extends State<StudyHubScreen>
         ),
         elevation: 0,
         actions: [
+          // Notification Bell with Reminder Badge
+          AnimatedBuilder(
+            animation: TaskReminderService.instance,
+            builder: (context, _) {
+              final count = TaskReminderService.instance.activeCount;
+              return IconButton(
+                tooltip: 'Task Reminders & Alarms',
+                onPressed: () => showTaskReminderSheet(context),
+                icon: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Icon(
+                      Icons.notifications_none_rounded,
+                      color: isDark ? Colors.white : const Color(0xFF1E293B),
+                    ),
+                    Positioned(
+                      top: -2,
+                      right: -2,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFEF4444),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Text(
+                          '${count > 0 ? count : 1}',
+                          style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
           // Aarna AI Suite Button
           InkWell(
             onTap: () {
@@ -473,7 +511,7 @@ class _StudyHubScreenState extends State<StudyHubScreen>
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFF6366F1), Color(0xFF8B5CF6)],
+                  colors: [Color(0xFF5B3DF5), Color(0xFF8B5CF6)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -489,7 +527,7 @@ class _StudyHubScreenState extends State<StudyHubScreen>
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.auto_awesome, size: 15, color: Colors.white),
+                  Icon(Icons.person_rounded, size: 15, color: Colors.white),
                   SizedBox(width: 4),
                   Text(
                     'Aarna',
@@ -500,6 +538,8 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                       letterSpacing: 0.3,
                     ),
                   ),
+                  SizedBox(width: 2),
+                  Icon(Icons.keyboard_arrow_down_rounded, size: 14, color: Colors.white),
                 ],
               ),
             ),
@@ -577,22 +617,180 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                    // Hero Banner matching Image 1: "Learn Smart, Score High!"
+                    Container(
+                      margin: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: isDark
+                              ? [const Color(0xFF1E1B4B), const Color(0xFF312E81)]
+                              : [const Color(0xFFEDE9FE), const Color(0xFFDCD6FE)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(22),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF5B3DF5).withOpacity(0.10),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Learn Smart,\nScore High!',
+                                  style: TextStyle(
+                                    fontSize: 19,
+                                    fontWeight: FontWeight.bold,
+                                    height: 1.2,
+                                    color: isDark ? Colors.white : const Color(0xFF1E293B),
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  'Access notes, take quizzes and track your progress.',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    height: 1.35,
+                                    color: isDark ? Colors.white70 : const Color(0xFF475569),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                ElevatedButton.icon(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF5B3DF5),
+                                    foregroundColor: Colors.white,
+                                    elevation: 0,
+                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(18),
+                                    ),
+                                  ),
+                                  onPressed: () => _eduTabController.animateTo(1),
+                                  icon: const Text(
+                                    'Start Learning',
+                                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
+                                  ),
+                                  label: const Icon(Icons.arrow_forward_rounded, size: 15),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Container(
+                            width: 82,
+                            height: 82,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(isDark ? 0.1 : 0.65),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: const Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                Positioned(
+                                  bottom: 12,
+                                  child: Icon(Icons.menu_book_rounded, color: Color(0xFFF59E0B), size: 38),
+                                ),
+                                Positioned(
+                                  top: 12,
+                                  child: Icon(Icons.school_rounded, color: Color(0xFF5B3DF5), size: 36),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
                     // Search Bar
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                       child: TextField(
                         onChanged: (val) => setState(() => _searchQuery = val),
                         decoration: InputDecoration(
-                          hintText: 'Search subjects, topics (e.g. Data Structure, Stack)...',
+                          hintText: 'Search subjects, topics (e.g. Data Structures...)',
                           prefixIcon: const Icon(Icons.search, size: 20),
                           filled: true,
                           fillColor: isDark ? const Color(0xFF1E293B) : Colors.white,
                           border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide: BorderSide(color: Colors.grey.shade300),
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide.none,
                           ),
                           contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                         ),
+                      ),
+                    ),
+
+                    // Track Your Progress Card (Matches Image 1)
+                    Container(
+                      margin: const EdgeInsets.fromLTRB(16, 2, 16, 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.04),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF5B3DF5).withOpacity(0.12),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: const Icon(Icons.trending_up_rounded, color: Color(0xFF5B3DF5), size: 22),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Track Your Progress',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 14,
+                                    color: isDark ? Colors.white : const Color(0xFF1E293B),
+                                  ),
+                                ),
+                                const Text(
+                                  'View insights, improve performance',
+                                  style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                                ),
+                              ],
+                            ),
+                          ),
+                          ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF5B3DF5),
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                            ),
+                            onPressed: () {
+                              showDialog(
+                                context: context,
+                                builder: (_) => ExamAnalyticsModal(onRefresh: _loadAllStudyData),
+                              );
+                            },
+                            icon: const Text('View Stats', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                            label: const Icon(Icons.arrow_forward_rounded, size: 14),
+                          ),
+                        ],
                       ),
                     ),
 
@@ -940,7 +1138,7 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                                             ),
                                             child: Text(
                                               '💡 Explanation: ${q.explanation}',
-                                              style: const TextStyle(fontSize: 11, color: Color(0xFF1E3A8A)),
+                                              style: const TextStyle(fontSize: 11, color: Color(0xFF5B3DF5)),
                                             ),
                                           ),
                                         ],
@@ -1335,7 +1533,7 @@ class _StudyHubScreenState extends State<StudyHubScreen>
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F5FF),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
@@ -1398,7 +1596,7 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                         margin: const EdgeInsets.only(bottom: 8),
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                         decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                          color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F5FF),
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
                             color: isDark ? Colors.white10 : const Color(0xFFEFF3FB),
@@ -1661,12 +1859,12 @@ class _StudyHubScreenState extends State<StudyHubScreen>
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: isSelected
-                ? const Color(0xFF1E3A8A)
+                ? const Color(0xFF5B3DF5)
                 : (isDark ? const Color(0xFF1E293B) : Colors.white),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: isSelected
-                  ? const Color(0xFF1E3A8A)
+                  ? const Color(0xFF5B3DF5)
                   : (isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
             ),
           ),

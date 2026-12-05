@@ -9,7 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/pdf_document.dart';
 import 'pdf_reader_screen.dart';
 
-/// All-in-One File Viewer supporting PDF, PPTX, PPT, DOCX, DOC, XLSX, CSV, TXT, Images & Any File.
+/// All-in-One File Viewer supporting PDF, PPTX, PPT, DOCX, DOC, XLSX, XLS, CSV, TXT, Images & Any File.
 class AllInOneFileViewerScreen extends StatefulWidget {
   final String? initialFilePath;
 
@@ -21,6 +21,7 @@ class AllInOneFileViewerScreen extends StatefulWidget {
 
 class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
   static const String _recentPrefsKey = 'all_in_one_recent_files_v1';
+  static const Color _purple = Color(0xFF5B3DF5);
 
   String? _currentPath;
   String? _currentName;
@@ -28,10 +29,14 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
   int _fileSizeBytes = 0;
   bool _isLoading = false;
   String? _error;
+  int _selectedFilterIdx = 0; // 0: All, 1: PPT, 2: DOC, 3: PDF, 4: Excel/CSV
+  bool _showAllRecent = false;
 
   // Parsed content states
   List<List<String>> _pptxSlides = [];
   List<String> _docParagraphs = [];
+  Map<String, List<List<String>>> _excelSheets = {};
+  String? _selectedSheetName;
   String? _plainText;
   bool _isImage = false;
   bool _isUnsupportedBinary = false;
@@ -56,7 +61,16 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
 
   Future<void> _saveRecentPath(String path) async {
     final prefs = await SharedPreferences.getInstance();
-    final updated = [path, ..._recentPaths.where((e) => e != path)].take(12).toList();
+    final updated = [path, ..._recentPaths.where((e) => e != path)].take(15).toList();
+    await prefs.setStringList(_recentPrefsKey, updated);
+    if (mounted) {
+      setState(() => _recentPaths = updated);
+    }
+  }
+
+  Future<void> _removeRecentPath(String path) async {
+    final prefs = await SharedPreferences.getInstance();
+    final updated = _recentPaths.where((e) => e != path).toList();
     await prefs.setStringList(_recentPrefsKey, updated);
     if (mounted) {
       setState(() => _recentPaths = updated);
@@ -117,6 +131,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
       _currentExt = ext;
       _pptxSlides = [];
       _docParagraphs = [];
+      _excelSheets = {};
+      _selectedSheetName = null;
       _plainText = null;
       _isImage = false;
       _isUnsupportedBinary = false;
@@ -159,7 +175,33 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
         return;
       }
 
-      if (['.txt', '.md', '.csv', '.tsv', '.json', '.xml', '.yaml', '.yml', '.log', '.html', '.htm', '.dart', '.py', '.js']
+      if (ext == '.xlsx') {
+        final sheets = _extractXlsxSheets(bytes);
+        setState(() {
+          _excelSheets = sheets;
+          _selectedSheetName = sheets.isNotEmpty ? sheets.keys.first : null;
+          _isLoading = false;
+          if (sheets.isEmpty) _isUnsupportedBinary = true;
+        });
+        return;
+      }
+
+      if (ext == '.csv' || ext == '.tsv') {
+        final text = utf8.decode(bytes, allowMalformed: true);
+        final rows = _parseDelimitedRows(text, delimiter: ext == '.tsv' ? '\t' : ',');
+        setState(() {
+          if (rows.isNotEmpty) {
+            _excelSheets = {ext == '.tsv' ? 'TSV Sheet' : 'CSV Sheet': rows};
+            _selectedSheetName = _excelSheets.keys.first;
+          } else {
+            _plainText = text;
+          }
+          _isLoading = false;
+        });
+        return;
+      }
+
+      if (['.txt', '.md', '.json', '.xml', '.yaml', '.yml', '.log', '.html', '.htm', '.dart', '.py', '.js']
           .contains(ext)) {
         final text = utf8.decode(bytes, allowMalformed: true);
         setState(() {
@@ -186,9 +228,10 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     }
   }
 
-  Future<void> _openExternal() async {
-    if (_currentPath == null) return;
-    final res = await OpenFile.open(_currentPath!);
+  Future<void> _openExternal([String? pathOverride]) async {
+    final target = pathOverride ?? _currentPath;
+    if (target == null) return;
+    final res = await OpenFile.open(target);
     if (res.type != ResultType.done && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('External app unavailable: ${res.message}')),
@@ -323,6 +366,161 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     return paras;
   }
 
+  static int _colRefToIndex(String ref) {
+    final letters = RegExp(r'^[A-Za-z]+').firstMatch(ref)?.group(0)?.toUpperCase() ?? 'A';
+    int idx = 0;
+    for (int i = 0; i < letters.length; i++) {
+      idx = idx * 26 + (letters.codeUnitAt(i) - 64);
+    }
+    return (idx - 1).clamp(0, 200);
+  }
+
+  static Map<String, List<List<String>>> _extractXlsxSheets(Uint8List bytes) {
+    final entries = _readZipEntries(bytes);
+    if (entries.isEmpty) return {};
+
+    // 1. Parse shared strings
+    final sharedStrings = <String>[];
+    final ssBytes = entries['xl/sharedStrings.xml'];
+    if (ssBytes != null) {
+      final ssXml = utf8.decode(ssBytes, allowMalformed: true);
+      final siRegex = RegExp(r'<si\b[^>]*>(.*?)</si>', dotAll: true);
+      final tRegex = RegExp(r'<t\b[^>]*>(.*?)</t>', dotAll: true);
+      for (final m in siRegex.allMatches(ssXml)) {
+        final inner = m.group(1) ?? '';
+        final buf = StringBuffer();
+        for (final tm in tRegex.allMatches(inner)) {
+          buf.write(_decodeXmlEntities(tm.group(1) ?? ''));
+        }
+        sharedStrings.add(buf.toString());
+      }
+    }
+
+    // 2. Parse sheet names from xl/workbook.xml if available
+    final sheetNames = <String>[];
+    final wbBytes = entries['xl/workbook.xml'];
+    if (wbBytes != null) {
+      final wbXml = utf8.decode(wbBytes, allowMalformed: true);
+      final sheetRegex = RegExp(r'<sheet\b[^>]*name="([^"]*)"', dotAll: true);
+      for (final m in sheetRegex.allMatches(wbXml)) {
+        sheetNames.add(_decodeXmlEntities(m.group(1) ?? 'Sheet'));
+      }
+    }
+
+    // 3. Collect worksheet XMLs in order
+    final sheetKeys = entries.keys
+        .where((k) => RegExp(r'^xl/worksheets/sheet\d+\.xml$').hasMatch(k))
+        .toList();
+    sheetKeys.sort((a, b) {
+      final na = int.tryParse(RegExp(r'(\d+)').firstMatch(a)?.group(1) ?? '0') ?? 0;
+      final nb = int.tryParse(RegExp(r'(\d+)').firstMatch(b)?.group(1) ?? '0') ?? 0;
+      return na.compareTo(nb);
+    });
+
+    final sheets = <String, List<List<String>>>{};
+    final rowRegex = RegExp(r'<row\b[^>]*>(.*?)</row>', dotAll: true);
+    final cellRegex = RegExp(r'<c\b([^>]*)>(.*?)</c>', dotAll: true);
+    final valRegex = RegExp(r'<v\b[^>]*>(.*?)</v>', dotAll: true);
+    final inlineRegex = RegExp(r'<t\b[^>]*>(.*?)</t>', dotAll: true);
+
+    for (int sIdx = 0; sIdx < sheetKeys.length; sIdx++) {
+      final xml = utf8.decode(entries[sheetKeys[sIdx]]!, allowMalformed: true);
+      final rows = <List<String>>[];
+      int maxCols = 0;
+
+      for (final rm in rowRegex.allMatches(xml)) {
+        final rowXml = rm.group(1) ?? '';
+        final rowMap = <int, String>{};
+        int fallbackCol = 0;
+
+        for (final cm in cellRegex.allMatches(rowXml)) {
+          final attrs = cm.group(1) ?? '';
+          final body = cm.group(2) ?? '';
+          final rAttr = RegExp(r'\br="([A-Za-z]+\d+)"').firstMatch(attrs)?.group(1);
+          final tAttr = RegExp(r'\bt="([^"]+)"').firstMatch(attrs)?.group(1) ?? '';
+          final colIdx = rAttr != null ? _colRefToIndex(rAttr) : fallbackCol;
+          fallbackCol = colIdx + 1;
+
+          String cellVal = '';
+          if (tAttr == 'inlineStr') {
+            final buf = StringBuffer();
+            for (final im in inlineRegex.allMatches(body)) {
+              buf.write(_decodeXmlEntities(im.group(1) ?? ''));
+            }
+            cellVal = buf.toString();
+          } else {
+            final rawV = valRegex.firstMatch(body)?.group(1) ?? '';
+            if (tAttr == 's') {
+              final idx = int.tryParse(rawV);
+              if (idx != null && idx >= 0 && idx < sharedStrings.length) {
+                cellVal = sharedStrings[idx];
+              }
+            } else {
+              cellVal = _decodeXmlEntities(rawV);
+            }
+          }
+          rowMap[colIdx] = cellVal;
+          if (colIdx + 1 > maxCols) maxCols = colIdx + 1;
+        }
+
+        if (rowMap.isNotEmpty) {
+          final rowList = List<String>.generate(
+            maxCols,
+            (c) => rowMap[c] ?? '',
+          );
+          rows.add(rowList);
+        }
+      }
+
+      // Normalize row lengths
+      final normalized = rows
+          .map((r) => r.length < maxCols ? [...r, ...List.filled(maxCols - r.length, '')] : r)
+          .toList();
+
+      final name = sIdx < sheetNames.length ? sheetNames[sIdx] : 'Sheet ${sIdx + 1}';
+      if (normalized.isNotEmpty) {
+        sheets[name] = normalized;
+      }
+    }
+    return sheets;
+  }
+
+  static List<List<String>> _parseDelimitedRows(String text, {String delimiter = ','}) {
+    final lines = const LineSplitter().convert(text);
+    final rows = <List<String>>[];
+    int maxCols = 0;
+
+    for (final line in lines) {
+      if (line.trim().isEmpty) continue;
+      final cells = <String>[];
+      final buf = StringBuffer();
+      bool inQuotes = false;
+      for (int i = 0; i < line.length; i++) {
+        final ch = line[i];
+        if (ch == '"') {
+          if (inQuotes && i + 1 < line.length && line[i + 1] == '"') {
+            buf.write('"');
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch == delimiter && !inQuotes) {
+          cells.add(buf.toString().trim());
+          buf.clear();
+        } else {
+          buf.write(ch);
+        }
+      }
+      cells.add(buf.toString().trim());
+      if (cells.length > maxCols) maxCols = cells.length;
+      rows.add(cells);
+    }
+
+    return rows
+        .map((r) => r.length < maxCols ? [...r, ...List.filled(maxCols - r.length, '')] : r)
+        .toList();
+  }
+
   static String _extractReadableStrings(Uint8List bytes) {
     final sb = StringBuffer();
     final current = StringBuffer();
@@ -341,22 +539,62 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     return out.length > 15000 ? '${out.substring(0, 15000)}\n\n... (truncated)' : out;
   }
 
+  List<String> get _filteredRecentPaths {
+    if (_selectedFilterIdx == 0) return _recentPaths;
+    return _recentPaths.where((path) {
+      final ext = p.extension(path).toLowerCase();
+      switch (_selectedFilterIdx) {
+        case 1:
+          return ext == '.ppt' || ext == '.pptx';
+        case 2:
+          return ext == '.doc' || ext == '.docx';
+        case 3:
+          return ext == '.pdf';
+        case 4:
+          return ext == '.xlsx' || ext == '.xls' || ext == '.csv' || ext == '.tsv';
+        default:
+          return true;
+      }
+    }).toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const primaryBlue = Color(0xFF1E3A8A);
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F5FF),
       appBar: AppBar(
-        backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+        backgroundColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF6F5FF),
+        elevation: 0,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back_rounded, color: isDark ? Colors.white : const Color(0xFF1E293B)),
+          onPressed: () {
+            if (_currentPath != null) {
+              setState(() {
+                _currentPath = null;
+                _currentName = null;
+                _error = null;
+              });
+            } else {
+              Navigator.pop(context);
+            }
+          },
+        ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('All-in-One File Viewer', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            Text(
+              'All-in-One File Viewer',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 17,
+                color: isDark ? Colors.white : const Color(0xFF1E293B),
+              ),
+            ),
             Text(
               _currentName ?? 'PPTX, DOC, DOCX, PDF, XLSX, CSV, TXT & All Files',
-              style: const TextStyle(fontSize: 11, color: Colors.grey),
+              style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
               overflow: TextOverflow.ellipsis,
             ),
           ],
@@ -364,52 +602,72 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
         actions: [
           if (_currentPath != null)
             IconButton(
-              icon: const Icon(Icons.open_in_new_rounded, color: primaryBlue),
+              icon: const Icon(Icons.open_in_new_rounded, color: _purple),
               tooltip: 'Open in External App',
-              onPressed: _openExternal,
+              onPressed: () => _openExternal(),
             ),
           IconButton(
-            icon: const Icon(Icons.folder_open_rounded, color: primaryBlue),
-            tooltip: 'Pick Any File',
+            icon: const Icon(Icons.folder_outlined, color: _purple),
+            tooltip: 'Browse Any File',
             onPressed: () => _pickFile(),
           ),
         ],
       ),
       body: Column(
         children: [
-          // Quick Format Picker Bar
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            color: isDark ? const Color(0xFF1E293B) : Colors.white,
-            child: SingleChildScrollView(
+          // Filter Pills Bar matching new design
+          SizedBox(
+            height: 46,
+            child: ListView(
               scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  _buildFormatChip('All Files', Icons.folder_copy_rounded, Colors.indigo, () => _pickFile()),
-                  const SizedBox(width: 8),
-                  _buildFormatChip('PPT / PPTX', Icons.slideshow_rounded, Colors.deepOrange,
-                      () => _pickFile(allowedExtensions: ['pptx', 'ppt'])),
-                  const SizedBox(width: 8),
-                  _buildFormatChip('DOC / DOCX', Icons.description_rounded, Colors.blue,
-                      () => _pickFile(allowedExtensions: ['docx', 'doc'])),
-                  const SizedBox(width: 8),
-                  _buildFormatChip('PDF', Icons.picture_as_pdf_rounded, Colors.red,
-                      () => _pickFile(allowedExtensions: ['pdf'])),
-                  const SizedBox(width: 8),
-                  _buildFormatChip('Excel / CSV', Icons.table_chart_rounded, Colors.teal,
-                      () => _pickFile(allowedExtensions: ['xlsx', 'xls', 'csv', 'tsv'])),
-                  const SizedBox(width: 8),
-                  _buildFormatChip('Text / Notes', Icons.text_snippet_rounded, Colors.purple,
-                      () => _pickFile(allowedExtensions: ['txt', 'md', 'json', 'xml', 'log'])),
-                ],
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              children: [
+                _buildFilterPill(
+                  index: 0,
+                  label: 'All Files',
+                  icon: Icons.folder_rounded,
+                  color: _purple,
+                  onDoubleAction: () => _pickFile(),
+                ),
+                const SizedBox(width: 8),
+                _buildFilterPill(
+                  index: 1,
+                  label: 'PPT / PPTX',
+                  icon: Icons.slideshow_rounded,
+                  color: const Color(0xFFEA580C),
+                  onDoubleAction: () => _pickFile(allowedExtensions: ['pptx', 'ppt']),
+                ),
+                const SizedBox(width: 8),
+                _buildFilterPill(
+                  index: 2,
+                  label: 'DOC / DOCX',
+                  icon: Icons.description_rounded,
+                  color: const Color(0xFF2563EB),
+                  onDoubleAction: () => _pickFile(allowedExtensions: ['docx', 'doc']),
+                ),
+                const SizedBox(width: 8),
+                _buildFilterPill(
+                  index: 3,
+                  label: 'PDF',
+                  icon: Icons.picture_as_pdf_rounded,
+                  color: const Color(0xFFE11D48),
+                  onDoubleAction: () => _pickFile(allowedExtensions: ['pdf']),
+                ),
+                const SizedBox(width: 8),
+                _buildFilterPill(
+                  index: 4,
+                  label: 'Excel / CSV',
+                  icon: Icons.table_chart_rounded,
+                  color: const Color(0xFF059669),
+                  onDoubleAction: () => _pickFile(allowedExtensions: ['xlsx', 'xls', 'csv', 'tsv']),
+                ),
+              ],
             ),
           ),
 
           Expanded(
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
+                ? const Center(child: CircularProgressIndicator(color: _purple))
                 : _error != null
                     ? Center(
                         child: Padding(
@@ -426,91 +684,386 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     );
   }
 
-  Widget _buildFormatChip(String label, IconData icon, Color color, VoidCallback onTap) {
-    return ActionChip(
-      avatar: Icon(icon, size: 16, color: color),
-      label: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color)),
-      backgroundColor: color.withOpacity(0.08),
-      side: BorderSide(color: color.withOpacity(0.25)),
-      onPressed: onTap,
+  Widget _buildFilterPill({
+    required int index,
+    required String label,
+    required IconData icon,
+    required Color color,
+    required VoidCallback onDoubleAction,
+  }) {
+    final isSelected = _selectedFilterIdx == index;
+    return InkWell(
+      onTap: () {
+        if (isSelected) {
+          onDoubleAction();
+        } else {
+          setState(() => _selectedFilterIdx = index);
+        }
+      },
+      borderRadius: BorderRadius.circular(14),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected ? _purple : color.withOpacity(0.10),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isSelected ? _purple : color.withOpacity(0.28),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 15, color: isSelected ? Colors.white : color),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: isSelected ? Colors.white : color,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
   Widget _buildLandingView(bool isDark) {
+    final recentList = _filteredRecentPaths;
+    final visibleRecent = _showAllRecent ? recentList : recentList.take(4).toList();
+
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Blue-Purple Gradient Hero Card matching Image 2 (Right)
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFF1E3A8A), Color(0xFF4F46E5)],
+                colors: [Color(0xFF3B4FE4), Color(0xFF6B46F6)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF5B3DF5).withOpacity(0.28),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
             ),
             child: Column(
               children: [
-                const Icon(Icons.file_present_rounded, size: 52, color: Colors.white),
-                const SizedBox(height: 12),
+                // Floating File Badges (PDF, DOC, PPT, XLS) + Folder Icon
+                SizedBox(
+                  height: 82,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Positioned(
+                        top: 2,
+                        left: 52,
+                        child: _miniFileBadge('PDF', const Color(0xFFEF4444), -0.15),
+                      ),
+                      Positioned(
+                        top: 0,
+                        left: 108,
+                        child: _miniFileBadge('DOC', const Color(0xFF2563EB), -0.05),
+                      ),
+                      Positioned(
+                        top: 0,
+                        right: 108,
+                        child: _miniFileBadge('PPT', const Color(0xFFF97316), 0.08),
+                      ),
+                      Positioned(
+                        top: 6,
+                        right: 52,
+                        child: _miniFileBadge('XLS', const Color(0xFF10B981), 0.16),
+                      ),
+                      Positioned(
+                        bottom: 0,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.92),
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.15),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: const Icon(Icons.folder_rounded, size: 32, color: Color(0xFF6366F1)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
                 const Text(
                   'All-in-One Document Reader',
-                  style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   'Open PPTX slides, DOCX/DOC documents, PDFs, Excel/CSV, Text, Images & any file on your device.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 12.5, height: 1.4),
+                  style: TextStyle(color: Colors.white.withOpacity(0.90), fontSize: 12.5, height: 1.4),
                 ),
                 const SizedBox(height: 16),
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.white,
-                    foregroundColor: const Color(0xFF1E3A8A),
-                    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    foregroundColor: const Color(0xFF3B4FE4),
+                    padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 12),
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   ),
-                  icon: const Icon(Icons.upload_file_rounded),
-                  label: const Text('Browse Any File', style: TextStyle(fontWeight: FontWeight.bold)),
-                  onPressed: () => _pickFile(),
+                  icon: const Icon(Icons.folder_open_rounded, size: 19),
+                  label: const Text('Browse Any File', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                  onPressed: () {
+                    List<String>? exts;
+                    if (_selectedFilterIdx == 1) exts = ['pptx', 'ppt'];
+                    if (_selectedFilterIdx == 2) exts = ['docx', 'doc'];
+                    if (_selectedFilterIdx == 3) exts = ['pdf'];
+                    if (_selectedFilterIdx == 4) exts = ['xlsx', 'xls', 'csv', 'tsv'];
+                    _pickFile(allowedExtensions: exts);
+                  },
                 ),
               ],
             ),
           ),
-          if (_recentPaths.isNotEmpty) ...[
-            const SizedBox(height: 20),
-            const Text(
-              'RECENTLY OPENED FILES',
-              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.grey, letterSpacing: 1.1),
-            ),
-            const SizedBox(height: 8),
-            ..._recentPaths.map((path) {
-              final ext = p.extension(path).toLowerCase();
-              return Card(
-                margin: const EdgeInsets.only(bottom: 8),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                child: ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: Colors.indigo.withOpacity(0.1),
-                    child: Text(
-                      ext.replaceFirst('.', '').toUpperCase(),
-                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.indigo),
-                    ),
-                  ),
-                  title: Text(p.basename(path), maxLines: 1, overflow: TextOverflow.ellipsis),
-                  subtitle: Text(path, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11)),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => _openFilePath(path),
+
+          const SizedBox(height: 20),
+
+          // Recently Opened Files Header
+          Row(
+            children: [
+              const Icon(Icons.access_time_rounded, size: 18, color: Color(0xFF475569)),
+              const SizedBox(width: 6),
+              Text(
+                'Recently Opened Files',
+                style: TextStyle(
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? Colors.white : const Color(0xFF1E293B),
                 ),
-              );
-            }),
-          ],
+              ),
+              const Spacer(),
+              if (recentList.length > 4)
+                TextButton(
+                  onPressed: () => setState(() => _showAllRecent = !_showAllRecent),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _showAllRecent ? 'Show Less' : 'View All',
+                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: _purple),
+                      ),
+                      const SizedBox(width: 2),
+                      const Icon(Icons.arrow_forward_rounded, size: 15, color: _purple),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+
+          if (visibleRecent.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: const Column(
+                children: [
+                  Icon(Icons.insert_drive_file_outlined, size: 36, color: Colors.grey),
+                  SizedBox(height: 8),
+                  Text('No recently opened files yet', style: TextStyle(fontWeight: FontWeight.w600)),
+                  SizedBox(height: 2),
+                  Text(
+                    'Tap "Browse Any File" above to open PDF, PPTX, DOCX, or Excel files.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
+                ],
+              ),
+            )
+          else
+            ...visibleRecent.map((path) => _buildRecentFileCard(path, isDark)),
+
+          const SizedBox(height: 14),
+
+          // Quick Tip Card matching Image 2 (Right)
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: isDark
+                    ? [const Color(0xFF1E293B), const Color(0xFF312E81)]
+                    : [const Color(0xFFEDE9FE), const Color(0xFFE0E7FF)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.lightbulb_rounded, color: Color(0xFFF59E0B), size: 18),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Quick Tip',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                              color: isDark ? Colors.white : const Color(0xFF1E293B),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Tap on "Browse Any File" to open your study materials (PDF, PPTX, DOCX, Excel) instantly.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          height: 1.35,
+                          color: isDark ? Colors.white70 : const Color(0xFF475569),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: _purple.withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(Icons.menu_book_rounded, color: _purple, size: 28),
+                ),
+              ],
+            ),
+          ),
         ],
+      ),
+    );
+  }
+
+  Widget _miniFileBadge(String label, Color color, double angle) {
+    return Transform.rotate(
+      angle: angle,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(8),
+          boxShadow: [
+            BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 6, offset: const Offset(0, 3)),
+          ],
+        ),
+        child: Text(
+          label,
+          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 10),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRecentFileCard(String path, bool isDark) {
+    final ext = p.extension(path).toLowerCase().replaceFirst('.', '').toUpperCase();
+    final Color badgeColor;
+    switch (ext) {
+      case 'PDF':
+        badgeColor = const Color(0xFFE11D48);
+        break;
+      case 'DOCX':
+      case 'DOC':
+        badgeColor = const Color(0xFF2563EB);
+        break;
+      case 'PPTX':
+      case 'PPT':
+        badgeColor = const Color(0xFFEA580C);
+        break;
+      case 'XLSX':
+      case 'XLS':
+      case 'CSV':
+        badgeColor = const Color(0xFF059669);
+        break;
+      default:
+        badgeColor = _purple;
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E293B) : const Color(0xFFFFFBF0),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: isDark ? Colors.white10 : const Color(0xFFF3E8D2)),
+      ),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+        leading: Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            color: badgeColor,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            ext.isEmpty ? 'FILE' : ext,
+            style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.bold),
+          ),
+        ),
+        title: Text(
+          p.basename(path),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+        ),
+        subtitle: Text(
+          path,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 11, color: Colors.grey),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            PopupMenuButton<String>(
+              icon: const Icon(Icons.more_vert_rounded, size: 18, color: Colors.grey),
+              onSelected: (val) {
+                if (val == 'open') _openFilePath(path);
+                if (val == 'ext') _openExternal(path);
+                if (val == 'remove') _removeRecentPath(path);
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'open', child: Text('Open in Viewer')),
+                PopupMenuItem(value: 'ext', child: Text('Open Externally')),
+                PopupMenuItem(value: 'remove', child: Text('Remove from Recent')),
+              ],
+            ),
+            const Icon(Icons.chevron_right_rounded, color: Colors.grey),
+          ],
+        ),
+        onTap: () => _openFilePath(path),
       ),
     );
   }
@@ -523,6 +1076,79 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
         child: Center(
           child: Image.file(File(_currentPath!)),
         ),
+      );
+    }
+
+    if (_excelSheets.isNotEmpty) {
+      final activeSheet = _selectedSheetName ?? _excelSheets.keys.first;
+      final rows = _excelSheets[activeSheet] ?? [];
+      final colCount = rows.isEmpty ? 0 : rows.first.length;
+
+      return Column(
+        children: [
+          if (_excelSheets.length > 1)
+            SizedBox(
+              height: 44,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                children: _excelSheets.keys.map((name) {
+                  final sel = name == activeSheet;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(name, style: TextStyle(fontSize: 12, color: sel ? Colors.white : null)),
+                      selected: sel,
+                      selectedColor: const Color(0xFF059669),
+                      onSelected: (_) => setState(() => _selectedSheetName = name),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+          Expanded(
+            child: rows.isEmpty
+                ? const Center(child: Text('Empty worksheet'))
+                : SingleChildScrollView(
+                    padding: const EdgeInsets.all(12),
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: DataTable(
+                        headingRowColor: WidgetStateProperty.all(
+                          const Color(0xFF059669).withOpacity(0.12),
+                        ),
+                        border: TableBorder.all(
+                          color: isDark ? Colors.white12 : Colors.grey.shade300,
+                        ),
+                        columns: List.generate(colCount, (c) {
+                          final headerText = rows.first[c].trim().isNotEmpty
+                              ? rows.first[c]
+                              : 'Col ${c + 1}';
+                          return DataColumn(
+                            label: Text(
+                              headerText,
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
+                            ),
+                          );
+                        }),
+                        rows: rows.skip(1).map((r) {
+                          return DataRow(
+                            cells: List.generate(
+                              colCount,
+                              (c) => DataCell(
+                                SelectableText(
+                                  c < r.length ? r[c] : '',
+                                  style: const TextStyle(fontSize: 12.5),
+                                ),
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                  ),
+          ),
+        ],
       );
     }
 
@@ -562,8 +1188,10 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                   ),
                   const Divider(height: 18),
                   if (lines.isEmpty)
-                    const Text('(No text on this slide — may contain images/diagrams)',
-                        style: TextStyle(fontStyle: FontStyle.italic, color: Colors.grey, fontSize: 12))
+                    const Text(
+                      '(No text on this slide — may contain images/diagrams)',
+                      style: TextStyle(fontStyle: FontStyle.italic, color: Colors.grey, fontSize: 12),
+                    )
                   else
                     ...lines.asMap().entries.map((e) => Padding(
                           padding: const EdgeInsets.only(bottom: 6),
@@ -610,7 +1238,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
       );
     }
 
-    // Legacy binary (.doc, .ppt, etc.) fallback
+    // Legacy binary (.doc, .ppt, .xls, etc.) fallback
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -625,15 +1253,17 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.insert_drive_file_rounded, size: 32, color: Colors.indigo),
+                      const Icon(Icons.insert_drive_file_rounded, size: 32, color: _purple),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(_currentName ?? '', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                            Text('${_currentExt.toUpperCase()} • ${_formatBytes(_fileSizeBytes)}',
-                                style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                            Text(
+                              '${_currentExt.toUpperCase()} • ${_formatBytes(_fileSizeBytes)}',
+                              style: const TextStyle(fontSize: 12, color: Colors.grey),
+                            ),
                           ],
                         ),
                       ),
@@ -644,12 +1274,12 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                     width: double.infinity,
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF1E3A8A),
+                        backgroundColor: _purple,
                         foregroundColor: Colors.white,
                       ),
                       icon: const Icon(Icons.open_in_new),
                       label: const Text('Open in System Viewer'),
-                      onPressed: _openExternal,
+                      onPressed: () => _openExternal(),
                     ),
                   ),
                 ],

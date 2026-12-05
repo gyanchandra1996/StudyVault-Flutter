@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/pomodoro_provider.dart';
 import '../services/pip_service.dart';
@@ -224,7 +224,7 @@ class _FloatingPipOverlayState extends State<FloatingPipOverlay> {
           height: 62,
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFF1E3A8A), Color(0xFF0F172A)],
+              colors: [Color(0xFF5B3DF5), Color(0xFF312E81)],
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
             ),

@@ -190,12 +190,13 @@ class StudyVaultApp extends StatelessWidget {
       default:
         result = makeTheme(
           brightness: Brightness.light,
-          scaffoldBg: const Color(0xFFF8FAFC),
-          appBarBg: Colors.white,
+          scaffoldBg: const Color(0xFFF6F5FF),
+          appBarBg: const Color(0xFFF6F5FF),
           cardBg: Colors.white,
-          borderColor: const Color(0xFFE2E8F0),
-          textColor: const Color(0xFF0F172A),
-          navOpacity: 0.18,
+          borderColor: const Color(0xFFE9E5FF),
+          textColor: const Color(0xFF1E293B),
+          appBarElevation: 0,
+          navOpacity: 0.16,
         );
         break;
     }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/exam.dart';
 import '../models/category.dart';
@@ -653,7 +653,7 @@ class _HomeScreenState extends State<HomeScreen>
             decoration: BoxDecoration(
               color: Theme.of(context).brightness == Brightness.dark
                   ? const Color(0xFF1E293B)
-                  : const Color(0xFFF1F5F9),
+                  : const Color(0xFFF6F5FF),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
                 color: Theme.of(context).brightness == Brightness.dark
@@ -1543,7 +1543,7 @@ class _HomeScreenState extends State<HomeScreen>
                                     ),
                                     backgroundColor: Theme.of(context).brightness == Brightness.dark
                                         ? const Color(0xFF1E293B)
-                                        : const Color(0xFFF1F5F9),
+                                        : const Color(0xFFF6F5FF),
                                     selectedColor: Colors.indigo,
                                     side: BorderSide(
                                       color: isSelected ? Colors.transparent : Colors.grey.withOpacity(0.2),

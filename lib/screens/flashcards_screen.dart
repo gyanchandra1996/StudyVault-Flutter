@@ -1,4 +1,4 @@
-import 'dart:math';
+﻿import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/settings_provider.dart';
@@ -324,7 +324,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
                 children: [
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF1E3A8A),
+                      backgroundColor: const Color(0xFF5B3DF5),
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -775,7 +775,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               filled: true,
-              fillColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
+              fillColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF6F5FF),
             ),
           ),
         ),

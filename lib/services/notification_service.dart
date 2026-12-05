@@ -26,6 +26,15 @@ class NotificationService {
     }
   }
 
+  Future<void> requestPermission() async {
+    try {
+      await initialize();
+      final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      await androidPlugin?.requestNotificationsPermission();
+    } catch (_) {}
+  }
+
   Future<void> scheduleExamReminder(TargetExamReminder exam) async {
     if (!exam.isNotificationEnabled) return;
     await initialize();
@@ -83,6 +92,70 @@ class NotificationService {
       );
       const notificationDetails = NotificationDetails(android: androidDetails);
       await _plugin.show(9999, title, body, notificationDetails);
+    } catch (_) {}
+  }
+
+  Future<void> showTaskAlarmNotification({
+    required int id,
+    required String title,
+    required String body,
+    bool playSound = true,
+    bool vibrate = true,
+  }) async {
+    try {
+      await initialize();
+      await requestPermission();
+      final androidDetails = AndroidNotificationDetails(
+        'task_alarms_channel',
+        'Task Reminders & Alarms',
+        channelDescription: 'Alarm notifications for scheduled study tasks',
+        importance: Importance.max,
+        priority: Priority.max,
+        playSound: playSound,
+        enableVibration: vibrate,
+        fullScreenIntent: true,
+        category: AndroidNotificationCategory.alarm,
+        icon: '@mipmap/ic_launcher',
+      );
+      final notificationDetails = NotificationDetails(android: androidDetails);
+      await _plugin.show(
+        id % 100000,
+        '⏰ $title',
+        body.isNotEmpty ? body : 'Scheduled task reminder is due now!',
+        notificationDetails,
+      );
+    } catch (_) {}
+  }
+
+  Future<void> showPomodoroAlarmNotification({
+    required bool isWorkFinished,
+    required int nextMinutes,
+    bool playSound = true,
+    bool vibrate = true,
+  }) async {
+    try {
+      await initialize();
+      await requestPermission();
+      final androidDetails = AndroidNotificationDetails(
+        'pomodoro_alarm_channel',
+        'Pomodoro Timer Alarms',
+        channelDescription: 'Alerts when focus or break session completes',
+        importance: Importance.max,
+        priority: Priority.max,
+        playSound: playSound,
+        enableVibration: vibrate,
+        fullScreenIntent: true,
+        category: AndroidNotificationCategory.alarm,
+        icon: '@mipmap/ic_launcher',
+      );
+      final notificationDetails = NotificationDetails(android: androidDetails);
+      final title = isWorkFinished
+          ? '⏰ Focus Session Complete!'
+          : '🔔 Break Time Over!';
+      final body = isWorkFinished
+          ? 'Great job! Take a $nextMinutes min break to recharge.'
+          : 'Break finished! Ready for your next $nextMinutes min study session?';
+      await _plugin.show(88888, title, body, notificationDetails);
     } catch (_) {}
   }
 }

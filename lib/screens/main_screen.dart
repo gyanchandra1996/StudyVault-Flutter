@@ -32,6 +32,8 @@ import '../widgets/syllabus_tracker_modal.dart';
 import '../widgets/exam_analytics_modal.dart';
 import '../widgets/backup_restore_modal.dart';
 import '../widgets/master_control_section.dart';
+import '../services/task_reminder_service.dart';
+import '../models/task_reminder.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({Key? key}) : super(key: key);
@@ -45,8 +47,105 @@ class _MainScreenState extends State<MainScreen> {
   int _currentIndex = 0;
   final Set<int> _visitedTabs = {0};
   bool _isAlarmShowing = false;
+  bool _isTaskAlarmShowing = false;
   bool _isExitDialogShowing = false;
   bool _showPipOverlay = false;
+
+  @override
+  void initState() {
+    super.initState();
+    TaskReminderService.instance.initialize();
+    TaskReminderService.instance.addListener(_onTaskReminderChanged);
+  }
+
+  @override
+  void dispose() {
+    TaskReminderService.instance.removeListener(_onTaskReminderChanged);
+    super.dispose();
+  }
+
+  void _onTaskReminderChanged() {
+    final pending = TaskReminderService.instance.pendingTriggeredReminder;
+    if (pending != null && !_isTaskAlarmShowing && mounted) {
+      _isTaskAlarmShowing = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _showTaskAlarmDialog(pending);
+      });
+    }
+  }
+
+  void _showTaskAlarmDialog(TaskReminder reminder) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: Row(
+          children: [
+            CircleAvatar(
+              backgroundColor: const Color(0xFF5B3DF5).withOpacity(0.15),
+              child: const Icon(Icons.alarm_on_rounded, color: Color(0xFF5B3DF5)),
+            ),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Text(
+                'Task Reminder Alarm!',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              reminder.title,
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+            if (reminder.note.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(reminder.note, style: const TextStyle(fontSize: 13.5, color: Colors.grey)),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              _isTaskAlarmShowing = false;
+              TaskReminderService.instance.snoozeReminder(reminder, minutes: 5);
+              Navigator.pop(ctx);
+            },
+            child: const Text('Snooze 5m'),
+          ),
+          TextButton(
+            onPressed: () {
+              _isTaskAlarmShowing = false;
+              TaskReminderService.instance.clearPendingTriggered();
+              Navigator.pop(ctx);
+            },
+            child: const Text('Dismiss'),
+          ),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF5B3DF5),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            icon: const Icon(Icons.check_rounded, size: 18),
+            label: const Text('Mark Done'),
+            onPressed: () {
+              _isTaskAlarmShowing = false;
+              TaskReminderService.instance.clearPendingTriggered();
+              TaskReminderService.instance.toggleComplete(reminder.id);
+              Navigator.pop(ctx);
+            },
+          ),
+        ],
+      ),
+    ).then((_) => _isTaskAlarmShowing = false);
+  }
 
   void _openDrawer() {
     _scaffoldKey.currentState?.openDrawer();
@@ -288,7 +387,7 @@ class _MainScreenState extends State<MainScreen> {
         isAppUnlocked: s.isAppUnlocked,
       ),
     );
-    const primaryBlue = Color(0xFF1E3A8A);
+    const primaryBlue = Color(0xFF5B3DF5);
 
     // 0. Wait for initial settings & profile to load from local storage
     if (!gateState.isInitialized) {
@@ -419,7 +518,7 @@ class _MainScreenState extends State<MainScreen> {
 
   Widget _buildCustomBottomBar(BuildContext context, Color primaryBlue) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const activeColor = Color(0xFF1E3A8A);
+    const activeColor = Color(0xFF5B3DF5);
     final inactiveColor = isDark ? Colors.white60 : const Color(0xFF64748B);
 
     return Container(
@@ -579,7 +678,7 @@ class _MainScreenState extends State<MainScreen> {
             AnimatedContainer(
               duration: const Duration(milliseconds: 180),
               curve: Curves.easeOutCubic,
-              width: isActive ? 14 : 0,
+              width: isActive ? 22 : 0,
               height: 3,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(2),
@@ -595,8 +694,8 @@ class _MainScreenState extends State<MainScreen> {
   Widget _buildNavigationDrawer(BuildContext context) {
     final settings = Provider.of<SettingsProvider>(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const primaryBlue = Color(0xFF1E3A8A);
-    const brightBlue = Color(0xFF2563EB);
+    const primaryBlue = Color(0xFF5B3DF5);
+    const brightBlue = Color(0xFF8B5CF6);
     final profile = settings.userProfile;
     final userName = profile.name.trim().isNotEmpty ? profile.name.trim() : 'Scholar';
     final hasPic = profile.profilePicturePath.isNotEmpty &&

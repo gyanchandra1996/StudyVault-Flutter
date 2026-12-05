@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../database/note_repo.dart';
@@ -60,7 +60,7 @@ class _NotesScreenState extends State<NotesScreen> {
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF1E3A8A),
+              backgroundColor: const Color(0xFF5B3DF5),
               foregroundColor: Colors.white,
             ),
             onPressed: () async {
@@ -95,12 +95,12 @@ class _NotesScreenState extends State<NotesScreen> {
                   Container(
                     padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF1E3A8A).withOpacity(0.08),
+                      color: const Color(0xFF5B3DF5).withOpacity(0.08),
                       borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.menu_book_rounded, color: Color(0xFF1E3A8A)),
+                        const Icon(Icons.menu_book_rounded, color: Color(0xFF5B3DF5)),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(
@@ -160,7 +160,7 @@ class _NotesScreenState extends State<NotesScreen> {
                       padding: const EdgeInsets.all(18),
                       child: FormattedNoteContent(
                         data: note.noteText,
-                        accentColor: const Color(0xFF1E3A8A),
+                        accentColor: const Color(0xFF5B3DF5),
                         fontSize: 14.5,
                         textColor: isDark ? const Color(0xFFE2E8F0) : const Color(0xFF1E293B),
                       ),
@@ -240,7 +240,7 @@ class _NotesScreenState extends State<NotesScreen> {
       ),
       floatingActionButton: settings.canEdit
           ? FloatingActionButton.extended(
-              backgroundColor: const Color(0xFF1E3A8A),
+              backgroundColor: const Color(0xFF5B3DF5),
               foregroundColor: Colors.white,
               icon: const Icon(Icons.note_add_outlined),
               label: const Text('Add Note'),
@@ -339,7 +339,7 @@ class _NotesScreenState extends State<NotesScreen> {
                                     const Divider(height: 16),
                                     FormattedNoteContent(
                                       data: note.noteText,
-                                      accentColor: const Color(0xFF1E3A8A),
+                                      accentColor: const Color(0xFF5B3DF5),
                                       fontSize: 13.5,
                                       selectable: false,
                                       maxBlocks: 6,

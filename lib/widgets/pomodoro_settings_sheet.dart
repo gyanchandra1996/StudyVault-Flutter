@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/pomodoro_provider.dart';
 
@@ -21,6 +21,9 @@ class PomodoroSettingsSheet extends StatefulWidget {
 class _PomodoroSettingsSheetState extends State<PomodoroSettingsSheet> {
   late int _workMins;
   late int _breakMins;
+  late bool _alarmEnabled;
+  late bool _alarmVibrate;
+  late int _alarmRepeatCount;
   bool _initialized = false;
 
   final List<Map<String, dynamic>> _presets = [
@@ -68,6 +71,9 @@ class _PomodoroSettingsSheetState extends State<PomodoroSettingsSheet> {
       final pomodoro = Provider.of<PomodoroProvider>(context, listen: false);
       _workMins = pomodoro.workMinutes;
       _breakMins = pomodoro.breakMinutes;
+      _alarmEnabled = pomodoro.alarmEnabled;
+      _alarmVibrate = pomodoro.alarmVibrate;
+      _alarmRepeatCount = pomodoro.alarmRepeatCount;
       _initialized = true;
     }
   }
@@ -76,8 +82,8 @@ class _PomodoroSettingsSheetState extends State<PomodoroSettingsSheet> {
   Widget build(BuildContext context) {
     final pomodoro = Provider.of<PomodoroProvider>(context, listen: false);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const primaryBlue = Color(0xFF1E3A8A);
-    const accent = Color(0xFF2563EB);
+    const primaryBlue = Color(0xFF5B3DF5);
+    const accent = Color(0xFF7C3AED);
 
     return Container(
       decoration: BoxDecoration(
@@ -188,7 +194,7 @@ class _PomodoroSettingsSheetState extends State<PomodoroSettingsSheet> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F5FF),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
               ),
@@ -254,7 +260,7 @@ class _PomodoroSettingsSheetState extends State<PomodoroSettingsSheet> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F5FF),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
               ),
@@ -314,7 +320,82 @@ class _PomodoroSettingsSheetState extends State<PomodoroSettingsSheet> {
                 ],
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 14),
+
+            // Section 4: Alarm & Notification Settings
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8F7FF),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: primaryBlue.withOpacity(0.18)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 14,
+                        backgroundColor: primaryBlue.withOpacity(0.12),
+                        child: const Icon(Icons.alarm_on_rounded, color: primaryBlue, size: 16),
+                      ),
+                      const SizedBox(width: 10),
+                      const Text(
+                        'Session Alarm & Notification',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                      ),
+                      const Spacer(),
+                      TextButton.icon(
+                        onPressed: () => pomodoro.testAlarm(),
+                        icon: const Icon(Icons.volume_up_rounded, size: 16),
+                        label: const Text('Test', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        style: TextButton.styleFrom(
+                          foregroundColor: primaryBlue,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    activeColor: primaryBlue,
+                    title: const Text('Play Alarm Sound', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                    subtitle: const Text('Ring alert & push notification when timer ends', style: TextStyle(fontSize: 11)),
+                    value: _alarmEnabled,
+                    onChanged: (v) => setState(() => _alarmEnabled = v),
+                  ),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    activeColor: primaryBlue,
+                    title: const Text('Vibrate on Complete', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                    value: _alarmVibrate,
+                    onChanged: (v) => setState(() => _alarmVibrate = v),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      const Text('Alarm Repeat Rings:', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                      const Spacer(),
+                      for (final count in [1, 3, 5])
+                        Padding(
+                          padding: const EdgeInsets.only(left: 6),
+                          child: ChoiceChip(
+                            label: Text('${count}x', style: TextStyle(fontSize: 11.5, color: _alarmRepeatCount == count ? Colors.white : null)),
+                            selected: _alarmRepeatCount == count,
+                            selectedColor: primaryBlue,
+                            visualDensity: VisualDensity.compact,
+                            onSelected: (_) => setState(() => _alarmRepeatCount = count),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
 
             // Save and Apply Button
             SizedBox(
@@ -334,6 +415,11 @@ class _PomodoroSettingsSheetState extends State<PomodoroSettingsSheet> {
                 ),
                 onPressed: () async {
                   await pomodoro.setDurations(_workMins, _breakMins);
+                  await pomodoro.setAlarmSettings(
+                    alarmEnabled: _alarmEnabled,
+                    alarmVibrate: _alarmVibrate,
+                    alarmRepeatCount: _alarmRepeatCount,
+                  );
                   if (context.mounted) {
                     Navigator.pop(context);
                     ScaffoldMessenger.of(context).showSnackBar(

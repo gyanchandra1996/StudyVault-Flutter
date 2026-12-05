@@ -490,7 +490,7 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
     final topPad = MediaQuery.of(context).padding.top;
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F5FF),
       body: Column(
         children: [
           // Gradient Header with Back Button, Progress Tracker & Recall Mode Toggle

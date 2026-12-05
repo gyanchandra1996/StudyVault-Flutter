@@ -1,4 +1,4 @@
-import 'dart:io';
+﻿import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -55,7 +55,7 @@ class DigiProfileScreen extends StatelessWidget {
               ListTile(
                 leading: const CircleAvatar(
                   backgroundColor: Color(0xFFEFF6FF),
-                  child: Icon(Icons.camera_alt, color: Color(0xFF1E3A8A)),
+                  child: Icon(Icons.camera_alt, color: Color(0xFF5B3DF5)),
                 ),
                 title: const Text('Take Photo with Camera'),
                 onTap: () async {
@@ -82,7 +82,7 @@ class DigiProfileScreen extends StatelessWidget {
               ListTile(
                 leading: const CircleAvatar(
                   backgroundColor: Color(0xFFEFF6FF),
-                  child: Icon(Icons.photo_library, color: Color(0xFF1E3A8A)),
+                  child: Icon(Icons.photo_library, color: Color(0xFF5B3DF5)),
                 ),
                 title: const Text('Choose from Gallery'),
                 onTap: () async {
@@ -109,7 +109,7 @@ class DigiProfileScreen extends StatelessWidget {
               ListTile(
                 leading: const CircleAvatar(
                   backgroundColor: Color(0xFFEFF6FF),
-                  child: Icon(Icons.folder_open, color: Color(0xFF1E3A8A)),
+                  child: Icon(Icons.folder_open, color: Color(0xFF5B3DF5)),
                 ),
                 title: const Text('Choose from Device Files'),
                 onTap: () async {
@@ -267,7 +267,7 @@ class DigiProfileScreen extends StatelessWidget {
               TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF1E3A8A),
+                  backgroundColor: const Color(0xFF5B3DF5),
                   foregroundColor: Colors.white,
                 ),
                 onPressed: () async {
@@ -296,15 +296,15 @@ class DigiProfileScreen extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final profile = settings.userProfile;
 
-    const primaryBlue = Color(0xFF1E3A8A);
-    const brightBlue = Color(0xFF2563EB);
+    const primaryBlue = Color(0xFF5B3DF5);
+    const brightBlue = Color(0xFF8B5CF6);
 
     final bool hasValidPic = profile.profilePicturePath.isNotEmpty &&
         !kIsWeb &&
         File(profile.profilePicturePath).existsSync();
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F5FF),
       body: SingleChildScrollView(
         child: Column(
           children: [
@@ -440,13 +440,13 @@ class DigiProfileScreen extends StatelessWidget {
                     child: OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size.fromHeight(44),
-                        side: const BorderSide(color: Color(0xFF1E3A8A)),
+                        side: const BorderSide(color: Color(0xFF5B3DF5)),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
-                      icon: const Icon(Icons.edit, size: 16, color: Color(0xFF1E3A8A)),
+                      icon: const Icon(Icons.edit, size: 16, color: Color(0xFF5B3DF5)),
                       label: const Text(
                         'Update Profile',
-                        style: TextStyle(color: Color(0xFF1E3A8A), fontWeight: FontWeight.bold),
+                        style: TextStyle(color: Color(0xFF5B3DF5), fontWeight: FontWeight.bold),
                       ),
                       onPressed: () => _showEditProfileDialog(context, settings),
                     ),
@@ -500,7 +500,7 @@ class DigiProfileScreen extends StatelessWidget {
                       child: const Icon(Icons.dark_mode, color: Colors.indigo),
                     ),
                     value: settings.isDarkMode,
-                    activeColor: const Color(0xFF1E3A8A),
+                    activeColor: const Color(0xFF5B3DF5),
                     onChanged: (val) => settings.toggleDarkMode(),
                   ),
                 ),

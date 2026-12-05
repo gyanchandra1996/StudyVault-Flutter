@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/handbook_data.dart';
 import 'formatted_note_content.dart';
@@ -36,7 +36,7 @@ class _ExamRevisionSpotlightCardState extends State<ExamRevisionSpotlightCard> {
       'tabLabel': 'Polity Articles',
       'tabIndex': 4,
       'icon': Icons.account_balance_outlined,
-      'color': Color(0xFF1E3A8A),
+      'color': Color(0xFF5B3DF5),
       'data': HandbookData.polityArticles,
     },
     {

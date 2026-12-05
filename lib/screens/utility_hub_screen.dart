@@ -1,12 +1,20 @@
+import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/pomodoro_provider.dart';
+import '../providers/settings_provider.dart';
 import '../services/pip_service.dart';
+import '../services/task_reminder_service.dart';
 import '../widgets/pomodoro_settings_sheet.dart';
+import '../widgets/task_reminder_sheet.dart';
+import '../widgets/study_utility_tools_dialogs.dart';
 import '../widgets/quick_revision_handbook_modal.dart';
 import '../widgets/syllabus_tracker_modal.dart';
 import '../widgets/exam_analytics_modal.dart';
 import '../widgets/backup_restore_modal.dart';
+import '../widgets/pdf_tools_modal.dart';
+import '../widgets/ai_notes_generator_modal.dart';
 import '../database/ebook_repo.dart';
 import 'all_in_one_file_viewer_screen.dart';
 import 'document_vault_screen.dart';
@@ -16,6 +24,7 @@ import 'flashcards_screen.dart';
 import 'tools_hub_screen.dart';
 import 'camera_to_pdf_screen.dart';
 import 'notes_screen.dart';
+import 'digi_profile_screen.dart';
 
 class UtilityHubScreen extends StatefulWidget {
   final VoidCallback? onTriggerPip;
@@ -28,9 +37,9 @@ class UtilityHubScreen extends StatefulWidget {
 }
 
 class _UtilityHubScreenState extends State<UtilityHubScreen>
-    with AutomaticKeepAliveClientMixin, SingleTickerProviderStateMixin {
+    with AutomaticKeepAliveClientMixin {
+  static const Color _purple = Color(0xFF5B3DF5);
   final EbookRepo _ebookRepo = EbookRepo();
-  late TabController _tabController;
   Map<String, int> _ebookStats = const {'total': 0, 'pdf': 0, 'image': 0};
 
   @override
@@ -39,14 +48,7 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
     _loadEbookStats();
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
   }
 
   Future<void> _loadEbookStats() async {
@@ -60,893 +62,804 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
   Widget build(BuildContext context) {
     super.build(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    const primaryBlue = Color(0xFF1E3A8A);
+    final settingsState = context.select<SettingsProvider, ({String name, String pic})>(
+      (s) => (name: s.userProfile.name, pic: s.userProfile.profilePicPath),
+    );
+    final userName = settingsState.name.isNotEmpty ? settingsState.name : 'S';
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
-        leading: widget.onOpenDrawer != null
-            ? IconButton(
-                icon: const Icon(Icons.menu_rounded),
-                tooltip: 'Open Navigation Menu',
-                onPressed: widget.onOpenDrawer,
-              )
-            : null,
-        title: const Text('Utility Tools', style: TextStyle(fontWeight: FontWeight.bold)),
-        elevation: 0.5,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.file_present_rounded, color: primaryBlue),
-            tooltip: 'All-in-One File Viewer',
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const AllInOneFileViewerScreen()),
-              );
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.timer_outlined, color: primaryBlue),
-            tooltip: 'Focus Timer',
-            onPressed: () {
-              if (widget.onTriggerPip != null) {
-                widget.onTriggerPip!();
-              } else {
-                PipService.enterPip();
-              }
-            },
-          ),
-        ],
-        bottom: TabBar(
-          controller: _tabController,
-          isScrollable: true,
-          tabAlignment: TabAlignment.start,
-          indicatorColor: primaryBlue,
-          labelColor: primaryBlue,
-          unselectedLabelColor: isDark ? Colors.white60 : Colors.black54,
-          indicatorWeight: 3,
-          tabs: const [
-            Tab(icon: Icon(Icons.apps_rounded, size: 18), text: 'All Tools'),
-            Tab(icon: Icon(Icons.folder_copy_rounded, size: 18), text: 'Files & Docs'),
-            Tab(icon: Icon(Icons.picture_as_pdf_rounded, size: 18), text: 'PDF & Image'),
-            Tab(icon: Icon(Icons.auto_awesome_rounded, size: 18), text: 'Study & AI'),
-          ],
-        ),
-      ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          // ==================== TAB 0: ALL TOOLS ====================
-          SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F5FF),
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: _loadEbookStats,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildBigUtilityTile(
-                  icon: Icons.file_present_rounded,
-                  color: const Color(0xFF4F46E5),
-                  title: 'All-in-One File Viewer',
-                  subtitle: 'Open PPTX, PPT, DOCX, DOC, PDF, Excel, CSV, TXT, Images & all files in one place',
-                  badge: 'ALL FILES',
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const AllInOneFileViewerScreen()),
-                    );
-                  },
-                ),
-                const SizedBox(height: 12),
-            // Pomodoro Focus Timer Quick Trigger (scoped Consumer avoids rebuilding full screen every second)
-            Consumer<PomodoroProvider>(
-              builder: (context, pomodoro, _) => Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF1E3A8A), Color(0xFF2563EB)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(18),
-                  boxShadow: [
-                    BoxShadow(color: Colors.blue.withOpacity(0.25), blurRadius: 10, offset: const Offset(0, 4)),
-                  ],
-                ),
-                child: Row(
+                // ==================== 1. HEADER BAR ====================
+                Row(
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Row(
-                            children: [
-                              Icon(Icons.timer, color: Colors.white, size: 18),
-                              SizedBox(width: 6),
-                              Text(
-                                'Study Focus Timer',
-                                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15),
-                              ),
-                            ],
+                    if (widget.onOpenDrawer != null) ...[
+                      InkWell(
+                        onTap: widget.onOpenDrawer,
+                        borderRadius: BorderRadius.circular(10),
+                        child: Padding(
+                          padding: const EdgeInsets.all(6),
+                          child: Icon(
+                            Icons.menu_rounded,
+                            color: isDark ? Colors.white : const Color(0xFF1E293B),
+                            size: 24,
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Current: ${pomodoro.formattedTime} • ${pomodoro.isWorkMode ? "Focus Mode" : "Break Time"}',
-                            style: TextStyle(color: Colors.white.withOpacity(0.9), fontSize: 13),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF312E81) : const Color(0xFFEDE9FE),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(Icons.school_rounded, color: _purple, size: 22),
+                    ),
+                    const SizedBox(width: 10),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'EduSpace',
+                          style: TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? Colors.white : const Color(0xFF1E293B),
                           ),
-                          const SizedBox(height: 10),
-                          Wrap(
-                            spacing: 8,
-                            children: [
-                              ElevatedButton.icon(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.white,
-                                  foregroundColor: primaryBlue,
-                                  visualDensity: VisualDensity.compact,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                        const Text(
+                          'Study • Learn • Grow',
+                          style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                        ),
+                      ],
+                    ),
+                    const Spacer(),
+                    AnimatedBuilder(
+                      animation: TaskReminderService.instance,
+                      builder: (context, _) {
+                        final count = TaskReminderService.instance.activeCount;
+                        return InkWell(
+                          onTap: () => showTaskReminderSheet(context),
+                          borderRadius: BorderRadius.circular(14),
+                          child: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Icon(
+                                  Icons.notifications_none_rounded,
+                                  color: isDark ? Colors.white : const Color(0xFF1E293B),
+                                  size: 22,
                                 ),
-                                icon: Icon(pomodoro.isRunning ? Icons.pause : Icons.play_arrow, size: 16),
-                                label: Text(pomodoro.isRunning ? 'Pause' : 'Start Focus'),
-                                onPressed: () {
-                                  if (pomodoro.isRunning) {
-                                    pomodoro.pause();
-                                  } else {
-                                    pomodoro.start();
-                                  }
-                                },
-                              ),
-                              OutlinedButton.icon(
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: Colors.white,
-                                  side: const BorderSide(color: Colors.white70),
-                                  visualDensity: VisualDensity.compact,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                Positioned(
+                                  top: -4,
+                                  right: -4,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 4.5, vertical: 1),
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFFEF4444),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Text(
+                                      '${count > 0 ? count : 1}',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
                                 ),
-                                icon: const Icon(Icons.fullscreen, size: 16),
-                                label: const Text('Floating Timer'),
-                                onPressed: () {
-                                  if (widget.onTriggerPip != null) {
-                                    widget.onTriggerPip!();
-                                  } else {
-                                    PipService.enterPip();
-                                  }
-                                },
-                              ),
-                              OutlinedButton.icon(
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: Colors.white,
-                                  side: const BorderSide(color: Colors.white70),
-                                  visualDensity: VisualDensity.compact,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                ),
-                                icon: const Icon(Icons.tune, size: 16),
-                                label: const Text('Set Timer'),
-                                onPressed: () => showPomodoroSettingsModal(context),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ],
+                        );
+                      },
+                    ),
+                    const SizedBox(width: 10),
+                    InkWell(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const DigiProfileScreen()),
+                        );
+                      },
+                      child: CircleAvatar(
+                        radius: 19,
+                        backgroundColor: const Color(0xFFEDE9FE),
+                        child: (settingsState.pic.isNotEmpty && !kIsWeb)
+                            ? ClipOval(
+                                child: Image.file(
+                                  File(settingsState.pic),
+                                  width: 38,
+                                  height: 38,
+                                  fit: BoxFit.cover,
+                                  cacheWidth: 96,
+                                  errorBuilder: (_, __, ___) => Text(
+                                    userName[0].toUpperCase(),
+                                    style: const TextStyle(color: _purple, fontWeight: FontWeight.bold),
+                                  ),
+                                ),
+                              )
+                            : Text(
+                                userName[0].toUpperCase(),
+                                style: const TextStyle(color: _purple, fontWeight: FontWeight.bold),
+                              ),
                       ),
                     ),
                   ],
                 ),
-              ),
-            ),
+                const SizedBox(height: 14),
 
-            const SizedBox(height: 20),
-
-            // Section: Core Utilities (Vault, Games, Flashcards)
-            const Text(
-              'Essential Study Utilities',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
-            ),
-            const SizedBox(height: 10),
-
-            _buildBigUtilityTile(
-              icon: Icons.shield,
-              color: Colors.deepOrange,
-              title: 'DigiLocker ID Vault',
-              subtitle: 'Securely store Aadhaar, PAN Card, Admit Cards & Exam Certificates with PIN lock',
-              badge: 'SECURE VAULT',
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const DocumentVaultScreen()),
-                );
-              },
-            ),
-            const SizedBox(height: 10),
-
-            _buildBigUtilityTile(
-              icon: Icons.psychology_rounded,
-              color: Colors.amber.shade800,
-              title: 'Brain Games & Mental Focus',
-              subtitle: 'Speed Math, 2048 Merge, Simon Memory, Schulte Grid, Tic-Tac-Toe & Decision Spinner',
-              badge: '12 GAMES',
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const BrainGamesHubScreen()),
-                );
-              },
-            ),
-            const SizedBox(height: 10),
-
-            _buildBigUtilityTile(
-              icon: Icons.style,
-              color: Colors.purple,
-              title: 'Spaced Memory Flashcards',
-              subtitle: 'Leitner system flashcards for formulas, vocab, articles & short revisions',
-              badge: 'LEITNER MEMORY',
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const FlashcardsScreen()),
-                );
-              },
-            ),
-
-            const SizedBox(height: 20),
-
-            // Section: E-Book Library & Reader (Add E-Book PDF, E-Book Images & Notes)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'E-Book Library & Reader',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : const Color(0xFF1E293B),
+                // ==================== 2. PURPLE HERO BANNER ====================
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF4F3DF5), Color(0xFF8B5CF6)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(22),
+                    boxShadow: [
+                      BoxShadow(
+                        color: _purple.withOpacity(0.26),
+                        blurRadius: 14,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.18),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Icon(Icons.handyman_rounded, color: Colors.white, size: 26),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Useful Tools at One Place',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 16.5,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              'Enhance your study experience',
+                              style: TextStyle(color: Colors.white.withOpacity(0.88), fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        width: 58,
+                        height: 58,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.16),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: const Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Positioned(
+                              bottom: 8,
+                              child: Icon(Icons.laptop_mac_rounded, color: Colors.white, size: 28),
+                            ),
+                            Positioned(
+                              top: 6,
+                              right: 8,
+                              child: Icon(Icons.school_rounded, color: Colors.amberAccent, size: 18),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                TextButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const EbookLibraryScreen()),
-                    ).then((_) => _loadEbookStats());
-                  },
-                  child: const Text('Open Shelf'),
+                const SizedBox(height: 16),
+
+                // ==================== 3. STUDY TOOLS (Screenshot Row 1) ====================
+                _buildSectionHeader(
+                  icon: Icons.apps_rounded,
+                  title: 'Study Tools',
+                  isDark: isDark,
+                  onSeeAll: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const ToolsHubScreen()),
+                  ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.indigo.withOpacity(0.25), width: 1.2),
-                boxShadow: [
-                  BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 8, offset: const Offset(0, 2)),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  InkWell(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const EbookLibraryScreen()),
-                      ).then((_) => _loadEbookStats());
-                    },
-                    borderRadius: BorderRadius.circular(12),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildToolSquareTile(
+                        title: 'Calculator',
+                        subtitle: 'Sci, Age & BMI',
+                        icon: Icons.calculate_rounded,
+                        bgColor: const Color(0xFFFFE4EC),
+                        iconColor: const Color(0xFFE11D48),
+                        isDark: isDark,
+                        onTap: () => showScientificCalculatorDialog(context),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildToolSquareTile(
+                        title: 'Notes Maker',
+                        subtitle: 'Create Notes',
+                        icon: Icons.edit_note_rounded,
+                        bgColor: const Color(0xFFE0ECFF),
+                        iconColor: const Color(0xFF2563EB),
+                        isDark: isDark,
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const NotesScreen()),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildToolSquareTile(
+                        title: 'Time Converter',
+                        subtitle: 'Date & Time',
+                        icon: Icons.schedule_rounded,
+                        bgColor: const Color(0xFFDCFCE7),
+                        iconColor: const Color(0xFF059669),
+                        isDark: isDark,
+                        onTap: () => showTimeConverterDialog(context),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildToolSquareTile(
+                        title: 'QR Code',
+                        subtitle: 'Scan & Generate',
+                        icon: Icons.qr_code_2_rounded,
+                        bgColor: const Color(0xFFFFEDD5),
+                        iconColor: const Color(0xFFEA580C),
+                        isDark: isDark,
+                        onTap: () => showQrCodeToolDialog(context),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // ==================== 4. CONVERTERS (Screenshot Row 2) ====================
+                _buildSectionHeader(
+                  icon: Icons.swap_horiz_rounded,
+                  title: 'Converters',
+                  isDark: isDark,
+                  onSeeAll: () => showUnitConverterDialog(context, initialTab: 0),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildToolSquareTile(
+                        title: 'Length',
+                        subtitle: 'Converter',
+                        icon: Icons.straighten_rounded,
+                        bgColor: const Color(0xFFEDE9FE),
+                        iconColor: _purple,
+                        isDark: isDark,
+                        onTap: () => showUnitConverterDialog(context, initialTab: 0),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildToolSquareTile(
+                        title: 'Weight',
+                        subtitle: 'Converter',
+                        icon: Icons.monitor_weight_rounded,
+                        bgColor: const Color(0xFFDCFCE7),
+                        iconColor: const Color(0xFF059669),
+                        isDark: isDark,
+                        onTap: () => showUnitConverterDialog(context, initialTab: 1),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildToolSquareTile(
+                        title: 'Temperature',
+                        subtitle: 'Converter',
+                        icon: Icons.thermostat_rounded,
+                        bgColor: const Color(0xFFE0ECFF),
+                        iconColor: const Color(0xFF2563EB),
+                        isDark: isDark,
+                        onTap: () => showUnitConverterDialog(context, initialTab: 2),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildToolSquareTile(
+                        title: 'Currency',
+                        subtitle: 'Converter',
+                        icon: Icons.currency_exchange_rounded,
+                        bgColor: const Color(0xFFF3E8FF),
+                        iconColor: const Color(0xFF9333EA),
+                        isDark: isDark,
+                        onTap: () => showUnitConverterDialog(context, initialTab: 3),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // ==================== 5. MORE UTILITIES (Screenshot Row 3) ====================
+                _buildSectionHeader(
+                  icon: Icons.star_rounded,
+                  title: 'More Utilities',
+                  isDark: isDark,
+                  onSeeAll: () => _showMoreUtilitiesSheet(),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildToolSquareTile(
+                        title: 'PDF Tools',
+                        subtitle: 'Compress, Merge',
+                        icon: Icons.picture_as_pdf_rounded,
+                        bgColor: const Color(0xFFDCFCE7),
+                        iconColor: const Color(0xFFE11D48),
+                        isDark: isDark,
+                        onTap: () => showDialog(
+                          context: context,
+                          builder: (_) => PdfToolsModal(onUpdated: _loadEbookStats),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildToolSquareTile(
+                        title: 'File Viewer',
+                        subtitle: 'PDF, PPT, XLS',
+                        icon: Icons.file_present_rounded,
+                        bgColor: const Color(0xFFFFEDD5),
+                        iconColor: const Color(0xFFEA580C),
+                        isDark: isDark,
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const AllInOneFileViewerScreen()),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildToolSquareTile(
+                        title: 'Text Tools',
+                        subtitle: 'Case, Count',
+                        icon: Icons.text_fields_rounded,
+                        bgColor: const Color(0xFFEDE9FE),
+                        iconColor: _purple,
+                        isDark: isDark,
+                        onTap: () => showTextToolsDialog(context),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildToolSquareTile(
+                        title: 'Other Tools',
+                        subtitle: 'More Tools',
+                        icon: Icons.grid_view_rounded,
+                        bgColor: const Color(0xFFE0ECFF),
+                        iconColor: const Color(0xFF2563EB),
+                        isDark: isDark,
+                        onTap: () => _showMoreUtilitiesSheet(),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+
+                // ==================== 6. LIVE POMODORO FOCUS & TASK ALARM STRIP ====================
+                Consumer<PomodoroProvider>(
+                  builder: (context, pomodoro, _) => Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: _purple.withOpacity(0.18)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.04),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
                     child: Row(
                       children: [
                         Container(
-                          padding: const EdgeInsets.all(11),
+                          padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: Colors.indigo.withOpacity(0.12),
-                            borderRadius: BorderRadius.circular(13),
+                            color: _purple.withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(14),
                           ),
-                          child: const Icon(Icons.auto_stories_rounded, color: Colors.indigo, size: 26),
+                          child: Icon(
+                            pomodoro.alarmEnabled ? Icons.alarm_on_rounded : Icons.timer_outlined,
+                            color: _purple,
+                            size: 22,
+                          ),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
-                                children: [
-                                  const Expanded(
-                                    child: Text(
-                                      'My E-Book Shelf (PDF & Images)',
-                                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
-                                    ),
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: Colors.indigo.withOpacity(0.12),
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: Text(
-                                      '${_ebookStats['total'] ?? 0} BOOKS',
-                                      style: const TextStyle(color: Colors.indigo, fontSize: 9.5, fontWeight: FontWeight.bold),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 4),
                               Text(
-                                '${_ebookStats['pdf'] ?? 0} PDF E-Books • ${_ebookStats['image'] ?? 0} Image Books • Supports zoom, Sepia & Night reader',
-                                style: const TextStyle(fontSize: 11.5, color: Colors.grey),
+                                'Focus Timer • ${pomodoro.formattedTime}',
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+                              ),
+                              Text(
+                                '${pomodoro.isWorkMode ? "Focus" : "Break"} • Alarm ${pomodoro.alarmEnabled ? "ON" : "OFF"}',
+                                style: const TextStyle(fontSize: 11, color: Colors.grey),
                               ),
                             ],
                           ),
                         ),
+                        IconButton(
+                          tooltip: 'Task Alarms',
+                          icon: const Icon(Icons.notifications_active_outlined, color: Color(0xFFEA580C), size: 21),
+                          onPressed: () => showTaskReminderSheet(context),
+                        ),
+                        IconButton(
+                          tooltip: 'Start / Pause',
+                          icon: Icon(
+                            pomodoro.isRunning ? Icons.pause_circle_filled : Icons.play_circle_filled,
+                            color: _purple,
+                            size: 30,
+                          ),
+                          onPressed: () {
+                            if (pomodoro.isRunning) {
+                              pomodoro.pause();
+                            } else {
+                              pomodoro.start();
+                            }
+                          },
+                        ),
+                        IconButton(
+                          tooltip: 'Pomodoro Alarm Settings',
+                          icon: const Icon(Icons.tune_rounded, color: Color(0xFF64748B), size: 20),
+                          onPressed: () => showPomodoroSettingsModal(context),
+                        ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  Row(
+                ),
+                const SizedBox(height: 14),
+
+                // ==================== 7. BOTTOM PROMO CARD ====================
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.04),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: Row(
                     children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEF3C7),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Icon(Icons.lightbulb_rounded, color: Color(0xFFF59E0B), size: 22),
+                      ),
+                      const SizedBox(width: 12),
                       Expanded(
-                        child: OutlinedButton.icon(
-                          icon: const Icon(Icons.picture_as_pdf, size: 15, color: Colors.red),
-                          label: const Text('Add E-Book PDF', style: TextStyle(fontSize: 11.5)),
-                          style: OutlinedButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                          ),
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const EbookLibraryScreen(initialAction: 'add_pdf'),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Study Smarter with EduSpace',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13.5,
+                                color: isDark ? Colors.white : const Color(0xFF1E293B),
                               ),
-                            ).then((_) => _loadEbookStats());
-                          },
+                            ),
+                            const Text(
+                              'Explore more tools to boost your productivity.',
+                              style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                            ),
+                          ],
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          icon: const Icon(Icons.photo_library_outlined, size: 15, color: Colors.indigo),
-                          label: const Text('Add E-Book Image', style: TextStyle(fontSize: 11.5)),
-                          style: OutlinedButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                          ),
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const EbookLibraryScreen(initialAction: 'add_images'),
-                              ),
-                            ).then((_) => _loadEbookStats());
-                          },
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _purple,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                         ),
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const ToolsHubScreen()),
+                        ),
+                        child: const Text('Explore Now →', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
                       ),
                     ],
                   ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 20),
-
-            // Section: Document & Exam Tools (DigiLocker 3-Column Square Cards)
-            const Text(
-              'Document, Photo & Study Utilities',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
-            ),
-            const SizedBox(height: 10),
-
-            GridView.count(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisCount: 3,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              childAspectRatio: 0.88,
-              children: [
-                _buildSmallToolCard(
-                  icon: Icons.handyman_outlined,
-                  color: Colors.teal,
-                  title: 'Utility Tools',
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const ToolsHubScreen()),
-                    );
-                  },
-                ),
-                _buildSmallToolCard(
-                  icon: Icons.portrait_rounded,
-                  color: Colors.blue,
-                  title: 'Passport Photo Maker',
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const ToolsHubScreen()),
-                    );
-                  },
-                ),
-                _buildSmallToolCard(
-                  icon: Icons.camera_alt_outlined,
-                  color: Colors.indigo,
-                  title: 'Camera to PDF',
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const CameraToPdfScreen()),
-                    );
-                  },
-                ),
-                _buildSmallToolCard(
-                  icon: Icons.gesture,
-                  color: Colors.deepPurple,
-                  title: 'Digital Sign Pad',
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const ToolsHubScreen()),
-                    );
-                  },
-                ),
-                _buildSmallToolCard(
-                  icon: Icons.photo_size_select_large,
-                  color: Colors.cyan.shade700,
-                  title: 'Image Resizer & Compress',
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const ToolsHubScreen()),
-                    );
-                  },
-                ),
-                _buildSmallToolCard(
-                  icon: Icons.auto_fix_high_rounded,
-                  color: Colors.pink,
-                  title: 'BG Remover & Replacer',
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const ToolsHubScreen()),
-                    );
-                  },
-                ),
-                _buildSmallToolCard(
-                  icon: Icons.auto_awesome,
-                  color: Colors.amber.shade900,
-                  title: 'AI Notes to PDF',
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const ToolsHubScreen()),
-                    );
-                  },
-                ),
-                _buildSmallToolCard(
-                  icon: Icons.auto_stories,
-                  color: Colors.purple,
-                  title: 'Quick Revision Handbook',
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const QuickRevisionHandbookModal()),
-                    );
-                  },
-                ),
-                _buildSmallToolCard(
-                  icon: Icons.checklist_rtl_rounded,
-                  color: Colors.green,
-                  title: 'Syllabus Tracker',
-                  onTap: () {
-                    showDialog(
-                      context: context,
-                      builder: (_) => const SyllabusTrackerModal(),
-                    );
-                  },
-                ),
-                _buildSmallToolCard(
-                  icon: Icons.analytics_outlined,
-                  color: Colors.deepOrange,
-                  title: 'Exam Analytics',
-                  onTap: () {
-                    showDialog(
-                      context: context,
-                      builder: (_) => const ExamAnalyticsModal(),
-                    );
-                  },
-                ),
-                _buildSmallToolCard(
-                  icon: Icons.edit_note_rounded,
-                  color: Colors.blueGrey,
-                  title: 'Study Notes & Points',
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const NotesScreen()),
-                    );
-                  },
-                ),
-                _buildSmallToolCard(
-                  icon: Icons.cloud_sync_outlined,
-                  color: const Color(0xFF1E3A8A),
-                  title: 'Backup & Restore',
-                  onTap: () {
-                    showDialog(
-                      context: context,
-                      builder: (_) => const BackupRestoreModal(),
-                    );
-                  },
                 ),
               ],
             ),
-
-            const SizedBox(height: 40),
-          ],
+          ),
         ),
-      ),
-
-          // ==================== TAB 1: FILES & DOCS ====================
-          SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildBigUtilityTile(
-                  icon: Icons.file_present_rounded,
-                  color: const Color(0xFF4F46E5),
-                  title: 'All-in-One File Viewer',
-                  subtitle: 'Read PPTX slides, DOCX/DOC documents, PDF, Excel, CSV, TXT, Images & any file',
-                  badge: 'PPTX • DOC • ALL',
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const AllInOneFileViewerScreen()),
-                    );
-                  },
-                ),
-                const SizedBox(height: 10),
-                _buildBigUtilityTile(
-                  icon: Icons.shield,
-                  color: Colors.deepOrange,
-                  title: 'DigiLocker ID Vault',
-                  subtitle: 'Securely store Aadhaar, PAN Card, Admit Cards & Exam Certificates with PIN lock',
-                  badge: 'SECURE VAULT',
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const DocumentVaultScreen()),
-                    );
-                  },
-                ),
-                const SizedBox(height: 10),
-                _buildBigUtilityTile(
-                  icon: Icons.auto_stories_rounded,
-                  color: Colors.indigo,
-                  title: 'My E-Book Shelf (PDF & Images)',
-                  subtitle: '${_ebookStats['pdf'] ?? 0} PDF E-Books • ${_ebookStats['image'] ?? 0} Image Books',
-                  badge: '${_ebookStats['total'] ?? 0} BOOKS',
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const EbookLibraryScreen()),
-                    ).then((_) => _loadEbookStats());
-                  },
-                ),
-                const SizedBox(height: 10),
-                _buildBigUtilityTile(
-                  icon: Icons.edit_note_rounded,
-                  color: Colors.blueGrey,
-                  title: 'Study Notes & Points',
-                  subtitle: 'Manage all your consolidated notes and quick points',
-                  badge: 'NOTES',
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const NotesScreen()),
-                    );
-                  },
-                ),
-                const SizedBox(height: 10),
-                _buildBigUtilityTile(
-                  icon: Icons.cloud_sync_outlined,
-                  color: primaryBlue,
-                  title: 'Backup & Restore',
-                  subtitle: 'Export or restore your complete study vault & database',
-                  badge: 'BACKUP',
-                  onTap: () {
-                    showDialog(
-                      context: context,
-                      builder: (_) => const BackupRestoreModal(),
-                    );
-                  },
-                ),
-                const SizedBox(height: 40),
-              ],
-            ),
-          ),
-
-          // ==================== TAB 2: PDF & IMAGE TOOLS ====================
-          SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildBigUtilityTile(
-                  icon: Icons.handyman_outlined,
-                  color: Colors.teal,
-                  title: 'Complete PDF & Exam Form Suite',
-                  subtitle: 'Merge, Split, Compress PDFs, Passport Photo, Signature Pad & Resizer',
-                  badge: 'ALL TOOLS',
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const ToolsHubScreen()),
-                    );
-                  },
-                ),
-                const SizedBox(height: 12),
-                GridView.count(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  crossAxisCount: 3,
-                  crossAxisSpacing: 10,
-                  mainAxisSpacing: 10,
-                  childAspectRatio: 0.88,
-                  children: [
-                    _buildSmallToolCard(
-                      icon: Icons.camera_alt_outlined,
-                      color: Colors.indigo,
-                      title: 'Camera to PDF',
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CameraToPdfScreen())),
-                    ),
-                    _buildSmallToolCard(
-                      icon: Icons.portrait_rounded,
-                      color: Colors.blue,
-                      title: 'Passport Photo Maker',
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ToolsHubScreen())),
-                    ),
-                    _buildSmallToolCard(
-                      icon: Icons.gesture,
-                      color: Colors.deepPurple,
-                      title: 'Digital Sign Pad',
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ToolsHubScreen())),
-                    ),
-                    _buildSmallToolCard(
-                      icon: Icons.photo_size_select_large,
-                      color: Colors.cyan.shade700,
-                      title: 'Image Resizer & Compress',
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ToolsHubScreen())),
-                    ),
-                    _buildSmallToolCard(
-                      icon: Icons.auto_fix_high_rounded,
-                      color: Colors.pink,
-                      title: 'BG Remover & Replacer',
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ToolsHubScreen())),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 40),
-              ],
-            ),
-          ),
-
-          // ==================== TAB 3: STUDY & AI TOOLS ====================
-          SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildBigUtilityTile(
-                  icon: Icons.auto_stories,
-                  color: Colors.deepOrange,
-                  title: 'Exam Revision & Handbook',
-                  subtitle: 'Full-page formulas, grammar, polity, history & active recall',
-                  badge: 'FULL PAGE',
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const QuickRevisionHandbookModal()),
-                    );
-                  },
-                ),
-                const SizedBox(height: 10),
-                _buildBigUtilityTile(
-                  icon: Icons.style,
-                  color: Colors.purple,
-                  title: 'Spaced Memory Flashcards',
-                  subtitle: 'Leitner system flashcards for formulas, vocab, articles & short revisions',
-                  badge: 'LEITNER MEMORY',
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const FlashcardsScreen()),
-                    );
-                  },
-                ),
-                const SizedBox(height: 10),
-                _buildBigUtilityTile(
-                  icon: Icons.psychology_rounded,
-                  color: Colors.amber.shade800,
-                  title: 'Brain Games & Mental Focus',
-                  subtitle: 'Speed Math, 2048 Merge, Simon Memory, Schulte Grid, Tic-Tac-Toe & Decision Spinner',
-                  badge: '12 GAMES',
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const BrainGamesHubScreen()),
-                    );
-                  },
-                ),
-                const SizedBox(height: 12),
-                GridView.count(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  crossAxisCount: 3,
-                  crossAxisSpacing: 10,
-                  mainAxisSpacing: 10,
-                  childAspectRatio: 0.88,
-                  children: [
-                    _buildSmallToolCard(
-                      icon: Icons.auto_awesome,
-                      color: Colors.amber.shade900,
-                      title: 'AI Notes to PDF',
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ToolsHubScreen())),
-                    ),
-                    _buildSmallToolCard(
-                      icon: Icons.checklist_rtl_rounded,
-                      color: Colors.green,
-                      title: 'Syllabus Tracker',
-                      onTap: () => showDialog(context: context, builder: (_) => const SyllabusTrackerModal()),
-                    ),
-                    _buildSmallToolCard(
-                      icon: Icons.analytics_outlined,
-                      color: Colors.deepOrange,
-                      title: 'Exam Analytics',
-                      onTap: () => showDialog(context: context, builder: (_) => const ExamAnalyticsModal()),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 40),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
 
-  Widget _buildBigUtilityTile({
+  void _showMoreUtilitiesSheet() {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('More Study & File Utilities', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 10),
+              ListTile(
+                leading: const Icon(Icons.cake_rounded, color: Color(0xFFE11D48)),
+                title: const Text('Age Calculator'),
+                subtitle: const Text('Exact years, months, days & next birthday'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  showScientificCalculatorDialog(context, initialTab: 1);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.monitor_weight_rounded, color: Color(0xFF059669)),
+                title: const Text('BMI Calculator'),
+                subtitle: const Text('Body Mass Index & healthy weight range'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  showScientificCalculatorDialog(context, initialTab: 2);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.alarm_add_rounded, color: Color(0xFFEA580C)),
+                title: const Text('Task Reminders & Alarms'),
+                subtitle: const Text('Schedule tasks with alarm notification'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  showTaskReminderSheet(context);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.timer_rounded, color: _purple),
+                title: const Text('Pomodoro Focus Timer & Alarm'),
+                subtitle: const Text('Floating timer & session alarm settings'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  if (widget.onTriggerPip != null) {
+                    widget.onTriggerPip!();
+                  } else {
+                    PipService.enterPip();
+                  }
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.menu_book_rounded, color: Color(0xFF059669)),
+                title: Text('E-Book Library (${_ebookStats['total'] ?? 0} Books)'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => const EbookLibraryScreen()))
+                      .then((_) => _loadEbookStats());
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.camera_alt_rounded, color: Colors.deepOrange),
+                title: const Text('Camera to PDF Scanner'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => const CameraToPdfScreen()));
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.auto_awesome_rounded, color: _purple),
+                title: const Text('AI Notes to PDF Generator'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  showDialog(context: context, builder: (_) => AiNotesGeneratorModal(onGenerated: _loadEbookStats));
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.style_rounded, color: Colors.blue),
+                title: const Text('Flashcards'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => const FlashcardsScreen()));
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.psychology_rounded, color: Colors.purple),
+                title: const Text('Brain Games & Focus'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => const BrainGamesHubScreen()));
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.shield_rounded, color: Colors.deepOrange),
+                title: const Text('ID & Document Vault'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => const DocumentVaultScreen()));
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.checklist_rtl_rounded, color: Colors.indigo),
+                title: const Text('Syllabus Tracker'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  showDialog(context: context, builder: (_) => const SyllabusTrackerModal());
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.insights_rounded, color: Colors.teal),
+                title: const Text('Mock Test Analytics & Heatmap'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  showDialog(context: context, builder: (_) => const ExamAnalyticsModal());
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.auto_stories_rounded, color: Colors.amber),
+                title: const Text('Quick Revision Handbook'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => const QuickRevisionHandbookModal()));
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.backup_rounded, color: _purple),
+                title: const Text('Backup & Restore Vault'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  showDialog(context: context, builder: (_) => const BackupRestoreModal());
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader({
     required IconData icon,
-    required Color color,
+    required String title,
+    required bool isDark,
+    required VoidCallback onSeeAll,
+  }) {
+    return Row(
+      children: [
+        Icon(icon, color: _purple, size: 19),
+        const SizedBox(width: 8),
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+            color: isDark ? Colors.white : const Color(0xFF1E293B),
+          ),
+        ),
+        const Spacer(),
+        InkWell(
+          onTap: onSeeAll,
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('See All', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: _purple)),
+              SizedBox(width: 3),
+              Icon(Icons.arrow_forward_rounded, size: 14, color: _purple),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildToolSquareTile({
     required String title,
     required String subtitle,
-    required String badge,
+    required IconData icon,
+    required Color bgColor,
+    required Color iconColor,
+    required bool isDark,
     required VoidCallback onTap,
   }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(18),
       child: Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E293B) : Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withOpacity(0.25), width: 1.2),
-          boxShadow: [
-            BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 8, offset: const Offset(0, 2)),
-          ],
+          color: isDark ? const Color(0xFF1E293B) : bgColor,
+          borderRadius: BorderRadius.circular(18),
+          border: isDark ? Border.all(color: iconColor.withOpacity(0.25)) : null,
         ),
-        child: Row(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(9),
               decoration: BoxDecoration(
-                color: color.withOpacity(0.12),
-                borderRadius: BorderRadius.circular(14),
+                color: isDark ? iconColor.withOpacity(0.15) : Colors.white.withOpacity(0.75),
+                borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, color: color, size: 28),
+              child: Icon(icon, color: iconColor, size: 22),
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          title,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: color.withOpacity(0.12),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          badge,
-                          style: TextStyle(color: color, fontSize: 9, fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(fontSize: 12, color: Colors.grey, height: 1.3),
-                  ),
-                ],
+            const SizedBox(height: 8),
+            Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 11.2,
+                fontWeight: FontWeight.bold,
+                color: isDark ? Colors.white : const Color(0xFF1E293B),
               ),
             ),
-            const Icon(Icons.arrow_forward_ios, size: 14, color: Colors.grey),
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 9.5, color: Color(0xFF64748B)),
+            ),
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                color: isDark ? Colors.white10 : Colors.white.withOpacity(0.85),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.arrow_forward_rounded, size: 12, color: iconColor),
+            ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSmallToolCard({
-    required IconData icon,
-    required Color color,
-    required String title,
-    required VoidCallback onTap,
-  }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E293B) : Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
-              width: 1.2,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.03),
-                blurRadius: 6,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: color.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, color: color, size: 23),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                title,
-                maxLines: 2,
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 11,
-                  height: 1.2,
-                  color: isDark ? Colors.white : const Color(0xFF1E293B),
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );

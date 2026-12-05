@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../services/notification_service.dart';
 
 class PomodoroProvider extends ChangeNotifier {
   int _workMinutes = 25;
@@ -9,8 +10,12 @@ class PomodoroProvider extends ChangeNotifier {
   int _remainingSeconds = 25 * 60;
   bool _isRunning = false;
   bool _isWorkMode = true;
+  bool _alarmEnabled = true;
+  bool _alarmVibrate = true;
+  int _alarmRepeatCount = 4;
   String? _pendingAlarmMessage;
   Timer? _timer;
+  Timer? _alarmRingTimer;
 
   PomodoroProvider() {
     _loadDurations();
@@ -21,8 +26,14 @@ class PomodoroProvider extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       final w = prefs.getInt('pomodoro_work_minutes');
       final b = prefs.getInt('pomodoro_break_minutes');
+      final alarmOn = prefs.getBool('pomodoro_alarm_enabled');
+      final vibOn = prefs.getBool('pomodoro_alarm_vibrate');
+      final repeat = prefs.getInt('pomodoro_alarm_repeat');
       if (w != null && w > 0) _workMinutes = w;
       if (b != null && b > 0) _breakMinutes = b;
+      if (alarmOn != null) _alarmEnabled = alarmOn;
+      if (vibOn != null) _alarmVibrate = vibOn;
+      if (repeat != null && repeat > 0) _alarmRepeatCount = repeat;
       _remainingSeconds = (_isWorkMode ? _workMinutes : _breakMinutes) * 60;
       notifyListeners();
     } catch (_) {}
@@ -33,6 +44,9 @@ class PomodoroProvider extends ChangeNotifier {
   int get remainingSeconds => _remainingSeconds;
   bool get isRunning => _isRunning;
   bool get isWorkMode => _isWorkMode;
+  bool get alarmEnabled => _alarmEnabled;
+  bool get alarmVibrate => _alarmVibrate;
+  int get alarmRepeatCount => _alarmRepeatCount;
   String? get pendingAlarmMessage => _pendingAlarmMessage;
 
   String get formattedTime {
@@ -48,20 +62,94 @@ class PomodoroProvider extends ChangeNotifier {
   }
 
   void clearPendingAlarm() {
+    stopAlarm();
     _pendingAlarmMessage = null;
     notifyListeners();
   }
 
-  void _triggerAlarm() {
+  void stopAlarm() {
+    _alarmRingTimer?.cancel();
+    _alarmRingTimer = null;
+  }
+
+  void _playPulse() {
     try {
-      SystemSound.play(SystemSoundType.alert);
-      HapticFeedback.vibrate();
-      HapticFeedback.heavyImpact();
+      if (_alarmEnabled) {
+        SystemSound.play(SystemSoundType.alert);
+      }
+      if (_alarmVibrate) {
+        HapticFeedback.vibrate();
+        HapticFeedback.heavyImpact();
+      }
+    } catch (_) {}
+  }
+
+  void _triggerAlarm({required bool justFinishedWork}) {
+    NotificationService.instance.showPomodoroAlarmNotification(
+      isWorkFinished: justFinishedWork,
+      nextMinutes: justFinishedWork ? _breakMinutes : _workMinutes,
+      playSound: _alarmEnabled,
+      vibrate: _alarmVibrate,
+    );
+
+    if (!_alarmEnabled && !_alarmVibrate) return;
+
+    stopAlarm();
+    int count = 0;
+    _playPulse();
+    _alarmRingTimer = Timer.periodic(const Duration(seconds: 2), (timer) {
+      count++;
+      if (count >= _alarmRepeatCount) {
+        timer.cancel();
+        return;
+      }
+      _playPulse();
+    });
+  }
+
+  void testAlarm() {
+    stopAlarm();
+    int count = 0;
+    _playPulse();
+    _alarmRingTimer = Timer.periodic(const Duration(seconds: 2), (timer) {
+      count++;
+      if (count >= 2) {
+        timer.cancel();
+        return;
+      }
+      _playPulse();
+    });
+    NotificationService.instance.showPomodoroAlarmNotification(
+      isWorkFinished: true,
+      nextMinutes: _breakMinutes,
+      playSound: _alarmEnabled,
+      vibrate: _alarmVibrate,
+    );
+  }
+
+  Future<void> setAlarmSettings({
+    bool? alarmEnabled,
+    bool? alarmVibrate,
+    int? alarmRepeatCount,
+  }) async {
+    if (alarmEnabled != null) _alarmEnabled = alarmEnabled;
+    if (alarmVibrate != null) _alarmVibrate = alarmVibrate;
+    if (alarmRepeatCount != null && alarmRepeatCount > 0) {
+      _alarmRepeatCount = alarmRepeatCount;
+    }
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('pomodoro_alarm_enabled', _alarmEnabled);
+      await prefs.setBool('pomodoro_alarm_vibrate', _alarmVibrate);
+      await prefs.setInt('pomodoro_alarm_repeat', _alarmRepeatCount);
     } catch (_) {}
   }
 
   void start() {
     if (_isRunning) return;
+    stopAlarm();
+    NotificationService.instance.requestPermission();
     _isRunning = true;
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
@@ -70,11 +158,11 @@ class PomodoroProvider extends ChangeNotifier {
         notifyListeners();
       } else {
         // Timer reached zero - alarm and switch mode
-        _triggerAlarm();
+        final justFinishedWork = _isWorkMode;
+        _triggerAlarm(justFinishedWork: justFinishedWork);
         _isRunning = false;
         timer.cancel();
 
-        final justFinishedWork = _isWorkMode;
         _isWorkMode = !_isWorkMode;
         _remainingSeconds = (_isWorkMode ? _workMinutes : _breakMinutes) * 60;
 
@@ -95,6 +183,7 @@ class PomodoroProvider extends ChangeNotifier {
   }
 
   void reset() {
+    stopAlarm();
     _isRunning = false;
     _timer?.cancel();
     _remainingSeconds = (_isWorkMode ? _workMinutes : _breakMinutes) * 60;
@@ -102,6 +191,7 @@ class PomodoroProvider extends ChangeNotifier {
   }
 
   void switchMode(bool workMode) {
+    stopAlarm();
     _isWorkMode = workMode;
     _remainingSeconds = (_isWorkMode ? _workMinutes : _breakMinutes) * 60;
     _isRunning = false;
@@ -126,6 +216,7 @@ class PomodoroProvider extends ChangeNotifier {
   @override
   void dispose() {
     _timer?.cancel();
+    _alarmRingTimer?.cancel();
     super.dispose();
   }
 }
