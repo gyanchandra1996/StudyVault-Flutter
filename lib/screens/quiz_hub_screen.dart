@@ -47,6 +47,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
   List<QuizResult> _pastResults = [];
   List<CategoryQuizItem> _savedQuizItems = [];
   bool _isLoading = true;
+  bool _isFetching = false;
   bool _hasLoadedOnce = false;
   String _searchQuery = '';
 
@@ -67,9 +68,12 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
   }
 
   Future<void> _loadQuizData({bool showLoading = false}) async {
-    if (showLoading || !_hasLoadedOnce) {
-      setState(() => _isLoading = true);
-    }
+    if (_isFetching) return;
+    _isFetching = true;
+    try {
+      if (mounted && showLoading && _hasLoadedOnce) {
+        setState(() => _isLoading = true);
+      }
 
     final study = Provider.of<StudyProvider>(context, listen: false);
     final examId = study.selectedExam?.id;
@@ -113,6 +117,9 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
       _isLoading = false;
       _hasLoadedOnce = true;
     });
+    } finally {
+      _isFetching = false;
+    }
   }
 
   Set<int> _computeDescendantIds(int rootId, List<Category> allCats) {
@@ -595,9 +602,12 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
     final isDark = Theme.of(context).brightness == Brightness.dark;
     const primaryBlue = Color(0xFF5B3DF5);
 
-    if (_hasLoadedOnce &&
+    if (!_isFetching &&
+        _hasLoadedOnce &&
         (study.selectedExam?.id != _lastLoadedExamId ||
             study.dataVersion != _lastDataVersion)) {
+      _lastLoadedExamId = study.selectedExam?.id;
+      _lastDataVersion = study.dataVersion;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _loadQuizData();
       });
@@ -1945,184 +1955,341 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
       );
     }
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final topScore = results.isEmpty
+        ? 0
+        : results.map((r) => r.scorePercentage).reduce((a, b) => a > b ? a : b);
+
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 88),
       children: [
-        // Modern Purple Quiz Hub Summary Banner
+        // 1. Purple Quiz & Mock Test Hub Banner (Matches Panel 2)
         Container(
           margin: const EdgeInsets.only(bottom: 14),
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFF5B3DF5), Color(0xFF8B5CF6)],
+              colors: [AppDesign.primary, AppDesign.primaryLight],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(AppDesign.cardRadius),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF5B3DF5).withOpacity(0.25),
-                blurRadius: 14,
-                offset: const Offset(0, 5),
+                color: AppDesign.primary.withOpacity(0.24),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
               ),
             ],
           ),
           child: Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(11),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.18),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: const Icon(Icons.quiz_rounded, color: Colors.white, size: 28),
-              ),
-              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Quiz & Mock Test Hub',
-                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16.5),
+                      'Quiz & Mock Test\nHub',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 17.5, height: 1.2),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 4),
                     Text(
-                      '${_allQuestions.length} Questions • ${rootCategories.length} Categories • ${results.length} Attempts',
-                      style: TextStyle(color: Colors.white.withOpacity(0.88), fontSize: 11.5),
+                      'Test Your Knowledge, Track Your Progress',
+                      style: TextStyle(color: Colors.white.withOpacity(0.9), fontSize: 11),
+                    ),
+                    const SizedBox(height: 10),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: AppDesign.primary,
+                        elevation: 0,
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                      ),
+                      icon: const Text('Start Assessment', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
+                      label: const Icon(Icons.arrow_forward_rounded, size: 14),
+                      onPressed: () => _showLaunchQuizDialog(
+                        title: 'Quick Assessment',
+                        categoryName: 'All Categories',
+                        questions: _allQuestions,
+                        isAssessment: true,
+                      ),
                     ),
                   ],
                 ),
               ),
-              if (settings.canEdit)
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: const Color(0xFF5B3DF5),
-                    elevation: 0,
-                    visualDensity: VisualDensity.compact,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  ),
-                  icon: const Icon(Icons.add_rounded, size: 16),
-                  label: const Text('New Quiz', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
-                  onPressed: () => _showCreateCategoryQuizDialog(),
+              const SizedBox(width: 10),
+              Container(
+                width: 68,
+                height: 68,
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.18),
+                  borderRadius: BorderRadius.circular(18),
                 ),
+                child: const Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Icon(Icons.assignment_turned_in_rounded, color: Colors.white, size: 32),
+                    Positioned(
+                      bottom: 6,
+                      right: 6,
+                      child: Icon(Icons.emoji_events_rounded, color: Colors.amberAccent, size: 18),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
+
+        // 2. Quick Access 4-Tile Row (Matches Panel 2)
+        Row(
+          children: [
+            const Icon(Icons.bolt_rounded, color: Colors.amber, size: 18),
+            const SizedBox(width: 6),
+            Text('Quick Access', style: AppDesign.sectionTitle(isDark)),
+            const Spacer(),
+            if (settings.canEdit)
+              InkWell(
+                onTap: () => _showCreateCategoryQuizDialog(),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('New Quiz', style: AppDesign.seeAllStyle),
+                    SizedBox(width: 2),
+                    Icon(Icons.arrow_forward_rounded, size: 13, color: AppDesign.primary),
+                  ],
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: _buildQuizQuickTile(
+                icon: Icons.folder_rounded,
+                label: 'All Categories\n(${rootCategories.length})',
+                bgColor: AppDesign.purpleBg,
+                color: AppDesign.primary,
+                isDark: isDark,
+                onTap: () {
+                  if (rootCategories.isNotEmpty) {
+                    setState(() => _selectedCategory = rootCategories.first);
+                  }
+                },
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _buildQuizQuickTile(
+                icon: Icons.emoji_events_rounded,
+                label: 'My Attempts\n(${results.length})',
+                bgColor: AppDesign.greenBg,
+                color: AppDesign.greenAccent,
+                isDark: isDark,
+                onTap: () {
+                  if (results.isNotEmpty) {
+                    final r = results.first;
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => QuizScorecardScreen(
+                          quizTitle: r.quizTitle,
+                          categoryName: r.displayCategory,
+                          categoryId: r.categoryId,
+                          questions: r.parsedQuestions,
+                          selectedAnswers: r.parsedUserAnswers,
+                          correctCount: r.correctAnswers,
+                          durationSeconds: r.durationSeconds,
+                        ),
+                      ),
+                    );
+                  }
+                },
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _buildQuizQuickTile(
+                icon: Icons.bar_chart_rounded,
+                label: 'Performance\n(${_allQuestions.length} Qs)',
+                bgColor: const Color(0xFFFDF2F8),
+                color: const Color(0xFFDB2777),
+                isDark: isDark,
+                onTap: () {
+                  _tabController.animateTo(_tabController.length - 1);
+                },
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _buildQuizQuickTile(
+                icon: Icons.star_rounded,
+                label: 'Top Scores\n($topScore%)',
+                bgColor: AppDesign.orangeBg,
+                color: AppDesign.orangeAccent,
+                isDark: isDark,
+                onTap: () {
+                  if (results.isNotEmpty) {
+                    final best = results.reduce((a, b) => a.scorePercentage >= b.scorePercentage ? a : b);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => QuizScorecardScreen(
+                          quizTitle: best.quizTitle,
+                          categoryName: best.displayCategory,
+                          categoryId: best.categoryId,
+                          questions: best.parsedQuestions,
+                          selectedAnswers: best.parsedUserAnswers,
+                          correctCount: best.correctAnswers,
+                          durationSeconds: best.durationSeconds,
+                        ),
+                      ),
+                    );
+                  }
+                },
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+
+        // 3. Import CSV Quiz / AI Quiz / Master Import Stack (Matches Panel 2)
         if (settings.canEdit || settings.canManageFiles) ...[
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
+          Row(
             children: [
-              if (settings.canEdit)
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    foregroundColor: const Color(0xFF5B3DF5),
-                  ),
-                  icon: const Icon(Icons.create_new_folder_outlined, size: 16),
-                  label: const Text('Create Category', style: TextStyle(fontSize: 12)),
-                  onPressed: () => _showCategoryEditorDialog(),
-                ),
-              if (settings.canManageFiles)
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    foregroundColor: Colors.teal,
-                  ),
-                  icon: const Icon(Icons.upload_file_rounded, size: 16),
-                  label: const Text('Master Import', style: TextStyle(fontSize: 12)),
-                  onPressed: _openMasterImport,
-                ),
-              if (settings.canManageFiles)
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    foregroundColor: Colors.indigo,
-                  ),
-                  icon: const Icon(Icons.download_for_offline_outlined, size: 16),
-                  label: const Text('Master Export', style: TextStyle(fontSize: 12)),
-                  onPressed: _runMasterExport,
-                ),
+              const Icon(Icons.school_rounded, color: AppDesign.primary, size: 18),
+              const SizedBox(width: 7),
+              Text('Import CSV Quiz', style: AppDesign.sectionTitle(isDark)),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 2),
+          const Text(
+            'Import CSV and create quiz with categories',
+            style: AppDesign.cardSubtitle,
+          ),
+          const SizedBox(height: 8),
+          if (settings.canManageFiles)
+            _buildQuizActionRowCard(
+              icon: Icons.table_chart_rounded,
+              title: 'Import CSV',
+              subtitle: 'Add Category & Subcategory',
+              color: AppDesign.greenAccent,
+              isDark: isDark,
+              onTap: () {
+                showDialog(
+                  context: context,
+                  builder: (_) => ImportQuestionsDialog(
+                    examId: Provider.of<StudyProvider>(context, listen: false).selectedExam?.id,
+                    onImported: _loadQuizData,
+                  ),
+                );
+              },
+            ),
+          if (settings.isAiEnabled && settings.isAiQuizEnabled && settings.canEdit)
+            _buildQuizActionRowCard(
+              icon: Icons.auto_awesome_rounded,
+              title: 'AI Quiz',
+              subtitle: 'Create quiz using AI with category',
+              color: AppDesign.primary,
+              isDark: isDark,
+              onTap: () {
+                showDialog(
+                  context: context,
+                  builder: (_) => AiQuizModal(
+                    examId: Provider.of<StudyProvider>(context, listen: false).selectedExam?.id,
+                    onGenerated: _loadQuizData,
+                  ),
+                );
+              },
+            ),
+          if (settings.canManageFiles)
+            _buildQuizActionRowCard(
+              icon: Icons.upload_file_rounded,
+              title: 'Master Import Notes',
+              subtitle: 'Import notes with Category & Subcategory',
+              color: AppDesign.blueAccent,
+              isDark: isDark,
+              onTap: _openMasterImport,
+            ),
+          const SizedBox(height: 8),
         ],
+
+        // 4. Quiz Categories List (Matches Panel 2)
         if (rootCategories.isNotEmpty) ...[
-          const Text(
-            'Quizzes & Assessments by Category',
-            style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold),
+          Row(
+            children: [
+              const Icon(Icons.bolt_rounded, color: AppDesign.primary, size: 18),
+              const SizedBox(width: 6),
+              Text('Quiz Categories', style: AppDesign.sectionTitle(isDark)),
+            ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 2),
           const Text(
-            'Tap any category to browse nested subcategories, import Excel/CSV, or start quizzes and assessments.',
-            style: TextStyle(fontSize: 11.5, color: Colors.grey),
+            'Choose a category to start quiz',
+            style: AppDesign.cardSubtitle,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           ...rootCategories.map((cat) {
             final catQs = _questionsForCategory(cat);
             final subCount = _categories.where((c) => c.parentId == cat.id).length;
             final allowed = cat.id != null ? (_descendantsByCatId[cat.id!] ?? {cat.id!}) : <int>{};
             final catSaved = _savedQuizItems.where((s) => allowed.contains(s.categoryId)).toList();
             final quizCount = catSaved.where((s) => !s.isAssessment).length + (catQs.isNotEmpty ? 1 : 0);
-            final assessCount = catSaved.where((s) => s.isAssessment).length + (catQs.isNotEmpty ? 1 : 0);
-            return Card(
-              elevation: 1.5,
+            return Container(
               margin: const EdgeInsets.only(bottom: 10),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    InkWell(
-                      onTap: () => setState(() => _selectedCategory = cat),
-                      child: Row(
-                        children: [
-                          CircleAvatar(
-                            backgroundColor: const Color(0xFF5B3DF5).withOpacity(0.1),
-                            child: const Icon(Icons.folder_outlined, color: Color(0xFF5B3DF5)),
+              decoration: AppDesign.cardDecoration(isDark),
+              padding: const EdgeInsets.all(13),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  InkWell(
+                    onTap: () => setState(() => _selectedCategory = cat),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(9),
+                          decoration: BoxDecoration(
+                            color: AppDesign.purpleBg,
+                            borderRadius: BorderRadius.circular(12),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  cat.title,
-                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                                ),
-                                Text(
-                                  '${catQs.length} Qs • $subCount Subcategories • $quizCount Quizzes • $assessCount Assessments',
-                                  style: const TextStyle(fontSize: 11.5, color: Colors.grey),
-                                ),
-                              ],
-                            ),
+                          child: const Icon(Icons.computer_rounded, color: AppDesign.primary, size: 20),
+                        ),
+                        const SizedBox(width: 11),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(cat.title, style: AppDesign.cardTitle(isDark)),
+                              const SizedBox(height: 2),
+                              Text(
+                                '$subCount Subcategories • $quizCount Quizzes (${catQs.length} Qs)',
+                                style: AppDesign.cardSubtitle,
+                              ),
+                            ],
                           ),
-                          if (settings.canEdit)
-                            PopupMenuButton<String>(
-                              icon: const Icon(Icons.more_vert, size: 18),
-                              onSelected: (val) {
-                                if (val == 'sub') {
-                                  _showCategoryEditorDialog(parent: cat);
-                                } else if (val == 'edit') {
-                                  _showCategoryEditorDialog(existing: cat);
-                                } else if (val == 'delete') {
-                                  _confirmDeleteCategory(cat);
-                                }
-                              },
-                              itemBuilder: (_) => const [
-                                PopupMenuItem(value: 'sub', child: Text('+ Add Subcategory')),
-                                PopupMenuItem(value: 'edit', child: Text('Rename / Edit')),
-                                PopupMenuItem(value: 'delete', child: Text('Delete', style: TextStyle(color: Colors.red))),
-                              ],
-                            ),
-                          const Icon(Icons.chevron_right, color: Color(0xFF5B3DF5)),
-                        ],
-                      ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: AppDesign.primary,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text('View', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
+                              SizedBox(width: 3),
+                              Icon(Icons.arrow_forward_rounded, size: 13, color: Colors.white),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                    if (catQs.isNotEmpty) ...[
+                  ),
+                  if (catQs.isNotEmpty) ...[
                       const SizedBox(height: 10),
                       Row(
                         children: [
@@ -2198,8 +2365,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                     ],
                   ],
                 ),
-              ),
-            );
+              );
           }),
         ],
         if (uncategorizedQs.isNotEmpty) ...[
@@ -2295,6 +2461,94 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
           ...results.map((r) => _buildResultHistoryCard(r, settings)),
         ],
       ],
+    );
+  }
+
+  Widget _buildQuizQuickTile({
+    required IconData icon,
+    required String label,
+    required Color bgColor,
+    required Color color,
+    required bool isDark,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppDesign.innerRadius),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+        decoration: BoxDecoration(
+          color: isDark ? AppDesign.cardDark : bgColor,
+          borderRadius: BorderRadius.circular(AppDesign.innerRadius),
+          border: Border.all(
+            color: isDark ? color.withOpacity(0.25) : color.withOpacity(0.14),
+            width: 0.9,
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            CircleAvatar(
+              radius: 14,
+              backgroundColor: color.withOpacity(0.16),
+              child: Icon(icon, color: color, size: 16),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppDesign.cardTitle(isDark).copyWith(fontSize: 9.8, height: 1.15),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQuizActionRowCard({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required Color color,
+    required bool isDark,
+    required VoidCallback onTap,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: AppDesign.cardDecoration(isDark, radius: AppDesign.tileRadius),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppDesign.tileRadius),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.14),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(icon, color: color, size: 19),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: AppDesign.cardTitle(isDark).copyWith(fontSize: 13)),
+                    const SizedBox(height: 1),
+                    Text(subtitle, style: AppDesign.cardSubtitle),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, size: 18, color: isDark ? Colors.white60 : AppDesign.textSecondary),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

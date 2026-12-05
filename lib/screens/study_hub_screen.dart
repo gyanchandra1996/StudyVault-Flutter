@@ -20,6 +20,8 @@ import '../services/task_reminder_service.dart';
 import '../theme/app_design.dart';
 import 'categories_screen.dart';
 import 'category_detail_screen.dart';
+import 'document_vault_screen.dart';
+import 'ebook_library_screen.dart';
 import 'quiz_hub_screen.dart';
 import 'quiz_runner_screen.dart';
 import 'quiz_scorecard_screen.dart';
@@ -51,6 +53,7 @@ class _StudyHubScreenState extends State<StudyHubScreen>
   final Set<int> _expandedSubcategoryIds = {};
   int? _selectedCategoryId;
   bool _isLoading = true;
+  bool _isFetching = false;
   bool _hasLoadedOnce = false;
   String _searchQuery = '';
   int _selectedFilterTab = 0; // 0: All Subjects, 1: Quizzes & Tests, 2: Mistake Bank
@@ -83,9 +86,12 @@ class _StudyHubScreenState extends State<StudyHubScreen>
   }
 
   Future<void> _loadAllStudyData({bool showLoading = false}) async {
-    if (showLoading || !_hasLoadedOnce) {
-      setState(() => _isLoading = true);
-    }
+    if (_isFetching) return;
+    _isFetching = true;
+    try {
+      if (mounted && (showLoading && _hasLoadedOnce)) {
+        setState(() => _isLoading = true);
+      }
     final questions = await _quizRepo.getAllQuestions();
     final results = await _quizRepo.getAllResults();
     final mistakes = await _quizRepo.getMistakeQuestions();
@@ -147,6 +153,9 @@ class _StudyHubScreenState extends State<StudyHubScreen>
         _isLoading = false;
         _hasLoadedOnce = true;
       });
+    }
+    } finally {
+      _isFetching = false;
     }
   }
 
@@ -618,22 +627,20 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                    // Hero Banner matching Image 1: "Learn Smart, Score High!"
+                    // Hero Banner matching Panel 1: "Learn Smarter, Grow Better"
                     Container(
-                      margin: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-                      padding: const EdgeInsets.all(18),
+                      margin: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+                      padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: isDark
-                              ? [const Color(0xFF1E1B4B), const Color(0xFF312E81)]
-                              : [const Color(0xFFEDE9FE), const Color(0xFFDCD6FE)],
+                        gradient: const LinearGradient(
+                          colors: [AppDesign.primary, AppDesign.primaryLight],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
-                        borderRadius: BorderRadius.circular(22),
+                        borderRadius: BorderRadius.circular(AppDesign.cardRadius),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF5B3DF5).withOpacity(0.10),
+                            color: AppDesign.primary.withOpacity(0.24),
                             blurRadius: 12,
                             offset: const Offset(0, 4),
                           ),
@@ -645,63 +652,63 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  'Learn Smart,\nScore High!',
+                                const Text(
+                                  'Learn Smarter,\nGrow Better',
                                   style: TextStyle(
-                                    fontSize: 19,
-                                    fontWeight: FontWeight.bold,
+                                    fontSize: 17.5,
+                                    fontWeight: FontWeight.w800,
                                     height: 1.2,
-                                    color: isDark ? Colors.white : const Color(0xFF1E293B),
+                                    color: Colors.white,
                                   ),
                                 ),
-                                const SizedBox(height: 6),
+                                const SizedBox(height: 4),
                                 Text(
-                                  'Access notes, take quizzes and track your progress.',
+                                  'Your smart study companion',
                                   style: TextStyle(
-                                    fontSize: 12,
-                                    height: 1.35,
-                                    color: isDark ? Colors.white70 : const Color(0xFF475569),
+                                    fontSize: 11,
+                                    color: Colors.white.withOpacity(0.9),
                                   ),
                                 ),
-                                const SizedBox(height: 12),
+                                const SizedBox(height: 10),
                                 ElevatedButton.icon(
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF5B3DF5),
-                                    foregroundColor: Colors.white,
+                                    backgroundColor: Colors.white,
+                                    foregroundColor: AppDesign.primary,
                                     elevation: 0,
-                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                    visualDensity: VisualDensity.compact,
+                                    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(18),
                                     ),
                                   ),
                                   onPressed: () => _eduTabController.animateTo(1),
                                   icon: const Text(
-                                    'Start Learning',
-                                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
+                                    'Explore',
+                                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
                                   ),
-                                  label: const Icon(Icons.arrow_forward_rounded, size: 15),
+                                  label: const Icon(Icons.arrow_forward_rounded, size: 14),
                                 ),
                               ],
                             ),
                           ),
                           const SizedBox(width: 10),
                           Container(
-                            width: 82,
-                            height: 82,
+                            width: 72,
+                            height: 72,
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(isDark ? 0.1 : 0.65),
-                              borderRadius: BorderRadius.circular(20),
+                              color: Colors.white.withOpacity(0.18),
+                              borderRadius: BorderRadius.circular(18),
                             ),
                             child: const Stack(
                               alignment: Alignment.center,
                               children: [
                                 Positioned(
-                                  bottom: 12,
-                                  child: Icon(Icons.menu_book_rounded, color: Color(0xFFF59E0B), size: 38),
+                                  bottom: 10,
+                                  child: Icon(Icons.menu_book_rounded, color: Colors.amberAccent, size: 32),
                                 ),
                                 Positioned(
-                                  top: 12,
-                                  child: Icon(Icons.school_rounded, color: Color(0xFF5B3DF5), size: 36),
+                                  top: 10,
+                                  child: Icon(Icons.school_rounded, color: Colors.white, size: 32),
                                 ),
                               ],
                             ),
@@ -1007,7 +1014,176 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                           },
                         ),
                       ],
-                      const SizedBox(height: 40),
+                      const SizedBox(height: 14),
+
+                      // ==================== YOUR STUDY TOOLS (2x2 Pastel Grid matching Panel 1) ====================
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.star_rounded, color: AppDesign.primary, size: 18),
+                            const SizedBox(width: 7),
+                            Text('Your Study Tools', style: AppDesign.sectionTitle(isDark)),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Column(
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _buildEduToolTile(
+                                    icon: Icons.folder_copy_rounded,
+                                    title: 'Subcategory',
+                                    subtitle: 'Browse Topics',
+                                    bgColor: AppDesign.purpleBg,
+                                    iconColor: AppDesign.primary,
+                                    isDark: isDark,
+                                    onTap: () {
+                                      if (filteredCategories.isNotEmpty) {
+                                        final cat = filteredCategories.firstWhere(
+                                          (c) => c.id == _selectedCategoryId,
+                                          orElse: () => filteredCategories.first,
+                                        );
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(builder: (_) => CategoryDetailScreen(category: cat)),
+                                        ).then((_) => _loadAllStudyData());
+                                      }
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: _buildEduToolTile(
+                                    icon: Icons.picture_as_pdf_rounded,
+                                    title: 'Import PDFs',
+                                    subtitle: 'Add Your Files',
+                                    bgColor: AppDesign.greenBg,
+                                    iconColor: AppDesign.greenAccent,
+                                    isDark: isDark,
+                                    onTap: () {
+                                      if (filteredCategories.isNotEmpty) {
+                                        final cat = filteredCategories.firstWhere(
+                                          (c) => c.id == _selectedCategoryId,
+                                          orElse: () => filteredCategories.first,
+                                        );
+                                        _importPdfIntoCategory(cat);
+                                      }
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _buildEduToolTile(
+                                    icon: Icons.psychology_rounded,
+                                    title: 'AI Quiz',
+                                    subtitle: 'Test Your Knowledge',
+                                    bgColor: const Color(0xFFFDF2F8),
+                                    iconColor: const Color(0xFFDB2777),
+                                    isDark: isDark,
+                                    onTap: () => _eduTabController.animateTo(1),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: _buildEduToolTile(
+                                    icon: Icons.bar_chart_rounded,
+                                    title: 'Study Analytics',
+                                    subtitle: 'Track Your Progress',
+                                    bgColor: AppDesign.orangeBg,
+                                    iconColor: AppDesign.orangeAccent,
+                                    isDark: isDark,
+                                    onTap: () {
+                                      showDialog(
+                                        context: context,
+                                        builder: (_) => ExamAnalyticsModal(onRefresh: _loadAllStudyData),
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+
+                      // ==================== MORE FEATURES (Vault & E Book) ====================
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Row(
+                          children: [
+                            Text('More Features', style: AppDesign.sectionTitle(isDark)),
+                            const Spacer(),
+                            InkWell(
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(builder: (_) => const CategoriesScreen()),
+                                );
+                              },
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text('See All', style: AppDesign.seeAllStyle),
+                                  SizedBox(width: 2),
+                                  Icon(Icons.arrow_forward_rounded, size: 13, color: AppDesign.primary),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: _buildEduToolTile(
+                                icon: Icons.lock_rounded,
+                                title: 'Vault',
+                                subtitle: 'Study Locker',
+                                bgColor: Colors.white,
+                                iconColor: AppDesign.primary,
+                                isDark: isDark,
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(builder: (_) => const DocumentVaultScreen()),
+                                  );
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: _buildEduToolTile(
+                                icon: Icons.menu_book_rounded,
+                                title: 'E Book',
+                                subtitle: 'Read Anytime',
+                                bgColor: Colors.white,
+                                iconColor: AppDesign.greenAccent,
+                                isDark: isDark,
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(builder: (_) => const EbookLibraryScreen()),
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 36),
                     ],
                   ),
                 ),
@@ -1189,8 +1365,8 @@ class _StudyHubScreenState extends State<StudyHubScreen>
         }
       },
       onLongPress: settings.canEdit ? () => _showRenameCategoryDialog(cat) : null,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
+      child: Container(
+        key: ValueKey(cat.id ?? cat.title),
         padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
         decoration: BoxDecoration(
           color: isSelected
@@ -1860,6 +2036,72 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                   : (isDark ? Colors.white70 : const Color(0xFF475569)),
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEduToolTile({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required Color bgColor,
+    required Color iconColor,
+    required bool isDark,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppDesign.tileRadius),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+        decoration: BoxDecoration(
+          color: isDark ? AppDesign.cardDark : bgColor,
+          borderRadius: BorderRadius.circular(AppDesign.tileRadius),
+          border: Border.all(
+            color: isDark ? iconColor.withOpacity(0.25) : AppDesign.borderLight,
+            width: 0.9,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: isDark ? Colors.black.withOpacity(0.18) : AppDesign.primary.withOpacity(0.04),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(7),
+              decoration: BoxDecoration(
+                color: iconColor.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Icon(icon, color: iconColor, size: 18),
+            ),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppDesign.cardTitle(isDark).copyWith(fontSize: 12.2),
+                  ),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppDesign.cardSubtitle.copyWith(fontSize: 9.8),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, size: 17, color: iconColor),
+          ],
         ),
       ),
     );
