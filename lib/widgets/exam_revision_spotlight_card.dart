@@ -115,7 +115,6 @@ class _ExamRevisionSpotlightCardState extends State<ExamRevisionSpotlightCard> {
     final itemKey = '${tabLabel.trim().toLowerCase()}::${title.trim().toLowerCase()}';
     final isRevised = _revisedKeys.contains(itemKey);
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       decoration: AppDesign.cardDecoration(isDark),
       child: Padding(
