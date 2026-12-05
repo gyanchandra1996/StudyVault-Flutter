@@ -382,7 +382,7 @@ class ReasoningQuestion {
     int? timeLimitSeconds,
     this.visualType,
     this.visualData,
-  })  : trick = (trick != null && trick.isNotEmpty) ? trick : hint,
+  })  : trick = trick ?? hint,
         timeLimitSeconds = timeLimitSeconds ?? 40;
 }
 
