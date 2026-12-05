@@ -63,7 +63,7 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
     super.build(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final settingsState = context.select<SettingsProvider, ({String name, String pic})>(
-      (s) => (name: s.userProfile.name, pic: s.userProfile.profilePicPath),
+      (s) => (name: s.userProfile.name, pic: s.userProfile.profilePicturePath),
     );
     final userName = settingsState.name.isNotEmpty ? settingsState.name : 'S';
 
