@@ -31,6 +31,9 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
   String? _error;
   int _selectedFilterIdx = 0; // 0: All, 1: PPT, 2: DOC, 3: PDF, 4: Excel/CSV
   bool _showAllRecent = false;
+  double _zoomScale = 1.0;
+  bool _isMinimized = false;
+  final TransformationController _imageZoomController = TransformationController();
 
   // Parsed content states
   List<List<String>> _pptxSlides = [];
@@ -49,6 +52,20 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     if (widget.initialFilePath != null && widget.initialFilePath!.isNotEmpty) {
       _openFilePath(widget.initialFilePath!);
     }
+  }
+
+  @override
+  void dispose() {
+    _imageZoomController.dispose();
+    super.dispose();
+  }
+
+  void _updateZoom(double nextScale) {
+    final clamped = nextScale.clamp(0.7, 2.5);
+    setState(() {
+      _zoomScale = clamped;
+      _imageZoomController.value = Matrix4.identity()..scale(clamped);
+    });
   }
 
   Future<void> _loadRecentPaths() async {
@@ -129,6 +146,9 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
       _currentPath = filePath;
       _currentName = name;
       _currentExt = ext;
+      _zoomScale = 1.0;
+      _isMinimized = false;
+      _imageZoomController.value = Matrix4.identity();
       _pptxSlides = [];
       _docParagraphs = [];
       _excelSheets = {};
@@ -570,11 +590,12 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
         leading: IconButton(
           icon: Icon(Icons.arrow_back_rounded, color: isDark ? Colors.white : const Color(0xFF1E293B)),
           onPressed: () {
-            if (_currentPath != null) {
+            if (_currentPath != null && !_isMinimized) {
               setState(() {
                 _currentPath = null;
                 _currentName = null;
                 _error = null;
+                _isMinimized = false;
               });
             } else {
               Navigator.pop(context);
@@ -593,19 +614,27 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
               ),
             ),
             Text(
-              _currentName ?? 'PPTX, DOC, DOCX, PDF, XLSX, CSV, TXT & All Files',
+              (_currentPath != null && !_isMinimized)
+                  ? (_currentName ?? '')
+                  : 'PPTX, DOC, DOCX, PDF, XLSX, CSV, TXT & All Files',
               style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
               overflow: TextOverflow.ellipsis,
             ),
           ],
         ),
         actions: [
-          if (_currentPath != null)
+          if (_currentPath != null && !_isMinimized) ...[
+            IconButton(
+              icon: const Icon(Icons.minimize_rounded, color: _purple),
+              tooltip: 'Minimize File',
+              onPressed: () => setState(() => _isMinimized = true),
+            ),
             IconButton(
               icon: const Icon(Icons.open_in_new_rounded, color: _purple),
               tooltip: 'Open in External App',
               onPressed: () => _openExternal(),
             ),
+          ],
           IconButton(
             icon: const Icon(Icons.folder_outlined, color: _purple),
             tooltip: 'Browse Any File',
@@ -613,73 +642,232 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
           ),
         ],
       ),
-      body: Column(
+      body: Stack(
         children: [
-          // Filter Pills Bar matching new design
-          SizedBox(
-            height: 46,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-              children: [
-                _buildFilterPill(
-                  index: 0,
-                  label: 'All Files',
-                  icon: Icons.folder_rounded,
-                  color: _purple,
-                  onDoubleAction: () => _pickFile(),
+          Column(
+            children: [
+              // Filter Pills Bar matching new design
+              SizedBox(
+                height: 46,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                  children: [
+                    _buildFilterPill(
+                      index: 0,
+                      label: 'All Files',
+                      icon: Icons.folder_rounded,
+                      color: _purple,
+                      onDoubleAction: () => _pickFile(),
+                    ),
+                    const SizedBox(width: 8),
+                    _buildFilterPill(
+                      index: 1,
+                      label: 'PPT / PPTX',
+                      icon: Icons.slideshow_rounded,
+                      color: const Color(0xFFEA580C),
+                      onDoubleAction: () => _pickFile(allowedExtensions: ['pptx', 'ppt']),
+                    ),
+                    const SizedBox(width: 8),
+                    _buildFilterPill(
+                      index: 2,
+                      label: 'DOC / DOCX',
+                      icon: Icons.description_rounded,
+                      color: const Color(0xFF2563EB),
+                      onDoubleAction: () => _pickFile(allowedExtensions: ['docx', 'doc']),
+                    ),
+                    const SizedBox(width: 8),
+                    _buildFilterPill(
+                      index: 3,
+                      label: 'PDF',
+                      icon: Icons.picture_as_pdf_rounded,
+                      color: const Color(0xFFE11D48),
+                      onDoubleAction: () => _pickFile(allowedExtensions: ['pdf']),
+                    ),
+                    const SizedBox(width: 8),
+                    _buildFilterPill(
+                      index: 4,
+                      label: 'Excel / CSV',
+                      icon: Icons.table_chart_rounded,
+                      color: const Color(0xFF059669),
+                      onDoubleAction: () => _pickFile(allowedExtensions: ['xlsx', 'xls', 'csv', 'tsv']),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                _buildFilterPill(
-                  index: 1,
-                  label: 'PPT / PPTX',
-                  icon: Icons.slideshow_rounded,
-                  color: const Color(0xFFEA580C),
-                  onDoubleAction: () => _pickFile(allowedExtensions: ['pptx', 'ppt']),
-                ),
-                const SizedBox(width: 8),
-                _buildFilterPill(
-                  index: 2,
-                  label: 'DOC / DOCX',
-                  icon: Icons.description_rounded,
-                  color: const Color(0xFF2563EB),
-                  onDoubleAction: () => _pickFile(allowedExtensions: ['docx', 'doc']),
-                ),
-                const SizedBox(width: 8),
-                _buildFilterPill(
-                  index: 3,
-                  label: 'PDF',
-                  icon: Icons.picture_as_pdf_rounded,
-                  color: const Color(0xFFE11D48),
-                  onDoubleAction: () => _pickFile(allowedExtensions: ['pdf']),
-                ),
-                const SizedBox(width: 8),
-                _buildFilterPill(
-                  index: 4,
-                  label: 'Excel / CSV',
-                  icon: Icons.table_chart_rounded,
-                  color: const Color(0xFF059669),
-                  onDoubleAction: () => _pickFile(allowedExtensions: ['xlsx', 'xls', 'csv', 'tsv']),
-                ),
-              ],
-            ),
-          ),
+              ),
 
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator(color: _purple))
-                : _error != null
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Text(_error!, style: const TextStyle(color: Colors.red)),
-                        ),
-                      )
-                    : _currentPath == null
-                        ? _buildLandingView(isDark)
-                        : _buildFileContentView(isDark),
+              if (_currentPath != null && !_isMinimized && !_isLoading && _error == null)
+                _buildViewerControlsBar(isDark),
+
+              Expanded(
+                child: _isLoading
+                    ? const Center(child: CircularProgressIndicator(color: _purple))
+                    : _error != null
+                        ? Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Text(_error!, style: const TextStyle(color: Colors.red)),
+                            ),
+                          )
+                        : (_currentPath == null || _isMinimized)
+                            ? _buildLandingView(isDark)
+                            : _buildFileContentView(isDark),
+              ),
+            ],
+          ),
+          if (_currentPath != null && _isMinimized)
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 16,
+              child: _buildMinimizedFileBar(isDark),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildViewerControlsBar(bool isDark) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(14, 4, 14, 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _purple.withOpacity(0.18)),
+        boxShadow: [
+          BoxShadow(
+            color: _purple.withOpacity(0.06),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           ),
         ],
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(Icons.zoom_out_rounded, color: _purple, size: 20),
+            tooltip: 'Zoom Out',
+            onPressed: () => _updateZoom(_zoomScale - 0.15),
+          ),
+          InkWell(
+            onTap: () => _updateZoom(1.0),
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: _purple.withOpacity(0.10),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                '${(_zoomScale * 100).round()}%',
+                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: _purple),
+              ),
+            ),
+          ),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(Icons.zoom_in_rounded, color: _purple, size: 20),
+            tooltip: 'Zoom In',
+            onPressed: () => _updateZoom(_zoomScale + 0.15),
+          ),
+          const Spacer(),
+          TextButton.icon(
+            style: TextButton.styleFrom(
+              backgroundColor: const Color(0xFFEDE9FE),
+              foregroundColor: _purple,
+              visualDensity: VisualDensity.compact,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            icon: const Icon(Icons.minimize_rounded, size: 16),
+            label: const Text('Minimize', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+            onPressed: () => setState(() => _isMinimized = true),
+          ),
+          const SizedBox(width: 6),
+          InkWell(
+            onTap: () => setState(() {
+              _currentPath = null;
+              _currentName = null;
+              _isMinimized = false;
+            }),
+            borderRadius: BorderRadius.circular(10),
+            child: const Padding(
+              padding: EdgeInsets.all(4),
+              child: Icon(Icons.close_rounded, size: 18, color: Colors.grey),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMinimizedFileBar(bool isDark) {
+    final ext = _currentExt.replaceFirst('.', '').toUpperCase();
+    return Material(
+      elevation: 8,
+      borderRadius: BorderRadius.circular(20),
+      color: isDark ? const Color(0xFF1E1B4B) : const Color(0xFF5B3DF5),
+      child: InkWell(
+        onTap: () => setState(() => _isMinimized = false),
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  ext.isEmpty ? 'FILE' : ext,
+                  style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      _currentName ?? 'Opened File',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                    ),
+                    const Text(
+                      'Minimized • Tap to restore',
+                      style: TextStyle(color: Colors.white70, fontSize: 10.5),
+                    ),
+                  ],
+                ),
+              ),
+              TextButton(
+                style: TextButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: _purple,
+                  visualDensity: VisualDensity.compact,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                onPressed: () => setState(() => _isMinimized = false),
+                child: const Text('Open', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+              ),
+              const SizedBox(width: 4),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.close_rounded, color: Colors.white, size: 19),
+                onPressed: () => setState(() {
+                  _currentPath = null;
+                  _currentName = null;
+                  _isMinimized = false;
+                }),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -1071,6 +1259,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
   Widget _buildFileContentView(bool isDark) {
     if (_isImage && _currentPath != null) {
       return InteractiveViewer(
+        transformationController: _imageZoomController,
         minScale: 0.5,
         maxScale: 5.0,
         child: Center(
@@ -1127,7 +1316,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                           return DataColumn(
                             label: Text(
                               headerText,
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5 * _zoomScale),
                             ),
                           );
                         }),
@@ -1138,7 +1327,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                               (c) => DataCell(
                                 SelectableText(
                                   c < r.length ? r[c] : '',
-                                  style: const TextStyle(fontSize: 12.5),
+                                  style: TextStyle(fontSize: 12.5 * _zoomScale),
                                 ),
                               ),
                             ),
@@ -1198,7 +1387,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                           child: SelectableText(
                             e.key == 0 ? e.value : '• ${e.value}',
                             style: TextStyle(
-                              fontSize: e.key == 0 ? 15.5 : 13.5,
+                              fontSize: (e.key == 0 ? 15.5 : 13.5) * _zoomScale,
                               fontWeight: e.key == 0 ? FontWeight.bold : FontWeight.normal,
                               height: 1.4,
                             ),
@@ -1221,7 +1410,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
             padding: const EdgeInsets.only(bottom: 10),
             child: SelectableText(
               _docParagraphs[idx],
-              style: const TextStyle(fontSize: 14, height: 1.5),
+              style: TextStyle(fontSize: 14 * _zoomScale, height: 1.5),
             ),
           );
         },
@@ -1233,7 +1422,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
         padding: const EdgeInsets.all(16),
         child: SelectableText(
           _plainText!,
-          style: const TextStyle(fontFamily: 'monospace', fontSize: 12.5, height: 1.45),
+          style: TextStyle(fontFamily: 'monospace', fontSize: 12.5 * _zoomScale, height: 1.45),
         ),
       );
     }

@@ -1,6 +1,7 @@
 ﻿import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/question.dart';
 import '../models/pdf_document.dart';
@@ -502,7 +503,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
 
               const SizedBox(height: 16),
 
-              // ==================== 2. PRIMARY STUDY DESK CARD ====================
+              // ==================== 2. SET TARGET EXAM & PRIMARY STUDY DESK ====================
               Container(
                 margin: const EdgeInsets.symmetric(horizontal: 16),
                 padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
@@ -511,7 +512,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                   borderRadius: BorderRadius.circular(22),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.04),
+                      color: primaryBlue.withOpacity(0.06),
                       blurRadius: 12,
                       offset: const Offset(0, 4),
                     ),
@@ -525,10 +526,10 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                       children: [
                         Row(
                           children: [
-                            const Icon(Icons.menu_book_rounded, color: primaryBlue, size: 19),
+                            const Icon(Icons.track_changes_rounded, color: primaryBlue, size: 20),
                             const SizedBox(width: 8),
                             Text(
-                              'Primary Study Desk',
+                              'Set Target Exam',
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
@@ -561,351 +562,472 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                     ),
                     const SizedBox(height: 10),
                     const ExamCountdownWidget(),
-                    const SizedBox(height: 10),
-                    // Task Reminder with Alarm Bar
-                    InkWell(
-                      onTap: () => showTaskReminderSheet(context),
-                      borderRadius: BorderRadius.circular(16),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                        decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF3F0FF),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: primaryBlue.withOpacity(0.18)),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 14),
+
+              // ==================== 3. EXAM & STUDY UTILITY (Matches Image 3: 2x3 Pastel Grid + Quick Pills) ====================
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                  borderRadius: BorderRadius.circular(22),
+                  boxShadow: [
+                    BoxShadow(
+                      color: primaryBlue.withOpacity(0.06),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.grid_view_rounded,
+                          color: isDark ? Colors.purple.shade200 : primaryBlue,
+                          size: 19,
                         ),
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: primaryBlue.withOpacity(0.12),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: const Icon(Icons.alarm_add_rounded, color: primaryBlue, size: 20),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Task Reminders & Alarms',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 13.5,
-                                      color: isDark ? Colors.white : const Color(0xFF1E293B),
-                                    ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Exam & Study Utility',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? Colors.white : const Color(0xFF1E293B),
+                          ),
+                        ),
+                        const Spacer(),
+                        InkWell(
+                          onTap: () {
+                            if (widget.onNavigateToTab != null) widget.onNavigateToTab!(2);
+                          },
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text('See All', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: primaryBlue)),
+                              SizedBox(width: 2),
+                              Icon(Icons.arrow_forward_rounded, size: 14, color: primaryBlue),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    GridView.count(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      crossAxisCount: 3,
+                      crossAxisSpacing: 8,
+                      mainAxisSpacing: 8,
+                      childAspectRatio: 0.96,
+                      children: [
+                        _buildImage3UtilityTile(
+                          icon: Icons.shield_rounded,
+                          bgColor: const Color(0xFFFFF0F3),
+                          iconColor: const Color(0xFFEA580C),
+                          title: 'ID Vault',
+                          subtitle: '$_docVaultCount Docs',
+                          isDark: isDark,
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => const DocumentVaultScreen()),
+                            ).then((_) => _loadAssessmentData());
+                          },
+                        ),
+                        _buildImage3UtilityTile(
+                          icon: Icons.psychology_rounded,
+                          bgColor: const Color(0xFFFFF6EB),
+                          iconColor: const Color(0xFFD97706),
+                          title: 'Brain Games',
+                          subtitle: '12 Cognitive Games',
+                          isDark: isDark,
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => const BrainGamesHubScreen()),
+                            );
+                          },
+                        ),
+                        _buildImage3UtilityTile(
+                          icon: Icons.style_rounded,
+                          bgColor: const Color(0xFFF5EEFF),
+                          iconColor: primaryBlue,
+                          title: 'Flashcards',
+                          subtitle: 'Spaced Memory',
+                          isDark: isDark,
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => const FlashcardsScreen()),
+                            );
+                          },
+                        ),
+                        _buildImage3UtilityTile(
+                          icon: Icons.timer_rounded,
+                          bgColor: const Color(0xFFEFF6FF),
+                          iconColor: const Color(0xFF2563EB),
+                          title: 'Focus Timer',
+                          subtitle: 'Study & Alarm',
+                          isDark: isDark,
+                          onTap: () {
+                            if (widget.onTriggerPip != null) {
+                              widget.onTriggerPip!();
+                            } else {
+                              PipService.enterPip();
+                            }
+                          },
+                        ),
+                        _buildImage3UtilityTile(
+                          icon: Icons.handyman_rounded,
+                          bgColor: const Color(0xFFECFDF5),
+                          iconColor: const Color(0xFF059669),
+                          title: 'All Tools',
+                          subtitle: 'PDF & Study Suite',
+                          isDark: isDark,
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => const ToolsHubScreen()),
+                            );
+                          },
+                        ),
+                        _buildImage3UtilityTile(
+                          icon: Icons.auto_stories_rounded,
+                          bgColor: const Color(0xFFFFF7ED),
+                          iconColor: const Color(0xFFEA580C),
+                          title: 'Exam Revision',
+                          subtitle: 'Handbook & Formulas',
+                          isDark: isDark,
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => const QuickRevisionHandbookModal()),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildPastelQuickTile(
+                            icon: Icons.school_rounded,
+                            bgColor: const Color(0xFFE0ECFF),
+                            iconColor: const Color(0xFF2563EB),
+                            title: 'Prepare\nfor Exam',
+                            isDark: isDark,
+                            onTap: () {
+                              Provider.of<StudyProvider>(context, listen: false).requestEduSpaceTab(1);
+                              if (widget.onNavigateToTab != null) widget.onNavigateToTab!(1);
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _buildPastelQuickTile(
+                            icon: Icons.picture_as_pdf_rounded,
+                            bgColor: const Color(0xFFDCFCE7),
+                            iconColor: const Color(0xFF059669),
+                            title: 'View PDF\nNotes',
+                            isDark: isDark,
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(builder: (_) => const AllInOneFileViewerScreen()),
+                              );
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _buildPastelQuickTile(
+                            icon: Icons.bar_chart_rounded,
+                            bgColor: const Color(0xFFFFEDD5),
+                            iconColor: const Color(0xFFEA580C),
+                            title: 'Study\nAnalytics',
+                            isDark: isDark,
+                            onTap: () {
+                              showDialog(
+                                context: context,
+                                builder: (_) => ExamAnalyticsModal(onRefresh: _loadAssessmentData),
+                              );
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _buildPastelQuickTile(
+                            icon: Icons.handyman_rounded,
+                            bgColor: const Color(0xFFEDE9FE),
+                            iconColor: primaryBlue,
+                            title: 'More\nTools',
+                            isDark: isDark,
+                            onTap: () {
+                              if (widget.onNavigateToTab != null) widget.onNavigateToTab!(2);
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 14),
+
+              // ==================== 4. INSTANT STUDY ACTIONS (Matches Image 3 Pill Cards) ====================
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                  borderRadius: BorderRadius.circular(22),
+                  boxShadow: [
+                    BoxShadow(
+                      color: primaryBlue.withOpacity(0.06),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.bolt_rounded, color: Colors.amber, size: 20),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Instant Study Actions',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? Colors.white : const Color(0xFF1E293B),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    GridView.count(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 10,
+                      mainAxisSpacing: 10,
+                      childAspectRatio: 2.35,
+                      children: [
+                        _buildInstantActionCard(
+                          icon: Icons.play_arrow_rounded,
+                          color: const Color(0xFF059669),
+                          title: 'Practice Quiz',
+                          subtitle: '10Q Mock Test',
+                          onTap: _allQuestions.isEmpty ? null : _showStartQuizDialog,
+                        ),
+                        _buildInstantActionCard(
+                          icon: Icons.auto_awesome,
+                          color: primaryBlue,
+                          title: 'AI Create Quiz',
+                          subtitle: settingsState.canEdit ? 'Topic to Quiz' : 'View Mode Locked',
+                          onTap: () {
+                            if (!settingsState.canEdit) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: const Text('View-Only Mode: Enable Edit Mode in Master Control to create quizzes.'),
+                                  action: SnackBarAction(
+                                    label: 'Controls',
+                                    onPressed: () => showMasterControlModal(context),
                                   ),
-                                  const Text(
-                                    'Schedule any study task with alarm notification',
-                                    style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                              decoration: BoxDecoration(
-                                color: primaryBlue,
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: const Text(
-                                'Set Alarm',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.bold,
                                 ),
+                              );
+                              return;
+                            }
+                            showDialog(
+                              context: context,
+                              builder: (_) => AiQuizModal(
+                                examId: studyState.selectedExamId,
+                                onGenerated: _loadAssessmentData,
+                              ),
+                            );
+                          },
+                        ),
+                        _buildInstantActionCard(
+                          icon: Icons.table_chart_rounded,
+                          color: Colors.teal,
+                          title: 'Import CSV',
+                          subtitle: 'Question Bank',
+                          onTap: () {
+                            Provider.of<StudyProvider>(context, listen: false).requestEduSpaceTab(1);
+                            if (widget.onNavigateToTab != null) widget.onNavigateToTab!(1);
+                          },
+                        ),
+                        _buildInstantActionCard(
+                          icon: Icons.chat_bubble_rounded,
+                          color: const Color(0xFF2563EB),
+                          title: 'Ask AI Tutor',
+                          subtitle: 'Instant Doubts',
+                          onTap: () {
+                            showDialog(
+                              context: context,
+                              builder: (_) => const AiAssistantModal(),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 14),
+
+              // ==================== 5. REMINDER CARD (Matches Image 3 Date Badge + View All) ====================
+              AnimatedBuilder(
+                animation: TaskReminderService.instance,
+                builder: (context, _) {
+                  final active = TaskReminderService.instance.reminders.where((r) => !r.isCompleted).toList();
+                  final first = active.isNotEmpty ? active.first : null;
+                  final badgeDate = first?.scheduledAt ?? DateTime.now();
+                  return Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                      borderRadius: BorderRadius.circular(22),
+                      boxShadow: [
+                        BoxShadow(
+                          color: primaryBlue.withOpacity(0.06),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.notifications_rounded, color: primaryBlue, size: 19),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Reminder',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: isDark ? Colors.white : const Color(0xFF1E293B),
+                              ),
+                            ),
+                            const Spacer(),
+                            InkWell(
+                              onTap: () => showTaskReminderSheet(context),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text('See All', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: primaryBlue)),
+                                  SizedBox(width: 2),
+                                  Icon(Icons.arrow_forward_rounded, size: 14, color: primaryBlue),
+                                ],
                               ),
                             ),
                           ],
                         ),
-                      ),
+                        const SizedBox(height: 10),
+                        InkWell(
+                          onTap: () => showTaskReminderSheet(context),
+                          borderRadius: BorderRadius.circular(16),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F5FF),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: primaryBlue.withOpacity(0.15)),
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 44,
+                                  padding: const EdgeInsets.symmetric(vertical: 5),
+                                  decoration: BoxDecoration(
+                                    color: isDark ? const Color(0xFF312E81) : const Color(0xFFEDE9FE),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      Text(
+                                        DateFormat('MMM').format(badgeDate).toUpperCase(),
+                                        style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: primaryBlue),
+                                      ),
+                                      Text(
+                                        DateFormat('dd').format(badgeDate),
+                                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: primaryBlue),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        first != null ? first.title : 'Set Task Reminder & Alarm',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13.5,
+                                          color: isDark ? Colors.white : const Color(0xFF1E293B),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        first != null
+                                            ? '${DateFormat('dd MMM • hh:mm a').format(first.scheduledAt)}${active.length > 1 ? "  (+${active.length - 1} more)" : ""}'
+                                            : 'Tap to schedule any study task with alarm',
+                                        style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                                  decoration: BoxDecoration(
+                                    color: primaryBlue,
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  child: Text(
+                                    first != null ? 'View All' : 'Set Alarm',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  );
+                },
               ),
 
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
 
-              // ==================== 3. WEEKLY READING ACTIVITY ====================
+              // ==================== 6. WEEKLY READING REPORT ====================
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: ReadingTrackerCard(refreshSignal: _readingRefreshSignal),
-              ),
-
-              const SizedBox(height: 16),
-
-              // ==================== 4. EXAM & STUDY UTILITY (4 Pastel Tiles matching Image 2) ====================
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.grid_view_rounded,
-                      color: isDark ? Colors.purple.shade200 : primaryBlue,
-                      size: 19,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Exam & Study Utility',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: isDark ? Colors.white : const Color(0xFF1E293B),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 10),
-
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _buildPastelQuickTile(
-                        icon: Icons.school_rounded,
-                        bgColor: const Color(0xFFE0ECFF),
-                        iconColor: const Color(0xFF2563EB),
-                        title: 'Prepare\nfor Exam',
-                        isDark: isDark,
-                        onTap: () {
-                          Provider.of<StudyProvider>(context, listen: false).requestEduSpaceTab(1);
-                          if (widget.onNavigateToTab != null) widget.onNavigateToTab!(1);
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _buildPastelQuickTile(
-                        icon: Icons.picture_as_pdf_rounded,
-                        bgColor: const Color(0xFFDCFCE7),
-                        iconColor: const Color(0xFF059669),
-                        title: 'View PDF\nNotes',
-                        isDark: isDark,
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (_) => const AllInOneFileViewerScreen()),
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _buildPastelQuickTile(
-                        icon: Icons.bar_chart_rounded,
-                        bgColor: const Color(0xFFFFEDD5),
-                        iconColor: const Color(0xFFEA580C),
-                        title: 'Study\nAnalytics',
-                        isDark: isDark,
-                        onTap: () {
-                          showDialog(
-                            context: context,
-                            builder: (_) => ExamAnalyticsModal(onRefresh: _loadAssessmentData),
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _buildPastelQuickTile(
-                        icon: Icons.handyman_rounded,
-                        bgColor: const Color(0xFFEDE9FE),
-                        iconColor: primaryBlue,
-                        title: 'More\nTools',
-                        isDark: isDark,
-                        onTap: () {
-                          if (widget.onNavigateToTab != null) widget.onNavigateToTab!(2);
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 16),
-
-              // Secondary Utility Grid (ID Vault, Brain Games, Flashcards, Focus Timer, Utility Tools, Exam Revision)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: GridView.count(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  crossAxisCount: 3,
-                  crossAxisSpacing: 10,
-                  mainAxisSpacing: 10,
-                  childAspectRatio: 0.92,
-                  children: [
-                    _buildUtilityCard(
-                      icon: Icons.shield,
-                      color: Colors.deepOrange,
-                      title: 'ID Vault',
-                      subtitle: '$_docVaultCount Docs',
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const DocumentVaultScreen()),
-                        ).then((_) => _loadAssessmentData());
-                      },
-                    ),
-                    _buildUtilityCard(
-                      icon: Icons.psychology,
-                      color: Colors.amber.shade800,
-                      title: 'Brain Games',
-                      subtitle: '12 Cognitive Games',
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const BrainGamesHubScreen()),
-                        );
-                      },
-                    ),
-                    _buildUtilityCard(
-                      icon: Icons.style,
-                      color: primaryBlue,
-                      title: 'Flashcards',
-                      subtitle: 'Spaced Memory',
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const FlashcardsScreen()),
-                        );
-                      },
-                    ),
-                    _buildUtilityCard(
-                      icon: Icons.timer_outlined,
-                      color: Colors.blue,
-                      title: 'Focus Timer',
-                      subtitle: 'Study & Alarm',
-                      onTap: () {
-                        if (widget.onTriggerPip != null) {
-                          widget.onTriggerPip!();
-                        } else {
-                          PipService.enterPip();
-                        }
-                      },
-                    ),
-                    _buildUtilityCard(
-                      icon: Icons.handyman_outlined,
-                      color: Colors.teal,
-                      title: 'All Tools',
-                      subtitle: 'PDF & Study Suite',
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const ToolsHubScreen()),
-                        );
-                      },
-                    ),
-                    _buildUtilityCard(
-                      icon: Icons.auto_stories_rounded,
-                      color: Colors.deepOrange,
-                      title: 'Exam Revision',
-                      subtitle: 'Handbook & Formulas',
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const QuickRevisionHandbookModal()),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              // ==================== 5. QUICK ACTIONS FOR STUDY & QUIZZES ====================
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  children: [
-                    const Icon(Icons.bolt, color: Colors.amber, size: 20),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Instant Study Actions',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                        color: isDark ? Colors.white : const Color(0xFF1E293B),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 10),
-
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: GridView.count(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 10,
-                  mainAxisSpacing: 10,
-                  childAspectRatio: 1.85,
-                  children: [
-                    _buildInstantActionCard(
-                      icon: Icons.play_arrow_rounded,
-                      color: Colors.green,
-                      title: 'Practice Quiz',
-                      subtitle: '10Q Mock Test',
-                      onTap: _allQuestions.isEmpty ? null : _showStartQuizDialog,
-                    ),
-                    _buildInstantActionCard(
-                      icon: Icons.auto_awesome,
-                      color: Colors.purple,
-                      title: 'AI Create Quiz',
-                      subtitle: settingsState.canEdit ? 'Topic to Quiz' : 'View Mode Locked',
-                      onTap: () {
-                        if (!settingsState.canEdit) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: const Text('View-Only Mode: Enable Edit Mode in Master Control to create quizzes.'),
-                              action: SnackBarAction(
-                                label: 'Controls',
-                                onPressed: () => showMasterControlModal(context),
-                              ),
-                            ),
-                          );
-                          return;
-                        }
-                        showDialog(
-                          context: context,
-                          builder: (_) => AiQuizModal(
-                            examId: studyState.selectedExamId,
-                            onGenerated: _loadAssessmentData,
-                          ),
-                        );
-                      },
-                    ),
-                    _buildInstantActionCard(
-                      icon: Icons.table_chart_rounded,
-                      color: Colors.teal,
-                      title: 'Import CSV',
-                      subtitle: 'Question Bank',
-                      onTap: () {
-                        Provider.of<StudyProvider>(context, listen: false).requestEduSpaceTab(1);
-                        if (widget.onNavigateToTab != null) widget.onNavigateToTab!(1); // Go to EduSpace Quiz Tab
-                      },
-                    ),
-                    _buildInstantActionCard(
-                      icon: Icons.chat_bubble_rounded,
-                      color: Colors.blue,
-                      title: 'Ask AI Tutor',
-                      subtitle: 'Instant Doubts',
-                      onTap: () {
-                        showDialog(
-                          context: context,
-                          builder: (_) => const AiAssistantModal(),
-                        );
-                      },
-                    ),
-                  ],
-                ),
               ),
 
               const SizedBox(height: 20),
@@ -1013,6 +1135,79 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
               const SizedBox(height: 40),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildImage3UtilityTile({
+    required IconData icon,
+    required Color bgColor,
+    required Color iconColor,
+    required String title,
+    required String subtitle,
+    required bool isDark,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF0F172A) : bgColor,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: isDark ? iconColor.withOpacity(0.25) : iconColor.withOpacity(0.10),
+          ),
+        ),
+        child: Stack(
+          children: [
+            Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  CircleAvatar(
+                    radius: 17,
+                    backgroundColor: iconColor.withOpacity(0.14),
+                    child: Icon(icon, color: iconColor, size: 18),
+                  ),
+                  const SizedBox(height: 7),
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 11.5,
+                      color: isDark ? Colors.white : const Color(0xFF1E293B),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 9.5, color: Color(0xFF64748B)),
+                  ),
+                ],
+              ),
+            ),
+            Positioned(
+              right: 0,
+              bottom: 0,
+              child: Container(
+                padding: const EdgeInsets.all(2.5),
+                decoration: BoxDecoration(
+                  color: isDark ? Colors.white10 : Colors.white.withOpacity(0.85),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.arrow_forward_rounded, size: 11, color: iconColor),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -1142,29 +1337,19 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E293B) : Colors.white,
-            borderRadius: BorderRadius.circular(16),
+            color: isDark ? const Color(0xFF0F172A) : color.withOpacity(0.10),
+            borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: color.withOpacity(0.25),
-              width: 1.2,
+              color: color.withOpacity(0.22),
+              width: 1.0,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: color.withOpacity(0.08),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
           ),
           child: Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(7),
-                decoration: BoxDecoration(
-                  color: color.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(icon, color: color, size: 20),
+              CircleAvatar(
+                radius: 15,
+                backgroundColor: color.withOpacity(0.18),
+                child: Icon(icon, color: color, size: 17),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -1178,16 +1363,16 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
                     ),
-                    const SizedBox(height: 2),
                     Text(
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 10, color: Colors.grey),
+                      style: const TextStyle(fontSize: 9.5, color: Color(0xFF64748B)),
                     ),
                   ],
                 ),
               ),
+              Icon(Icons.chevron_right_rounded, size: 16, color: color),
             ],
           ),
         ),

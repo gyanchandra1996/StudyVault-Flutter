@@ -1488,13 +1488,22 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
       children: [
-        // Category Summary Banner
+        // Category Summary Banner (Modern Purple-Lavender Card)
         Container(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: const Color(0xFF5B3DF5).withOpacity(0.06),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFF5B3DF5).withOpacity(0.18)),
+            color: Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFF1E293B)
+                : Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0xFF5B3DF5).withOpacity(0.16)),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF5B3DF5).withOpacity(0.06),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1938,6 +1947,68 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
       children: [
+        // Modern Purple Quiz Hub Summary Banner
+        Container(
+          margin: const EdgeInsets.only(bottom: 14),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF5B3DF5), Color(0xFF8B5CF6)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF5B3DF5).withOpacity(0.25),
+                blurRadius: 14,
+                offset: const Offset(0, 5),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(11),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.18),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: const Icon(Icons.quiz_rounded, color: Colors.white, size: 28),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Quiz & Mock Test Hub',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16.5),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${_allQuestions.length} Questions • ${rootCategories.length} Categories • ${results.length} Attempts',
+                      style: TextStyle(color: Colors.white.withOpacity(0.88), fontSize: 11.5),
+                    ),
+                  ],
+                ),
+              ),
+              if (settings.canEdit)
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: const Color(0xFF5B3DF5),
+                    elevation: 0,
+                    visualDensity: VisualDensity.compact,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  ),
+                  icon: const Icon(Icons.add_rounded, size: 16),
+                  label: const Text('New Quiz', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                  onPressed: () => _showCreateCategoryQuizDialog(),
+                ),
+            ],
+          ),
+        ),
         if (settings.canEdit || settings.canManageFiles) ...[
           Wrap(
             spacing: 8,
@@ -2281,24 +2352,32 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
     required VoidCallback onTapDetails,
     required VoidCallback onTapStart,
   }) {
-    return Card(
-      elevation: 1.2,
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: color.withOpacity(0.2)),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: color.withOpacity(0.18)),
+        boxShadow: [
+          BoxShadow(
+            color: color.withOpacity(0.06),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(18),
         onTap: onTapDetails,
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(13),
           child: Row(
             children: [
               CircleAvatar(
-                radius: 20,
+                radius: 21,
                 backgroundColor: color.withOpacity(0.12),
-                child: Icon(icon, color: color, size: 20),
+                child: Icon(icon, color: color, size: 21),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -2308,10 +2387,10 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                     Row(
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                           decoration: BoxDecoration(
                             color: color.withOpacity(0.12),
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
                             badgeText,
@@ -2320,7 +2399,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 5),
                     Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                     const SizedBox(height: 2),
                     Text(subtitle, style: const TextStyle(fontSize: 11.5, color: Colors.grey)),
@@ -2332,11 +2411,12 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                 style: ElevatedButton.styleFrom(
                   backgroundColor: color,
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   visualDensity: VisualDensity.compact,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
-                icon: const Icon(Icons.play_arrow, size: 15),
+                icon: const Icon(Icons.play_arrow_rounded, size: 16),
                 label: Text(buttonLabel, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
                 onPressed: onTapStart,
               ),
