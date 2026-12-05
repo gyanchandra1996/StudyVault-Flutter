@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/task_reminder.dart';
+import 'alarm_sound_service.dart';
 import 'notification_service.dart';
 
 class TaskReminderService extends ChangeNotifier {
@@ -152,6 +152,8 @@ class TaskReminderService extends ChangeNotifier {
 
     if (reminder.isAlarmEnabled) {
       startAlarmRing();
+    } else {
+      AlarmSoundService.instance.playNotificationChime(vibrate: true);
     }
 
     if (reminder.repeatDaily) {
@@ -166,29 +168,16 @@ class TaskReminderService extends ChangeNotifier {
 
   void startAlarmRing({int repeatCount = 4}) {
     stopAlarmRing();
-    int count = 0;
-    _playSinglePulse();
-    _alarmRingTimer = Timer.periodic(const Duration(seconds: 2), (timer) {
-      count++;
-      if (count >= repeatCount) {
-        timer.cancel();
-        return;
-      }
-      _playSinglePulse();
-    });
-  }
-
-  void _playSinglePulse() {
-    try {
-      SystemSound.play(SystemSoundType.alert);
-      HapticFeedback.vibrate();
-      HapticFeedback.heavyImpact();
-    } catch (_) {}
+    AlarmSoundService.instance.startAlarm(
+      vibrate: true,
+      maxDurationSeconds: (repeatCount * 6).clamp(20, 60),
+    );
   }
 
   void stopAlarmRing() {
     _alarmRingTimer?.cancel();
     _alarmRingTimer = null;
+    AlarmSoundService.instance.stopAlarm();
   }
 
   static String _formatTime(DateTime dt) {

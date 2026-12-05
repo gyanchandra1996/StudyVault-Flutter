@@ -9,6 +9,7 @@ import '../providers/settings_provider.dart';
 import '../providers/study_provider.dart';
 import '../services/master_excel_service.dart';
 import '../services/share_service.dart';
+import '../theme/app_design.dart';
 import '../widgets/ai_quiz_modal.dart';
 import '../widgets/import_questions_dialog.dart';
 import '../widgets/master_excel_import_modal.dart';
@@ -2355,31 +2356,20 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: color.withOpacity(0.18)),
-        boxShadow: [
-          BoxShadow(
-            color: color.withOpacity(0.06),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
+      decoration: AppDesign.cardDecoration(isDark),
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppDesign.cardRadius),
         onTap: onTapDetails,
         child: Padding(
           padding: const EdgeInsets.all(13),
           child: Row(
             children: [
               CircleAvatar(
-                radius: 21,
+                radius: 20,
                 backgroundColor: color.withOpacity(0.12),
-                child: Icon(icon, color: color, size: 21),
+                child: Icon(icon, color: color, size: 20),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 11),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -2400,9 +2390,9 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                       ],
                     ),
                     const SizedBox(height: 5),
-                    Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                    Text(title, style: AppDesign.cardTitle(isDark)),
                     const SizedBox(height: 2),
-                    Text(subtitle, style: const TextStyle(fontSize: 11.5, color: Colors.grey)),
+                    Text(subtitle, style: AppDesign.cardSubtitle),
                   ],
                 ),
               ),
@@ -2428,36 +2418,36 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
   }
 
   Widget _buildResultHistoryCard(QuizResult r, SettingsProvider settings) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final percent = r.scorePercentage;
     final isPass = percent >= 50;
 
-    return Card(
-      elevation: 1.5,
+    return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      decoration: AppDesign.cardDecoration(isDark),
       child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
         leading: CircleAvatar(
-          radius: 22,
+          radius: 21,
           backgroundColor: isPass ? Colors.green.withOpacity(0.15) : Colors.red.withOpacity(0.15),
           child: Text(
             '$percent%',
             style: TextStyle(
               fontWeight: FontWeight.bold,
-              fontSize: 13,
+              fontSize: 12.5,
               color: isPass ? Colors.green.shade800 : Colors.red.shade800,
             ),
           ),
         ),
-        title: Text(r.quizTitle, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5)),
+        title: Text(r.quizTitle, style: AppDesign.cardTitle(isDark)),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: 3),
-            Text('Score: ${r.correctAnswers}/${r.totalQuestions} • Category: ${r.displayCategory}', style: const TextStyle(fontSize: 12)),
+            Text('Score: ${r.correctAnswers}/${r.totalQuestions} • Category: ${r.displayCategory}', style: AppDesign.cardSubtitle.copyWith(fontSize: 11)),
             Text(
               'Duration: ${(r.durationSeconds / 60).toStringAsFixed(1)} min',
-              style: const TextStyle(fontSize: 11, color: Colors.grey),
+              style: AppDesign.cardSubtitle,
             ),
           ],
         ),

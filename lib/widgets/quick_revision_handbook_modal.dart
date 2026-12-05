@@ -8,6 +8,7 @@ import '../data/handbook_data.dart';
 import '../database/flashcard_repo.dart';
 import '../providers/settings_provider.dart';
 import '../services/voice_service.dart';
+import '../theme/app_design.dart';
 import 'formatted_note_content.dart';
 
 class QuickRevisionHandbookModal extends StatefulWidget {
@@ -1078,19 +1079,20 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
         final isExpanded = _searchQuery.isNotEmpty || _expandedCardKeys.contains(key) || idx == 0;
         final isSpeaking = _speakingKey == key;
 
-        return Card(
+        return Container(
           margin: const EdgeInsets.only(bottom: 10),
-          elevation: 1.2,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: BorderSide(
+          decoration: AppDesign.cardDecoration(isDark).copyWith(
+            border: Border.all(
               color: isRevised
                   ? Colors.green.withOpacity(0.45)
-                  : (isBookmarked ? Colors.amber.withOpacity(0.5) : Colors.grey.withOpacity(0.2)),
+                  : (isBookmarked
+                      ? Colors.amber.withOpacity(0.5)
+                      : (isDark ? Colors.white.withOpacity(0.08) : AppDesign.borderLight)),
+              width: 0.9,
             ),
           ),
           child: InkWell(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppDesign.cardRadius),
             onTap: () {
               setState(() {
                 if (_expandedCardKeys.contains(key)) {

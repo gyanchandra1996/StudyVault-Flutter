@@ -114,6 +114,7 @@ class NotificationService {
         playSound: playSound,
         enableVibration: vibrate,
         fullScreenIntent: true,
+        audioAttributesUsage: AudioAttributesUsage.alarm,
         category: AndroidNotificationCategory.alarm,
         icon: '@mipmap/ic_launcher',
       );
@@ -145,6 +146,7 @@ class NotificationService {
         playSound: playSound,
         enableVibration: vibrate,
         fullScreenIntent: true,
+        audioAttributesUsage: AudioAttributesUsage.alarm,
         category: AndroidNotificationCategory.alarm,
         icon: '@mipmap/ic_launcher',
       );

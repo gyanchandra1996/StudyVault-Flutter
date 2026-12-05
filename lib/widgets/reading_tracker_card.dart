@@ -6,6 +6,7 @@ import '../database/pdf_repo.dart';
 import '../models/pdf_document.dart';
 import '../providers/settings_provider.dart';
 import '../screens/pdf_reader_screen.dart';
+import '../theme/app_design.dart';
 
 class ReadingTrackerCard extends StatefulWidget {
   final int refreshSignal;
@@ -228,109 +229,135 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard> with AutomaticK
             const SizedBox(height: 12),
           ],
 
-          // 7-Day Weekly Report Line Chart Card (Compact Height)
-          Card(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
+          // 7-Day Weekly Report Line Chart Card (Exact Image 1 Style)
+          Container(
+            decoration: AppDesign.cardDecoration(isDark),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF312E81) : AppDesign.primarySoft,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(Icons.show_chart_rounded, size: 15, color: AppDesign.primary),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Weekly Reading Report',
+                          style: AppDesign.sectionTitle(isDark),
+                        ),
+                      ],
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: isDark ? AppDesign.primary.withOpacity(0.18) : const Color(0xFFF1EEFF),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Container(
-                            padding: const EdgeInsets.all(5),
-                            decoration: BoxDecoration(
-                              color: accent.withOpacity(0.12),
-                              borderRadius: BorderRadius.circular(7),
+                          Text(
+                            selectedDay != null
+                                ? '${selectedDay['day']}: ${_formatHours((selectedDay['minutes'] as int?) ?? 0)}'
+                                : '${_formatHours(totalWeekMinutes)} total',
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppDesign.primary,
                             ),
-                            child: Icon(Icons.show_chart_rounded, size: 15, color: accent),
                           ),
-                          const SizedBox(width: 7),
-                          const Text(
-                            'Weekly Reading Report',
-                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-                          ),
+                          const SizedBox(width: 2),
+                          const Icon(Icons.chevron_right_rounded, size: 14, color: AppDesign.primary),
                         ],
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: accent.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          selectedDay != null
-                              ? '${selectedDay['day']}: ${_formatHours((selectedDay['minutes'] as int?) ?? 0)}'
-                              : '${_formatHours(totalWeekMinutes)} total',
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.bold,
-                            color: accent,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
 
-                  // Compact Summary Metrics Row
-                  Row(
-                    children: [
-                      _buildMiniMetric('Today', _formatHours(_todayMinutes), accent),
-                      const SizedBox(width: 6),
-                      _buildMiniMetric('Avg', _formatHours(avgDailyMinutes), Colors.teal),
-                      const SizedBox(width: 6),
-                      _buildMiniMetric('Streak', '${_streakDays}d', Colors.deepOrange),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
+                // 3 Pastel Summary Metrics Pills (Today / Avg / Streak)
+                Row(
+                  children: [
+                    _buildMiniMetric(
+                      icon: Icons.menu_book_rounded,
+                      label: 'Today',
+                      value: _formatHours(_todayMinutes),
+                      bgColor: AppDesign.purpleBg,
+                      color: AppDesign.primary,
+                      isDark: isDark,
+                    ),
+                    const SizedBox(width: 8),
+                    _buildMiniMetric(
+                      icon: Icons.bar_chart_rounded,
+                      label: 'Avg',
+                      value: _formatHours(avgDailyMinutes),
+                      bgColor: AppDesign.greenBg,
+                      color: AppDesign.greenAccent,
+                      isDark: isDark,
+                    ),
+                    const SizedBox(width: 8),
+                    _buildMiniMetric(
+                      icon: Icons.local_fire_department_rounded,
+                      label: 'Streak',
+                      value: '${_streakDays}d',
+                      bgColor: AppDesign.orangeBg,
+                      color: AppDesign.orangeAccent,
+                      isDark: isDark,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
 
-                  // Compact Animated Interactive Line Chart Canvas
-                  SizedBox(
-                    width: double.infinity,
-                    height: 96,
-                    child: _weekData.isEmpty
-                        ? const Center(
-                            child: Text(
-                              'Start reading to see your weekly chart',
-                              style: TextStyle(fontSize: 11.5, color: Colors.grey),
-                            ),
-                          )
-                        : LayoutBuilder(
-                            builder: (ctx, constraints) {
-                              return GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTapDown: (details) => _handleChartTap(
-                                  details.localPosition,
-                                  constraints.maxWidth,
-                                ),
-                                child: TweenAnimationBuilder<double>(
-                                  tween: Tween<double>(begin: 0.0, end: 1.0),
-                                  duration: const Duration(milliseconds: 500),
-                                  curve: Curves.easeOutCubic,
-                                  builder: (ctx, animValue, _) {
-                                    return CustomPaint(
-                                      size: Size(constraints.maxWidth, 96),
-                                      painter: WeeklyLineChartPainter(
-                                        weekData: _weekData,
-                                        accentColor: accent,
-                                        isDark: isDark,
-                                        selectedIndex: safeSelected,
-                                        animProgress: animValue,
-                                      ),
-                                    );
-                                  },
-                                ),
-                              );
-                            },
+                // Compact Animated Interactive Line Chart Canvas
+                SizedBox(
+                  width: double.infinity,
+                  height: 86,
+                  child: _weekData.isEmpty
+                      ? const Center(
+                          child: Text(
+                            'Start reading to see your weekly chart',
+                            style: TextStyle(fontSize: 11, color: AppDesign.textSecondary),
                           ),
-                  ),
-                ],
-              ),
+                        )
+                      : LayoutBuilder(
+                          builder: (ctx, constraints) {
+                            return GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTapDown: (details) => _handleChartTap(
+                                details.localPosition,
+                                constraints.maxWidth,
+                              ),
+                              child: TweenAnimationBuilder<double>(
+                                tween: Tween<double>(begin: 0.0, end: 1.0),
+                                duration: const Duration(milliseconds: 500),
+                                curve: Curves.easeOutCubic,
+                                builder: (ctx, animValue, _) {
+                                  return CustomPaint(
+                                    size: Size(constraints.maxWidth, 86),
+                                    painter: WeeklyLineChartPainter(
+                                      weekData: _weekData,
+                                      accentColor: AppDesign.primary,
+                                      isDark: isDark,
+                                      selectedIndex: safeSelected,
+                                      animProgress: animValue,
+                                    ),
+                                  );
+                                },
+                              ),
+                            );
+                          },
+                        ),
+                ),
+              ],
             ),
           ),
         ],
@@ -338,24 +365,49 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard> with AutomaticK
     );
   }
 
-  Widget _buildMiniMetric(String label, String value, Color color) {
+  Widget _buildMiniMetric({
+    required IconData icon,
+    required String label,
+    required String value,
+    required Color bgColor,
+    required Color color,
+    required bool isDark,
+  }) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3.5),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
         decoration: BoxDecoration(
-          color: color.withOpacity(0.08),
-          borderRadius: BorderRadius.circular(8),
+          color: isDark ? color.withOpacity(0.14) : bgColor,
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(
-              '$label: ',
-              style: const TextStyle(fontSize: 10, color: Colors.grey, fontWeight: FontWeight.w500),
-            ),
-            Text(
-              value,
-              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: color),
+            Icon(icon, size: 16, color: color),
+            const SizedBox(width: 6),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 9.5,
+                    color: AppDesign.textSecondary,
+                    fontWeight: FontWeight.w500,
+                    height: 1.1,
+                  ),
+                ),
+                Text(
+                  value,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: isDark ? Colors.white : AppDesign.textPrimaryLight,
+                    height: 1.15,
+                  ),
+                ),
+              ],
             ),
           ],
         ),

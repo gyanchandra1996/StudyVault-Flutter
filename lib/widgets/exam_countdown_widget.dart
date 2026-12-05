@@ -7,6 +7,7 @@ import '../models/gamification_data.dart';
 import '../services/gamification_service.dart';
 import '../database/exam_reminder_repo.dart';
 import '../services/notification_service.dart';
+import '../theme/app_design.dart';
 import 'gamification_badges_dialog.dart';
 
 class ExamCountdownWidget extends StatefulWidget {
@@ -328,320 +329,245 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
   Widget build(BuildContext context) {
     final settings = Provider.of<SettingsProvider>(context);
     final accent = settings.activeAccentColor;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     if (_isLoading) {
       return const SizedBox.shrink();
     }
 
     if (_reminders.isEmpty) {
-      // Empty state
-      return Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: LinearGradient(
-            colors: [accent.withOpacity(0.08), accent.withOpacity(0.02)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          border: Border.all(color: accent.withOpacity(0.2)),
-        ),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 20,
-              backgroundColor: accent.withOpacity(0.18),
-              child: Icon(Icons.flag_circle_outlined, color: accent, size: 24),
-            ),
-            const SizedBox(width: 12),
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Set Target Exam Reminders', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                  SizedBox(height: 2),
-                  Text('Track multiple exams with countdown & morning alerts', style: TextStyle(fontSize: 11, color: Colors.grey)),
-                ],
-              ),
-            ),
-            if (settings.canEdit)
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: accent,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  visualDensity: VisualDensity.compact,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      // Empty state matching compact Image 1 inner card
+      return InkWell(
+        onTap: settings.canEdit ? () => _showAddEditExamDialog() : null,
+        borderRadius: BorderRadius.circular(AppDesign.innerRadius),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          decoration: AppDesign.innerBoxDecoration(isDark),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: AppDesign.primarySoft,
+                  borderRadius: BorderRadius.circular(AppDesign.badgeRadius),
                 ),
-                icon: const Icon(Icons.add, size: 16),
-                label: const Text('Add Exam', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                onPressed: () => _showAddEditExamDialog(),
+                child: const Icon(Icons.flag_rounded, color: AppDesign.primary, size: 22),
               ),
-          ],
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Set Target Exam', style: AppDesign.cardTitle(isDark).copyWith(fontSize: 13)),
+                    const SizedBox(height: 2),
+                    const Text(
+                      'Tap to add your exam date & countdown',
+                      style: AppDesign.cardSubtitle,
+                    ),
+                  ],
+                ),
+              ),
+              if (settings.canEdit)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: AppDesign.primary,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.add, size: 14, color: Colors.white),
+                      SizedBox(width: 3),
+                      Text('Add', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white)),
+                    ],
+                  ),
+                ),
+            ],
+          ),
         ),
       );
     }
 
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      child: Column(
-        children: [
-          // Header Bar with count and Add (+) button
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.timer_outlined, size: 15, color: accent),
-                    const SizedBox(width: 6),
-                    Text(
-                      'Target Exams Countdown (${_reminders.length})',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: accent),
-                    ),
-                  ],
-                ),
-                Row(
-                  children: [
-                    InkWell(
-                      onTap: _showAllRemindersSheet,
-                      borderRadius: BorderRadius.circular(4),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        child: Text(
-                          'View All (${_reminders.length})',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.grey.shade600),
-                        ),
-                      ),
-                    ),
-                    if (settings.canEdit) ...[
-                      const SizedBox(width: 4),
-                      InkWell(
-                        onTap: () => _showAddEditExamDialog(),
-                        borderRadius: BorderRadius.circular(12),
-                        child: Container(
-                          padding: const EdgeInsets.all(3),
-                          decoration: BoxDecoration(
-                            color: accent.withOpacity(0.12),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(Icons.add, size: 16, color: accent),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 4),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: 66,
+          child: PageView.builder(
+            controller: _pageController,
+            itemCount: _reminders.length,
+            onPageChanged: (idx) => setState(() => _currentPage = idx),
+            itemBuilder: (ctx, idx) {
+              final item = _reminders[idx];
+              final days = item.daysRemaining;
 
-          // Horizontal Carousel of Target Exams
-          SizedBox(
-            height: 104,
-            child: PageView.builder(
-              controller: _pageController,
-              itemCount: _reminders.length,
-              onPageChanged: (idx) => setState(() => _currentPage = idx),
-              itemBuilder: (ctx, idx) {
-                final item = _reminders[idx];
-                final days = item.daysRemaining;
+              final Color badgeColor;
+              if (days == 0) {
+                badgeColor = Colors.orange;
+              } else if (days < 0) {
+                badgeColor = Colors.grey;
+              } else if (days <= 14) {
+                badgeColor = const Color(0xFFDC2626);
+              } else if (days <= 60) {
+                badgeColor = const Color(0xFFD97706);
+              } else {
+                badgeColor = const Color(0xFF059669); // Emerald green like Image 1
+              }
 
-                final Color badgeColor;
-                final String phrase;
-                if (days == 0) {
-                  phrase = 'Exam Today! Stay confident! 🎯';
-                  badgeColor = Colors.orange;
-                } else if (days < 0) {
-                  phrase = 'Concluded (${-days} days ago).';
-                  badgeColor = Colors.grey;
-                } else if (days <= 14) {
-                  phrase = 'Final Sprint: Mock tests & revision!';
-                  badgeColor = Colors.red;
-                } else if (days <= 60) {
-                  phrase = 'Intensive Phase: Daily quizzes & flashcards.';
-                  badgeColor = Colors.amber.shade800;
-                } else {
-                  phrase = 'Foundation Phase: Concept mastery.';
-                  badgeColor = Colors.teal;
-                }
+              final DateTime? dateObj = DateTime.tryParse(item.examDate);
 
-                DateTime? dateObj = DateTime.tryParse(item.examDate);
-
-                return Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 2),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    gradient: LinearGradient(
-                      colors: [accent.withOpacity(0.12), accent.withOpacity(0.04)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    border: Border.all(color: accent.withOpacity(0.25)),
-                  ),
+              return InkWell(
+                onTap: _showAllRemindersSheet,
+                borderRadius: BorderRadius.circular(AppDesign.innerRadius),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  decoration: AppDesign.innerBoxDecoration(isDark),
                   child: Row(
                     children: [
-                      // Days Number Box
+                      // Compact Green/Colored Days Box (46x46)
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        width: 46,
+                        height: 46,
                         decoration: BoxDecoration(
                           color: badgeColor,
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: [
-                            BoxShadow(
-                              color: badgeColor.withOpacity(0.3),
-                              blurRadius: 6,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
+                          borderRadius: BorderRadius.circular(AppDesign.badgeRadius),
                         ),
                         child: Column(
-                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
                               days >= 0 ? '$days' : 'Done',
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w900,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                                height: 1.05,
                               ),
                             ),
                             Text(
                               days >= 0 ? 'DAYS' : 'PAST',
                               style: const TextStyle(
                                 color: Colors.white70,
-                                fontSize: 8.5,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 0.5,
+                                fontSize: 8,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.4,
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 10),
 
-                      // Title & Dates
+                      // Exam Title & Date
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    item.title,
-                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                if (item.isNotificationEnabled)
-                                  const Padding(
-                                    padding: EdgeInsets.only(left: 4),
-                                    child: Icon(Icons.notifications_active, size: 14, color: Colors.indigo),
-                                  ),
-                              ],
+                            Text(
+                              item.title,
+                              style: AppDesign.cardTitle(isDark).copyWith(fontSize: 13.5),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            const SizedBox(height: 2),
-                            if (dateObj != null)
-                              Text(
-                                DateFormat('EEE, dd MMM yyyy').format(dateObj),
-                                style: const TextStyle(fontSize: 11, color: Colors.grey, fontWeight: FontWeight.w500),
-                              ),
                             const SizedBox(height: 3),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    phrase,
-                                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: badgeColor),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                if (_gamificationData != null) ...[
-                                  const SizedBox(width: 6),
-                                  InkWell(
-                                    onTap: () async {
-                                      await showDialog(
-                                        context: context,
-                                        builder: (_) => const GamificationBadgesDialog(),
-                                      );
-                                      final d = await GamificationService.getData();
-                                      if (mounted) setState(() => _gamificationData = d);
-                                    },
-                                    borderRadius: BorderRadius.circular(6),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                                      decoration: BoxDecoration(
-                                        color: Colors.orange.withOpacity(0.12),
-                                        borderRadius: BorderRadius.circular(6),
-                                        border: Border.all(color: Colors.orange.withOpacity(0.25)),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          const Text('🔥', style: TextStyle(fontSize: 9.5)),
-                                          const SizedBox(width: 2),
-                                          Text(
-                                            '${_gamificationData!.streakDays}d Streak (Lvl ${_gamificationData!.level})',
-                                            style: const TextStyle(
-                                              fontSize: 9.5,
-                                              fontWeight: FontWeight.bold,
-                                              color: Colors.deepOrange,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
+                            if (dateObj != null)
+                              Row(
+                                children: [
+                                  const Icon(Icons.calendar_today_outlined, size: 11, color: AppDesign.textSecondary),
+                                  const SizedBox(width: 4),
+                                  Expanded(
+                                    child: Text(
+                                      DateFormat('EEE, dd MMM yyyy').format(dateObj),
+                                      style: AppDesign.cardSubtitle.copyWith(fontSize: 10.5),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
                                 ],
-                              ],
-                            ),
+                              ),
                           ],
                         ),
                       ),
 
-                      // Edit button
-                      if (settings.canEdit)
-                        IconButton(
-                          icon: const Icon(Icons.edit_calendar_outlined, size: 18),
-                          tooltip: 'Edit Exam',
-                          color: accent,
-                          onPressed: () => _showAddEditExamDialog(item),
+                      // Vertical Divider + Streak Pill + Chevron (Exact Image 1)
+                      if (_gamificationData != null) ...[
+                        Container(
+                          width: 1,
+                          height: 28,
+                          margin: const EdgeInsets.symmetric(horizontal: 8),
+                          color: isDark ? Colors.white12 : const Color(0xFFE2E0F0),
                         ),
+                        InkWell(
+                          onTap: () async {
+                            await showDialog(
+                              context: context,
+                              builder: (_) => const GamificationBadgesDialog(),
+                            );
+                            final d = await GamificationService.getData();
+                            if (mounted) setState(() => _gamificationData = d);
+                          },
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: isDark ? Colors.orange.withOpacity(0.16) : AppDesign.orangeBg,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Text('🔥', style: TextStyle(fontSize: 10)),
+                                const SizedBox(width: 3),
+                                Text(
+                                  '${_gamificationData!.streakDays} Streak (Lvl ${_gamificationData!.level})',
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppDesign.orangeAccent,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 18,
+                        color: isDark ? Colors.white60 : const Color(0xFF475569),
+                      ),
                     ],
                   ),
-                );
-              },
-            ),
+                ),
+              );
+            },
           ),
+        ),
 
-          // Page Dot Indicators (if > 1 exam)
-          if (_reminders.length > 1) ...[
-            const SizedBox(height: 6),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(_reminders.length, (idx) {
-                final isSelected = _currentPage == idx;
-                return Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 2.5),
-                  width: isSelected ? 14 : 5,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: isSelected ? accent : Colors.grey.withOpacity(0.3),
-                    borderRadius: BorderRadius.circular(3),
-                  ),
-                );
-              }),
-            ),
-          ],
+        // Page Dot Indicators (if > 1 exam)
+        if (_reminders.length > 1) ...[
+          const SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(_reminders.length, (idx) {
+              final isSelected = _currentPage == idx;
+              return Container(
+                margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                width: isSelected ? 14 : 5,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: isSelected ? accent : Colors.grey.withOpacity(0.3),
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              );
+            }),
+          ),
         ],
-      ),
+      ],
     );
   }
 }

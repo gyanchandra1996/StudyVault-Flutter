@@ -1,6 +1,7 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/handbook_data.dart';
+import '../theme/app_design.dart';
 import 'formatted_note_content.dart';
 import 'quick_revision_handbook_modal.dart';
 
@@ -114,12 +115,9 @@ class _ExamRevisionSpotlightCardState extends State<ExamRevisionSpotlightCard> {
     final itemKey = '${tabLabel.trim().toLowerCase()}::${title.trim().toLowerCase()}';
     final isRevised = _revisedKeys.contains(itemKey);
 
-    return Card(
-      elevation: 1.5,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: subColor.withOpacity(0.28), width: 1.2),
-      ),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      decoration: AppDesign.cardDecoration(isDark),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
@@ -129,25 +127,25 @@ class _ExamRevisionSpotlightCardState extends State<ExamRevisionSpotlightCard> {
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.all(7),
                   decoration: BoxDecoration(
                     color: subColor.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(11),
                   ),
-                  child: Icon(Icons.auto_stories_rounded, color: subColor, size: 20),
+                  child: Icon(Icons.auto_stories_rounded, color: subColor, size: 18),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 9),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Exam Revision & Handbook',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                        style: AppDesign.sectionTitle(isDark),
                       ),
                       Text(
                         'Tap card to test recall • ${_revisedKeys.length} topics revised',
-                        style: const TextStyle(fontSize: 11, color: Colors.grey),
+                        style: AppDesign.cardSubtitle,
                       ),
                     ],
                   ),
@@ -163,7 +161,7 @@ class _ExamRevisionSpotlightCardState extends State<ExamRevisionSpotlightCard> {
                       ),
                     ).then((_) => _loadRevised());
                   },
-                  child: const Text('Full Handbook', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                  child: const Text('Full Handbook', style: AppDesign.seeAllStyle),
                 ),
               ],
             ),

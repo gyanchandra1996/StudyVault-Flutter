@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../services/alarm_sound_service.dart';
 import '../services/notification_service.dart';
 
 class PomodoroProvider extends ChangeNotifier {
@@ -70,18 +70,7 @@ class PomodoroProvider extends ChangeNotifier {
   void stopAlarm() {
     _alarmRingTimer?.cancel();
     _alarmRingTimer = null;
-  }
-
-  void _playPulse() {
-    try {
-      if (_alarmEnabled) {
-        SystemSound.play(SystemSoundType.alert);
-      }
-      if (_alarmVibrate) {
-        HapticFeedback.vibrate();
-        HapticFeedback.heavyImpact();
-      }
-    } catch (_) {}
+    AlarmSoundService.instance.stopAlarm();
   }
 
   void _triggerAlarm({required bool justFinishedWork}) {
@@ -95,30 +84,22 @@ class PomodoroProvider extends ChangeNotifier {
     if (!_alarmEnabled && !_alarmVibrate) return;
 
     stopAlarm();
-    int count = 0;
-    _playPulse();
-    _alarmRingTimer = Timer.periodic(const Duration(seconds: 2), (timer) {
-      count++;
-      if (count >= _alarmRepeatCount) {
-        timer.cancel();
-        return;
-      }
-      _playPulse();
-    });
+    if (_alarmEnabled) {
+      AlarmSoundService.instance.startAlarm(
+        vibrate: _alarmVibrate,
+        maxDurationSeconds: (_alarmRepeatCount * 5).clamp(15, 45),
+      );
+    } else if (_alarmVibrate) {
+      AlarmSoundService.instance.playNotificationChime(vibrate: true);
+    }
   }
 
   void testAlarm() {
     stopAlarm();
-    int count = 0;
-    _playPulse();
-    _alarmRingTimer = Timer.periodic(const Duration(seconds: 2), (timer) {
-      count++;
-      if (count >= 2) {
-        timer.cancel();
-        return;
-      }
-      _playPulse();
-    });
+    AlarmSoundService.instance.startAlarm(
+      vibrate: _alarmVibrate,
+      maxDurationSeconds: 5,
+    );
     NotificationService.instance.showPomodoroAlarmNotification(
       isWorkFinished: true,
       nextMinutes: _breakMinutes,

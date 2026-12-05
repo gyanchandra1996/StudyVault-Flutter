@@ -11,6 +11,7 @@ import '../database/quiz_repo.dart';
 import '../providers/settings_provider.dart';
 import '../providers/study_provider.dart';
 import '../services/pdf_storage_service.dart';
+import '../theme/app_design.dart';
 import '../widgets/ai_quiz_modal.dart';
 import '../widgets/ai_notes_generator_modal.dart';
 import '../widgets/question_modal.dart';
@@ -833,6 +834,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
   }
 
   Widget _buildFolderGridCard(Category sub, CategoryStats stats, List<Category> breadcrumb, SettingsProvider settings) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return InkWell(
       onTap: () {
         Navigator.push(
@@ -846,21 +848,10 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
         ).then((_) => _loadData());
       },
       onLongPress: settings.canEdit ? () => _showRenameCategoryDialog(sub) : null,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppDesign.tileRadius),
       child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: Colors.indigo.withOpacity(0.06),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.indigo.withOpacity(0.22), width: 1.2),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.indigo.withOpacity(0.04),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
+        padding: const EdgeInsets.all(11),
+        decoration: AppDesign.cardDecoration(isDark, radius: AppDesign.tileRadius),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -868,7 +859,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                CategoryVisualBadge(category: sub, size: 32, borderRadius: 9),
+                CategoryVisualBadge(category: sub, size: 36, borderRadius: 11),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -877,7 +868,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                         onTap: () => _showRenameCategoryDialog(sub),
                         child: const Padding(
                           padding: EdgeInsets.all(2),
-                          child: Icon(Icons.edit, size: 14, color: Colors.blueGrey),
+                          child: Icon(Icons.edit, size: 14, color: AppDesign.textSecondary),
                         ),
                       ),
                     if (settings.canDelete) ...[
@@ -901,14 +892,25 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                   sub.title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  style: AppDesign.cardTitle(isDark).copyWith(fontSize: 12.5),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  '📁 ${stats.directSubcategoryCount} • 📄 ${stats.pdfCount} • ❓ ${stats.questionCount}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Colors.indigo),
+                const SizedBox(height: 5),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                  decoration: BoxDecoration(
+                    color: isDark ? Colors.white.withOpacity(0.08) : AppDesign.purpleBg,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '📁 ${stats.directSubcategoryCount} • 📄 ${stats.pdfCount} • ❓ ${stats.questionCount}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 9.8,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? Colors.white70 : AppDesign.primary,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -919,19 +921,16 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
   }
 
   Widget _buildFolderListTile(Category sub, CategoryStats stats, List<Category> breadcrumb, SettingsProvider settings) {
-    return Card(
-      elevation: 1,
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: Colors.indigo.withOpacity(0.12)),
-      ),
+      decoration: AppDesign.cardDecoration(isDark, radius: AppDesign.tileRadius),
       child: ListTile(
-        leading: CategoryVisualBadge(category: sub, size: 40, circular: true),
-        title: Text(sub.title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+        leading: CategoryVisualBadge(category: sub, size: 40, borderRadius: 12),
+        title: Text(sub.title, style: AppDesign.cardTitle(isDark).copyWith(fontSize: 13)),
         subtitle: Text(
           '📁 ${stats.directSubcategoryCount} Topics • 📄 ${stats.pdfCount} Files • ❓ ${stats.questionCount} Qs',
-          style: const TextStyle(fontSize: 11.5, color: Colors.grey),
+          style: AppDesign.cardSubtitle,
         ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,

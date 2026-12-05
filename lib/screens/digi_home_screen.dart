@@ -20,6 +20,7 @@ import '../widgets/master_control_section.dart';
 import '../widgets/task_reminder_sheet.dart';
 import '../widgets/exam_analytics_modal.dart';
 import '../services/task_reminder_service.dart';
+import '../theme/app_design.dart';
 import 'all_in_one_file_viewer_screen.dart';
 import 'pdf_reader_screen.dart';
 import 'quiz_runner_screen.dart';
@@ -267,11 +268,11 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // ==================== 1. TOP BAR + PURPLE HERO BANNER (Matches Image 2) ====================
+              // ==================== 1. TOP BAR + PURPLE HERO BANNER (Matches Image 1) ====================
               SafeArea(
                 bottom: false,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
                   child: Row(
                     children: [
                       if (widget.onOpenDrawer != null) ...[
@@ -279,45 +280,35 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                           onTap: widget.onOpenDrawer,
                           borderRadius: BorderRadius.circular(10),
                           child: Padding(
-                            padding: const EdgeInsets.all(6),
+                            padding: const EdgeInsets.all(5),
                             child: Icon(
                               Icons.menu_rounded,
-                              color: isDark ? Colors.white : const Color(0xFF1E293B),
-                              size: 24,
+                              color: isDark ? Colors.white : AppDesign.textPrimaryLight,
+                              size: 22,
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 6),
                       ],
                       Container(
-                        padding: const EdgeInsets.all(8),
+                        padding: const EdgeInsets.all(7),
                         decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF312E81) : const Color(0xFFEDE9FE),
-                          borderRadius: BorderRadius.circular(12),
+                          color: isDark ? const Color(0xFF312E81) : AppDesign.primarySoft,
+                          borderRadius: BorderRadius.circular(11),
                         ),
-                        child: const Icon(Icons.school_rounded, color: primaryBlue, size: 22),
+                        child: const Icon(Icons.school_rounded, color: AppDesign.primary, size: 20),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 9),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             'Medhavi',
-                            style: TextStyle(
-                              color: isDark ? Colors.white : const Color(0xFF1E293B),
-                              fontWeight: FontWeight.bold,
-                              fontSize: 19,
-                              letterSpacing: 0.2,
-                            ),
+                            style: AppDesign.appTitle(isDark),
                           ),
                           const Text(
                             'SMART EXAM VAULT',
-                            style: TextStyle(
-                              color: Color(0xFF64748B),
-                              fontWeight: FontWeight.w700,
-                              fontSize: 9.5,
-                              letterSpacing: 0.8,
-                            ),
+                            style: AppDesign.appSubtitle,
                           ),
                         ],
                       ),
@@ -329,27 +320,23 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                           final count = TaskReminderService.instance.activeCount;
                           return InkWell(
                             onTap: () => showTaskReminderSheet(context),
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(12),
                             child: Container(
-                              padding: const EdgeInsets.all(8),
+                              padding: const EdgeInsets.all(7),
                               decoration: BoxDecoration(
-                                color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                                borderRadius: BorderRadius.circular(14),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withOpacity(0.04),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ],
+                                color: isDark ? AppDesign.cardDark : Colors.white,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: isDark ? Colors.white10 : AppDesign.borderLight,
+                                ),
                               ),
                               child: Stack(
                                 clipBehavior: Clip.none,
                                 children: [
                                   Icon(
                                     Icons.notifications_none_rounded,
-                                    color: isDark ? Colors.white : const Color(0xFF1E293B),
-                                    size: 22,
+                                    color: isDark ? Colors.white : AppDesign.textPrimaryLight,
+                                    size: 20,
                                   ),
                                   Positioned(
                                     top: -4,
@@ -364,7 +351,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                                         '${count > 0 ? count : 1}',
                                         style: const TextStyle(
                                           color: Colors.white,
-                                          fontSize: 9.5,
+                                          fontSize: 9,
                                           fontWeight: FontWeight.bold,
                                         ),
                                       ),
@@ -376,7 +363,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                           );
                         },
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 9),
                       // Profile Avatar
                       InkWell(
                         onTap: () {
@@ -386,22 +373,22 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                           );
                         },
                         child: CircleAvatar(
-                          radius: 19,
-                          backgroundColor: const Color(0xFFEDE9FE),
+                          radius: 17,
+                          backgroundColor: AppDesign.primarySoft,
                           child: (settingsState.pic.isNotEmpty && !kIsWeb)
                               ? ClipOval(
                                   child: Image.file(
                                     File(settingsState.pic),
-                                    width: 38,
-                                    height: 38,
+                                    width: 34,
+                                    height: 34,
                                     fit: BoxFit.cover,
                                     cacheWidth: 96,
                                     errorBuilder: (_, __, ___) => Text(
                                       userName.isNotEmpty ? userName[0].toUpperCase() : 'M',
                                       style: const TextStyle(
-                                        color: primaryBlue,
+                                        color: AppDesign.primary,
                                         fontWeight: FontWeight.bold,
-                                        fontSize: 15,
+                                        fontSize: 14,
                                       ),
                                     ),
                                   ),
@@ -409,9 +396,9 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                               : Text(
                                   userName.isNotEmpty ? userName[0].toUpperCase() : 'M',
                                   style: const TextStyle(
-                                    color: primaryBlue,
+                                    color: AppDesign.primary,
                                     fontWeight: FontWeight.bold,
-                                    fontSize: 15,
+                                    fontSize: 14,
                                   ),
                                 ),
                         ),
@@ -421,22 +408,22 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                 ),
               ),
 
-              // Hero Greeting Card
+              // Hero Greeting Card (Compact height matching Image 1)
               Container(
                 margin: const EdgeInsets.symmetric(horizontal: 16),
-                padding: const EdgeInsets.all(18),
+                padding: const EdgeInsets.fromLTRB(16, 13, 14, 13),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [primaryBlue, brightBlue],
+                    colors: [AppDesign.primary, AppDesign.primaryLight],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(18),
                   boxShadow: [
                     BoxShadow(
-                      color: primaryBlue.withOpacity(0.28),
-                      blurRadius: 16,
-                      offset: const Offset(0, 6),
+                      color: AppDesign.primary.withOpacity(0.24),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
                     ),
                   ],
                 ),
@@ -447,7 +434,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                       MaterialPageRoute(builder: (_) => const DigiProfileScreen()),
                     );
                   },
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(16),
                   child: Row(
                     children: [
                       Expanded(
@@ -458,39 +445,39 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                               '${DateTime.now().hour < 12 ? "Good Morning" : DateTime.now().hour < 17 ? "Good Afternoon" : "Good Evening"}, $userName! 👋',
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 18.5,
-                                fontWeight: FontWeight.bold,
+                                fontSize: 16.5,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
-                            const SizedBox(height: 6),
+                            const SizedBox(height: 4),
                             Text(
                               'Ready for today\'s session? Medhavi Vault ke saath apni preparation ko aur aage badhaye!',
                               style: TextStyle(
-                                color: Colors.white.withOpacity(0.90),
-                                fontSize: 11.5,
-                                height: 1.35,
+                                color: Colors.white.withOpacity(0.92),
+                                fontSize: 10.8,
+                                height: 1.3,
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      // Vault & Books Illustration matching target image
+                      const SizedBox(width: 10),
+                      // Compact Vault & Books Badge
                       Container(
-                        width: 72,
-                        height: 72,
+                        width: 58,
+                        height: 58,
                         decoration: BoxDecoration(
                           color: Colors.white.withOpacity(0.18),
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(16),
                         ),
                         child: const Stack(
                           alignment: Alignment.center,
                           children: [
-                            Icon(Icons.lock_person_rounded, color: Colors.white, size: 36),
+                            Icon(Icons.lock_person_rounded, color: Colors.white, size: 30),
                             Positioned(
-                              bottom: 6,
-                              right: 6,
-                              child: Icon(Icons.menu_book_rounded, color: Colors.amberAccent, size: 20),
+                              bottom: 5,
+                              right: 5,
+                              child: Icon(Icons.menu_book_rounded, color: Colors.amberAccent, size: 17),
                             ),
                           ],
                         ),
@@ -500,23 +487,13 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                 ),
               ),
 
-              const SizedBox(height: 14),
+              const SizedBox(height: 11),
 
               // ==================== 2. SET TARGET EXAM CARD ====================
               Container(
                 margin: const EdgeInsets.symmetric(horizontal: 16),
-                padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-                decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                  borderRadius: BorderRadius.circular(22),
-                  boxShadow: [
-                    BoxShadow(
-                      color: primaryBlue.withOpacity(0.06),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                decoration: AppDesign.cardDecoration(isDark),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -525,15 +502,11 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                       children: [
                         Row(
                           children: [
-                            const Icon(Icons.track_changes_rounded, color: primaryBlue, size: 20),
-                            const SizedBox(width: 8),
+                            const Icon(Icons.track_changes_rounded, color: AppDesign.primary, size: 18),
+                            const SizedBox(width: 7),
                             Text(
                               'Set Target Exam',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: isDark ? Colors.white : const Color(0xFF1E293B),
-                              ),
+                              style: AppDesign.sectionTitle(isDark),
                             ),
                           ],
                         ),
@@ -544,28 +517,21 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(
-                                'See All',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: primaryBlue,
-                                ),
-                              ),
+                              Text('See All', style: AppDesign.seeAllStyle),
                               SizedBox(width: 2),
-                              Icon(Icons.arrow_forward_rounded, size: 14, color: primaryBlue),
+                              Icon(Icons.arrow_forward_rounded, size: 13, color: AppDesign.primary),
                             ],
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 9),
                     const ExamCountdownWidget(),
                   ],
                 ),
               ),
 
-              const SizedBox(height: 14),
+              const SizedBox(height: 11),
 
               // ==================== 3. REMINDER CARD ====================
               AnimatedBuilder(
@@ -576,32 +542,18 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                   final badgeDate = first?.scheduledAt ?? DateTime.now();
                   return Container(
                     margin: const EdgeInsets.symmetric(horizontal: 16),
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                      borderRadius: BorderRadius.circular(22),
-                      boxShadow: [
-                        BoxShadow(
-                          color: primaryBlue.withOpacity(0.06),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                    decoration: AppDesign.cardDecoration(isDark),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
-                            const Icon(Icons.notifications_rounded, color: primaryBlue, size: 19),
-                            const SizedBox(width: 8),
+                            const Icon(Icons.notifications_rounded, color: AppDesign.primary, size: 18),
+                            const SizedBox(width: 7),
                             Text(
                               'Reminder',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: isDark ? Colors.white : const Color(0xFF1E293B),
-                              ),
+                              style: AppDesign.sectionTitle(isDark),
                             ),
                             const Spacer(),
                             InkWell(
@@ -609,48 +561,45 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                               child: const Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Text('See All', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: primaryBlue)),
+                                  Text('See All', style: AppDesign.seeAllStyle),
                                   SizedBox(width: 2),
-                                  Icon(Icons.arrow_forward_rounded, size: 14, color: primaryBlue),
+                                  Icon(Icons.arrow_forward_rounded, size: 13, color: AppDesign.primary),
                                 ],
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 9),
                         InkWell(
                           onTap: () => showTaskReminderSheet(context),
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(AppDesign.innerRadius),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                            decoration: BoxDecoration(
-                              color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F5FF),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: primaryBlue.withOpacity(0.15)),
-                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                            decoration: AppDesign.innerBoxDecoration(isDark),
                             child: Row(
                               children: [
                                 Container(
                                   width: 44,
-                                  padding: const EdgeInsets.symmetric(vertical: 5),
+                                  height: 44,
                                   decoration: BoxDecoration(
-                                    color: isDark ? const Color(0xFF312E81) : const Color(0xFFEDE9FE),
-                                    borderRadius: BorderRadius.circular(12),
+                                    color: isDark ? const Color(0xFF312E81) : AppDesign.primarySoft,
+                                    borderRadius: BorderRadius.circular(AppDesign.badgeRadius),
                                   ),
                                   child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
                                       Text(
                                         DateFormat('MMM').format(badgeDate).toUpperCase(),
-                                        style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: primaryBlue),
+                                        style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: AppDesign.primary),
                                       ),
                                       Text(
                                         DateFormat('dd').format(badgeDate),
-                                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: primaryBlue),
+                                        style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AppDesign.primary, height: 1.1),
                                       ),
                                     ],
                                   ),
                                 ),
-                                const SizedBox(width: 12),
+                                const SizedBox(width: 10),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -659,40 +608,38 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                                         first != null ? first.title : 'Set Task Reminder & AI Alarm',
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 13.5,
-                                          color: isDark ? Colors.white : const Color(0xFF1E293B),
-                                        ),
+                                        style: AppDesign.cardTitle(isDark).copyWith(fontSize: 12.5),
                                       ),
                                       const SizedBox(height: 2),
                                       Text(
                                         first != null
                                             ? '${DateFormat('dd MMM • hh:mm a').format(first.scheduledAt)}${active.length > 1 ? "  (+${active.length - 1} more)" : ""}'
                                             : 'Tap to schedule your study task with alarm',
-                                        style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppDesign.cardSubtitle.copyWith(fontSize: 10, height: 1.25),
                                       ),
                                     ],
                                   ),
                                 ),
                                 const SizedBox(width: 8),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                                   decoration: BoxDecoration(
-                                    color: primaryBlue,
+                                    color: AppDesign.primary,
                                     borderRadius: BorderRadius.circular(18),
                                   ),
                                   child: const Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(Icons.notifications_active_rounded, color: Colors.white, size: 14),
+                                      Icon(Icons.notifications_active_rounded, color: Colors.white, size: 13),
                                       SizedBox(width: 4),
                                       Text(
                                         'Set Alarm',
                                         style: TextStyle(
                                           color: Colors.white,
-                                          fontSize: 11.5,
-                                          fontWeight: FontWeight.bold,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
                                         ),
                                       ),
                                     ],
@@ -708,7 +655,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                 },
               ),
 
-              const SizedBox(height: 14),
+              const SizedBox(height: 11),
 
               // ==================== 4. WEEKLY READING REPORT ====================
               Padding(
@@ -716,7 +663,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                 child: ReadingTrackerCard(refreshSignal: _readingRefreshSignal),
               ),
 
-              const SizedBox(height: 14),
+              const SizedBox(height: 11),
 
               // ==================== 5. VAULT, E BOOK, BRAIN GAMES, STUDY ANALYTICS (Exact 2x2) ====================
               Padding(
@@ -802,41 +749,27 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                 ),
               ),
 
-              const SizedBox(height: 14),
+              const SizedBox(height: 11),
 
               // ==================== 6. INSTANT STUDY ACTIONS (4-Column Single Row) ====================
               Container(
                 margin: const EdgeInsets.symmetric(horizontal: 16),
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                  borderRadius: BorderRadius.circular(22),
-                  boxShadow: [
-                    BoxShadow(
-                      color: primaryBlue.withOpacity(0.06),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                decoration: AppDesign.cardDecoration(isDark),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        const Icon(Icons.bolt_rounded, color: Colors.amber, size: 20),
+                        const Icon(Icons.bolt_rounded, color: Colors.amber, size: 19),
                         const SizedBox(width: 6),
                         Text(
                           'Instant Study Actions',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: isDark ? Colors.white : const Color(0xFF1E293B),
-                          ),
+                          style: AppDesign.sectionTitle(isDark),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 9),
                     Row(
                       children: [
                         Expanded(
@@ -939,25 +872,33 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
   }) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(AppDesign.tileRadius),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E293B) : bgColor,
-          borderRadius: BorderRadius.circular(18),
+          color: isDark ? AppDesign.cardDark : bgColor,
+          borderRadius: BorderRadius.circular(AppDesign.tileRadius),
           border: Border.all(
-            color: isDark ? iconColor.withOpacity(0.25) : iconColor.withOpacity(0.12),
+            color: isDark ? iconColor.withOpacity(0.25) : iconColor.withOpacity(0.14),
+            width: 0.9,
           ),
+          boxShadow: [
+            BoxShadow(
+              color: isDark ? Colors.black.withOpacity(0.18) : iconColor.withOpacity(0.06),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(7),
               decoration: BoxDecoration(
-                color: iconColor.withOpacity(0.14),
-                borderRadius: BorderRadius.circular(12),
+                color: iconColor.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(11),
               ),
-              child: Icon(icon, color: iconColor, size: 19),
+              child: Icon(icon, color: iconColor, size: 18),
             ),
             const SizedBox(width: 9),
             Expanded(
@@ -968,22 +909,18 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12.5,
-                      color: isDark ? Colors.white : const Color(0xFF1E293B),
-                    ),
+                    style: AppDesign.cardTitle(isDark).copyWith(fontSize: 12.5),
                   ),
                   Text(
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 10, color: Color(0xFF64748B)),
+                    style: AppDesign.cardSubtitle.copyWith(fontSize: 9.8),
                   ),
                 ],
               ),
             ),
-            Icon(Icons.chevron_right_rounded, size: 18, color: iconColor),
+            Icon(Icons.chevron_right_rounded, size: 17, color: iconColor),
           ],
         ),
       ),
@@ -1001,35 +938,32 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
   }) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(AppDesign.innerRadius),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 9),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF0F172A) : bgColor,
-          borderRadius: BorderRadius.circular(16),
+          color: isDark ? AppDesign.scaffoldDark : bgColor,
+          borderRadius: BorderRadius.circular(AppDesign.innerRadius),
           border: Border.all(
-            color: isDark ? iconColor.withOpacity(0.22) : iconColor.withOpacity(0.10),
+            color: isDark ? iconColor.withOpacity(0.22) : iconColor.withOpacity(0.12),
+            width: 0.9,
           ),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             CircleAvatar(
-              radius: 15,
+              radius: 14,
               backgroundColor: iconColor.withOpacity(0.15),
-              child: Icon(icon, color: iconColor, size: 17),
+              child: Icon(icon, color: iconColor, size: 16),
             ),
-            const SizedBox(height: 7),
+            const SizedBox(height: 6),
             Text(
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 10.5,
-                color: isDark ? Colors.white : const Color(0xFF1E293B),
-              ),
+              style: AppDesign.cardTitle(isDark).copyWith(fontSize: 10.2),
             ),
             const SizedBox(height: 2),
             Text(
@@ -1037,7 +971,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 8.8, color: Color(0xFF64748B)),
+              style: AppDesign.cardSubtitle.copyWith(fontSize: 8.6),
             ),
           ],
         ),

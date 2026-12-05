@@ -572,42 +572,42 @@ class _MainScreenState extends State<MainScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
-                    width: 52,
-                    height: 52,
+                    width: 46,
+                    height: 46,
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
-                        colors: [Color(0xFF6366F1), Color(0xFF8B5CF6)],
+                        colors: [Color(0xFF5B3DF5), Color(0xFF8B5CF6)],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(15),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF8B5CF6).withOpacity(0.45),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
+                          color: const Color(0xFF7C3AED).withOpacity(0.38),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
                         ),
                       ],
                     ),
                     child: const Stack(
                       alignment: Alignment.center,
                       children: [
-                        Icon(Icons.chat_bubble_rounded, color: Colors.white, size: 24),
+                        Icon(Icons.chat_bubble_rounded, color: Colors.white, size: 21),
                         Positioned(
-                          top: 10,
-                          right: 12,
-                          child: Icon(Icons.auto_awesome, color: Colors.amberAccent, size: 12),
+                          top: 8,
+                          right: 10,
+                          child: Icon(Icons.auto_awesome, color: Colors.amberAccent, size: 11),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 2),
                   const Text(
                     'AI Tutor',
                     style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF7C3AED),
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF5B3DF5),
                     ),
                   ),
                 ],

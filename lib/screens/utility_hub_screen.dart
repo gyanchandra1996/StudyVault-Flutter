@@ -16,6 +16,7 @@ import '../widgets/backup_restore_modal.dart';
 import '../widgets/pdf_tools_modal.dart';
 import '../widgets/ai_notes_generator_modal.dart';
 import '../database/ebook_repo.dart';
+import '../theme/app_design.dart';
 import 'all_in_one_file_viewer_screen.dart';
 import 'document_vault_screen.dart';
 import 'ebook_library_screen.dart';
@@ -109,16 +110,12 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'EduSpace',
-                          style: TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.bold,
-                            color: isDark ? Colors.white : const Color(0xFF1E293B),
-                          ),
+                          'Utility Hub',
+                          style: AppDesign.appTitle(isDark),
                         ),
                         const Text(
-                          'Study • Learn • Grow',
-                          style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                          'STUDY • LEARN • GROW',
+                          style: AppDesign.appSubtitle,
                         ),
                       ],
                     ),
@@ -207,19 +204,19 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                 // ==================== 2. PURPLE HERO BANNER ====================
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                  padding: const EdgeInsets.fromLTRB(16, 13, 14, 13),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                      colors: [Color(0xFF4F3DF5), Color(0xFF8B5CF6)],
+                      colors: [AppDesign.primary, AppDesign.primaryLight],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
-                    borderRadius: BorderRadius.circular(22),
+                    borderRadius: BorderRadius.circular(AppDesign.cardRadius),
                     boxShadow: [
                       BoxShadow(
-                        color: _purple.withOpacity(0.26),
-                        blurRadius: 14,
-                        offset: const Offset(0, 5),
+                        color: AppDesign.primary.withOpacity(0.24),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
                       ),
                     ],
                   ),
@@ -774,15 +771,11 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
   }) {
     return Row(
       children: [
-        Icon(icon, color: _purple, size: 19),
-        const SizedBox(width: 8),
+        Icon(icon, color: AppDesign.primary, size: 18),
+        const SizedBox(width: 7),
         Text(
           title,
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            color: isDark ? Colors.white : const Color(0xFF1E293B),
-          ),
+          style: AppDesign.sectionTitle(isDark),
         ),
         const Spacer(),
         InkWell(
@@ -790,9 +783,9 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
           child: const Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('See All', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: _purple)),
-              SizedBox(width: 3),
-              Icon(Icons.arrow_forward_rounded, size: 14, color: _purple),
+              Text('See All', style: AppDesign.seeAllStyle),
+              SizedBox(width: 2),
+              Icon(Icons.arrow_forward_rounded, size: 13, color: AppDesign.primary),
             ],
           ),
         ),
@@ -811,36 +804,35 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
   }) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(AppDesign.tileRadius),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E293B) : bgColor,
-          borderRadius: BorderRadius.circular(18),
-          border: isDark ? Border.all(color: iconColor.withOpacity(0.25)) : null,
+          color: isDark ? AppDesign.cardDark : bgColor,
+          borderRadius: BorderRadius.circular(AppDesign.tileRadius),
+          border: Border.all(
+            color: isDark ? iconColor.withOpacity(0.25) : iconColor.withOpacity(0.14),
+            width: 0.9,
+          ),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              padding: const EdgeInsets.all(9),
+              padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: isDark ? iconColor.withOpacity(0.15) : Colors.white.withOpacity(0.75),
-                borderRadius: BorderRadius.circular(12),
+                color: isDark ? iconColor.withOpacity(0.15) : Colors.white.withOpacity(0.8),
+                borderRadius: BorderRadius.circular(11),
               ),
-              child: Icon(icon, color: iconColor, size: 22),
+              child: Icon(icon, color: iconColor, size: 20),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 7),
             Text(
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 11.2,
-                fontWeight: FontWeight.bold,
-                color: isDark ? Colors.white : const Color(0xFF1E293B),
-              ),
+              style: AppDesign.cardTitle(isDark).copyWith(fontSize: 10.8),
             ),
             const SizedBox(height: 2),
             Text(
@@ -848,16 +840,16 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 9.5, color: Color(0xFF64748B)),
+              style: AppDesign.cardSubtitle.copyWith(fontSize: 9.2),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 5),
             Container(
               padding: const EdgeInsets.all(3),
               decoration: BoxDecoration(
                 color: isDark ? Colors.white10 : Colors.white.withOpacity(0.85),
                 shape: BoxShape.circle,
               ),
-              child: Icon(Icons.arrow_forward_rounded, size: 12, color: iconColor),
+              child: Icon(Icons.arrow_forward_rounded, size: 11, color: iconColor),
             ),
           ],
         ),

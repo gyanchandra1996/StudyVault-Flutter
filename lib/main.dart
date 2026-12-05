@@ -99,18 +99,20 @@ class StudyVaultApp extends StatelessWidget {
           backgroundColor: appBarBg,
           foregroundColor: textColor,
           elevation: appBarElevation,
+          surfaceTintColor: Colors.transparent,
           titleTextStyle: (_cachedDevanagariTextTheme.titleLarge ?? const TextStyle()).copyWith(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
+            fontSize: 17.5,
+            fontWeight: FontWeight.w800,
             color: textColor,
           ),
         ),
         cardTheme: CardTheme(
           color: cardBg,
-          elevation: 1,
+          elevation: 0,
+          surfaceTintColor: Colors.transparent,
           shape: RoundedRectangleBorder(
-            borderRadius: const BorderRadius.all(Radius.circular(16)),
-            side: BorderSide(color: borderColor, width: 0.8),
+            borderRadius: const BorderRadius.all(Radius.circular(18)),
+            side: BorderSide(color: borderColor, width: 0.9),
           ),
         ),
         navigationBarTheme: NavigationBarThemeData(

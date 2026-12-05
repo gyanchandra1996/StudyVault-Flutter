@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../models/category.dart';
 import '../providers/study_provider.dart';
 import '../providers/settings_provider.dart';
+import '../theme/app_design.dart';
 import '../widgets/category_visual_picker.dart';
 import 'category_detail_screen.dart';
 
@@ -175,9 +176,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
                                 final cat = filteredCategories[idx];
                                 final stats = study.statsFor(cat.id);
                                 final isDark = Theme.of(context).brightness == Brightness.dark;
-                                final catColor = parseCategoryColor(cat.color);
                                 return InkWell(
-                                  borderRadius: BorderRadius.circular(18),
+                                  borderRadius: BorderRadius.circular(AppDesign.tileRadius),
                                   onTap: () {
                                     Navigator.push(
                                       context,
@@ -191,49 +191,34 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
                                       : null,
                                   child: Container(
                                     padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
-                                    decoration: BoxDecoration(
-                                      color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                                      borderRadius: BorderRadius.circular(18),
-                                      border: Border.all(
-                                        color: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
-                                        width: 1.2,
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.black.withOpacity(0.03),
-                                          blurRadius: 8,
-                                          offset: const Offset(0, 3),
-                                        ),
-                                      ],
-                                    ),
+                                    decoration: AppDesign.cardDecoration(isDark, radius: AppDesign.tileRadius),
                                     child: Stack(
                                       children: [
                                         Column(
                                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                           crossAxisAlignment: CrossAxisAlignment.center,
                                           children: [
-                                            const SizedBox(height: 2),
+                                            const SizedBox(height: 1),
                                             CategoryVisualBadge(
                                               category: cat,
-                                              size: 46,
-                                              borderRadius: 13,
+                                              size: 40,
+                                              borderRadius: 12,
                                             ),
                                             Text(
                                               cat.title,
                                               maxLines: 2,
                                               textAlign: TextAlign.center,
                                               overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 12,
+                                              style: AppDesign.cardTitle(isDark).copyWith(
+                                                fontSize: 11.5,
                                                 height: 1.15,
                                               ),
                                             ),
                                             Container(
                                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                               decoration: BoxDecoration(
-                                                color: catColor.withOpacity(0.10),
-                                                borderRadius: BorderRadius.circular(20),
+                                                color: isDark ? Colors.white.withOpacity(0.08) : AppDesign.purpleBg,
+                                                borderRadius: BorderRadius.circular(14),
                                               ),
                                               child: Row(
                                                 mainAxisSize: MainAxisSize.min,
@@ -244,17 +229,17 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
                                                       maxLines: 1,
                                                       overflow: TextOverflow.ellipsis,
                                                       style: TextStyle(
-                                                        fontSize: 10,
+                                                        fontSize: 9.5,
                                                         fontWeight: FontWeight.w700,
-                                                        color: isDark ? Colors.white70 : const Color(0xFF334155),
+                                                        color: isDark ? Colors.white70 : AppDesign.primary,
                                                       ),
                                                     ),
                                                   ),
                                                   const SizedBox(width: 2),
                                                   Icon(
                                                     Icons.chevron_right_rounded,
-                                                    size: 13,
-                                                    color: catColor,
+                                                    size: 12,
+                                                    color: isDark ? Colors.white70 : AppDesign.primary,
                                                   ),
                                                 ],
                                               ),
