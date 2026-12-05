@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import '../models/question.dart';
+import '../models/reasoning_models.dart';
 
 class CsvImportResult {
   final List<QuizQuestion> questions;
@@ -368,5 +369,101 @@ class CsvQuestionService {
     }
 
     return rows;
+  }
+
+  /// Parses CSV/TSV rows into [ReasoningQuestion] objects for the Reasoning Game Zone.
+  static List<ReasoningQuestion> parseReasoningCsvContent(
+    String csvText, {
+    ReasoningCategory? fallbackCategory,
+  }) {
+    final rows = _parseCsvRows(csvText);
+    if (rows.isEmpty) return const [];
+
+    int startIdx = 0;
+    final header = rows.first.map((h) => h.trim().toLowerCase()).toList();
+    final hasHeader = header.any((h) => h.contains('question') || h.contains('option'));
+    if (hasHeader) startIdx = 1;
+
+    int colIdx(List<String> keys, int def) {
+      if (!hasHeader) return def;
+      for (int i = 0; i < header.length; i++) {
+        for (final k in keys) {
+          if (header[i].contains(k)) return i;
+        }
+      }
+      return -1;
+    }
+
+    final idCol = colIdx(['question id', 'id'], -1);
+    final qCol = colIdx(['question'], 0);
+    final aCol = colIdx(['option a', 'opt a'], 1);
+    final bCol = colIdx(['option b', 'opt b'], 2);
+    final cCol = colIdx(['option c', 'opt c'], 3);
+    final dCol = colIdx(['option d', 'opt d'], 4);
+    final ansCol = colIdx(['correct', 'answer'], 5);
+    final expCol = colIdx(['explanation', 'solution'], 6);
+    final catCol = colIdx(['category', 'topic'], 7);
+    final diffCol = colIdx(['difficulty', 'level'], 8);
+    final examCol = colIdx(['exam'], 9);
+    final timeCol = colIdx(['time'], 10);
+    final hintCol = colIdx(['hint'], 11);
+
+    String cell(List<String> row, int idx) =>
+        (idx >= 0 && idx < row.length) ? row[idx].trim() : '';
+
+    final result = <ReasoningQuestion>[];
+    for (int i = startIdx; i < rows.length; i++) {
+      final r = rows[i];
+      final qText = cell(r, qCol);
+      final optA = cell(r, aCol);
+      final optB = cell(r, bCol);
+      final optC = cell(r, cCol);
+      final optD = cell(r, dCol);
+      if (qText.isEmpty || optA.isEmpty || optB.isEmpty) continue;
+
+      final catRaw = cell(r, catCol);
+      final cat = parseReasoningCategory(catRaw) ??
+          fallbackCategory ??
+          ReasoningCategory.logicalPuzzles;
+
+      final diffRaw = cell(r, diffCol).toLowerCase();
+      final diff = diffRaw.contains('expert')
+          ? ReasoningDifficulty.expert
+          : diffRaw.contains('hard')
+              ? ReasoningDifficulty.hard
+              : diffRaw.contains('med')
+                  ? ReasoningDifficulty.medium
+                  : ReasoningDifficulty.easy;
+
+      final exam = ReasoningExamTypeExt.fromString(cell(r, examCol));
+      final timeLimit = int.tryParse(cell(r, timeCol)) ?? diff.defaultSeconds;
+      final ansIdx = _parseCorrectOptionIndex(cell(r, ansCol));
+      final qId = cell(r, idCol).isNotEmpty
+          ? cell(r, idCol)
+          : 'csv_${DateTime.now().millisecondsSinceEpoch}_$i';
+
+      result.add(ReasoningQuestion(
+        id: qId,
+        question: qText,
+        options: [
+          optA,
+          optB,
+          optC.isNotEmpty ? optC : 'None of these',
+          optD.isNotEmpty ? optD : 'Cannot be determined',
+        ],
+        correctIndex: ansIdx,
+        explanation: cell(r, expCol).isNotEmpty
+            ? cell(r, expCol)
+            : 'Correct option is ${['A', 'B', 'C', 'D'][ansIdx]}.',
+        hint: cell(r, hintCol).isNotEmpty
+            ? cell(r, hintCol)
+            : 'Analyze the relationship carefully and eliminate wrong options.',
+        category: cat,
+        difficulty: diff,
+        examType: exam,
+        timeLimitSeconds: timeLimit.clamp(15, 180),
+      ));
+    }
+    return result;
   }
 }

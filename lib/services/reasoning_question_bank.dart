@@ -1,0 +1,699 @@
+import 'dart:math';
+import '../models/reasoning_models.dart';
+import 'reasoning_progress_service.dart';
+
+/// Provides curated + procedurally generated offline questions for all 20
+/// Reasoning Game Zone categories, merged with any CSV/Excel imported questions.
+class ReasoningQuestionBank {
+  ReasoningQuestionBank._();
+
+  static Future<List<ReasoningQuestion>> getQuestions({
+    required ReasoningCategory category,
+    required ReasoningDifficulty difficulty,
+    ReasoningExamType examType = ReasoningExamType.all,
+    int count = 8,
+  }) async {
+    final imported = await ReasoningProgressService.instance.getImportedQuestions(
+      category: category,
+      difficulty: difficulty,
+      examType: examType,
+    );
+
+    final curated = _curatedQuestions.where((q) {
+      if (q.category != category) return false;
+      final examMatch = examType == ReasoningExamType.all ||
+          q.examType == ReasoningExamType.all ||
+          q.examType == examType;
+      return examMatch;
+    }).toList();
+
+    // Prioritize exact difficulty match first, then fallback to other difficulties in same category
+    final exactDiff = curated.where((q) => q.difficulty == difficulty).toList();
+    final otherDiff = curated.where((q) => q.difficulty != difficulty).toList();
+
+    final generated = _generateProcedural(category, difficulty, examType, count);
+
+    final combined = <ReasoningQuestion>[
+      ...imported,
+      ...exactDiff,
+      ...generated,
+      ...otherDiff,
+    ];
+
+    // Deduplicate by id
+    final seen = <String>{};
+    final unique = <ReasoningQuestion>[];
+    for (final q in combined) {
+      if (seen.add(q.id)) {
+        unique.add(q);
+      }
+    }
+
+    unique.shuffle(Random());
+    if (unique.length <= count) return unique;
+    return unique.take(count).toList();
+  }
+
+  static List<ReasoningQuestion> _generateProcedural(
+    ReasoningCategory category,
+    ReasoningDifficulty difficulty,
+    ReasoningExamType examType,
+    int count,
+  ) {
+    final rng = Random();
+    switch (category) {
+      case ReasoningCategory.numberSeries:
+        return List.generate(count, (i) => _genNumberSeries(rng, difficulty, examType, i));
+      case ReasoningCategory.alphabetSeries:
+        return List.generate(count, (i) => _genAlphabetSeries(rng, difficulty, examType, i));
+      case ReasoningCategory.codingDecoding:
+        return List.generate(count, (i) => _genCodingDecoding(rng, difficulty, examType, i));
+      case ReasoningCategory.mathOperations:
+        return List.generate(count, (i) => _genMathOps(rng, difficulty, examType, i));
+      case ReasoningCategory.missingNumber:
+        return List.generate(count, (i) => _genMissingNumber(rng, difficulty, examType, i));
+      default:
+        return const [];
+    }
+  }
+
+  static ReasoningQuestion _genNumberSeries(
+    Random rng,
+    ReasoningDifficulty diff,
+    ReasoningExamType exam,
+    int idx,
+  ) {
+    final start = rng.nextInt(9) + 2;
+    final List<int> seq;
+    final String ruleDesc;
+    final String hint;
+
+    if (diff == ReasoningDifficulty.easy) {
+      final step = rng.nextInt(7) + 3;
+      seq = List.generate(6, (i) => start + i * step);
+      ruleDesc = 'Each term increases by +$step.';
+      hint = 'Find the constant difference between consecutive numbers.';
+    } else if (diff == ReasoningDifficulty.medium) {
+      final base = rng.nextInt(4) + 2;
+      final diffStep = rng.nextInt(3) + 2;
+      seq = [start];
+      for (int i = 0; i < 5; i++) {
+        seq.add(seq.last + base + i * diffStep);
+      }
+      ruleDesc = 'Differences increase by +$diffStep each step (+$base, +${base + diffStep}, ...).';
+      hint = 'Write down the differences between adjacent terms.';
+    } else if (diff == ReasoningDifficulty.hard) {
+      final mult = rng.nextInt(2) + 2;
+      final add = rng.nextInt(3) + 1;
+      seq = [start];
+      for (int i = 0; i < 5; i++) {
+        seq.add(seq.last * mult + add);
+      }
+      ruleDesc = 'Pattern is (previous × $mult) + $add.';
+      hint = 'Check multiplication combined with a small addition.';
+    } else {
+      // Expert: alternating squares/cubes + offset
+      final offset = rng.nextInt(3) + 1;
+      seq = List.generate(6, (i) => (i + 2) * (i + 2) + offset * (i.isEven ? 1 : -1));
+      ruleDesc = 'Pattern is n² ± $offset alternating for n = 2, 3, 4, 5, 6, 7.';
+      hint = 'Compare each number with nearby perfect squares (4, 9, 16, 25, 36, 49).';
+    }
+
+    final ans = seq[5];
+    final opts = _buildNumericOptions(ans, rng);
+    return ReasoningQuestion(
+      id: 'gen_ns_${diff.name}_${DateTime.now().microsecondsSinceEpoch}_$idx',
+      question: 'Find the missing number in the series:\n${seq[0]}, ${seq[1]}, ${seq[2]}, ${seq[3]}, ${seq[4]}, ?',
+      options: opts.map((e) => '$e').toList(),
+      correctIndex: opts.indexOf(ans),
+      explanation: '$ruleDesc Therefore, the next number is $ans.',
+      hint: hint,
+      category: ReasoningCategory.numberSeries,
+      difficulty: diff,
+      examType: exam,
+      timeLimitSeconds: diff.defaultSeconds,
+    );
+  }
+
+  static ReasoningQuestion _genAlphabetSeries(
+    Random rng,
+    ReasoningDifficulty diff,
+    ReasoningExamType exam,
+    int idx,
+  ) {
+    final shift = diff == ReasoningDifficulty.easy
+        ? (rng.nextInt(3) + 2)
+        : diff == ReasoningDifficulty.medium
+            ? (rng.nextInt(4) + 3)
+            : (rng.nextInt(5) + 4);
+    final base = rng.nextInt(6);
+    final terms = List.generate(5, (i) {
+      final c1 = String.fromCharCode(65 + (base + i * shift) % 26);
+      if (diff == ReasoningDifficulty.easy) return c1;
+      final c2 = String.fromCharCode(65 + (base + 2 + i * shift) % 26);
+      return '$c1$c2';
+    });
+
+    final ans = terms[4];
+    final wrong1 = _shiftTerm(ans, 1);
+    final wrong2 = _shiftTerm(ans, 2);
+    final wrong3 = _shiftTerm(ans, -1);
+    final opts = [ans, wrong1, wrong2, wrong3]..shuffle(rng);
+
+    return ReasoningQuestion(
+      id: 'gen_as_${diff.name}_${DateTime.now().microsecondsSinceEpoch}_$idx',
+      question: 'Complete the alphabet series:\n${terms[0]}, ${terms[1]}, ${terms[2]}, ${terms[3]}, ?',
+      options: opts,
+      correctIndex: opts.indexOf(ans),
+      explanation: 'Each letter shifts forward by +$shift positions in the alphabet.',
+      hint: 'Convert letters to A=1, B=2, ..., Z=26 and check the gap.',
+      category: ReasoningCategory.alphabetSeries,
+      difficulty: diff,
+      examType: exam,
+      timeLimitSeconds: diff.defaultSeconds,
+    );
+  }
+
+  static String _shiftTerm(String s, int delta) {
+    return s.split('').map((ch) {
+      final code = ch.codeUnitAt(0) - 65;
+      return String.fromCharCode(65 + ((code + delta) % 26 + 26) % 26);
+    }).join();
+  }
+
+  static ReasoningQuestion _genCodingDecoding(
+    Random rng,
+    ReasoningDifficulty diff,
+    ReasoningExamType exam,
+    int idx,
+  ) {
+    const words = ['BRAIN', 'LOGIC', 'SMART', 'STUDY', 'FOCUS', 'EXAM', 'RANK', 'PRIZE'];
+    final word1 = words[rng.nextInt(words.length)];
+    final word2 = words[(words.indexOf(word1) + 3) % words.length];
+    final shift = diff == ReasoningDifficulty.easy ? 1 : (rng.nextInt(3) + 2);
+
+    String encode(String w) => _shiftTerm(w, shift);
+
+    final coded1 = encode(word1);
+    final ans = encode(word2);
+    final opts = [ans, _shiftTerm(word2, shift + 1), _shiftTerm(word2, shift - 1), _shiftTerm(word2, shift + 2)]
+      ..shuffle(rng);
+
+    return ReasoningQuestion(
+      id: 'gen_cd_${diff.name}_${DateTime.now().microsecondsSinceEpoch}_$idx',
+      question: 'In a certain code language, "$word1" is written as "$coded1". How will "$word2" be written in that code?',
+      options: opts,
+      correctIndex: opts.indexOf(ans),
+      explanation: 'Every letter in "$word1" is shifted forward by +$shift to get "$coded1". Applying +$shift to "$word2" gives "$ans".',
+      hint: 'Compare the first letter of $word1 and $coded1.',
+      category: ReasoningCategory.codingDecoding,
+      difficulty: diff,
+      examType: exam,
+      timeLimitSeconds: diff.defaultSeconds,
+    );
+  }
+
+  static ReasoningQuestion _genMathOps(
+    Random rng,
+    ReasoningDifficulty diff,
+    ReasoningExamType exam,
+    int idx,
+  ) {
+    final a = rng.nextInt(15) + 6;
+    final b = rng.nextInt(9) + 2;
+    final c = rng.nextInt(12) + 3;
+    final ans = a * b + c;
+    final opts = _buildNumericOptions(ans, rng);
+
+    return ReasoningQuestion(
+      id: 'gen_mo_${diff.name}_${DateTime.now().microsecondsSinceEpoch}_$idx',
+      question: 'If "+" means "×", and "−" means "+", what is the value of:\n$a + $b − $c = ?',
+      options: opts.map((e) => '$e').toList(),
+      correctIndex: opts.indexOf(ans),
+      explanation: 'Replacing symbols: $a × $b + $c = ${a * b} + $c = $ans (using BODMAS).',
+      hint: 'First replace the symbols, then apply BODMAS (multiplication before addition).',
+      category: ReasoningCategory.mathOperations,
+      difficulty: diff,
+      examType: exam,
+      timeLimitSeconds: diff.defaultSeconds,
+    );
+  }
+
+  static ReasoningQuestion _genMissingNumber(
+    Random rng,
+    ReasoningDifficulty diff,
+    ReasoningExamType exam,
+    int idx,
+  ) {
+    final r1a = rng.nextInt(6) + 2;
+    final r1b = rng.nextInt(6) + 3;
+    final r2a = rng.nextInt(6) + 4;
+    final r2b = rng.nextInt(6) + 2;
+    final r3a = rng.nextInt(6) + 3;
+    final r3b = rng.nextInt(6) + 5;
+
+    final c1 = r1a * r1b + 1;
+    final c2 = r2a * r2b + 1;
+    final ans = r3a * r3b + 1;
+    final opts = _buildNumericOptions(ans, rng);
+
+    return ReasoningQuestion(
+      id: 'gen_mn_${diff.name}_${DateTime.now().microsecondsSinceEpoch}_$idx',
+      question: 'Find the missing number (?):\nRow 1: [$r1a, $r1b, $c1]\nRow 2: [$r2a, $r2b, $c2]\nRow 3: [$r3a, $r3b, ?]',
+      options: opts.map((e) => '$e').toList(),
+      correctIndex: opts.indexOf(ans),
+      explanation: 'In each row: (1st × 2nd) + 1 = 3rd. So ($r3a × $r3b) + 1 = $ans.',
+      hint: 'Multiply the first two numbers in each row and check how close you get to the third.',
+      category: ReasoningCategory.missingNumber,
+      difficulty: diff,
+      examType: exam,
+      timeLimitSeconds: diff.defaultSeconds,
+    );
+  }
+
+  static List<int> _buildNumericOptions(int ans, Random rng) {
+    final set = <int>{ans};
+    while (set.length < 4) {
+      final delta = (rng.nextInt(7) + 1) * (rng.nextBool() ? 1 : -1);
+      if (ans + delta >= 0) set.add(ans + delta);
+    }
+    return set.toList()..shuffle(rng);
+  }
+
+  // ==================== CURATED BANK ACROSS ALL 20 CATEGORIES ====================
+  static const List<ReasoningQuestion> _curatedQuestions = [
+    // 1. SYLLOGISM (with interactive Venn diagram visualData)
+    ReasoningQuestion(
+      id: 'syl_1',
+      question: 'Statements:\n1. All Cats are Dogs.\n2. All Dogs are Lions.\n\nConclusions:\nI. All Cats are Lions.\nII. Some Lions are Cats.',
+      options: [
+        'Only Conclusion I follows',
+        'Only Conclusion II follows',
+        'Both I and II follow',
+        'Neither I nor II follows',
+      ],
+      correctIndex: 2,
+      explanation: 'Since Cats ⊂ Dogs ⊂ Lions, all Cats are Lions (I follows) and therefore some Lions are Cats (II follows).',
+      hint: 'Draw concentric circles: Cats inside Dogs, Dogs inside Lions.',
+      category: ReasoningCategory.syllogism,
+      difficulty: ReasoningDifficulty.easy,
+      examType: ReasoningExamType.ssc,
+      visualType: 'syllogism',
+      visualData: {
+        'mode': 'nested3',
+        'labels': ['Cats', 'Dogs', 'Lions'],
+      },
+    ),
+    ReasoningQuestion(
+      id: 'syl_2',
+      question: 'Statements:\n1. Some Pens are Books.\n2. No Book is a Pencil.\n\nConclusions:\nI. Some Pens are not Pencils.\nII. All Pencils are Pens.',
+      options: [
+        'Only Conclusion I follows',
+        'Only Conclusion II follows',
+        'Both I and II follow',
+        'Neither I nor II follows',
+      ],
+      correctIndex: 0,
+      explanation: 'The part of Pens that overlaps with Books can never be Pencils (since No Book is Pencil). Thus Some Pens are not Pencils.',
+      hint: 'Focus on the overlapping region between Pens and Books.',
+      category: ReasoningCategory.syllogism,
+      difficulty: ReasoningDifficulty.medium,
+      examType: ReasoningExamType.banking,
+      visualType: 'syllogism',
+      visualData: {
+        'mode': 'overlap_disjoint',
+        'labels': ['Pens', 'Books', 'Pencils'],
+      },
+    ),
+    ReasoningQuestion(
+      id: 'syl_3',
+      question: 'Statements:\n1. Some Apples are Mangoes.\n2. Some Mangoes are Grapes.\n\nConclusions:\nI. All Apples being Grapes is a possibility.\nII. Some Apples are Grapes.',
+      options: [
+        'Only Conclusion I follows',
+        'Only Conclusion II follows',
+        'Either I or II follows',
+        'Both I and II follow',
+      ],
+      correctIndex: 0,
+      explanation: 'There is no direct negative relation between Apples and Grapes, so "All Apples being Grapes" is a valid possibility (I follows). Definite overlap (II) does not necessarily follow.',
+      hint: 'Possibility conclusions follow when no contradiction exists.',
+      category: ReasoningCategory.syllogism,
+      difficulty: ReasoningDifficulty.hard,
+      examType: ReasoningExamType.banking,
+      visualType: 'syllogism',
+      visualData: {
+        'mode': 'chain_some',
+        'labels': ['Apples', 'Mangoes', 'Grapes'],
+      },
+    ),
+    ReasoningQuestion(
+      id: 'syl_4',
+      question: 'Statements:\n1. No River is a Sea.\n2. Some Seas are Oceans.\n3. All Oceans are Lakes.\n\nConclusions:\nI. Some Lakes are not Rivers.\nII. No River is an Ocean.',
+      options: [
+        'Only Conclusion I follows',
+        'Only Conclusion II follows',
+        'Both I and II follow',
+        'Neither I nor II follows',
+      ],
+      correctIndex: 0,
+      explanation: 'Some Seas are Oceans and all Oceans are Lakes => Some Lakes are Seas, which cannot be Rivers. Thus Some Lakes are not Rivers (I follows).',
+      hint: 'Trace the Seas ∩ Oceans part inside Lakes.',
+      category: ReasoningCategory.syllogism,
+      difficulty: ReasoningDifficulty.expert,
+      examType: ReasoningExamType.upsc,
+      visualType: 'syllogism',
+      visualData: {
+        'mode': 'overlap_disjoint',
+        'labels': ['Lakes', 'Seas', 'Rivers'],
+      },
+    ),
+
+    // 2. VENN DIAGRAM (2, 3, 4-circle interactive)
+    ReasoningQuestion(
+      id: 'venn_1',
+      question: 'Which Venn diagram best represents the relationship among:\n"Doctors, Surgeons, Mothers"',
+      options: [
+        'Surgeons inside Doctors; Mothers intersecting both',
+        'Three completely separate circles',
+        'All three concentric circles',
+        'Mothers inside Surgeons; Doctors separate',
+      ],
+      correctIndex: 0,
+      explanation: 'All Surgeons are Doctors (Surgeons ⊂ Doctors), while some Mothers can be Doctors and some can be Surgeons.',
+      hint: 'Every surgeon is a doctor, and mothers can belong to either group.',
+      category: ReasoningCategory.vennDiagram,
+      difficulty: ReasoningDifficulty.easy,
+      examType: ReasoningExamType.ssc,
+      visualType: 'venn',
+      visualData: {
+        'circles': 3,
+        'labels': ['Doctors', 'Surgeons', 'Mothers'],
+        'layout': 'nested_intersect',
+      },
+    ),
+    ReasoningQuestion(
+      id: 'venn_2',
+      question: 'In a 2-circle Venn diagram of 50 students: 30 like Math, 25 like Science, and 10 like both. How many like ONLY Math?',
+      options: ['15', '20', '25', '30'],
+      correctIndex: 1,
+      explanation: 'Only Math = Total Math − Both = 30 − 10 = 20 students.',
+      hint: 'Subtract the intersection (both) from the Math circle.',
+      category: ReasoningCategory.vennDiagram,
+      difficulty: ReasoningDifficulty.medium,
+      examType: ReasoningExamType.railway,
+      visualType: 'venn',
+      visualData: {
+        'circles': 2,
+        'labels': ['Math (30)', 'Science (25)'],
+        'both': '10',
+      },
+    ),
+    ReasoningQuestion(
+      id: 'venn_3',
+      question: 'Which relationship fits a 4-circle Venn diagram where one outer set contains two disjoint sets, and a fourth set intersects both?',
+      options: [
+        'Vehicles, Cars, Bikes, Electric-Powered',
+        'Fruits, Apples, Bananas, Tables',
+        'Asia, India, Delhi, Mumbai',
+        'Metals, Iron, Gold, Silver',
+      ],
+      correctIndex: 0,
+      explanation: 'Cars and Bikes are disjoint subsets inside Vehicles, while Electric-Powered intersects both Cars and Bikes.',
+      hint: 'Look for 1 parent category, 2 distinct types, and 1 shared attribute.',
+      category: ReasoningCategory.vennDiagram,
+      difficulty: ReasoningDifficulty.hard,
+      examType: ReasoningExamType.upsc,
+      visualType: 'venn',
+      visualData: {
+        'circles': 4,
+        'labels': ['Vehicles', 'Cars', 'Bikes', 'Electric'],
+        'layout': 'four_set',
+      },
+    ),
+
+    // 6. BLOOD RELATIONS
+    ReasoningQuestion(
+      id: 'br_1',
+      question: 'Pointing to a photograph, Amit said, "He is the son of the only son of my grandfather." How is the person in the photograph related to Amit?',
+      options: ['Brother or Amit himself', 'Uncle', 'Cousin', 'Father'],
+      correctIndex: 0,
+      explanation: 'Only son of Amit\'s grandfather = Amit\'s father. Son of Amit\'s father = Amit\'s brother or Amit himself.',
+      hint: 'Break it from the end: "only son of my grandfather" is Amit\'s father.',
+      category: ReasoningCategory.bloodRelations,
+      difficulty: ReasoningDifficulty.easy,
+      examType: ReasoningExamType.ssc,
+    ),
+    ReasoningQuestion(
+      id: 'br_2',
+      question: 'A + B means A is the mother of B; A − B means A is the brother of B; A × B means A is the father of B. What does P × Q + R mean?',
+      options: [
+        'P is the grandfather of R',
+        'P is the father of R',
+        'P is the uncle of R',
+        'R is the brother of P',
+      ],
+      correctIndex: 0,
+      explanation: 'P × Q => P is father of Q; Q + R => Q is mother of R. So P is maternal grandfather of R.',
+      hint: 'Draw a 3-generation vertical family tree.',
+      category: ReasoningCategory.bloodRelations,
+      difficulty: ReasoningDifficulty.medium,
+      examType: ReasoningExamType.banking,
+    ),
+
+    // 7. DIRECTION SENSE
+    ReasoningQuestion(
+      id: 'ds_1',
+      question: 'Ravi walks 10 m North, turns right and walks 15 m, then turns right and walks 10 m. How far and in which direction is he from his starting point?',
+      options: ['15 m East', '15 m West', '10 m North', '25 m East'],
+      correctIndex: 0,
+      explanation: '10 m North and 10 m South cancel vertically. The 15 m right turn from North goes East.',
+      hint: 'Track North-South and East-West displacements separately.',
+      category: ReasoningCategory.directionSense,
+      difficulty: ReasoningDifficulty.easy,
+      examType: ReasoningExamType.statePolice,
+    ),
+    ReasoningQuestion(
+      id: 'ds_2',
+      question: 'One morning after sunrise, Suresh was standing facing a pole. The shadow of the pole fell exactly to his right. Which direction was he facing?',
+      options: ['South', 'North', 'East', 'West'],
+      correctIndex: 0,
+      explanation: 'In the morning, the sun is in the East, so shadows fall towards the West. Since West is to his right, he is facing South.',
+      hint: 'Morning shadows always point West.',
+      category: ReasoningCategory.directionSense,
+      difficulty: ReasoningDifficulty.medium,
+      examType: ReasoningExamType.ssc,
+    ),
+
+    // 8. SEATING ARRANGEMENT (with visualType: 'seating')
+    ReasoningQuestion(
+      id: 'sa_1',
+      question: 'Five friends A, B, C, D, E sit in a row facing North. C sits in the middle. A sits to the immediate left of C, and E sits at the extreme right. B is not next to A. Who sits at the extreme left?',
+      options: ['D', 'B', 'A', 'E'],
+      correctIndex: 0,
+      explanation: 'Positions (Left to Right): D, A, C, B, E. Thus D sits at the extreme left.',
+      hint: 'Place C at position 3 and E at position 5 first.',
+      category: ReasoningCategory.seatingArrangement,
+      difficulty: ReasoningDifficulty.easy,
+      examType: ReasoningExamType.railway,
+      visualType: 'seating',
+      visualData: {
+        'shape': 'linear',
+        'seats': ['D', 'A', 'C', 'B', 'E'],
+        'facing': 'North',
+      },
+    ),
+    ReasoningQuestion(
+      id: 'sa_2',
+      question: 'Six friends P, Q, R, S, T, U sit around a circular table facing the center. P is opposite S. Q is to the immediate right of P. T is opposite Q. Who is to the immediate left of S?',
+      options: ['T', 'R', 'Q', 'U'],
+      correctIndex: 0,
+      explanation: 'Facing center: Q is immediate right of P, so opposite to Q (T) is immediate left of S (who is opposite P).',
+      hint: 'Opposite positions mirror left and right when facing center.',
+      category: ReasoningCategory.seatingArrangement,
+      difficulty: ReasoningDifficulty.medium,
+      examType: ReasoningExamType.banking,
+      visualType: 'seating',
+      visualData: {
+        'shape': 'circular',
+        'seats': ['P', 'Q', 'R', 'S', 'T', 'U'],
+      },
+    ),
+    ReasoningQuestion(
+      id: 'sa_3',
+      question: 'Four friends A, B, C, D sit at the 4 corners of a square table facing the center. A is diagonally opposite C. B is to the immediate right of A. Who is to the immediate left of C?',
+      options: ['B', 'D', 'A', 'Cannot be determined'],
+      correctIndex: 0,
+      explanation: 'In a 4-seat square facing center, immediate right of A is the same corner as immediate left of C (diagonally opposite A). Thus B.',
+      hint: 'Draw a square and mark clockwise = left, anti-clockwise = right.',
+      category: ReasoningCategory.seatingArrangement,
+      difficulty: ReasoningDifficulty.hard,
+      examType: ReasoningExamType.ssc,
+      visualType: 'seating',
+      visualData: {
+        'shape': 'square',
+        'seats': ['A', 'B', 'C', 'D'],
+      },
+    ),
+
+    // 9. RANKING AND ORDER
+    ReasoningQuestion(
+      id: 'ro_1',
+      question: 'In a row of 40 students, Rohan is 14th from the left end. What is his rank from the right end?',
+      options: ['27th', '26th', '28th', '25th'],
+      correctIndex: 0,
+      explanation: 'Rank from right = Total − Rank from left + 1 = 40 − 14 + 1 = 27th.',
+      hint: 'Formula: Right Rank = Total − Left Rank + 1.',
+      category: ReasoningCategory.rankingOrder,
+      difficulty: ReasoningDifficulty.easy,
+      examType: ReasoningExamType.ctet,
+    ),
+
+    // 10. ANALOGY
+    ReasoningQuestion(
+      id: 'an_1',
+      question: 'Thermometer : Temperature :: Hygrometer : ?',
+      options: ['Humidity', 'Pressure', 'Wind Speed', 'Rainfall'],
+      correctIndex: 0,
+      explanation: 'Thermometer measures Temperature; Hygrometer measures Humidity.',
+      hint: 'Think of the scientific instrument and what it measures.',
+      category: ReasoningCategory.analogy,
+      difficulty: ReasoningDifficulty.easy,
+      examType: ReasoningExamType.ssc,
+    ),
+
+    // 11. CLASSIFICATION (ODD ONE OUT)
+    ReasoningQuestion(
+      id: 'cl_1',
+      question: 'Choose the odd one out:',
+      options: ['121', '144', '169', '195'],
+      correctIndex: 3,
+      explanation: '121 (11²), 144 (12²), and 169 (13²) are perfect squares, whereas 195 is not.',
+      hint: 'Check if the numbers are perfect squares.',
+      category: ReasoningCategory.classification,
+      difficulty: ReasoningDifficulty.easy,
+      examType: ReasoningExamType.stateTet,
+    ),
+
+    // 12. CLOCK AND CALENDAR
+    ReasoningQuestion(
+      id: 'cc_1',
+      question: 'What is the acute angle between the hour hand and minute hand of a clock at 3:30?',
+      options: ['75°', '90°', '60°', '105°'],
+      correctIndex: 0,
+      explanation: 'Angle = |30H − 5.5M| = |30(3) − 5.5(30)| = |90 − 165| = 75°.',
+      hint: 'Use the angle formula: |30H − (11/2)M|.',
+      category: ReasoningCategory.clockCalendar,
+      difficulty: ReasoningDifficulty.medium,
+      examType: ReasoningExamType.railway,
+    ),
+    ReasoningQuestion(
+      id: 'cc_2',
+      question: 'If 1st January 2024 was a Monday, what day of the week was 1st January 2025?',
+      options: ['Wednesday', 'Tuesday', 'Thursday', 'Monday'],
+      correctIndex: 0,
+      explanation: '2024 is a leap year (366 days = 52 weeks + 2 odd days). Monday + 2 days = Wednesday.',
+      hint: 'Check if 2024 is a leap year (divisible by 4).',
+      category: ReasoningCategory.clockCalendar,
+      difficulty: ReasoningDifficulty.easy,
+      examType: ReasoningExamType.ssc,
+    ),
+
+    // 13. DICE AND CUBE (with visualType: 'dice')
+    ReasoningQuestion(
+      id: 'dc_1',
+      question: 'Two positions of a dice are shown: (1, 2, 3) and (1, 4, 5). Which number is opposite to 1?',
+      options: ['6', '2', '4', '5'],
+      correctIndex: 0,
+      explanation: 'Since 1 is adjacent to 2, 3, 4, and 5, the only remaining face opposite to 1 must be 6.',
+      hint: 'List all numbers adjacent to 1; the missing number from 1–6 is opposite.',
+      category: ReasoningCategory.diceCube,
+      difficulty: ReasoningDifficulty.easy,
+      examType: ReasoningExamType.ssc,
+      visualType: 'dice',
+      visualData: {'faces': [1, 2, 3]},
+    ),
+
+    // 14. MIRROR IMAGE (with visualType: 'mirror')
+    ReasoningQuestion(
+      id: 'mi_1',
+      question: 'If a vertical mirror is placed to the right of the shape/code "F7", what is the correct mirror image?',
+      options: [
+        'Lateral flip: 7 flipped on left, F flipped on right',
+        'Vertical flip upside down',
+        'Identical F7',
+        'Rotated 90° clockwise',
+      ],
+      correctIndex: 0,
+      explanation: 'A vertical mirror reverses Left and Right (lateral inversion) while Top and Bottom remain unchanged.',
+      hint: 'The character closest to the mirror (7) appears closest to the mirror in the reflection.',
+      category: ReasoningCategory.mirrorImage,
+      difficulty: ReasoningDifficulty.easy,
+      examType: ReasoningExamType.statePolice,
+      visualType: 'mirror',
+      visualData: {'text': 'F7'},
+    ),
+
+    // 15. WATER IMAGE (with visualType: 'water')
+    ReasoningQuestion(
+      id: 'wi_1',
+      question: 'What happens to a figure in its Water Image (horizontal reflection below the object)?',
+      options: [
+        'Top and Bottom swap; Left and Right stay the same',
+        'Left and Right swap; Top and Bottom stay the same',
+        'Figure rotates 90°',
+        'No change at all',
+      ],
+      correctIndex: 0,
+      explanation: 'Water acts like a horizontal mirror placed below the object, inverting Top and Bottom while preserving Left and Right.',
+      hint: 'Imagine looking at a reflection in a calm lake.',
+      category: ReasoningCategory.waterImage,
+      difficulty: ReasoningDifficulty.easy,
+      examType: ReasoningExamType.railway,
+      visualType: 'water',
+      visualData: {'text': 'A3'},
+    ),
+
+    // 16. PAPER FOLDING (with visualType: 'paper')
+    ReasoningQuestion(
+      id: 'pf_1',
+      question: 'A square paper is folded in half vertically, then in half horizontally, and 1 hole is punched in the center. How many holes appear when unfolded?',
+      options: ['4 holes symmetrically placed', '2 holes', '1 hole in center', '8 holes'],
+      correctIndex: 0,
+      explanation: 'Two folds create 4 layers (2 × 2). Punching 1 hole through all 4 layers yields 4 symmetric holes when unfolded.',
+      hint: 'Count the number of paper layers after 2 folds: 2² = 4.',
+      category: ReasoningCategory.paperFolding,
+      difficulty: ReasoningDifficulty.easy,
+      examType: ReasoningExamType.ssc,
+      visualType: 'paper',
+      visualData: {'holes': 4},
+    ),
+
+    // 17. FIGURE COUNTING (with visualType: 'figure')
+    ReasoningQuestion(
+      id: 'fc_1',
+      question: 'How many triangles are there in a large triangle divided by 2 vertical lines from the top vertex to the base?',
+      options: ['6', '3', '4', '5'],
+      correctIndex: 0,
+      explanation: 'With 2 lines dividing the base into 3 parts, total triangles = 1 + 2 + 3 = 6.',
+      hint: 'Use the formula n(n+1)/2 where n is the number of base segments.',
+      category: ReasoningCategory.figureCounting,
+      difficulty: ReasoningDifficulty.easy,
+      examType: ReasoningExamType.ssc,
+      visualType: 'figure',
+      visualData: {'segments': 3},
+    ),
+
+    // 20. LOGICAL PUZZLES
+    ReasoningQuestion(
+      id: 'lp_1',
+      question: 'Three boxes are labeled Apples, Oranges, and Mixed. ALL labels are wrong. You may pick 1 fruit from 1 box. Which box should you pick from to label all 3 correctly?',
+      options: ['Mixed', 'Apples', 'Oranges', 'Any box'],
+      correctIndex: 0,
+      explanation: 'Pick from "Mixed". Since its label is wrong, it contains only Apples or only Oranges. If you draw an Apple, that box is Apples; then "Oranges" (wrong label) cannot be Oranges or Apples, so it must be Mixed, and "Apples" must be Oranges!',
+      hint: 'Start with the box whose label gives you a guaranteed single-fruit deduction.',
+      category: ReasoningCategory.logicalPuzzles,
+      difficulty: ReasoningDifficulty.hard,
+      examType: ReasoningExamType.upsc,
+    ),
+  ];
+}

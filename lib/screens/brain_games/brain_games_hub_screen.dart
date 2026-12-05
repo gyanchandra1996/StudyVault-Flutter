@@ -11,6 +11,8 @@ import 'tic_tac_toe_game.dart';
 import 'study_spinner_game.dart';
 import 'game_2048.dart';
 import 'simon_sequence_game.dart';
+import 'reasoning_zone_screen.dart';
+import '../../theme/app_design.dart';
 
 class BrainGamesHubScreen extends StatelessWidget {
   const BrainGamesHubScreen({Key? key}) : super(key: key);
@@ -166,11 +168,71 @@ class BrainGamesHubScreen extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 14),
+
+          // Reasoning Game Zone Entry Card (20 Interactive Games)
+          InkWell(
+            borderRadius: BorderRadius.circular(AppDesign.cardRadius),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ReasoningZoneScreen()),
+              );
+            },
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [AppDesign.primary, AppDesign.primaryLight],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(AppDesign.cardRadius),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppDesign.primary.withOpacity(0.24),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.18),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Icon(Icons.hub_rounded, color: Colors.white, size: 26),
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Reasoning Game Zone (20 Games)',
+                          style: TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w800),
+                        ),
+                        SizedBox(height: 3),
+                        Text(
+                          'Syllogism, Venn Diagram, Seating, Mirror/Water, Number Series & Exam Practice',
+                          style: TextStyle(color: Colors.white70, fontSize: 11, height: 1.25),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 16),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
 
           Text(
             'Select a Brain Game',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87),
+            style: AppDesign.sectionTitle(isDark),
           ),
           const SizedBox(height: 12),
 

@@ -19,7 +19,7 @@ class AppDatabase {
 
     final db = await openDatabase(
       path,
-      version: 8,
+      version: 9,
       onCreate: _createDB,
       onUpgrade: _onUpgrade,
     );
@@ -29,6 +29,7 @@ class AppDatabase {
     await _upgradeToV6(db);
     await _upgradeToV7(db);
     await _upgradeToV8(db);
+    await _upgradeToV9(db);
     return db;
   }
 
@@ -54,6 +55,46 @@ class AppDatabase {
     if (oldVersion < 8) {
       await _upgradeToV8(db);
     }
+    if (oldVersion < 9) {
+      await _upgradeToV9(db);
+    }
+  }
+
+  Future<void> _upgradeToV9(Database db) async {
+    try {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS reasoning_questions (
+          id TEXT PRIMARY KEY,
+          question TEXT NOT NULL,
+          option_a TEXT NOT NULL,
+          option_b TEXT NOT NULL,
+          option_c TEXT NOT NULL,
+          option_d TEXT NOT NULL,
+          correct_index INTEGER NOT NULL,
+          explanation TEXT DEFAULT '',
+          hint TEXT DEFAULT '',
+          category TEXT NOT NULL,
+          difficulty TEXT DEFAULT 'easy',
+          exam_type TEXT DEFAULT 'all',
+          time_limit INTEGER DEFAULT 40,
+          created_at INTEGER NOT NULL
+        )
+      ''');
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS reasoning_scores (
+          session_id TEXT PRIMARY KEY,
+          category TEXT NOT NULL,
+          difficulty TEXT NOT NULL,
+          exam_type TEXT NOT NULL,
+          score INTEGER NOT NULL,
+          total_questions INTEGER NOT NULL,
+          xp_earned INTEGER NOT NULL,
+          coins_earned INTEGER NOT NULL,
+          avg_seconds REAL NOT NULL,
+          created_at INTEGER NOT NULL
+        )
+      ''');
+    } catch (_) {}
   }
 
   Future<void> _upgradeToV8(Database db) async {
