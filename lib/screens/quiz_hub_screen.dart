@@ -2009,12 +2009,22 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                       ),
                       icon: const Text('Start Assessment', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
                       label: const Icon(Icons.arrow_forward_rounded, size: 14),
-                      onPressed: () => _showLaunchQuizDialog(
-                        title: 'Quick Assessment',
-                        categoryName: 'All Categories',
-                        questions: _allQuestions,
-                        isAssessment: true,
-                      ),
+                      onPressed: () {
+                        if (_allQuestions.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('No questions available yet. Import CSV or create an AI Quiz!')),
+                          );
+                          return;
+                        }
+                        _showQuizOrAssessmentDetails(
+                          title: 'Quick Assessment',
+                          categoryName: 'All Categories',
+                          categoryId: null,
+                          isAssessment: true,
+                          questions: _allQuestions,
+                          durationMinutes: 15,
+                        );
+                      },
                     ),
                   ],
                 ),
