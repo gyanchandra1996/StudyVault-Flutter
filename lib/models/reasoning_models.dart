@@ -358,6 +358,7 @@ class ReasoningQuestion {
   final int correctIndex;
   final String explanation;
   final String hint;
+  final String trick;
   final ReasoningCategory category;
   final ReasoningDifficulty difficulty;
   final ReasoningExamType examType;
@@ -374,13 +375,15 @@ class ReasoningQuestion {
     required this.correctIndex,
     required this.explanation,
     required this.hint,
+    String? trick,
     required this.category,
     this.difficulty = ReasoningDifficulty.easy,
     this.examType = ReasoningExamType.all,
     int? timeLimitSeconds,
     this.visualType,
     this.visualData,
-  }) : timeLimitSeconds = timeLimitSeconds ?? 40;
+  })  : trick = (trick != null && trick.isNotEmpty) ? trick : hint,
+        timeLimitSeconds = timeLimitSeconds ?? 40;
 }
 
 class ReasoningBadge {

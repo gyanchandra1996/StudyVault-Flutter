@@ -494,14 +494,16 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
       backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F5FF),
       body: Column(
         children: [
-          // Gradient Header with Back Button, Progress Tracker & Recall Mode Toggle
+          // Purple-Lavender Header matching Reference Image
           Container(
-            padding: EdgeInsets.fromLTRB(8, topPad + 10, 12, 12),
+            padding: EdgeInsets.fromLTRB(12, topPad + 10, 12, 12),
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [Colors.deepOrange.shade800, Colors.amber.shade800],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+                colors: isDark
+                    ? [const Color(0xFF1E1B4B), const Color(0xFF312E81)]
+                    : [const Color(0xFFEDE9FE), const Color(0xFFF6F5FF)],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
               ),
             ),
             child: Column(
@@ -509,36 +511,49 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
               children: [
                 Row(
                   children: [
-                    IconButton(
-                      icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-                      tooltip: 'Back',
-                      onPressed: () => Navigator.pop(context),
+                    InkWell(
+                      onTap: () => Navigator.pop(context),
+                      borderRadius: BorderRadius.circular(20),
+                      child: Container(
+                        padding: const EdgeInsets.all(7),
+                        decoration: BoxDecoration(
+                          color: isDark ? AppDesign.cardDark : Colors.white,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 6),
+                          ],
+                        ),
+                        child: Icon(Icons.arrow_back_rounded, size: 18, color: isDark ? Colors.white : AppDesign.textPrimaryLight),
+                      ),
                     ),
+                    const SizedBox(width: 10),
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.18),
-                        borderRadius: BorderRadius.circular(10),
+                        color: AppDesign.primary,
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(Icons.auto_stories_rounded, color: Colors.white, size: 22),
+                      child: const Icon(Icons.auto_stories_rounded, color: Colors.white, size: 20),
                     ),
                     const SizedBox(width: 10),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             'Exam Revision & Handbook',
-                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+                            style: AppDesign.appTitle(isDark).copyWith(fontSize: 15.5),
                           ),
-                          Text(
+                          const Text(
                             'Interactive Formulas, Rules, Active Recall & Progress',
-                            style: TextStyle(color: Colors.white70, fontSize: 11),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: AppDesign.textSecondary, fontSize: 10),
                           ),
                         ],
                       ),
                     ),
-                    // Mode switch: List vs Flash Recall
+                    const SizedBox(width: 6),
                     InkWell(
                       onTap: () {
                         setState(() {
@@ -547,29 +562,25 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                           _isAnswerRevealed = false;
                         });
                       },
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(18),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
                         decoration: BoxDecoration(
-                          color: _isRecallMode ? Colors.white : Colors.white.withOpacity(0.18),
-                          borderRadius: BorderRadius.circular(14),
+                          gradient: const LinearGradient(colors: [AppDesign.primary, AppDesign.primaryLight]),
+                          borderRadius: BorderRadius.circular(18),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
-                              _isRecallMode ? Icons.list_alt_rounded : Icons.style_rounded,
+                              _isRecallMode ? Icons.list_alt_rounded : Icons.bolt_rounded,
                               size: 14,
-                              color: _isRecallMode ? Colors.deepOrange.shade800 : Colors.white,
+                              color: Colors.amberAccent,
                             ),
                             const SizedBox(width: 4),
                             Text(
                               _isRecallMode ? 'List' : 'Flash Recall',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: _isRecallMode ? Colors.deepOrange.shade800 : Colors.white,
-                              ),
+                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white),
                             ),
                           ],
                         ),
@@ -578,8 +589,14 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                   ],
                 ),
                 const SizedBox(height: 10),
-                  // Revision Progress Strip
-                  Row(
+                // Purple Gradient Revision Progress Strip
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(colors: [AppDesign.primary, AppDesign.primaryLight]),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
                     children: [
                       Expanded(
                         child: ClipRRect(
@@ -587,7 +604,7 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                           child: LinearProgressIndicator(
                             value: progressRatio,
                             minHeight: 7,
-                            backgroundColor: Colors.white.withOpacity(0.22),
+                            backgroundColor: Colors.white.withOpacity(0.25),
                             valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
                           ),
                         ),
@@ -595,59 +612,61 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                       const SizedBox(width: 10),
                       Text(
                         '$revisedCount/$totalCount Revised (${(progressRatio * 100).round()}%)',
-                        style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                        style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w700),
                       ),
                     ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
+          ),
 
-            // Tab Bar with Dynamic Tabs + "+ New Tab" Button
-            Container(
-              color: Theme.of(context).cardColor,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TabBar(
-                      controller: _tabController,
-                      isScrollable: true,
-                      tabAlignment: TabAlignment.start,
-                      labelColor: Colors.deepOrange.shade800,
-                      indicatorColor: Colors.deepOrange.shade800,
-                      tabs: [
-                        ..._coreTabs.map((t) => Tab(
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(t['icon'] as IconData, size: 16),
-                                  const SizedBox(width: 6),
-                                  Text(t['label'] as String, style: const TextStyle(fontWeight: FontWeight.w600)),
-                                ],
-                              ),
-                            )),
-                        ...extraCustomEntries.map((e) => Tab(
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(Icons.folder_special_outlined, size: 15),
-                                  const SizedBox(width: 6),
-                                  Text(e.key, style: const TextStyle(fontWeight: FontWeight.w600)),
-                                ],
-                              ),
-                            )),
-                      ],
-                    ),
+          // Tab Bar with Purple Theme + "+" Button
+          Container(
+            color: isDark ? AppDesign.cardDark : Colors.white,
+            child: Row(
+              children: [
+                Expanded(
+                  child: TabBar(
+                    controller: _tabController,
+                    isScrollable: true,
+                    tabAlignment: TabAlignment.start,
+                    labelColor: AppDesign.primary,
+                    unselectedLabelColor: AppDesign.textSecondary,
+                    indicatorColor: AppDesign.primary,
+                    tabs: [
+                      ..._coreTabs.map((t) => Tab(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(t['icon'] as IconData, size: 15),
+                                const SizedBox(width: 5),
+                                Text(t['label'] as String, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                              ],
+                            ),
+                          )),
+                      ...extraCustomEntries.map((e) => Tab(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.folder_special_outlined, size: 15),
+                                const SizedBox(width: 5),
+                                Text(e.key, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                              ],
+                            ),
+                          )),
+                    ],
                   ),
-                  if (settings.canManageFolders)
-                    IconButton(
-                      icon: const Icon(Icons.add_circle, color: Colors.deepOrange),
-                      tooltip: 'Add Custom Subject Tab',
-                      onPressed: _showAddNewTabDialog,
-                    ),
-                ],
-              ),
+                ),
+                if (settings.canManageFolders)
+                  IconButton(
+                    icon: const Icon(Icons.add_circle, color: AppDesign.primary),
+                    tooltip: 'Add Custom Subject Tab',
+                    onPressed: _showAddNewTabDialog,
+                  ),
+              ],
             ),
+          ),
 
             // Search Bar + Filter Pills + Quick Add Button
             Padding(
@@ -1111,19 +1130,15 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Icon(
-                        isRevised ? Icons.check_circle : Icons.menu_book_outlined,
+                        isRevised ? Icons.check_circle : Icons.menu_book_rounded,
                         size: 18,
-                        color: isRevised ? Colors.green : Colors.deepOrange.shade700,
+                        color: isRevised ? AppDesign.greenAccent : AppDesign.primary,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           title,
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                            color: isDark ? Colors.amber.shade200 : Colors.deepOrange.shade900,
-                          ),
+                          style: AppDesign.cardTitle(isDark).copyWith(fontSize: 13.5),
                         ),
                       ),
                       InkWell(

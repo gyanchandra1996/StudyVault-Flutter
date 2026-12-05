@@ -726,16 +726,16 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                         const SizedBox(width: 10),
                         Expanded(
                           child: _buildHomeFeaturePill(
-                            icon: Icons.bar_chart_rounded,
+                            icon: Icons.style_rounded,
                             bgColor: const Color(0xFFEAF2FF),
                             iconColor: const Color(0xFF2563EB),
-                            title: 'Study Analytics',
-                            subtitle: 'Track Your Progress',
+                            title: 'Flashcards',
+                            subtitle: 'Revise & Memorize',
                             isDark: isDark,
                             onTap: () {
-                              showDialog(
-                                context: context,
-                                builder: (_) => ExamAnalyticsModal(onRefresh: _loadAssessmentData),
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(builder: (_) => const FlashcardsScreen()),
                               );
                             },
                           ),

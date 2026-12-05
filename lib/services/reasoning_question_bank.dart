@@ -11,7 +11,7 @@ class ReasoningQuestionBank {
     required ReasoningCategory category,
     required ReasoningDifficulty difficulty,
     ReasoningExamType examType = ReasoningExamType.all,
-    int count = 8,
+    int count = 50,
   }) async {
     final imported = await ReasoningProgressService.instance.getImportedQuestions(
       category: category,
@@ -72,8 +72,36 @@ class ReasoningQuestionBank {
         return List.generate(count, (i) => _genMathOps(rng, difficulty, examType, i));
       case ReasoningCategory.missingNumber:
         return List.generate(count, (i) => _genMissingNumber(rng, difficulty, examType, i));
-      default:
-        return const [];
+      case ReasoningCategory.syllogism:
+        return List.generate(count, (i) => _genSyllogism(rng, difficulty, examType, i));
+      case ReasoningCategory.vennDiagram:
+        return List.generate(count, (i) => _genVenn(rng, difficulty, examType, i));
+      case ReasoningCategory.bloodRelations:
+        return List.generate(count, (i) => _genBloodRelation(rng, difficulty, examType, i));
+      case ReasoningCategory.directionSense:
+        return List.generate(count, (i) => _genDirection(rng, difficulty, examType, i));
+      case ReasoningCategory.seatingArrangement:
+        return List.generate(count, (i) => _genSeating(rng, difficulty, examType, i));
+      case ReasoningCategory.rankingOrder:
+        return List.generate(count, (i) => _genRanking(rng, difficulty, examType, i));
+      case ReasoningCategory.analogy:
+        return List.generate(count, (i) => _genAnalogy(rng, difficulty, examType, i));
+      case ReasoningCategory.classification:
+        return List.generate(count, (i) => _genClassification(rng, difficulty, examType, i));
+      case ReasoningCategory.clockCalendar:
+        return List.generate(count, (i) => _genClockCalendar(rng, difficulty, examType, i));
+      case ReasoningCategory.diceCube:
+        return List.generate(count, (i) => _genDiceCube(rng, difficulty, examType, i));
+      case ReasoningCategory.mirrorImage:
+        return List.generate(count, (i) => _genMirrorWater(rng, difficulty, examType, i, isWater: false));
+      case ReasoningCategory.waterImage:
+        return List.generate(count, (i) => _genMirrorWater(rng, difficulty, examType, i, isWater: true));
+      case ReasoningCategory.paperFolding:
+        return List.generate(count, (i) => _genPaperFolding(rng, difficulty, examType, i));
+      case ReasoningCategory.figureCounting:
+        return List.generate(count, (i) => _genFigureCounting(rng, difficulty, examType, i));
+      case ReasoningCategory.logicalPuzzles:
+        return List.generate(count, (i) => _genLogicalPuzzle(rng, difficulty, examType, i));
     }
   }
 
@@ -278,6 +306,344 @@ class ReasoningQuestionBank {
       if (ans + delta >= 0) set.add(ans + delta);
     }
     return set.toList()..shuffle(rng);
+  }
+
+  static ReasoningQuestion _genSyllogism(Random rng, ReasoningDifficulty diff, ReasoningExamType exam, int idx) {
+    const sets = [
+      ['Cats', 'Dogs', 'Animals'],
+      ['Pens', 'Pencils', 'Stationery'],
+      ['Roses', 'Flowers', 'Plants'],
+      ['Apples', 'Fruits', 'Foods'],
+      ['Cars', 'Vehicles', 'Machines'],
+      ['Doctors', 'Graduates', 'Citizens'],
+      ['Books', 'Novels', 'Papers'],
+      ['Rivers', 'Lakes', 'Waters'],
+    ];
+    final s = sets[idx % sets.length];
+    final isMedium = diff.index >= ReasoningDifficulty.medium.index && idx.isOdd;
+    if (!isMedium) {
+      return ReasoningQuestion(
+        id: 'gen_syl_${diff.name}_$idx',
+        question: 'Statements:\n1. All ${s[0]} are ${s[1]}.\n2. All ${s[1]} are ${s[2]}.\n\nConclusions:\nI. All ${s[0]} are ${s[2]}.\nII. Some ${s[2]} are ${s[0]}.',
+        options: const ['Only I follows', 'Only II follows', 'Both I and II follow', 'Neither I nor II follows'],
+        correctIndex: 2,
+        explanation: 'Because ${s[0]} ⊂ ${s[1]} ⊂ ${s[2]}, both "All ${s[0]} are ${s[2]}" and "Some ${s[2]} are ${s[0]}" are 100% true.',
+        hint: 'Draw concentric circles from inner to outer.',
+        trick: '⚡ Trick: "All A are B" + "All B are C" ALWAYS gives "All A are C" & "Some C are A".',
+        category: ReasoningCategory.syllogism,
+        difficulty: diff,
+        examType: exam,
+        visualType: 'syllogism',
+        visualData: {'mode': 'nested3', 'labels': s},
+      );
+    }
+    return ReasoningQuestion(
+      id: 'gen_syl_${diff.name}_$idx',
+      question: 'Statements:\n1. Some ${s[0]} are ${s[1]}.\n2. No ${s[1]} is ${s[2]}.\n\nConclusions:\nI. Some ${s[0]} are not ${s[2]}.\nII. All ${s[2]} are ${s[0]}.',
+      options: const ['Only I follows', 'Only II follows', 'Both I and II follow', 'Neither I nor II follows'],
+      correctIndex: 0,
+      explanation: 'The ${s[0]} overlapping ${s[1]} can never be ${s[2]}. Thus Some ${s[0]} are not ${s[2]} follows.',
+      hint: 'Check the intersection of ${s[0]} and ${s[1]}.',
+      trick: '⚡ Trick: "Some A are B" + "No B is C" ALWAYS gives "Some A are not C".',
+      category: ReasoningCategory.syllogism,
+      difficulty: diff,
+      examType: exam,
+      visualType: 'syllogism',
+      visualData: {'mode': 'overlap_disjoint', 'labels': s},
+    );
+  }
+
+  static ReasoningQuestion _genVenn(Random rng, ReasoningDifficulty diff, ReasoningExamType exam, int idx) {
+    final total = 40 + (idx % 5) * 10;
+    final a = 20 + (idx % 4) * 5;
+    final b = 18 + (idx % 3) * 4;
+    final both = 6 + (idx % 5) * 2;
+    final onlyA = a - both;
+    final opts = _buildNumericOptions(onlyA, rng);
+    return ReasoningQuestion(
+      id: 'gen_venn_${diff.name}_$idx',
+      question: 'In a group of $total students, $a like Reasoning, $b like Math, and $both like both. How many like ONLY Reasoning?',
+      options: opts.map((e) => '$e').toList(),
+      correctIndex: opts.indexOf(onlyA),
+      explanation: 'Only Reasoning = Total Reasoning ($a) − Both ($both) = $onlyA.',
+      hint: 'Subtract the common intersection from the Reasoning circle.',
+      trick: '⚡ Trick: Only A = n(A) − n(A ∩ B). Ignore total unless finding "Neither".',
+      category: ReasoningCategory.vennDiagram,
+      difficulty: diff,
+      examType: exam,
+      visualType: 'venn',
+      visualData: {'circles': 2, 'labels': ['Reasoning ($a)', 'Math ($b)'], 'both': '$both'},
+    );
+  }
+
+  static ReasoningQuestion _genBloodRelation(Random rng, ReasoningDifficulty diff, ReasoningExamType exam, int idx) {
+    const names = ['Ravi', 'Neha', 'Amit', 'Priya', 'Karan', 'Sonia', 'Vikas', 'Meera'];
+    final n = names[idx % names.length];
+    final isDaughter = idx.isOdd;
+    final ans = isDaughter ? 'Sister' : 'Brother';
+    return ReasoningQuestion(
+      id: 'gen_br_${diff.name}_$idx',
+      question: 'Pointing to a person, $n said, "This person is the ${isDaughter ? "daughter" : "son"} of my father\'s only ${isDaughter ? "wife" : "son"}." How is the person related to $n?',
+      options: const ['Brother', 'Sister', 'Cousin', 'Uncle'],
+      correctIndex: isDaughter ? 1 : 0,
+      explanation: isDaughter
+          ? 'Father\'s only wife = Mother. Mother\'s daughter = Sister.'
+          : 'Father\'s only son = $n himself (or brother). Thus Brother.',
+      hint: 'Decode from "my father\'s..." backwards.',
+      trick: '⚡ Trick: Always replace "my father\'s only wife" with "my mother" immediately.',
+      category: ReasoningCategory.bloodRelations,
+      difficulty: diff,
+      examType: exam,
+    );
+  }
+
+  static ReasoningQuestion _genDirection(Random rng, ReasoningDifficulty diff, ReasoningExamType exam, int idx) {
+    final north = 5 + (idx % 6) * 3;
+    final east = 4 + (idx % 5) * 4;
+    final south = north;
+    final opts = _buildNumericOptions(east, rng);
+    return ReasoningQuestion(
+      id: 'gen_ds_${diff.name}_$idx',
+      question: 'A person walks $north m North, turns right and walks $east m, then turns right and walks $south m. How far is the person from the starting point?',
+      options: opts.map((e) => '$e m').toList(),
+      correctIndex: opts.indexOf(east),
+      explanation: 'North ($north m) and South ($south m) cancel out. Net distance = $east m East.',
+      hint: 'Opposite directions (North & South) cancel each other.',
+      trick: '⚡ Trick: N−S and E−W cancel directly; distance = √(Δx² + Δy²).',
+      category: ReasoningCategory.directionSense,
+      difficulty: diff,
+      examType: exam,
+    );
+  }
+
+  static ReasoningQuestion _genSeating(Random rng, ReasoningDifficulty diff, ReasoningExamType exam, int idx) {
+    const groups = [
+      ['A', 'B', 'C', 'D', 'E'],
+      ['P', 'Q', 'R', 'S', 'T'],
+      ['M', 'N', 'O', 'P', 'Q'],
+      ['K', 'L', 'M', 'N', 'O'],
+    ];
+    final g = groups[idx % groups.length];
+    final ans = g[0];
+    return ReasoningQuestion(
+      id: 'gen_sa_${diff.name}_$idx',
+      question: '5 friends ${g.join(", ")} sit in a row facing North. ${g[2]} is in the middle. ${g[1]} is immediate left of ${g[2]}, and ${g[4]} is at the extreme right. ${g[3]} sits between ${g[2]} and ${g[4]}. Who is at the extreme left?',
+      options: [g[0], g[1], g[2], g[3]],
+      correctIndex: 0,
+      explanation: 'Order from left to right: ${g.join(" - ")}. So ${g[0]} is at the extreme left.',
+      hint: 'Fix the middle person (${g[2]}) at seat 3 and ${g[4]} at seat 5 first.',
+      trick: '⚡ Trick: For North-facing rows, Left is your left and Right is your right.',
+      category: ReasoningCategory.seatingArrangement,
+      difficulty: diff,
+      examType: exam,
+      visualType: 'seating',
+      visualData: {'shape': 'linear', 'seats': g, 'facing': 'North'},
+    );
+  }
+
+  static ReasoningQuestion _genRanking(Random rng, ReasoningDifficulty diff, ReasoningExamType exam, int idx) {
+    final total = 30 + (idx % 10) * 3;
+    final left = 8 + (idx % 12);
+    final right = total - left + 1;
+    final opts = _buildNumericOptions(right, rng);
+    return ReasoningQuestion(
+      id: 'gen_ro_${diff.name}_$idx',
+      question: 'In a class of $total students, Ankit ranks ${left}th from the top. What is his rank from the bottom?',
+      options: opts.map((e) => '${e}th').toList(),
+      correctIndex: opts.indexOf(right),
+      explanation: 'Rank from bottom = Total ($total) − Top ($left) + 1 = $right.',
+      hint: 'Don\'t forget to add +1 after subtracting.',
+      trick: '⚡ Trick: Bottom = Total − Top + 1 (and Total = Left + Right − 1).',
+      category: ReasoningCategory.rankingOrder,
+      difficulty: diff,
+      examType: exam,
+    );
+  }
+
+  static ReasoningQuestion _genAnalogy(Random rng, ReasoningDifficulty diff, ReasoningExamType exam, int idx) {
+    final n = 3 + (idx % 12);
+    final sq = n * n;
+    final m = n + 2;
+    final ans = m * m;
+    final opts = _buildNumericOptions(ans, rng);
+    return ReasoningQuestion(
+      id: 'gen_an_${diff.name}_$idx',
+      question: '$n : $sq :: $m : ?',
+      options: opts.map((e) => '$e').toList(),
+      correctIndex: opts.indexOf(ans),
+      explanation: 'The second number is the square of the first ($n² = $sq). So $m² = $ans.',
+      hint: 'Check squares or cubes of the first number.',
+      trick: '⚡ Trick: Always check Square (n²), Cube (n³), and n²±n first in number analogies.',
+      category: ReasoningCategory.analogy,
+      difficulty: diff,
+      examType: exam,
+    );
+  }
+
+  static ReasoningQuestion _genClassification(Random rng, ReasoningDifficulty diff, ReasoningExamType exam, int idx) {
+    final base = 4 + (idx % 8);
+    final a = base * base;
+    final b = (base + 1) * (base + 1);
+    final c = (base + 2) * (base + 2);
+    final odd = (base + 3) * (base + 3) + 3;
+    final opts = ['$a', '$b', '$c', '$odd']..shuffle(rng);
+    return ReasoningQuestion(
+      id: 'gen_cl_${diff.name}_$idx',
+      question: 'Find the odd number out from the given options:',
+      options: opts,
+      correctIndex: opts.indexOf('$odd'),
+      explanation: '$a, $b, $c are perfect squares, whereas $odd is not a perfect square.',
+      hint: 'Test which numbers are perfect squares.',
+      trick: '⚡ Trick: Check Squares/Cubes, Prime numbers, and Digit-Sum in Odd One Out.',
+      category: ReasoningCategory.classification,
+      difficulty: diff,
+      examType: exam,
+    );
+  }
+
+  static ReasoningQuestion _genClockCalendar(Random rng, ReasoningDifficulty diff, ReasoningExamType exam, int idx) {
+    final hour = 1 + (idx % 11);
+    final min = ((idx % 4) + 1) * 10;
+    final rawAngle = (30 * hour - 5.5 * min).abs();
+    final angle = rawAngle > 180 ? 360 - rawAngle : rawAngle;
+    final ansStr = angle == angle.roundToDouble() ? '${angle.toInt()}°' : '${angle.toStringAsFixed(1)}°';
+    final opts = <String>{ansStr, '${(angle + 15).toInt()}°', '${(angle + 30).toInt()}°', '${(angle - 10).abs().toInt()}°'}
+        .toList();
+    while (opts.length < 4) {
+      opts.add('${(opts.length * 25)}°');
+    }
+    opts.shuffle(rng);
+    return ReasoningQuestion(
+      id: 'gen_cc_${diff.name}_$idx',
+      question: 'Find the smaller angle between the hour and minute hands of a clock at $hour:$min.',
+      options: opts,
+      correctIndex: opts.indexOf(ansStr),
+      explanation: 'Angle = |30H − 5.5M| = |30($hour) − 5.5($min)| = $ansStr.',
+      hint: 'Use the formula |30H − (11/2)M|.',
+      trick: '⚡ Trick: Angle = |30H − 5.5M|. If > 180°, subtract from 360°.',
+      category: ReasoningCategory.clockCalendar,
+      difficulty: diff,
+      examType: exam,
+    );
+  }
+
+  static ReasoningQuestion _genDiceCube(Random rng, ReasoningDifficulty diff, ReasoningExamType exam, int idx) {
+    final common = 1 + (idx % 6);
+    final others = [1, 2, 3, 4, 5, 6]..remove(common);
+    final opp = others.last;
+    final opts = [opp, others[0], others[1], others[2]]..shuffle(rng);
+    return ReasoningQuestion(
+      id: 'gen_dc_${diff.name}_$idx',
+      question: 'Two positions of a standard dice show ($common, ${others[0]}, ${others[1]}) and ($common, ${others[2]}, ${others[3]}). Which face is opposite to $common?',
+      options: opts.map((e) => '$e').toList(),
+      correctIndex: opts.indexOf(opp),
+      explanation: '$common is adjacent to ${others[0]}, ${others[1]}, ${others[2]}, ${others[3]}. Hence $opp must be opposite to $common.',
+      hint: 'Adjacent faces can never be opposite.',
+      trick: '⚡ Trick: If 1 face is common & 4 others are shown, the hidden 6th face is ALWAYS opposite.',
+      category: ReasoningCategory.diceCube,
+      difficulty: diff,
+      examType: exam,
+      visualType: 'dice',
+      visualData: {'faces': [common, others[0], others[1]]},
+    );
+  }
+
+  static ReasoningQuestion _genMirrorWater(
+    Random rng,
+    ReasoningDifficulty diff,
+    ReasoningExamType exam,
+    int idx, {
+    required bool isWater,
+  }) {
+    const codes = ['AB3', 'F7K', 'M9P', 'R4T', 'G2X', 'Z8L', 'Q5N', 'H6J'];
+    final code = codes[idx % codes.length];
+    final rev = code.split('').reversed.join();
+    final ans = isWater ? '$code (Top-Bottom flipped)' : '$rev (Left-Right flipped)';
+    final opts = isWater
+        ? [ans, '$rev (Left-Right flipped)', '$code (Unchanged)', '$rev (Rotated 90°)']
+        : [ans, '$code (Top-Bottom flipped)', '$code (Unchanged)', '$rev (Rotated 180°)'];
+    opts.shuffle(rng);
+    return ReasoningQuestion(
+      id: 'gen_${isWater ? "wi" : "mi"}_${diff.name}_$idx',
+      question: isWater
+          ? 'Which option correctly describes the Water Image of "$code"?'
+          : 'If a vertical mirror is placed to the right of "$code", what will its Mirror Image look like?',
+      options: opts,
+      correctIndex: opts.indexOf(ans),
+      explanation: isWater
+          ? 'Water reflection flips Top & Bottom while keeping Left & Right in the same order ($code).'
+          : 'Mirror reflection reverses Left & Right order ("$code" becomes "$rev" with each letter flipped laterally).',
+      hint: isWater ? 'Water flips vertically (top ↔ bottom).' : 'Mirror flips horizontally (left ↔ right).',
+      trick: isWater
+          ? '⚡ Trick: Water Image = Top ↔ Bottom swap, Left-Right order stays SAME.'
+          : '⚡ Trick: Mirror Image = Left ↔ Right reverse; last character comes first.',
+      category: isWater ? ReasoningCategory.waterImage : ReasoningCategory.mirrorImage,
+      difficulty: diff,
+      examType: exam,
+      visualType: isWater ? 'water' : 'mirror',
+      visualData: {'text': code},
+    );
+  }
+
+  static ReasoningQuestion _genPaperFolding(Random rng, ReasoningDifficulty diff, ReasoningExamType exam, int idx) {
+    final folds = 1 + (idx % 3);
+    final punches = 1 + (idx % 2);
+    final holes = (1 << folds) * punches;
+    final opts = _buildNumericOptions(holes, rng);
+    return ReasoningQuestion(
+      id: 'gen_pf_${diff.name}_$idx',
+      question: 'A square sheet is folded in half $folds time(s) and $punches hole(s) are punched away from the edges. How many holes appear when unfolded?',
+      options: opts.map((e) => '$e').toList(),
+      correctIndex: opts.indexOf(holes),
+      explanation: '$folds fold(s) create 2^$folds = ${1 << folds} layers. $punches punch × ${1 << folds} = $holes holes.',
+      hint: 'Each fold doubles the number of layers.',
+      trick: '⚡ Trick: Total Holes = (2 ^ number of folds) × punches.',
+      category: ReasoningCategory.paperFolding,
+      difficulty: diff,
+      examType: exam,
+      visualType: 'paper',
+      visualData: {'holes': holes.clamp(1, 4)},
+    );
+  }
+
+  static ReasoningQuestion _genFigureCounting(Random rng, ReasoningDifficulty diff, ReasoningExamType exam, int idx) {
+    final seg = 2 + (idx % 5);
+    final ans = (seg * (seg + 1)) ~/ 2;
+    final opts = _buildNumericOptions(ans, rng);
+    return ReasoningQuestion(
+      id: 'gen_fc_${diff.name}_$idx',
+      question: 'A triangle is divided into $seg base segments by lines drawn from the top vertex. How many total triangles are formed?',
+      options: opts.map((e) => '$e').toList(),
+      correctIndex: opts.indexOf(ans),
+      explanation: 'Sum of segments = 1 + 2 + ... + $seg = $seg(${seg + 1})/2 = $ans triangles.',
+      hint: 'Number the base parts 1, 2, ..., $seg and add them.',
+      trick: '⚡ Trick: Triangles from 1 vertex = n(n + 1) / 2 where n = base parts.',
+      category: ReasoningCategory.figureCounting,
+      difficulty: diff,
+      examType: exam,
+      visualType: 'figure',
+      visualData: {'segments': seg},
+    );
+  }
+
+  static ReasoningQuestion _genLogicalPuzzle(Random rng, ReasoningDifficulty diff, ReasoningExamType exam, int idx) {
+    final step = 2 + (idx % 5);
+    final a = 10 + idx;
+    final b = a + step;
+    final c = b + step;
+    final opts = ['C', 'A', 'B', 'Cannot be determined'];
+    return ReasoningQuestion(
+      id: 'gen_lp_${diff.name}_$idx',
+      question: 'A, B, and C have $a, $b, and $c books (not necessarily in order). B has more books than A, and C has more books than B. Who has the most books ($c)?',
+      options: opts,
+      correctIndex: 0,
+      explanation: 'From C > B > A, C has the maximum ($c books).',
+      hint: 'Chain the inequalities: C > B and B > A.',
+      trick: '⚡ Trick: Write > arrows on one line: C > B > A, then read the leftmost.',
+      category: ReasoningCategory.logicalPuzzles,
+      difficulty: diff,
+      examType: exam,
+    );
   }
 
   // ==================== CURATED BANK ACROSS ALL 20 CATEGORIES ====================

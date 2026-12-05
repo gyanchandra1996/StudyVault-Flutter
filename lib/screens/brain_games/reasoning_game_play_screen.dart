@@ -33,6 +33,7 @@ class _ReasoningGamePlayScreenState extends State<ReasoningGamePlayScreen> {
   int? _selectedOption;
   bool _answered = false;
   bool _showHint = false;
+  bool _showTrick = false;
   bool _isPaused = false;
   bool _isCompleted = false;
 
@@ -65,6 +66,7 @@ class _ReasoningGamePlayScreenState extends State<ReasoningGamePlayScreen> {
       _selectedOption = null;
       _answered = false;
       _showHint = false;
+      _showTrick = false;
       _isPaused = false;
       _isCompleted = false;
       _correctCount = 0;
@@ -78,7 +80,7 @@ class _ReasoningGamePlayScreenState extends State<ReasoningGamePlayScreen> {
       category: widget.category,
       difficulty: _difficulty,
       examType: widget.examType,
-      count: 6,
+      count: 50,
     );
 
     if (!mounted) return;
@@ -134,6 +136,7 @@ class _ReasoningGamePlayScreenState extends State<ReasoningGamePlayScreen> {
         _selectedOption = null;
         _answered = false;
         _showHint = false;
+        _showTrick = false;
         _remainingSeconds = next.timeLimitSeconds;
       });
     } else {
@@ -402,6 +405,29 @@ class _ReasoningGamePlayScreenState extends State<ReasoningGamePlayScreen> {
                   ),
                 ),
               ],
+              if (_showTrick) ...[
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppDesign.purpleBg,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.bolt_rounded, size: 16, color: AppDesign.primary),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          q.trick,
+                          style: const TextStyle(fontSize: 11.5, color: AppDesign.primary, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -475,7 +501,7 @@ class _ReasoningGamePlayScreenState extends State<ReasoningGamePlayScreen> {
           );
         }),
 
-        // Action Row (Hint & Skip before answer)
+        // Action Row (Hint, Trick & Skip before answer)
         if (!_answered) ...[
           const SizedBox(height: 6),
           Row(
@@ -490,11 +516,22 @@ class _ReasoningGamePlayScreenState extends State<ReasoningGamePlayScreen> {
                 label: const Text('Hint', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                 onPressed: () => setState(() => _showHint = true),
               ),
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppDesign.primary,
+                  side: const BorderSide(color: AppDesign.primary),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                icon: const Icon(Icons.bolt_rounded, size: 16),
+                label: const Text('Trick', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                onPressed: () => setState(() => _showTrick = true),
+              ),
               const Spacer(),
               TextButton.icon(
                 onPressed: _skipQuestion,
                 icon: const Icon(Icons.skip_next_rounded, size: 18),
-                label: const Text('Skip Question', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                label: const Text('Skip', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
               ),
             ],
           ),
@@ -515,13 +552,18 @@ class _ReasoningGamePlayScreenState extends State<ReasoningGamePlayScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Solution & Explanation',
+                  'Solution & Shortcut Trick',
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppDesign.primary),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   q.explanation,
                   style: TextStyle(fontSize: 12, height: 1.35, color: isDark ? Colors.white70 : AppDesign.textPrimaryLight),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  q.trick,
+                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppDesign.orangeAccent),
                 ),
               ],
             ),
