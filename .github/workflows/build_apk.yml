@@ -47,7 +47,7 @@ jobs:
           if ! flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee analyze_output.log; then
             echo "## ❌ Flutter Analyze Errors" >> $GITHUB_STEP_SUMMARY
             echo '```text' >> $GITHUB_STEP_SUMMARY
-            tail -n 120 analyze_output.log >> $GITHUB_STEP_SUMMARY
+            grep -E "^\s*error " analyze_output.log | head -n 50 >> $GITHUB_STEP_SUMMARY || tail -n 80 analyze_output.log >> $GITHUB_STEP_SUMMARY
             echo '```' >> $GITHUB_STEP_SUMMARY
             exit 1
           fi
