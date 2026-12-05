@@ -250,9 +250,6 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
     );
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    const primaryBlue = Color(0xFF5B3DF5); // New Medhavi Purple-Indigo
-    const brightBlue = Color(0xFF8B5CF6);
-
     final userName = settingsState.name.isNotEmpty ? settingsState.name : 'Scholar';
 
     return Scaffold(
@@ -675,8 +672,8 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                         Expanded(
                           child: _buildHomeFeaturePill(
                             icon: Icons.lock_rounded,
-                            bgColor: const Color(0xFFF3EFFF),
-                            iconColor: primaryBlue,
+                            bgColor: AppDesign.purpleBg,
+                            iconColor: AppDesign.primary,
                             title: 'Vault',
                             subtitle: 'Your Study Locker',
                             isDark: isDark,
@@ -787,8 +784,8 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                         Expanded(
                           child: _buildHomeActionSquare(
                             icon: Icons.auto_awesome_rounded,
-                            bgColor: const Color(0xFFF3EFFF),
-                            iconColor: primaryBlue,
+                            bgColor: AppDesign.purpleBg,
+                            iconColor: AppDesign.primary,
                             title: 'AI Create Quiz',
                             subtitle: settingsState.canEdit ? 'Topic to Quiz' : 'Locked',
                             isDark: isDark,
