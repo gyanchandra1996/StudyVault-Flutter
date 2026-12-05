@@ -238,7 +238,10 @@ class ReasoningProgressService extends ChangeNotifier {
 
     // Sync with main app GamificationService
     try {
-      await GamificationService.addXp(earnedXp);
+      await GamificationService.recordActivity(
+        xp: earnedXp,
+        reason: 'Reasoning ${category.name}',
+      );
     } catch (_) {}
 
     notifyListeners();
