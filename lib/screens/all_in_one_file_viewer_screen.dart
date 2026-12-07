@@ -973,7 +973,6 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
             ],
           ],
         ),
-      ),
     );
   }
 

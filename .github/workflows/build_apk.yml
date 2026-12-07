@@ -98,7 +98,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Build-Output-Log
-          path: build_output.log
+          path: |
+            analyze_output.log
+            build_output.log
           if-no-files-found: warn
 
       - name: Upload APK Artifact
