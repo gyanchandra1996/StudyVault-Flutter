@@ -698,8 +698,8 @@ class PptxParser {
         final gy = double.tryParse(RegExp(r'\by="(-?\d+)"').firstMatch(offAttrs)?.group(1) ?? '') ?? childOriginY;
         final gw = double.tryParse(RegExp(r'\bcx="(\d+)"').firstMatch(extAttrs)?.group(1) ?? '') ?? childExtW;
         final gh = double.tryParse(RegExp(r'\bcy="(\d+)"').firstMatch(extAttrs)?.group(1) ?? '') ?? childExtH;
-        final cx = double.tryParse(RegExp(r'\bx="(-?\d+)"').firstMatch(chOffAttrs)?.group(1) ?? '') ?? 0;
-        final cy = double.tryParse(RegExp(r'\by="(-?\d+)"').firstMatch(chOffAttrs)?.group(1) ?? '') ?? 0;
+        final cx = double.tryParse(RegExp(r'\bx="(-?\d+)"').firstMatch(chOffAttrs)?.group(1) ?? '') ?? 0.0;
+        final cy = double.tryParse(RegExp(r'\by="(-?\d+)"').firstMatch(chOffAttrs)?.group(1) ?? '') ?? 0.0;
         final cw = double.tryParse(RegExp(r'\bcx="(\d+)"').firstMatch(chExtAttrs)?.group(1) ?? '') ?? gw;
         final ch = double.tryParse(RegExp(r'\bcy="(\d+)"').firstMatch(chExtAttrs)?.group(1) ?? '') ?? gh;
 
@@ -814,8 +814,8 @@ class PptxParser {
     final offAttrs = RegExp(r'<a:off\b([^>]*)/?>').firstMatch(inner)?.group(1) ?? '';
     final extAttrs = RegExp(r'<a:ext\b([^>]*)/?>').firstMatch(inner)?.group(1) ?? '';
 
-    final x = double.tryParse(RegExp(r'\bx="(-?\d+)"').firstMatch(offAttrs)?.group(1) ?? '') ?? 0;
-    final y = double.tryParse(RegExp(r'\by="(-?\d+)"').firstMatch(offAttrs)?.group(1) ?? '') ?? 0;
+    final x = double.tryParse(RegExp(r'\bx="(-?\d+)"').firstMatch(offAttrs)?.group(1) ?? '') ?? 0.0;
+    final y = double.tryParse(RegExp(r'\by="(-?\d+)"').firstMatch(offAttrs)?.group(1) ?? '') ?? 0.0;
     final w = double.tryParse(RegExp(r'\bcx="(\d+)"').firstMatch(extAttrs)?.group(1) ?? '') ?? fallbackW * 0.5;
     final h = double.tryParse(RegExp(r'\bcy="(\d+)"').firstMatch(extAttrs)?.group(1) ?? '') ?? fallbackH * 0.2;
     return _XformBox(x, y, w, h);
@@ -963,10 +963,10 @@ class PptxParser {
     if (anchor == 'ctr') vAnchor = Alignment.centerLeft;
     if (anchor == 'b') vAnchor = Alignment.bottomLeft;
 
-    final lIns = double.tryParse(RegExp(r'\blIns="(\d+)"').firstMatch(bodyPrAttrs)?.group(1) ?? '') ?? 91440;
-    final rIns = double.tryParse(RegExp(r'\brIns="(\d+)"').firstMatch(bodyPrAttrs)?.group(1) ?? '') ?? 91440;
-    final tIns = double.tryParse(RegExp(r'\btIns="(\d+)"').firstMatch(bodyPrAttrs)?.group(1) ?? '') ?? 45720;
-    final bIns = double.tryParse(RegExp(r'\bbIns="(\d+)"').firstMatch(bodyPrAttrs)?.group(1) ?? '') ?? 45720;
+    final lIns = double.tryParse(RegExp(r'\blIns="(\d+)"').firstMatch(bodyPrAttrs)?.group(1) ?? '') ?? 91440.0;
+    final rIns = double.tryParse(RegExp(r'\brIns="(\d+)"').firstMatch(bodyPrAttrs)?.group(1) ?? '') ?? 91440.0;
+    final tIns = double.tryParse(RegExp(r'\btIns="(\d+)"').firstMatch(bodyPrAttrs)?.group(1) ?? '') ?? 45720.0;
+    final bIns = double.tryParse(RegExp(r'\bbIns="(\d+)"').firstMatch(bodyPrAttrs)?.group(1) ?? '') ?? 45720.0;
 
     final paragraphs = _parseParagraphs(
       txBody,
