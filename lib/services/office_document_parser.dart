@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-// ==================== SHARED ZIP & XML UTILITIES ====================
+// ==================== SHARED ZIP, XML & THEME UTILITIES ====================
 
 class OfficeZipReader {
   OfficeZipReader._();
@@ -131,11 +131,154 @@ class OfficeZipReader {
       return val != null ? Color(val) : null;
     }
     if (hex.length == 8) {
-      // OOXML ARGB
       final val = int.tryParse(hex, radix: 16);
       return val != null ? Color(val) : null;
     }
     return null;
+  }
+
+  static Map<String, Color> parseThemeColors(Map<String, Uint8List> entries, String themePath) {
+    final map = <String, Color>{
+      'dk1': const Color(0xFF000000),
+      'lt1': const Color(0xFFFFFFFF),
+      'dk2': const Color(0xFF1F2937),
+      'lt2': const Color(0xFFF3F4F6),
+      'accent1': const Color(0xFF4F46E5),
+      'accent2': const Color(0xFFEA580C),
+      'accent3': const Color(0xFF059669),
+      'accent4': const Color(0xFFF59E0B),
+      'accent5': const Color(0xFF0EA5E9),
+      'accent6': const Color(0xFF7C3AED),
+    };
+    final bytes = entries[themePath];
+    if (bytes == null) return map;
+    final xml = utf8.decode(bytes, allowMalformed: true);
+    final clrScheme = RegExp(r'<a:clrScheme\b[^>]*>(.*?)</a:clrScheme>', dotAll: true)
+        .firstMatch(xml)
+        ?.group(1);
+    if (clrScheme == null) return map;
+
+    for (final slot in [
+      'dk1', 'lt1', 'dk2', 'lt2',
+      'accent1', 'accent2', 'accent3', 'accent4', 'accent5', 'accent6',
+      'hlink', 'folHlink',
+    ]) {
+      final slotXml = RegExp('<a:$slot\\b[^>]*>(.*?)</a:$slot>', dotAll: true)
+          .firstMatch(clrScheme)
+          ?.group(1);
+      if (slotXml == null) continue;
+      final srgb = RegExp(r'<a:srgbClr\b[^>]*\bval="([0-9A-Fa-f]{6,8})"').firstMatch(slotXml)?.group(1);
+      final sys = RegExp(r'<a:sysClr\b[^>]*\blastClr="([0-9A-Fa-f]{6,8})"').firstMatch(slotXml)?.group(1);
+      final parsed = parseHexColor(srgb ?? sys);
+      if (parsed != null) map[slot] = parsed;
+    }
+    map['bg1'] = map['lt1']!;
+    map['tx1'] = map['dk1']!;
+    map['bg2'] = map['lt2']!;
+    map['tx2'] = map['dk2']!;
+    return map;
+  }
+
+  static Color? resolveOoxmlColor(
+    String xmlSnippet, {
+    required Map<String, Color> themeColors,
+    Map<String, String> clrMap = const {},
+  }) {
+    // 1. Direct srgbClr
+    final srgbMatch = RegExp(
+      r'<a:srgbClr\b[^>]*\bval="([0-9A-Fa-f]{6,8})"(?:>(.*?)</a:srgbClr>|/?>)',
+      dotAll: true,
+    ).firstMatch(xmlSnippet);
+    if (srgbMatch != null) {
+      final base = parseHexColor(srgbMatch.group(1));
+      if (base != null) {
+        return _applyColorTransforms(base, srgbMatch.group(2) ?? '');
+      }
+    }
+
+    // 2. Theme schemeClr
+    final schemeMatch = RegExp(
+      r'<a:schemeClr\b[^>]*\bval="([^"]+)"(?:>(.*?)</a:schemeClr>|/?>)',
+      dotAll: true,
+    ).firstMatch(xmlSnippet);
+    if (schemeMatch != null) {
+      final rawName = schemeMatch.group(1) ?? '';
+      final mappedName = clrMap[rawName] ?? rawName;
+      final base = themeColors[mappedName] ?? themeColors[rawName];
+      if (base != null) {
+        return _applyColorTransforms(base, schemeMatch.group(2) ?? '');
+      }
+    }
+
+    // 3. Preset or sysClr
+    final sysMatch = RegExp(r'<a:sysClr\b[^>]*\blastClr="([0-9A-Fa-f]{6,8})"').firstMatch(xmlSnippet);
+    if (sysMatch != null) return parseHexColor(sysMatch.group(1));
+
+    final prstMatch = RegExp(r'<a:prstClr\b[^>]*\bval="([^"]+)"').firstMatch(xmlSnippet);
+    if (prstMatch != null) {
+      switch (prstMatch.group(1)?.toLowerCase()) {
+        case 'white':
+          return Colors.white;
+        case 'black':
+          return Colors.black;
+        case 'red':
+          return Colors.red;
+        case 'blue':
+          return Colors.blue;
+        case 'green':
+          return Colors.green;
+        case 'yellow':
+          return Colors.yellow;
+        case 'gray':
+        case 'grey':
+          return Colors.grey;
+      }
+    }
+    return null;
+  }
+
+  static Color _applyColorTransforms(Color base, String modifiersXml) {
+    if (modifiersXml.isEmpty) return base;
+    int r = base.red;
+    int g = base.green;
+    int b = base.blue;
+    double alpha = base.opacity;
+
+    final lumMod = double.tryParse(RegExp(r'<a:lumMod\b[^>]*\bval="(\d+)"').firstMatch(modifiersXml)?.group(1) ?? '');
+    final lumOff = double.tryParse(RegExp(r'<a:lumOff\b[^>]*\bval="(-?\d+)"').firstMatch(modifiersXml)?.group(1) ?? '');
+    if (lumMod != null || lumOff != null) {
+      final hsl = HSLColor.fromColor(Color.fromARGB(255, r, g, b));
+      double l = hsl.lightness;
+      if (lumMod != null) l *= (lumMod / 100000.0);
+      if (lumOff != null) l += (lumOff / 100000.0);
+      final next = hsl.withLightness(l.clamp(0.0, 1.0)).toColor();
+      r = next.red;
+      g = next.green;
+      b = next.blue;
+    }
+
+    final tint = double.tryParse(RegExp(r'<a:tint\b[^>]*\bval="(\d+)"').firstMatch(modifiersXml)?.group(1) ?? '');
+    if (tint != null) {
+      final t = (tint / 100000.0).clamp(0.0, 1.0);
+      r = (r * t + 255 * (1 - t)).round().clamp(0, 255);
+      g = (g * t + 255 * (1 - t)).round().clamp(0, 255);
+      b = (b * t + 255 * (1 - t)).round().clamp(0, 255);
+    }
+
+    final shade = double.tryParse(RegExp(r'<a:shade\b[^>]*\bval="(\d+)"').firstMatch(modifiersXml)?.group(1) ?? '');
+    if (shade != null) {
+      final s = (shade / 100000.0).clamp(0.0, 1.0);
+      r = (r * s).round().clamp(0, 255);
+      g = (g * s).round().clamp(0, 255);
+      b = (b * s).round().clamp(0, 255);
+    }
+
+    final alphaVal = double.tryParse(RegExp(r'<a:alpha\b[^>]*\bval="(\d+)"').firstMatch(modifiersXml)?.group(1) ?? '');
+    if (alphaVal != null) {
+      alpha = (alphaVal / 100000.0).clamp(0.0, 1.0);
+    }
+
+    return Color.fromRGBO(r, g, b, alpha);
   }
 
   static bool isDisplayableRasterImage(Uint8List bytes, String path) {
@@ -144,7 +287,6 @@ class OfficeZipReader {
       return false;
     }
     if (bytes.length < 8) return false;
-    // PNG, JPEG, GIF, WEBP, BMP
     final isPng = bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47;
     final isJpg = bytes[0] == 0xFF && bytes[1] == 0xD8;
     final isGif = bytes[0] == 0x47 && bytes[1] == 0x49 && bytes[2] == 0x46;
@@ -155,6 +297,36 @@ class OfficeZipReader {
         bytes[2] == 0x46 &&
         bytes[3] == 0x46;
     return isPng || isJpg || isGif || isBmp || isWebp;
+  }
+
+  static int findMatchingClose(String xml, int start, String tagName, String closeTag) {
+    final openPattern = RegExp('<$tagName(?:\\s|>|/>)');
+    int depth = 0;
+    int pos = start;
+    while (pos < xml.length) {
+      final nextOpen = xml.indexOf('<$tagName', pos);
+      final nextClose = xml.indexOf(closeTag, pos);
+      if (nextClose == -1) return -1;
+      if (nextOpen != -1 && nextOpen < nextClose) {
+        final openMatch = openPattern.matchAsPrefix(xml, nextOpen);
+        if (openMatch != null) {
+          final gt = xml.indexOf('>', nextOpen);
+          if (gt != -1 && gt > 0 && xml[gt - 1] == '/') {
+            pos = gt + 1;
+            continue;
+          }
+          depth++;
+          pos = nextOpen + tagName.length + 1;
+          continue;
+        }
+        pos = nextOpen + 1;
+      } else {
+        depth--;
+        if (depth <= 0) return nextClose;
+        pos = nextClose + closeTag.length;
+      }
+    }
+    return -1;
   }
 }
 
@@ -192,14 +364,22 @@ class PptxParagraphData {
 
 enum PptxElementType { textBox, image, table }
 
+enum PptxShapeGeometry { rect, roundRect, ellipse }
+
 class PptxSlideElement {
   final PptxElementType type;
   final double x; // EMU
   final double y; // EMU
   final double w; // EMU
   final double h; // EMU
+  final PptxShapeGeometry geometry;
+  final double? roundRadiusFraction;
   final Color? fillColor;
+  final List<Color>? gradientColors;
   final Color? borderColor;
+  final double borderWidthPt;
+  final Alignment verticalAnchor;
+  final EdgeInsets insetsEmu;
   final List<PptxParagraphData> paragraphs;
   final Uint8List? imageBytes;
   final List<List<String>>? tableRows;
@@ -210,8 +390,14 @@ class PptxSlideElement {
     required this.y,
     required this.w,
     required this.h,
+    this.geometry = PptxShapeGeometry.rect,
+    this.roundRadiusFraction,
     this.fillColor,
+    this.gradientColors,
     this.borderColor,
+    this.borderWidthPt = 1.0,
+    this.verticalAnchor = Alignment.topLeft,
+    this.insetsEmu = EdgeInsets.zero,
     this.paragraphs = const [],
     this.imageBytes,
     this.tableRows,
@@ -223,36 +409,34 @@ class PptxSlideData {
   final double widthEmu;
   final double heightEmu;
   final Color? backgroundColor;
+  final List<Color>? backgroundGradient;
   final Uint8List? backgroundImage;
   final List<PptxSlideElement> elements;
-  final List<Uint8List> allSlideImages;
+  final List<Uint8List> unplacedImages;
 
   const PptxSlideData({
     required this.slideNumber,
     required this.widthEmu,
     required this.heightEmu,
     this.backgroundColor,
+    this.backgroundGradient,
     this.backgroundImage,
     required this.elements,
-    required this.allSlideImages,
+    required this.unplacedImages,
   });
 
-  List<String> get fallbackLines {
-    final out = <String>[];
-    for (final el in elements) {
-      for (final p in el.paragraphs) {
-        final t = p.plainText.trim();
-        if (t.isNotEmpty) out.add(t);
-      }
-      if (el.tableRows != null) {
-        for (final r in el.tableRows!) {
-          final rowStr = r.where((c) => c.trim().isNotEmpty).join(' | ');
-          if (rowStr.isNotEmpty) out.add(rowStr);
-        }
-      }
-    }
-    return out;
+  int get totalImageCount {
+    final placed = elements.where((e) => e.type == PptxElementType.image).length;
+    return placed + unplacedImages.length;
   }
+}
+
+class _XformBox {
+  final double x;
+  final double y;
+  final double w;
+  final double h;
+  const _XformBox(this.x, this.y, this.w, this.h);
 }
 
 class PptxParser {
@@ -262,7 +446,37 @@ class PptxParser {
     final entries = OfficeZipReader.readEntries(bytes);
     if (entries.isEmpty) return [];
 
-    // 1. Slide dimensions from ppt/presentation.xml (default 16:9)
+    // Resolve theme path from slideMaster1.xml.rels or fallback to ppt/theme/theme1.xml
+    final masterRels = OfficeZipReader.parseRels(
+      entries,
+      'ppt/slideMasters/_rels/slideMaster1.xml.rels',
+      'ppt/slideMasters',
+    );
+    final themePath = masterRels.values.firstWhere(
+      (p) => p.startsWith('ppt/theme/'),
+      orElse: () => entries.keys.firstWhere(
+        (k) => RegExp(r'^ppt/theme/theme\d+\.xml$').hasMatch(k),
+        orElse: () => 'ppt/theme/theme1.xml',
+      ),
+    );
+    final themeColors = OfficeZipReader.parseThemeColors(entries, themePath);
+
+    // Slide Master color map
+    final clrMap = <String, String>{};
+    final masterBytes = entries['ppt/slideMasters/slideMaster1.xml'];
+    String? masterXml;
+    if (masterBytes != null) {
+      masterXml = OfficeZipReader.stripAlternateFallbacks(utf8.decode(masterBytes, allowMalformed: true));
+      final clrMapMatch = RegExp(r'<p:clrMap\b([^>]*)/?>').firstMatch(masterXml);
+      if (clrMapMatch != null) {
+        final attrs = clrMapMatch.group(1) ?? '';
+        for (final attr in RegExp(r'(\w+)="(\w+)"').allMatches(attrs)) {
+          clrMap[attr.group(1)!] = attr.group(2)!;
+        }
+      }
+    }
+
+    // Slide dimensions from ppt/presentation.xml (default 16:9)
     double slideWidth = 12192000;
     double slideHeight = 6858000;
     final presBytes = entries['ppt/presentation.xml'];
@@ -278,7 +492,6 @@ class PptxParser {
       }
     }
 
-    // 2. Collect slide XMLs ordered by presentation or slide number
     final slideKeys = entries.keys
         .where((k) => RegExp(r'^ppt/slides/slide\d+\.xml$').hasMatch(k))
         .toList();
@@ -296,10 +509,16 @@ class PptxParser {
       final relsPath = 'ppt/slides/_rels/$slideFileName.rels';
       final rels = OfficeZipReader.parseRels(entries, relsPath, 'ppt/slides');
 
-      // Also check layout rels in case images/background come from slideLayout
       final mergedRels = <String, String>{...rels};
+      String? layoutXml;
       for (final target in rels.values) {
         if (target.startsWith('ppt/slideLayouts/')) {
+          final layoutBytes = entries[target];
+          if (layoutBytes != null) {
+            layoutXml = OfficeZipReader.stripAlternateFallbacks(
+              utf8.decode(layoutBytes, allowMalformed: true),
+            );
+          }
           final layoutName = target.split('/').last;
           final layoutRels = OfficeZipReader.parseRels(
             entries,
@@ -313,61 +532,45 @@ class PptxParser {
       final rawXml = utf8.decode(entries[slideKey]!, allowMalformed: true);
       final xml = OfficeZipReader.stripAlternateFallbacks(rawXml);
 
-      // Background
-      Color? bgColor;
-      Uint8List? bgImage;
-      final bgMatch = RegExp(r'<p:bg\b[^>]*>(.*?)</p:bg>', dotAll: true).firstMatch(xml);
-      if (bgMatch != null) {
-        final bgXml = bgMatch.group(1) ?? '';
-        final clrHex = RegExp(r'<a:srgbClr\b[^>]*\bval="([0-9A-Fa-f]{6,8})"').firstMatch(bgXml)?.group(1);
-        bgColor = OfficeZipReader.parseHexColor(clrHex);
-        final blipId = RegExp(r'<a:blip\b[^>]*\br:embed="([^"]+)"').firstMatch(bgXml)?.group(1);
-        if (blipId != null) {
-          bgImage = _resolveImageBytes(entries, mergedRels[blipId]);
-        }
+      // Background resolution: slide -> layout -> master
+      var bg = _extractBackground(xml, entries, mergedRels, themeColors, clrMap);
+      if (bg.color == null && bg.gradient == null && bg.image == null && layoutXml != null) {
+        bg = _extractBackground(layoutXml, entries, mergedRels, themeColors, clrMap);
+      }
+      if (bg.color == null && bg.gradient == null && bg.image == null && masterXml != null) {
+        bg = _extractBackground(masterXml, entries, mergedRels, themeColors, clrMap);
       }
 
       final elements = <PptxSlideElement>[];
-      final collectedImages = <Uint8List>[];
-      final seenImagePaths = <String>{};
+      final placedImagePaths = <String>{};
 
-      // Parse top-level & grouped elements in document order using a unified tag matcher
       final spTreeMatch = RegExp(r'<p:spTree\b[^>]*>(.*)</p:spTree>', dotAll: true).firstMatch(xml);
       final treeXml = spTreeMatch?.group(1) ?? xml;
 
-      // Match <p:pic>...</p:pic>, <p:sp>...</p:sp>, <p:graphicFrame>...</p:graphicFrame>
-      final elemRegex = RegExp(
-        r'(<p:pic\b[^>]*>.*?</p:pic>|<p:sp\b[^>]*>.*?</p:sp>|<p:graphicFrame\b[^>]*>.*?</p:graphicFrame>)',
-        dotAll: true,
+      _parseTreeElements(
+        treeXml: treeXml,
+        parentBox: _XformBox(0, 0, slideWidth, slideHeight),
+        childOriginX: 0,
+        childOriginY: 0,
+        childExtW: slideWidth,
+        childExtH: slideHeight,
+        slideW: slideWidth,
+        slideH: slideHeight,
+        entries: entries,
+        rels: mergedRels,
+        themeColors: themeColors,
+        clrMap: clrMap,
+        outElements: elements,
+        placedImagePaths: placedImagePaths,
       );
 
-      for (final em in elemRegex.allMatches(treeXml)) {
-        final block = em.group(1) ?? '';
-        if (block.startsWith('<p:pic')) {
-          final pic = _parsePicture(block, entries, mergedRels, slideWidth, slideHeight);
-          if (pic != null) {
-            elements.add(pic);
-            if (pic.imageBytes != null) collectedImages.add(pic.imageBytes!);
-            final rId = RegExp(r'<a:blip\b[^>]*\br:embed="([^"]+)"').firstMatch(block)?.group(1);
-            if (rId != null && mergedRels[rId] != null) seenImagePaths.add(mergedRels[rId]!);
-          }
-        } else if (block.startsWith('<p:sp')) {
-          final sp = _parseShape(block, slideWidth, slideHeight);
-          if (sp != null) elements.add(sp);
-        } else if (block.startsWith('<p:graphicFrame')) {
-          final tbl = _parseTableGraphic(block, slideWidth, slideHeight);
-          if (tbl != null) elements.add(tbl);
-        }
-      }
-
-      // Any remaining raster images in slide rels (e.g. inside SmartArt/diagrams)
+      // Only collect unplaced images (e.g. SmartArt / nested rels not rendered in elements)
+      final unplacedImages = <Uint8List>[];
       for (final entry in rels.entries) {
         final target = entry.value;
-        if (seenImagePaths.contains(target)) continue;
+        if (placedImagePaths.contains(target)) continue;
         final img = _resolveImageBytes(entries, target);
-        if (img != null) {
-          collectedImages.add(img);
-        }
+        if (img != null) unplacedImages.add(img);
       }
 
       slides.add(
@@ -375,15 +578,225 @@ class PptxParser {
           slideNumber: idx + 1,
           widthEmu: slideWidth,
           heightEmu: slideHeight,
-          backgroundColor: bgColor,
-          backgroundImage: bgImage,
+          backgroundColor: bg.color,
+          backgroundGradient: bg.gradient,
+          backgroundImage: bg.image,
           elements: elements,
-          allSlideImages: collectedImages,
+          unplacedImages: unplacedImages,
         ),
       );
     }
 
     return slides;
+  }
+
+  static ({Color? color, List<Color>? gradient, Uint8List? image}) _extractBackground(
+    String xml,
+    Map<String, Uint8List> entries,
+    Map<String, String> rels,
+    Map<String, Color> themeColors,
+    Map<String, String> clrMap,
+  ) {
+    final bgMatch = RegExp(r'<p:bg\b[^>]*>(.*?)</p:bg>', dotAll: true).firstMatch(xml);
+    if (bgMatch == null) return (color: null, gradient: null, image: null);
+    final bgXml = bgMatch.group(1) ?? '';
+
+    Uint8List? bgImg;
+    final blipId = RegExp(r'<a:blip\b[^>]*\br:embed="([^"]+)"').firstMatch(bgXml)?.group(1);
+    if (blipId != null) {
+      bgImg = _resolveImageBytes(entries, rels[blipId]);
+    }
+
+    final gradMatch = RegExp(r'<a:gradFill\b[^>]*>(.*?)</a:gradFill>', dotAll: true).firstMatch(bgXml);
+    if (gradMatch != null) {
+      final stops = _parseGradientStops(gradMatch.group(1) ?? '', themeColors, clrMap);
+      if (stops.length >= 2) {
+        return (color: stops.first, gradient: stops, image: bgImg);
+      }
+    }
+
+    final solidMatch = RegExp(r'<a:solidFill\b[^>]*>(.*?)</a:solidFill>', dotAll: true).firstMatch(bgXml);
+    if (solidMatch != null) {
+      final c = OfficeZipReader.resolveOoxmlColor(
+        solidMatch.group(1) ?? '',
+        themeColors: themeColors,
+        clrMap: clrMap,
+      );
+      if (c != null) return (color: c, gradient: null, image: bgImg);
+    }
+
+    final bgRefMatch = RegExp(r'<p:bgRef\b[^>]*>(.*?)</p:bgRef>', dotAll: true).firstMatch(bgXml);
+    if (bgRefMatch != null) {
+      final c = OfficeZipReader.resolveOoxmlColor(
+        bgRefMatch.group(1) ?? '',
+        themeColors: themeColors,
+        clrMap: clrMap,
+      );
+      if (c != null) return (color: c, gradient: null, image: bgImg);
+    }
+
+    return (color: null, gradient: null, image: bgImg);
+  }
+
+  static List<Color> _parseGradientStops(
+    String gradXml,
+    Map<String, Color> themeColors,
+    Map<String, String> clrMap,
+  ) {
+    final stops = <Color>[];
+    for (final gs in RegExp(r'<a:gs\b[^>]*>(.*?)</a:gs>', dotAll: true).allMatches(gradXml)) {
+      final c = OfficeZipReader.resolveOoxmlColor(
+        gs.group(1) ?? '',
+        themeColors: themeColors,
+        clrMap: clrMap,
+      );
+      if (c != null) stops.add(c);
+    }
+    return stops;
+  }
+
+  static void _parseTreeElements({
+    required String treeXml,
+    required _XformBox parentBox,
+    required double childOriginX,
+    required double childOriginY,
+    required double childExtW,
+    required double childExtH,
+    required double slideW,
+    required double slideH,
+    required Map<String, Uint8List> entries,
+    required Map<String, String> rels,
+    required Map<String, Color> themeColors,
+    required Map<String, String> clrMap,
+    required List<PptxSlideElement> outElements,
+    required Set<String> placedImagePaths,
+  }) {
+    final topRegex = RegExp(r'<(p:grpSp|p:pic|p:sp|p:graphicFrame)\b');
+    int cursor = 0;
+
+    while (cursor < treeXml.length) {
+      final m = topRegex.firstMatch(treeXml.substring(cursor));
+      if (m == null) break;
+      final tagStart = cursor + m.start;
+      final tagName = m.group(1)!;
+      final closeTag = '</$tagName>';
+      final endIdx = OfficeZipReader.findMatchingClose(treeXml, tagStart, tagName, closeTag);
+      if (endIdx == -1) break;
+
+      final block = treeXml.substring(tagStart, endIdx + closeTag.length);
+      cursor = endIdx + closeTag.length;
+
+      if (tagName == 'p:grpSp') {
+        final grpSpPr = RegExp(r'<p:grpSpPr\b[^>]*>(.*?)</p:grpSpPr>', dotAll: true).firstMatch(block)?.group(1) ?? '';
+        final xfrm = RegExp(r'<a:xfrm\b[^>]*>(.*?)</a:xfrm>', dotAll: true).firstMatch(grpSpPr)?.group(1) ?? '';
+        final offAttrs = RegExp(r'<a:off\b([^>]*)/?>').firstMatch(xfrm)?.group(1) ?? '';
+        final extAttrs = RegExp(r'<a:ext\b([^>]*)/?>').firstMatch(xfrm)?.group(1) ?? '';
+        final chOffAttrs = RegExp(r'<a:chOff\b([^>]*)/?>').firstMatch(xfrm)?.group(1) ?? '';
+        final chExtAttrs = RegExp(r'<a:chExt\b([^>]*)/?>').firstMatch(xfrm)?.group(1) ?? '';
+
+        final gx = double.tryParse(RegExp(r'\bx="(-?\d+)"').firstMatch(offAttrs)?.group(1) ?? '') ?? childOriginX;
+        final gy = double.tryParse(RegExp(r'\by="(-?\d+)"').firstMatch(offAttrs)?.group(1) ?? '') ?? childOriginY;
+        final gw = double.tryParse(RegExp(r'\bcx="(\d+)"').firstMatch(extAttrs)?.group(1) ?? '') ?? childExtW;
+        final gh = double.tryParse(RegExp(r'\bcy="(\d+)"').firstMatch(extAttrs)?.group(1) ?? '') ?? childExtH;
+        final cx = double.tryParse(RegExp(r'\bx="(-?\d+)"').firstMatch(chOffAttrs)?.group(1) ?? '') ?? 0;
+        final cy = double.tryParse(RegExp(r'\by="(-?\d+)"').firstMatch(chOffAttrs)?.group(1) ?? '') ?? 0;
+        final cw = double.tryParse(RegExp(r'\bcx="(\d+)"').firstMatch(chExtAttrs)?.group(1) ?? '') ?? gw;
+        final ch = double.tryParse(RegExp(r'\bcy="(\d+)"').firstMatch(chExtAttrs)?.group(1) ?? '') ?? gh;
+
+        final mappedGrp = _mapBox(
+          _XformBox(gx, gy, gw, gh),
+          parentBox,
+          childOriginX,
+          childOriginY,
+          childExtW,
+          childExtH,
+        );
+
+        // Strip grpSpPr so inner parser walks children cleanly
+        final innerStart = block.indexOf('</p:grpSpPr>');
+        final innerXml = innerStart != -1
+            ? block.substring(innerStart + '</p:grpSpPr>'.length, block.length - closeTag.length)
+            : block;
+
+        _parseTreeElements(
+          treeXml: innerXml,
+          parentBox: mappedGrp,
+          childOriginX: cx,
+          childOriginY: cy,
+          childExtW: cw > 0 ? cw : 1,
+          childExtH: ch > 0 ? ch : 1,
+          slideW: slideW,
+          slideH: slideH,
+          entries: entries,
+          rels: rels,
+          themeColors: themeColors,
+          clrMap: clrMap,
+          outElements: outElements,
+          placedImagePaths: placedImagePaths,
+        );
+      } else if (tagName == 'p:pic') {
+        final pic = _parsePicture(
+          block,
+          entries,
+          rels,
+          parentBox,
+          childOriginX,
+          childOriginY,
+          childExtW,
+          childExtH,
+          slideW,
+          slideH,
+          placedImagePaths,
+        );
+        if (pic != null) outElements.add(pic);
+      } else if (tagName == 'p:sp') {
+        final sp = _parseShape(
+          block,
+          parentBox,
+          childOriginX,
+          childOriginY,
+          childExtW,
+          childExtH,
+          slideW,
+          slideH,
+          themeColors,
+          clrMap,
+        );
+        if (sp != null) outElements.add(sp);
+      } else if (tagName == 'p:graphicFrame') {
+        final tbl = _parseTableGraphic(
+          block,
+          parentBox,
+          childOriginX,
+          childOriginY,
+          childExtW,
+          childExtH,
+          slideW,
+          slideH,
+          themeColors,
+          clrMap,
+        );
+        if (tbl != null) outElements.add(tbl);
+      }
+    }
+  }
+
+  static _XformBox _mapBox(
+    _XformBox local,
+    _XformBox parentBox,
+    double chOffX,
+    double chOffY,
+    double chExtW,
+    double chExtH,
+  ) {
+    final sx = chExtW > 0 ? parentBox.w / chExtW : 1.0;
+    final sy = chExtH > 0 ? parentBox.h / chExtH : 1.0;
+    return _XformBox(
+      parentBox.x + (local.x - chOffX) * sx,
+      parentBox.y + (local.y - chOffY) * sy,
+      local.w * sx,
+      local.h * sy,
+    );
   }
 
   static Uint8List? _resolveImageBytes(Map<String, Uint8List> entries, String? targetPath) {
@@ -394,11 +807,7 @@ class PptxParser {
     return bytes;
   }
 
-  static ({double x, double y, double w, double h}) _extractBounds(
-    String xml,
-    double slideW,
-    double slideH,
-  ) {
+  static _XformBox _extractRawBounds(String xml, double fallbackW, double fallbackH) {
     final xfrmMatch = RegExp(r'<a:xfrm\b[^>]*>(.*?)</a:xfrm>', dotAll: true).firstMatch(xml) ??
         RegExp(r'<p:xfrm\b[^>]*>(.*?)</p:xfrm>', dotAll: true).firstMatch(xml);
     final inner = xfrmMatch?.group(1) ?? xml;
@@ -407,95 +816,208 @@ class PptxParser {
 
     final x = double.tryParse(RegExp(r'\bx="(-?\d+)"').firstMatch(offAttrs)?.group(1) ?? '') ?? 0;
     final y = double.tryParse(RegExp(r'\by="(-?\d+)"').firstMatch(offAttrs)?.group(1) ?? '') ?? 0;
-    final w = double.tryParse(RegExp(r'\bcx="(\d+)"').firstMatch(extAttrs)?.group(1) ?? '') ?? slideW * 0.6;
-    final h = double.tryParse(RegExp(r'\bcy="(\d+)"').firstMatch(extAttrs)?.group(1) ?? '') ?? slideH * 0.25;
-    return (
-      x: x.clamp(0.0, slideW),
-      y: y.clamp(0.0, slideH),
-      w: w.clamp(1.0, slideW),
-      h: h.clamp(1.0, slideH),
-    );
+    final w = double.tryParse(RegExp(r'\bcx="(\d+)"').firstMatch(extAttrs)?.group(1) ?? '') ?? fallbackW * 0.5;
+    final h = double.tryParse(RegExp(r'\bcy="(\d+)"').firstMatch(extAttrs)?.group(1) ?? '') ?? fallbackH * 0.2;
+    return _XformBox(x, y, w, h);
   }
 
   static PptxSlideElement? _parsePicture(
     String picXml,
     Map<String, Uint8List> entries,
     Map<String, String> rels,
+    _XformBox parentBox,
+    double chOffX,
+    double chOffY,
+    double chExtW,
+    double chExtH,
     double slideW,
     double slideH,
+    Set<String> placedImagePaths,
   ) {
     final rId = RegExp(r'<a:blip\b[^>]*\br:embed="([^"]+)"').firstMatch(picXml)?.group(1) ??
         RegExp(r'<a:blip\b[^>]*\br:link="([^"]+)"').firstMatch(picXml)?.group(1);
     if (rId == null) return null;
-    final imgBytes = _resolveImageBytes(entries, rels[rId]);
+    final targetPath = rels[rId];
+    final imgBytes = _resolveImageBytes(entries, targetPath);
     if (imgBytes == null) return null;
+    if (targetPath != null) placedImagePaths.add(targetPath);
 
     final spPr = RegExp(r'<p:spPr\b[^>]*>(.*?)</p:spPr>', dotAll: true).firstMatch(picXml)?.group(1) ?? picXml;
-    final b = _extractBounds(spPr, slideW, slideH);
+    final raw = _extractRawBounds(spPr, chExtW, chExtH);
+    final mapped = _mapBox(raw, parentBox, chOffX, chOffY, chExtW, chExtH);
 
     return PptxSlideElement(
       type: PptxElementType.image,
-      x: b.x,
-      y: b.y,
-      w: b.w,
-      h: b.h,
+      x: mapped.x.clamp(0.0, slideW),
+      y: mapped.y.clamp(0.0, slideH),
+      w: mapped.w.clamp(1.0, slideW),
+      h: mapped.h.clamp(1.0, slideH),
       imageBytes: imgBytes,
     );
   }
 
-  static PptxSlideElement? _parseShape(String spXml, double slideW, double slideH) {
+  static PptxSlideElement? _parseShape(
+    String spXml,
+    _XformBox parentBox,
+    double chOffX,
+    double chOffY,
+    double chExtW,
+    double chExtH,
+    double slideW,
+    double slideH,
+    Map<String, Color> themeColors,
+    Map<String, String> clrMap,
+  ) {
     final spPr = RegExp(r'<p:spPr\b[^>]*>(.*?)</p:spPr>', dotAll: true).firstMatch(spXml)?.group(1) ?? '';
-    final b = _extractBounds(spPr, slideW, slideH);
+    final raw = _extractRawBounds(spPr, chExtW, chExtH);
+    final mapped = _mapBox(raw, parentBox, chOffX, chOffY, chExtW, chExtH);
 
-    // Fill color (ignore gradient/none unless direct solidFill in spPr)
-    Color? fillColor;
-    final spPrNoLn = spPr.replaceAll(RegExp(r'<a:ln\b[^>]*>.*?</a:ln>', dotAll: true), '');
-    final fillMatch = RegExp(r'<a:solidFill\b[^>]*>(.*?)</a:solidFill>', dotAll: true).firstMatch(spPrNoLn);
-    if (fillMatch != null) {
-      final hex = RegExp(r'<a:srgbClr\b[^>]*\bval="([0-9A-Fa-f]{6,8})"')
-          .firstMatch(fillMatch.group(1) ?? '')
-          ?.group(1);
-      fillColor = OfficeZipReader.parseHexColor(hex);
+    // Preset geometry
+    PptxShapeGeometry geom = PptxShapeGeometry.rect;
+    double? roundRadiusFraction;
+    final prst = RegExp(r'<a:prstGeom\b[^>]*\bprst="([^"]+)"').firstMatch(spPr)?.group(1);
+    if (prst == 'ellipse') {
+      geom = PptxShapeGeometry.ellipse;
+    } else if (prst == 'roundRect' || prst == 'round1Rect' || prst == 'round2SameRect') {
+      geom = PptxShapeGeometry.roundRect;
+      final adj = double.tryParse(
+        RegExp(r'<a:gd\b[^>]*\bname="adj"[^>]*\bfmla="val (\d+)"').firstMatch(spPr)?.group(1) ?? '',
+      );
+      roundRadiusFraction = adj != null ? (adj / 100000.0).clamp(0.05, 0.5) : 0.25;
     }
 
-    // Border color
+    // Fill: solidFill, gradFill, or p:style/a:fillRef
+    final spPrNoLn = spPr.replaceAll(RegExp(r'<a:ln\b[^>]*>.*?</a:ln>', dotAll: true), '');
+    final hasExplicitNoFill = spPrNoLn.contains('<a:noFill');
+    Color? fillColor;
+    List<Color>? gradientColors;
+
+    if (!hasExplicitNoFill) {
+      final gradMatch = RegExp(r'<a:gradFill\b[^>]*>(.*?)</a:gradFill>', dotAll: true).firstMatch(spPrNoLn);
+      if (gradMatch != null) {
+        final stops = _parseGradientStops(gradMatch.group(1) ?? '', themeColors, clrMap);
+        if (stops.length >= 2) {
+          gradientColors = stops;
+          fillColor = stops.first;
+        }
+      }
+      if (fillColor == null) {
+        final fillMatch = RegExp(r'<a:solidFill\b[^>]*>(.*?)</a:solidFill>', dotAll: true).firstMatch(spPrNoLn);
+        if (fillMatch != null) {
+          fillColor = OfficeZipReader.resolveOoxmlColor(
+            fillMatch.group(1) ?? '',
+            themeColors: themeColors,
+            clrMap: clrMap,
+          );
+        }
+      }
+      // Fallback to <p:style><a:fillRef idx=">0">
+      if (fillColor == null) {
+        final fillRef = RegExp(r'<a:fillRef\b([^>]*)>(.*?)</a:fillRef>', dotAll: true).firstMatch(spXml);
+        if (fillRef != null) {
+          final idxVal = int.tryParse(RegExp(r'\bidx="(\d+)"').firstMatch(fillRef.group(1) ?? '')?.group(1) ?? '0') ?? 0;
+          if (idxVal > 0) {
+            fillColor = OfficeZipReader.resolveOoxmlColor(
+              fillRef.group(2) ?? '',
+              themeColors: themeColors,
+              clrMap: clrMap,
+            );
+          }
+        }
+      }
+    }
+
+    // Border line
     Color? borderColor;
-    final lnMatch = RegExp(r'<a:ln\b[^>]*>(.*?)</a:ln>', dotAll: true).firstMatch(spPr);
+    double borderWidthPt = 1.0;
+    final lnMatch = RegExp(r'<a:ln\b([^>]*)>(.*?)</a:ln>', dotAll: true).firstMatch(spPr);
     if (lnMatch != null) {
-      final hex = RegExp(r'<a:srgbClr\b[^>]*\bval="([0-9A-Fa-f]{6,8})"')
-          .firstMatch(lnMatch.group(1) ?? '')
-          ?.group(1);
-      borderColor = OfficeZipReader.parseHexColor(hex);
+      final lnAttrs = lnMatch.group(1) ?? '';
+      final lnXml = lnMatch.group(2) ?? '';
+      if (!lnXml.contains('<a:noFill')) {
+        borderColor = OfficeZipReader.resolveOoxmlColor(
+          lnXml,
+          themeColors: themeColors,
+          clrMap: clrMap,
+        );
+        final wEmu = double.tryParse(RegExp(r'\bw="(\d+)"').firstMatch(lnAttrs)?.group(1) ?? '');
+        if (wEmu != null) borderWidthPt = (wEmu / 12700.0).clamp(0.5, 6.0);
+      }
+    }
+
+    // Style fontRef default text color
+    Color? styleFontColor;
+    final fontRefMatch = RegExp(r'<a:fontRef\b[^>]*>(.*?)</a:fontRef>', dotAll: true).firstMatch(spXml);
+    if (fontRefMatch != null) {
+      styleFontColor = OfficeZipReader.resolveOoxmlColor(
+        fontRefMatch.group(1) ?? '',
+        themeColors: themeColors,
+        clrMap: clrMap,
+      );
     }
 
     final txBody = RegExp(r'<p:txBody\b[^>]*>(.*?)</p:txBody>', dotAll: true).firstMatch(spXml)?.group(1) ?? '';
-    final paragraphs = _parseParagraphs(txBody);
+    final bodyPrAttrs = RegExp(r'<a:bodyPr\b([^>]*)/?>').firstMatch(txBody)?.group(1) ?? '';
+    final anchor = RegExp(r'\banchor="([^"]+)"').firstMatch(bodyPrAttrs)?.group(1);
+    Alignment vAnchor = Alignment.topLeft;
+    if (anchor == 'ctr') vAnchor = Alignment.centerLeft;
+    if (anchor == 'b') vAnchor = Alignment.bottomLeft;
+
+    final lIns = double.tryParse(RegExp(r'\blIns="(\d+)"').firstMatch(bodyPrAttrs)?.group(1) ?? '') ?? 91440;
+    final rIns = double.tryParse(RegExp(r'\brIns="(\d+)"').firstMatch(bodyPrAttrs)?.group(1) ?? '') ?? 91440;
+    final tIns = double.tryParse(RegExp(r'\btIns="(\d+)"').firstMatch(bodyPrAttrs)?.group(1) ?? '') ?? 45720;
+    final bIns = double.tryParse(RegExp(r'\bbIns="(\d+)"').firstMatch(bodyPrAttrs)?.group(1) ?? '') ?? 45720;
+
+    final paragraphs = _parseParagraphs(
+      txBody,
+      themeColors: themeColors,
+      clrMap: clrMap,
+      fallbackColor: styleFontColor,
+    );
     final hasText = paragraphs.any((p) => p.plainText.trim().isNotEmpty);
 
-    if (!hasText && fillColor == null && borderColor == null) return null;
+    if (!hasText && fillColor == null && gradientColors == null && borderColor == null) return null;
 
     return PptxSlideElement(
       type: PptxElementType.textBox,
-      x: b.x,
-      y: b.y,
-      w: b.w,
-      h: b.h,
+      x: mapped.x.clamp(0.0, slideW),
+      y: mapped.y.clamp(0.0, slideH),
+      w: mapped.w.clamp(1.0, slideW),
+      h: mapped.h.clamp(1.0, slideH),
+      geometry: geom,
+      roundRadiusFraction: roundRadiusFraction,
       fillColor: fillColor,
+      gradientColors: gradientColors,
       borderColor: borderColor,
+      borderWidthPt: borderWidthPt,
+      verticalAnchor: vAnchor,
+      insetsEmu: EdgeInsets.fromLTRB(lIns, tIns, rIns, bIns),
       paragraphs: paragraphs,
     );
   }
 
-  static PptxSlideElement? _parseTableGraphic(String gfXml, double slideW, double slideH) {
+  static PptxSlideElement? _parseTableGraphic(
+    String gfXml,
+    _XformBox parentBox,
+    double chOffX,
+    double chOffY,
+    double chExtW,
+    double chExtH,
+    double slideW,
+    double slideH,
+    Map<String, Color> themeColors,
+    Map<String, String> clrMap,
+  ) {
     final tblXml = RegExp(r'<a:tbl\b[^>]*>(.*?)</a:tbl>', dotAll: true).firstMatch(gfXml)?.group(1);
     if (tblXml == null) return null;
-    final b = _extractBounds(gfXml, slideW, slideH);
+    final raw = _extractRawBounds(gfXml, chExtW, chExtH);
+    final mapped = _mapBox(raw, parentBox, chOffX, chOffY, chExtW, chExtH);
 
     final rows = <List<String>>[];
     for (final tr in RegExp(r'<a:tr\b[^>]*>(.*?)</a:tr>', dotAll: true).allMatches(tblXml)) {
       final cells = <String>[];
       for (final tc in RegExp(r'<a:tc\b[^>]*>(.*?)</a:tc>', dotAll: true).allMatches(tr.group(1) ?? '')) {
-        final paras = _parseParagraphs(tc.group(1) ?? '');
+        final paras = _parseParagraphs(tc.group(1) ?? '', themeColors: themeColors, clrMap: clrMap);
         cells.add(paras.map((p) => p.plainText.trim()).where((s) => s.isNotEmpty).join('\n'));
       }
       if (cells.isNotEmpty) rows.add(cells);
@@ -504,18 +1026,32 @@ class PptxParser {
 
     return PptxSlideElement(
       type: PptxElementType.table,
-      x: b.x,
-      y: b.y,
-      w: b.w,
-      h: b.h,
+      x: mapped.x.clamp(0.0, slideW),
+      y: mapped.y.clamp(0.0, slideH),
+      w: mapped.w.clamp(1.0, slideW),
+      h: mapped.h.clamp(1.0, slideH),
       tableRows: rows,
     );
   }
 
-  static List<PptxParagraphData> _parseParagraphs(String bodyXml) {
+  static List<PptxParagraphData> _parseParagraphs(
+    String bodyXml, {
+    required Map<String, Color> themeColors,
+    required Map<String, String> clrMap,
+    Color? fallbackColor,
+  }) {
     final paragraphs = <PptxParagraphData>[];
+
+    // Optional lstStyle lvl1pPr defRPr
+    final lstDef = RegExp(r'<a:lvl1pPr\b[^>]*>.*?<a:defRPr\b([^>]*)(?:>(.*?)</a:defRPr>|/?>)', dotAll: true)
+        .firstMatch(bodyXml);
+    final lstSz = double.tryParse(RegExp(r'\bsz="(\d+)"').firstMatch(lstDef?.group(1) ?? '')?.group(1) ?? '');
+    final lstColor = lstDef != null
+        ? OfficeZipReader.resolveOoxmlColor(lstDef.group(2) ?? '', themeColors: themeColors, clrMap: clrMap)
+        : null;
+
     final pRegex = RegExp(r'<a:p\b[^>]*>(.*?)</a:p>', dotAll: true);
-    final rRegex = RegExp(r'(<a:r\b[^>]*>.*?</a:r>|<a:br\b[^>]*/?>)', dotAll: true);
+    final rRegex = RegExp(r'(<a:r\b[^>]*>.*?</a:r>|<a:fld\b[^>]*>.*?</a:fld>|<a:br\b[^>]*/?>)', dotAll: true);
 
     for (final pm in pRegex.allMatches(bodyXml)) {
       final pXml = pm.group(1) ?? '';
@@ -531,7 +1067,16 @@ class PptxParser {
       if (algn == 'r') align = TextAlign.right;
       if (algn == 'just') align = TextAlign.justify;
 
-      final bool isBullet = pPrInner.contains('<a:buChar') || pPrInner.contains('<a:buAutoNum');
+      final bool isBullet = (pPrInner.contains('<a:buChar') || pPrInner.contains('<a:buAutoNum')) &&
+          !pPrInner.contains('<a:buNone');
+
+      final pDefMatch = RegExp(r'<a:defRPr\b([^>]*)(?:>(.*?)</a:defRPr>|/?>)', dotAll: true).firstMatch(pPrInner);
+      final pDefSz = double.tryParse(RegExp(r'\bsz="(\d+)"').firstMatch(pDefMatch?.group(1) ?? '')?.group(1) ?? '');
+      final pDefBold = RegExp(r'\bb="1"').hasMatch(pDefMatch?.group(1) ?? '');
+      final pDefItalic = RegExp(r'\bi="1"').hasMatch(pDefMatch?.group(1) ?? '');
+      final pDefColor = pDefMatch != null
+          ? OfficeZipReader.resolveOoxmlColor(pDefMatch.group(2) ?? '', themeColors: themeColors, clrMap: clrMap)
+          : null;
 
       final spans = <PptxTextSpanData>[];
       for (final rm in rRegex.allMatches(pXml)) {
@@ -544,16 +1089,21 @@ class PptxParser {
         final rPrAttrs = rPrMatch?.group(1) ?? '';
         final rPrInner = rPrMatch?.group(2) ?? '';
 
-        final szRaw = int.tryParse(RegExp(r'\bsz="(\d+)"').firstMatch(rPrAttrs)?.group(1) ?? '');
-        final fontSize = szRaw != null ? (szRaw / 100.0).clamp(8.0, 64.0) : 14.0;
-        final bold = RegExp(r'\bb="1"').hasMatch(rPrAttrs);
-        final italic = RegExp(r'\bi="1"').hasMatch(rPrAttrs);
+        final szRaw = double.tryParse(RegExp(r'\bsz="(\d+)"').firstMatch(rPrAttrs)?.group(1) ?? '') ??
+            pDefSz ??
+            lstSz;
+        final fontSize = szRaw != null ? (szRaw / 100.0).clamp(7.0, 96.0) : 16.0;
+        final bold = RegExp(r'\bb="1"').hasMatch(rPrAttrs) || (!rPrAttrs.contains('b="0"') && pDefBold);
+        final italic = RegExp(r'\bi="1"').hasMatch(rPrAttrs) || (!rPrAttrs.contains('i="0"') && pDefItalic);
 
-        Color? color;
-        final clrHex = RegExp(r'<a:srgbClr\b[^>]*\bval="([0-9A-Fa-f]{6,8})"')
-            .firstMatch(rPrInner)
-            ?.group(1);
-        color = OfficeZipReader.parseHexColor(clrHex);
+        final color = OfficeZipReader.resolveOoxmlColor(
+              rPrInner,
+              themeColors: themeColors,
+              clrMap: clrMap,
+            ) ??
+            pDefColor ??
+            lstColor ??
+            fallbackColor;
 
         final tMatch = RegExp(r'<a:t\b[^>]*>(.*?)</a:t>', dotAll: true).firstMatch(token);
         final text = OfficeZipReader.decodeXmlEntities(tMatch?.group(1) ?? '');
@@ -605,6 +1155,8 @@ class DocxBlock {
   final int headingLevel; // 0 = normal, 1..4 = H1..H4
   final bool isBullet;
   final TextAlign align;
+  final Color? shadingColor;
+  final Color? leftBorderColor;
   final Uint8List? imageBytes;
   final List<List<DocxTableCell>>? tableRows;
 
@@ -614,6 +1166,8 @@ class DocxBlock {
     this.headingLevel = 0,
     this.isBullet = false,
     this.align = TextAlign.left,
+    this.shadingColor,
+    this.leftBorderColor,
     this.imageBytes,
     this.tableRows,
   });
@@ -639,14 +1193,13 @@ class DocxParser {
     final docBytes = entries['word/document.xml'];
     if (docBytes == null) return [];
 
+    final themeColors = OfficeZipReader.parseThemeColors(entries, 'word/theme/theme1.xml');
     final rels = OfficeZipReader.parseRels(entries, 'word/_rels/document.xml.rels', 'word');
     final rawXml = utf8.decode(docBytes, allowMalformed: true);
     final xml = OfficeZipReader.stripAlternateFallbacks(rawXml);
 
     final bodyXml = RegExp(r'<w:body\b[^>]*>(.*)</w:body>', dotAll: true).firstMatch(xml)?.group(1) ?? xml;
 
-    // Match top-level paragraphs and tables without nesting table paragraphs twice:
-    // Walk <w:tbl>...</w:tbl> and <w:p>...</w:p> sequentially using index cursor.
     final blocks = <DocxBlock>[];
     int cursor = 0;
     final topRegex = RegExp(r'<(w:tbl|w:p)\b', dotAll: true);
@@ -657,62 +1210,36 @@ class DocxParser {
       final tagStart = cursor + m.start;
       final tagName = m.group(1)!;
       final closeTag = '</$tagName>';
-      final endIdx = _findMatchingClose(bodyXml, tagStart, tagName, closeTag);
+      final endIdx = OfficeZipReader.findMatchingClose(bodyXml, tagStart, tagName, closeTag);
       if (endIdx == -1) break;
 
       final elementXml = bodyXml.substring(tagStart, endIdx + closeTag.length);
       cursor = endIdx + closeTag.length;
 
       if (tagName == 'w:tbl') {
-        final tbl = _parseTable(elementXml);
+        final tbl = _parseTable(elementXml, themeColors);
         if (tbl != null) blocks.add(tbl);
       } else {
-        blocks.addAll(_parseParagraphBlocks(elementXml, entries, rels));
+        blocks.addAll(_parseParagraphBlocks(elementXml, entries, rels, themeColors));
       }
     }
 
     return blocks;
   }
 
-  static int _findMatchingClose(String xml, int start, String tagName, String closeTag) {
-    final openPattern = RegExp('<$tagName(?:\\s|>|/>)');
-    int depth = 0;
-    int pos = start;
-    while (pos < xml.length) {
-      final nextOpen = xml.indexOf('<$tagName', pos);
-      final nextClose = xml.indexOf(closeTag, pos);
-      if (nextClose == -1) return -1;
-      if (nextOpen != -1 && nextOpen < nextClose) {
-        final openMatch = openPattern.matchAsPrefix(xml, nextOpen);
-        if (openMatch != null) {
-          // Check self-closing
-          final gt = xml.indexOf('>', nextOpen);
-          if (gt != -1 && gt > 0 && xml[gt - 1] == '/') {
-            pos = gt + 1;
-            continue;
-          }
-          depth++;
-          pos = nextOpen + tagName.length + 1;
-          continue;
-        }
-        pos = nextOpen + 1;
-      } else {
-        depth--;
-        if (depth <= 0) return nextClose;
-        pos = nextClose + closeTag.length;
-      }
-    }
-    return -1;
+  static Color? _resolveWordColor(String? val, Map<String, Color> themeColors) {
+    if (val == null || val.isEmpty || val.toLowerCase() == 'auto') return null;
+    return OfficeZipReader.parseHexColor(val) ?? themeColors[val];
   }
 
   static List<DocxBlock> _parseParagraphBlocks(
     String pXml,
     Map<String, Uint8List> entries,
     Map<String, String> rels,
+    Map<String, Color> themeColors,
   ) {
     final result = <DocxBlock>[];
 
-    // Check inline images inside <w:p>
     final imgMatches = RegExp(
       r'(?:<a:blip\b[^>]*\br:embed="([^"]+)"|<v:imagedata\b[^>]*\br:id="([^"]+)")',
       dotAll: true,
@@ -744,6 +1271,13 @@ class DocxParser {
       heading = 4;
     }
 
+    final shdHex = RegExp(r'<w:shd\b[^>]*\bw:fill="([0-9A-Fa-f]{6})"').firstMatch(pPr)?.group(1);
+    final shadingColor = (shdHex != null && shdHex.toUpperCase() != 'AUTO')
+        ? OfficeZipReader.parseHexColor(shdHex)
+        : null;
+    final leftBdrHex = RegExp(r'<w:left\b[^>]*\bw:color="([0-9A-Fa-f]{6})"').firstMatch(pPr)?.group(1);
+    final leftBorderColor = OfficeZipReader.parseHexColor(leftBdrHex);
+
     final bool isBullet = pPr.contains('<w:numPr');
     TextAlign align = TextAlign.left;
     final jc = RegExp(r'<w:jc\b[^>]*\bw:val="([^"]+)"').firstMatch(pPr)?.group(1);
@@ -761,7 +1295,8 @@ class DocxParser {
       final szVal = int.tryParse(RegExp(r'<w:sz\b[^>]*\bw:val="(\d+)"').firstMatch(rPr)?.group(1) ?? '');
       final fontSize = szVal != null ? (szVal / 2.0).clamp(9.0, 36.0) : null;
       final clrHex = RegExp(r'<w:color\b[^>]*\bw:val="([0-9A-Fa-f]{6})"').firstMatch(rPr)?.group(1);
-      final color = OfficeZipReader.parseHexColor(clrHex);
+      final clrTheme = RegExp(r'<w:color\b[^>]*\bw:themeColor="([^"]+)"').firstMatch(rPr)?.group(1);
+      final color = _resolveWordColor(clrHex ?? clrTheme, themeColors);
 
       final buf = StringBuffer();
       for (final token in RegExp(r'(<w:t\b[^>]*>.*?</w:t>|<w:tab\b[^>]*/?>|<w:br\b[^>]*/?>)', dotAll: true)
@@ -796,12 +1331,14 @@ class DocxParser {
         headingLevel: heading,
         isBullet: isBullet,
         align: align,
+        shadingColor: shadingColor,
+        leftBorderColor: leftBorderColor,
       ));
     }
     return result;
   }
 
-  static DocxBlock? _parseTable(String tblXml) {
+  static DocxBlock? _parseTable(String tblXml, Map<String, Color> themeColors) {
     final rows = <List<DocxTableCell>>[];
     int maxCols = 0;
     for (final tr in RegExp(r'<w:tr\b[^>]*>(.*?)</w:tr>', dotAll: true).allMatches(tblXml)) {
@@ -912,17 +1449,43 @@ class XlsxParser {
   static String _formatExcelDate(double serial) {
     if (serial < 1 || serial > 2958465) return serial.toString();
     final days = serial.floor();
-    // Excel epoch (1899-12-30 accounts for the 1900 leap-year bug)
     final dt = DateTime(1899, 12, 30).add(Duration(days: days));
     return DateFormat('dd MMM yyyy').format(dt);
   }
 
-  static List<XlsxCellStyle> _parseCellStyles(Map<String, Uint8List> entries) {
+  static Color? _parseExcelColorTag(String xmlSnippet, Map<String, Color> themeColors) {
+    final rgb = RegExp(r'\brgb="([0-9A-Fa-f]{6,8})"').firstMatch(xmlSnippet)?.group(1);
+    if (rgb != null) return OfficeZipReader.parseHexColor(rgb);
+
+    final themeIdx = int.tryParse(RegExp(r'\btheme="(\d+)"').firstMatch(xmlSnippet)?.group(1) ?? '');
+    if (themeIdx != null) {
+      const slots = ['lt1', 'dk1', 'lt2', 'dk2', 'accent1', 'accent2', 'accent3', 'accent4', 'accent5', 'accent6'];
+      if (themeIdx >= 0 && themeIdx < slots.length) {
+        final base = themeColors[slots[themeIdx]];
+        if (base != null) {
+          final tint = double.tryParse(RegExp(r'\btint="(-?[0-9.]+)"').firstMatch(xmlSnippet)?.group(1) ?? '');
+          if (tint != null) {
+            if (tint > 0) {
+              return Color.lerp(base, Colors.white, tint.clamp(0.0, 1.0));
+            } else {
+              return Color.lerp(base, Colors.black, (-tint).clamp(0.0, 1.0));
+            }
+          }
+          return base;
+        }
+      }
+    }
+    return null;
+  }
+
+  static List<XlsxCellStyle> _parseCellStyles(
+    Map<String, Uint8List> entries,
+    Map<String, Color> themeColors,
+  ) {
     final stylesBytes = entries['xl/styles.xml'];
     if (stylesBytes == null) return [];
     final xml = utf8.decode(stylesBytes, allowMalformed: true);
 
-    // Custom numFmts
     final customDateFmtIds = <int>{};
     for (final m in RegExp(r'<numFmt\b([^>]*)/?>').allMatches(xml)) {
       final attrs = m.group(1) ?? '';
@@ -933,17 +1496,15 @@ class XlsxParser {
       }
     }
 
-    // Fonts
     final fonts = <({bool bold, Color? color})>[];
     final fontsBlock = RegExp(r'<fonts\b[^>]*>(.*?)</fonts>', dotAll: true).firstMatch(xml)?.group(1) ?? '';
     for (final fm in RegExp(r'<font\b[^>]*>(.*?)</font>', dotAll: true).allMatches(fontsBlock)) {
       final fXml = fm.group(1) ?? '';
       final bold = fXml.contains('<b/>') || fXml.contains('<b ');
-      final rgb = RegExp(r'<color\b[^>]*\brgb="([0-9A-Fa-f]{6,8})"').firstMatch(fXml)?.group(1);
-      fonts.add((bold: bold, color: OfficeZipReader.parseHexColor(rgb)));
+      final clrTag = RegExp(r'<color\b([^>]*)/?>').firstMatch(fXml)?.group(1) ?? '';
+      fonts.add((bold: bold, color: _parseExcelColorTag(clrTag, themeColors)));
     }
 
-    // Fills
     final fills = <Color?>[];
     final fillsBlock = RegExp(r'<fills\b[^>]*>(.*?)</fills>', dotAll: true).firstMatch(xml)?.group(1) ?? '';
     for (final fm in RegExp(r'<fill\b[^>]*>(.*?)</fill>', dotAll: true).allMatches(fillsBlock)) {
@@ -951,12 +1512,11 @@ class XlsxParser {
       if (fXml.contains('patternType="none"') || fXml.contains('patternType="gray125"')) {
         fills.add(null);
       } else {
-        final rgb = RegExp(r'<fgColor\b[^>]*\brgb="([0-9A-Fa-f]{6,8})"').firstMatch(fXml)?.group(1);
-        fills.add(OfficeZipReader.parseHexColor(rgb));
+        final fgTag = RegExp(r'<fgColor\b([^>]*)/?>').firstMatch(fXml)?.group(1) ?? '';
+        fills.add(_parseExcelColorTag(fgTag, themeColors));
       }
     }
 
-    // cellXfs
     final result = <XlsxCellStyle>[];
     final xfsBlock = RegExp(r'<cellXfs\b[^>]*>(.*?)</cellXfs>', dotAll: true).firstMatch(xml)?.group(1) ?? '';
     for (final xm in RegExp(r'<xf\b([^>]*)(?:>.*?</xf>|/?>)', dotAll: true).allMatches(xfsBlock)) {
@@ -984,7 +1544,8 @@ class XlsxParser {
     final entries = OfficeZipReader.readEntries(bytes);
     if (entries.isEmpty) return {};
 
-    // 1. Shared strings
+    final themeColors = OfficeZipReader.parseThemeColors(entries, 'xl/theme/theme1.xml');
+
     final sharedStrings = <String>[];
     final ssBytes = entries['xl/sharedStrings.xml'];
     if (ssBytes != null) {
@@ -1001,10 +1562,8 @@ class XlsxParser {
       }
     }
 
-    // 2. Styles
-    final styles = _parseCellStyles(entries);
+    final styles = _parseCellStyles(entries, themeColors);
 
-    // 3. Workbook sheet names mapped via xl/_rels/workbook.xml.rels
     final wbRels = OfficeZipReader.parseRels(entries, 'xl/_rels/workbook.xml.rels', 'xl');
     final orderedSheets = <({String name, String path})>[];
     final wbBytes = entries['xl/workbook.xml'];

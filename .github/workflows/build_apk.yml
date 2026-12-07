@@ -113,14 +113,12 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: github.ref == 'refs/heads/main'
         with:
-          tag_name: v3.0.0
-          name: "Medhavi (मेधावी) Flutter v3.0.0 - Biometric Lock, Rich PPTX/DOCX/XLSX Viewer, Weather, Live Currency & QR Tools"
+          tag_name: v3.0.1
+          name: "Medhavi (मेधावी) Flutter v3.0.1 - Document Viewer UI Redesign & Rich PPTX Theme/Shapes/Images"
           body: |
-            ### 📱 Medhavi (मेधावी) Flutter v3.0.0 Official Release APK
-            - **1. Biometric Lock**: Fingerprint / Face Unlock alongside existing 4-digit PIN lock.
-            - **2. Rich Office File Viewer**: PPTX slides with embedded images, shapes, backgrounds & tables; DOCX rich formatting, tables & inline images; XLSX styled cells, dates & grid headers.
-            - **3. Utility Tools Upgrades**: Live third-party Currency API with offline cache & Share, QR Code PNG Share/Download/Local Save history, plus Age & BMI result sharing.
-            - **4. Home Weather Pill & Syllabus Tracker Redesign**: Compact top weather pill with city picker, and redesigned Syllabus Tracker with circular progress, filters, search, and revision stars.
-            - **5. Safe In-Place Upgrade**: Additive SQLite v10 migration preserves all existing user notes, PDFs, vault documents, quizzes, and syllabus progress.
+            ### 📱 Medhavi (मेधावी) Flutter v3.0.1 Official Release APK
+            - **1. Redesigned Document Viewer Hub**: Categories grid (All, PDF, Word, Excel, PPT, TXT with live counts), Places (Folder files, Recent, Favourites, My Creation), Search bar, and PDF Operations (Images to PDF, Merge, Compress, PDF Tools).
+            - **2. Accurate PPTX Slide Rendering**: Theme colors (`theme1.xml`), gradients, circles/pills (`ellipse`/`roundRect`), grouped shapes, accurate slide pt scaling (no clipped titles), fullscreen presentation mode, and bottom slide selector strip.
+            - **3. Enhanced DOCX & XLSX Viewers**: Word shading/callout borders, tables, inline images, and Excel themed grid styling.
           files: build/app/outputs/flutter-apk/app-release.apk
           overwrite: true
