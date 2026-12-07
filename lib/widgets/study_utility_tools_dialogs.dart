@@ -1,9 +1,16 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../database/app_database.dart';
+import '../services/share_service.dart';
 
 const Color _kUtilityPurple = Color(0xFF5B3DF5);
 const Color _kUtilityLavender = Color(0xFFF6F5FF);
@@ -515,6 +522,34 @@ class _ScientificCalculatorDialogState extends State<_ScientificCalculatorDialog
               ],
             ),
           ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: _kUtilityPurple,
+                side: const BorderSide(color: _kUtilityPurple),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              icon: const Icon(Icons.share_rounded, size: 17),
+              label: const Text('Share Age Result', style: TextStyle(fontWeight: FontWeight.bold)),
+              onPressed: () {
+                final dobStr = DateFormat('dd MMM yyyy').format(_dob);
+                final asOfStr = DateFormat('dd MMM yyyy').format(_asOfDate);
+                ShareService.shareText(
+                  '🎂 Age Calculation (Medhavi)\n'
+                  'Date of Birth: $dobStr\n'
+                  'As of: $asOfStr\n'
+                  'Exact Age: $years Years, $months Months, $days Days\n'
+                  'Total Months: ${years * 12 + months}\n'
+                  'Total Weeks: ${totalDays ~/ 7}\n'
+                  'Total Days: $totalDays\n'
+                  'Next Birthday In: $nextBdayDays days',
+                  title: 'Age Result',
+                );
+              },
+            ),
+          ),
         ],
       ],
     );
@@ -695,6 +730,34 @@ class _ScientificCalculatorDialogState extends State<_ScientificCalculatorDialog
             ],
           ),
         ),
+        if (bmi > 0) ...[
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: _kUtilityPurple,
+                side: const BorderSide(color: _kUtilityPurple),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              icon: const Icon(Icons.share_rounded, size: 17),
+              label: const Text('Share BMI Result', style: TextStyle(fontWeight: FontWeight.bold)),
+              onPressed: () {
+                final heightDesc = _useMetric
+                    ? '${_heightCmCtrl.text.trim()} cm'
+                    : '${_heightFtCtrl.text.trim()} ft ${_heightInCtrl.text.trim()} in';
+                final weightDesc = '${_weightCtrl.text.trim()} ${_useMetric ? 'kg' : 'lbs'}';
+                ShareService.shareText(
+                  '⚖️ BMI Report (Medhavi)\n'
+                  'Height: $heightDesc | Weight: $weightDesc\n'
+                  'BMI: ${bmi.toStringAsFixed(1)} ($category)\n'
+                  'Healthy Weight Range: ${minHealthyKg.toStringAsFixed(1)} – ${maxHealthyKg.toStringAsFixed(1)} kg',
+                  title: 'BMI Report',
+                );
+              },
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -955,19 +1018,45 @@ class _UnitConverterDialogState extends State<_UnitConverterDialog> with SingleT
   String _tempFrom = 'Celsius (°C)';
   String _tempTo = 'Fahrenheit (°F)';
 
-  // Currency (base: INR approximate reference rates)
-  static const Map<String, double> _currencyToInr = {
-    'INR (₹)': 1.0,
-    'USD (\$)': 84.5,
-    'EUR (€)': 91.2,
-    'GBP (£)': 107.4,
-    'AED (د.إ)': 23.0,
-    'JPY (¥)': 0.56,
-    'AUD (A\$)': 55.1,
-    'CAD (C\$)': 60.8,
+  // Currency (USD-based rates; live third-party API with offline cache fallback)
+  static const String _ratesCacheKey = 'currency_live_rates_usd_v1';
+  static const String _ratesUpdatedKey = 'currency_live_rates_updated_v1';
+  static const Map<String, String> _currencyLabels = {
+    'INR': 'INR (₹)',
+    'USD': 'USD (\$)',
+    'EUR': 'EUR (€)',
+    'GBP': 'GBP (£)',
+    'AED': 'AED (د.إ)',
+    'JPY': 'JPY (¥)',
+    'AUD': 'AUD (A\$)',
+    'CAD': 'CAD (C\$)',
+    'SGD': 'SGD (S\$)',
+    'CHF': 'CHF (Fr)',
+    'SAR': 'SAR (﷼)',
+    'CNY': 'CNY (¥)',
   };
-  String _curFrom = 'USD (\$)';
-  String _curTo = 'INR (₹)';
+
+  // Fallback USD -> Currency rates if offline and never fetched
+  Map<String, double> _usdRates = {
+    'USD': 1.0,
+    'INR': 84.5,
+    'EUR': 0.92,
+    'GBP': 0.79,
+    'AED': 3.67,
+    'JPY': 150.5,
+    'AUD': 1.53,
+    'CAD': 1.39,
+    'SGD': 1.34,
+    'CHF': 0.88,
+    'SAR': 3.75,
+    'CNY': 7.24,
+  };
+  String _curFrom = 'USD';
+  String _curTo = 'INR';
+  bool _isFetchingRates = false;
+  bool _isLiveRate = false;
+  DateTime? _ratesUpdatedAt;
+  String? _rateError;
 
   @override
   void initState() {
@@ -976,6 +1065,109 @@ class _UnitConverterDialogState extends State<_UnitConverterDialog> with SingleT
     _tabCtrl.addListener(() {
       if (mounted) setState(() {});
     });
+    _loadAndFetchCurrencyRates();
+  }
+
+  Future<void> _loadAndFetchCurrencyRates() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final cachedJson = prefs.getString(_ratesCacheKey);
+      final updatedMs = prefs.getInt(_ratesUpdatedKey);
+      if (cachedJson != null) {
+        final decoded = jsonDecode(cachedJson) as Map<String, dynamic>;
+        final loaded = <String, double>{};
+        decoded.forEach((k, v) {
+          if (v is num) loaded[k] = v.toDouble();
+        });
+        if (loaded.isNotEmpty && mounted) {
+          setState(() {
+            _usdRates = {..._usdRates, ...loaded};
+            _isLiveRate = true;
+            if (updatedMs != null) {
+              _ratesUpdatedAt = DateTime.fromMillisecondsSinceEpoch(updatedMs);
+            }
+          });
+        }
+      }
+    } catch (_) {}
+
+    // Auto-refresh if no timestamp or older than 30 minutes
+    final shouldFetch = _ratesUpdatedAt == null ||
+        DateTime.now().difference(_ratesUpdatedAt!).inMinutes >= 30;
+    if (shouldFetch) {
+      await _fetchLiveCurrencyRates();
+    }
+  }
+
+  Future<void> _fetchLiveCurrencyRates() async {
+    if (_isFetchingRates) return;
+    setState(() {
+      _isFetchingRates = true;
+      _rateError = null;
+    });
+
+    Map<String, double>? fetched;
+
+    // Primary: open.er-api.com (no API key required, supports INR/AED/SAR/etc.)
+    try {
+      final resp = await http
+          .get(Uri.parse('https://open.er-api.com/v6/latest/USD'))
+          .timeout(const Duration(seconds: 8));
+      if (resp.statusCode == 200) {
+        final json = jsonDecode(resp.body) as Map<String, dynamic>;
+        final rates = json['rates'] as Map<String, dynamic>?;
+        if (rates != null && rates.isNotEmpty) {
+          fetched = {};
+          for (final code in _currencyLabels.keys) {
+            final v = rates[code];
+            if (v is num) fetched[code] = v.toDouble();
+          }
+          fetched['USD'] = 1.0;
+        }
+      }
+    } catch (_) {}
+
+    // Fallback: api.frankfurter.app
+    if (fetched == null || fetched.length < 4) {
+      try {
+        final resp = await http
+            .get(Uri.parse('https://api.frankfurter.app/latest?from=USD'))
+            .timeout(const Duration(seconds: 8));
+        if (resp.statusCode == 200) {
+          final json = jsonDecode(resp.body) as Map<String, dynamic>;
+          final rates = json['rates'] as Map<String, dynamic>?;
+          if (rates != null && rates.isNotEmpty) {
+            fetched = {'USD': 1.0};
+            for (final code in _currencyLabels.keys) {
+              final v = rates[code];
+              if (v is num) fetched[code] = v.toDouble();
+            }
+          }
+        }
+      } catch (_) {}
+    }
+
+    if (!mounted) return;
+    if (fetched != null && fetched.isNotEmpty) {
+      final now = DateTime.now();
+      setState(() {
+        _usdRates = {..._usdRates, ...fetched!};
+        _isLiveRate = true;
+        _ratesUpdatedAt = now;
+        _isFetchingRates = false;
+        _rateError = null;
+      });
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(_ratesCacheKey, jsonEncode(_usdRates));
+        await prefs.setInt(_ratesUpdatedKey, now.millisecondsSinceEpoch);
+      } catch (_) {}
+    } else {
+      setState(() {
+        _isFetchingRates = false;
+        _rateError = 'Offline — showing ${_isLiveRate ? "last cached" : "reference"} rates';
+      });
+    }
   }
 
   @override
@@ -983,6 +1175,13 @@ class _UnitConverterDialogState extends State<_UnitConverterDialog> with SingleT
     _tabCtrl.dispose();
     _inputCtrl.dispose();
     super.dispose();
+  }
+
+  double _computeCurrencyAmount(double val) {
+    final fromRate = _usdRates[_curFrom] ?? 1.0;
+    final toRate = _usdRates[_curTo] ?? 1.0;
+    if (fromRate <= 0) return 0.0;
+    return (val / fromRate) * toRate;
   }
 
   String _computeResult() {
@@ -1006,9 +1205,8 @@ class _UnitConverterDialogState extends State<_UnitConverterDialog> with SingleT
         return '${_fmt(res)} $_tempTo';
       case 3:
       default:
-        final inr = val * (_currencyToInr[_curFrom] ?? 1.0);
-        final res = inr / (_currencyToInr[_curTo] ?? 1.0);
-        return '${_fmt(res)} $_curTo';
+        final res = _computeCurrencyAmount(val);
+        return '${_fmt(res)} ${_currencyLabels[_curTo] ?? _curTo}';
     }
   }
 
@@ -1023,7 +1221,7 @@ class _UnitConverterDialogState extends State<_UnitConverterDialog> with SingleT
             ? _weightFactors.keys.toList()
             : idx == 2
                 ? _tempUnits
-                : _currencyToInr.keys.toList();
+                : _currencyLabels.keys.toList();
 
     final String fromVal = idx == 0
         ? _lenFrom
@@ -1040,110 +1238,218 @@ class _UnitConverterDialogState extends State<_UnitConverterDialog> with SingleT
                 ? _tempTo
                 : _curTo;
 
+    final resultText = _computeResult();
+    final inputRaw = _inputCtrl.text.trim().isEmpty ? '0' : _inputCtrl.text.trim();
+    final oneUnitRate = idx == 3 ? _computeCurrencyAmount(1.0) : 0.0;
+
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      title: const Row(
+      title: Row(
         children: [
-          Icon(Icons.swap_horiz_rounded, color: _kUtilityPurple),
-          SizedBox(width: 8),
-          Text('Unit Converters', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+          const Icon(Icons.swap_horiz_rounded, color: _kUtilityPurple),
+          const SizedBox(width: 8),
+          const Expanded(
+            child: Text('Unit Converters', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+          ),
+          if (idx == 3)
+            IconButton(
+              tooltip: 'Refresh Live Rates',
+              visualDensity: VisualDensity.compact,
+              onPressed: _isFetchingRates ? null : _fetchLiveCurrencyRates,
+              icon: _isFetchingRates
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: _kUtilityPurple),
+                    )
+                  : const Icon(Icons.refresh_rounded, color: _kUtilityPurple, size: 20),
+            ),
         ],
       ),
       content: SizedBox(
-        width: 320,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TabBar(
-              controller: _tabCtrl,
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              labelColor: _kUtilityPurple,
-              indicatorColor: _kUtilityPurple,
-              labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-              tabs: const [
-                Tab(text: 'Length'),
-                Tab(text: 'Weight'),
-                Tab(text: 'Temp'),
-                Tab(text: 'Currency'),
-              ],
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: _inputCtrl,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                labelText: 'Enter Value',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                isDense: true,
+        width: 325,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TabBar(
+                controller: _tabCtrl,
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                labelColor: _kUtilityPurple,
+                indicatorColor: _kUtilityPurple,
+                labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                tabs: const [
+                  Tab(text: 'Length'),
+                  Tab(text: 'Weight'),
+                  Tab(text: 'Temp'),
+                  Tab(text: 'Currency'),
+                ],
               ),
-            ),
-            const SizedBox(height: 10),
-            DropdownButtonFormField<String>(
-              value: fromVal,
-              decoration: InputDecoration(
-                labelText: 'From',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                isDense: true,
-              ),
-              items: currentKeys
-                  .map((k) => DropdownMenuItem(value: k, child: Text(k, style: const TextStyle(fontSize: 13))))
-                  .toList(),
-              onChanged: (v) {
-                if (v == null) return;
-                setState(() {
-                  if (idx == 0) _lenFrom = v;
-                  if (idx == 1) _wtFrom = v;
-                  if (idx == 2) _tempFrom = v;
-                  if (idx == 3) _curFrom = v;
-                });
-              },
-            ),
-            const SizedBox(height: 10),
-            DropdownButtonFormField<String>(
-              value: toVal,
-              decoration: InputDecoration(
-                labelText: 'To',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                isDense: true,
-              ),
-              items: currentKeys
-                  .map((k) => DropdownMenuItem(value: k, child: Text(k, style: const TextStyle(fontSize: 13))))
-                  .toList(),
-              onChanged: (v) {
-                if (v == null) return;
-                setState(() {
-                  if (idx == 0) _lenTo = v;
-                  if (idx == 1) _wtTo = v;
-                  if (idx == 2) _tempTo = v;
-                  if (idx == 3) _curTo = v;
-                });
-              },
-            ),
-            const SizedBox(height: 14),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: const Color(0xFFEDE9FE),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Text(
-                _computeResult(),
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: _kUtilityPurple),
-              ),
-            ),
-            if (idx == 3)
-              const Padding(
-                padding: EdgeInsets.only(top: 6),
-                child: Text(
-                  'Offline approximate reference rates',
-                  style: TextStyle(fontSize: 10.5, color: Colors.grey),
+              const SizedBox(height: 14),
+              TextField(
+                controller: _inputCtrl,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  labelText: 'Enter Value',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  isDense: true,
                 ),
               ),
-          ],
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                value: fromVal,
+                decoration: InputDecoration(
+                  labelText: 'From',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  isDense: true,
+                ),
+                items: currentKeys
+                    .map((k) => DropdownMenuItem(
+                          value: k,
+                          child: Text(
+                            idx == 3 ? (_currencyLabels[k] ?? k) : k,
+                            style: const TextStyle(fontSize: 13),
+                          ),
+                        ))
+                    .toList(),
+                onChanged: (v) {
+                  if (v == null) return;
+                  setState(() {
+                    if (idx == 0) _lenFrom = v;
+                    if (idx == 1) _wtFrom = v;
+                    if (idx == 2) _tempFrom = v;
+                    if (idx == 3) _curFrom = v;
+                  });
+                },
+              ),
+              const SizedBox(height: 6),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    foregroundColor: _kUtilityPurple,
+                  ),
+                  icon: const Icon(Icons.swap_vert_rounded, size: 17),
+                  label: const Text('Swap', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                  onPressed: () {
+                    setState(() {
+                      if (idx == 0) {
+                        final t = _lenFrom;
+                        _lenFrom = _lenTo;
+                        _lenTo = t;
+                      } else if (idx == 1) {
+                        final t = _wtFrom;
+                        _wtFrom = _wtTo;
+                        _wtTo = t;
+                      } else if (idx == 2) {
+                        final t = _tempFrom;
+                        _tempFrom = _tempTo;
+                        _tempTo = t;
+                      } else {
+                        final t = _curFrom;
+                        _curFrom = _curTo;
+                        _curTo = t;
+                      }
+                    });
+                  },
+                ),
+              ),
+              DropdownButtonFormField<String>(
+                value: toVal,
+                decoration: InputDecoration(
+                  labelText: 'To',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  isDense: true,
+                ),
+                items: currentKeys
+                    .map((k) => DropdownMenuItem(
+                          value: k,
+                          child: Text(
+                            idx == 3 ? (_currencyLabels[k] ?? k) : k,
+                            style: const TextStyle(fontSize: 13),
+                          ),
+                        ))
+                    .toList(),
+                onChanged: (v) {
+                  if (v == null) return;
+                  setState(() {
+                    if (idx == 0) _lenTo = v;
+                    if (idx == 1) _wtTo = v;
+                    if (idx == 2) _tempTo = v;
+                    if (idx == 3) _curTo = v;
+                  });
+                },
+              ),
+              const SizedBox(height: 14),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEDE9FE),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Column(
+                  children: [
+                    Text(
+                      resultText,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold, color: _kUtilityPurple),
+                    ),
+                    if (idx == 3) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        '1 $_curFrom = ${_fmt(oneUnitRate)} $_curTo',
+                        style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569), fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (idx == 3) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _rateError ??
+                      (_isLiveRate && _ratesUpdatedAt != null
+                          ? 'Live API rates • Updated ${DateFormat('dd MMM, hh:mm a').format(_ratesUpdatedAt!)}'
+                          : 'Fetching live exchange rates...'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    color: _rateError != null ? Colors.orange.shade800 : Colors.green.shade700,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: _kUtilityPurple,
+                      side: const BorderSide(color: _kUtilityPurple),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    icon: const Icon(Icons.share_rounded, size: 17),
+                    label: const Text('Share Conversion', style: TextStyle(fontWeight: FontWeight.bold)),
+                    onPressed: () {
+                      final rateStamp = _ratesUpdatedAt != null
+                          ? DateFormat('dd MMM yyyy, hh:mm a').format(_ratesUpdatedAt!)
+                          : 'Reference';
+                      ShareService.shareText(
+                        '💱 Currency Conversion (Medhavi)\n'
+                        '$inputRaw ${_currencyLabels[_curFrom] ?? _curFrom} = $resultText\n'
+                        'Rate: 1 $_curFrom = ${_fmt(oneUnitRate)} $_curTo\n'
+                        'Updated: $rateStamp',
+                        title: 'Currency Conversion',
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
       actions: [
@@ -1289,11 +1595,139 @@ class _QrCodeToolDialog extends StatefulWidget {
 
 class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
   final _ctrl = TextEditingController(text: 'https://medhavi.study');
+  final _labelCtrl = TextEditingController();
+  List<Map<String, dynamic>> _savedQrs = [];
+  bool _showSavedList = false;
+  bool _isSavingOrSharing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSavedQrs();
+  }
 
   @override
   void dispose() {
     _ctrl.dispose();
+    _labelCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadSavedQrs() async {
+    try {
+      final db = await AppDatabase.instance.database;
+      final rows = await db.query('saved_qr_codes', orderBy: 'created_at DESC');
+      if (mounted) {
+        setState(() => _savedQrs = rows);
+      }
+    } catch (_) {}
+  }
+
+  Future<Uint8List?> _renderQrPngBytes(List<List<bool>> matrix) async {
+    try {
+      const double imageSize = 640;
+      const double padding = 48;
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder, const Rect.fromLTWH(0, 0, imageSize, imageSize));
+
+      // White quiet-zone background
+      canvas.drawRect(
+        const Rect.fromLTWH(0, 0, imageSize, imageSize),
+        Paint()..color = Colors.white,
+      );
+
+      final n = matrix.length;
+      final cell = (imageSize - padding * 2) / n;
+      final darkPaint = Paint()..color = const Color(0xFF1E1B4B);
+      for (int r = 0; r < n; r++) {
+        for (int c = 0; c < n; c++) {
+          if (matrix[r][c]) {
+            canvas.drawRect(
+              Rect.fromLTWH(padding + c * cell, padding + r * cell, cell + 0.4, cell + 0.4),
+              darkPaint,
+            );
+          }
+        }
+      }
+
+      final picture = recorder.endRecording();
+      final img = await picture.toImage(imageSize.toInt(), imageSize.toInt());
+      final byteData = await img.toByteData(format: ui.ImageByteFormat.png);
+      return byteData?.buffer.asUint8List();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _shareQr(List<List<bool>> matrix, String text) async {
+    if (_isSavingOrSharing) return;
+    setState(() => _isSavingOrSharing = true);
+    try {
+      final bytes = await _renderQrPngBytes(matrix);
+      if (bytes == null) return;
+      final tempDir = await getTemporaryDirectory();
+      final file = File('${tempDir.path}/medhavi_qr_${DateTime.now().millisecondsSinceEpoch}.png');
+      await file.writeAsBytes(bytes, flush: true);
+      await ShareService.shareFile(file.path, title: 'QR Code: $text', mimeType: 'image/png');
+    } finally {
+      if (mounted) setState(() => _isSavingOrSharing = false);
+    }
+  }
+
+  Future<void> _downloadQr(List<List<bool>> matrix) async {
+    if (_isSavingOrSharing) return;
+    setState(() => _isSavingOrSharing = true);
+    try {
+      final bytes = await _renderQrPngBytes(matrix);
+      if (bytes == null) return;
+      final fileName = 'Medhavi_QR_${DateTime.now().millisecondsSinceEpoch}.png';
+      final savedLocation = await ShareService.saveImageToDownloads(bytes, fileName);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            savedLocation != null
+                ? 'QR saved to $savedLocation'
+                : 'Failed to save QR image',
+          ),
+          backgroundColor: savedLocation != null ? const Color(0xFF059669) : Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isSavingOrSharing = false);
+    }
+  }
+
+  Future<void> _saveLocally(String text) async {
+    final label = _labelCtrl.text.trim().isNotEmpty
+        ? _labelCtrl.text.trim()
+        : (text.length > 28 ? '${text.substring(0, 28)}...' : text);
+    try {
+      final db = await AppDatabase.instance.database;
+      await db.insert('saved_qr_codes', {
+        'label': label,
+        'content': text,
+        'created_at': DateTime.now().millisecondsSinceEpoch,
+      });
+      _labelCtrl.clear();
+      await _loadSavedQrs();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Saved "$label" locally!'),
+            backgroundColor: _kUtilityPurple,
+          ),
+        );
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _deleteSavedQr(int id) async {
+    try {
+      final db = await AppDatabase.instance.database;
+      await db.delete('saved_qr_codes', where: 'id = ?', whereArgs: [id]);
+      await _loadSavedQrs();
+    } catch (_) {}
   }
 
   @override
@@ -1303,56 +1737,124 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
 
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      title: const Row(
+      title: Row(
         children: [
-          Icon(Icons.qr_code_2_rounded, color: Color(0xFFEA580C)),
-          SizedBox(width: 8),
-          Text('QR Code Generator', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+          const Icon(Icons.qr_code_2_rounded, color: Color(0xFFEA580C)),
+          const SizedBox(width: 8),
+          const Expanded(
+            child: Text('QR Code Generator', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+          ),
+          TextButton.icon(
+            style: TextButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              foregroundColor: _kUtilityPurple,
+            ),
+            icon: Icon(_showSavedList ? Icons.qr_code_rounded : Icons.bookmarks_outlined, size: 16),
+            label: Text(
+              _showSavedList ? 'Create' : 'Saved (${_savedQrs.length})',
+              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+            ),
+            onPressed: () => setState(() => _showSavedList = !_showSavedList),
+          ),
         ],
       ),
       content: SizedBox(
-        width: 300,
+        width: 320,
         child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: _ctrl,
-                maxLines: 2,
-                onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(
-                  labelText: 'Enter Link, Note or Text (up to 78 chars)',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                  isDense: true,
+          child: _showSavedList
+              ? _buildSavedQrsView()
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(
+                      controller: _ctrl,
+                      maxLines: 2,
+                      onChanged: (_) => setState(() {}),
+                      decoration: InputDecoration(
+                        labelText: 'Enter Link, Note or Text (up to 78 bytes)',
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                        isDense: true,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _labelCtrl,
+                      decoration: InputDecoration(
+                        labelText: 'Label (Optional, for local save)',
+                        hintText: 'e.g. My Notes Link / WiFi',
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                        isDense: true,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    if (matrix == null)
+                      const Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Text('Text too long (max 78 UTF-8 bytes for offline QR).',
+                            style: TextStyle(color: Colors.redAccent, fontSize: 12)),
+                      )
+                    else ...[
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: const Color(0xFFE0DAFF)),
+                        ),
+                        child: CustomPaint(
+                          size: const Size(185, 185),
+                          painter: _QrMatrixPainter(matrix),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: _kUtilityPurple,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(vertical: 9),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              ),
+                              icon: const Icon(Icons.share_rounded, size: 16),
+                              label: const Text('Share', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                              onPressed: _isSavingOrSharing ? null : () => _shareQr(matrix, text),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF059669),
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(vertical: 9),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              ),
+                              icon: const Icon(Icons.download_rounded, size: 16),
+                              label: const Text('Download', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                              onPressed: _isSavingOrSharing ? null : () => _downloadQr(matrix),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFFEA580C),
+                            side: const BorderSide(color: Color(0xFFEA580C)),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          icon: const Icon(Icons.bookmark_add_outlined, size: 17),
+                          label: const Text('Save Locally in App', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
+                          onPressed: () => _saveLocally(text),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
-              ),
-              const SizedBox(height: 16),
-              if (matrix == null)
-                const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Text('Text too long (max 78 UTF-8 bytes for offline QR).',
-                      style: TextStyle(color: Colors.redAccent, fontSize: 12)),
-                )
-              else
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: const Color(0xFFE0DAFF)),
-                  ),
-                  child: CustomPaint(
-                    size: const Size(190, 190),
-                    painter: _QrMatrixPainter(matrix),
-                  ),
-                ),
-              const SizedBox(height: 8),
-              const Text(
-                'Scan with any phone camera',
-                style: TextStyle(fontSize: 11, color: Colors.grey),
-              ),
-            ],
-          ),
         ),
       ),
       actions: [
@@ -1367,6 +1869,96 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
         ),
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
       ],
+    );
+  }
+
+  Widget _buildSavedQrsView() {
+    if (_savedQrs.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 28),
+        child: Column(
+          children: [
+            Icon(Icons.qr_code_2_rounded, size: 42, color: Colors.grey),
+            SizedBox(height: 8),
+            Text('No saved QR codes yet.', style: TextStyle(fontWeight: FontWeight.w600)),
+            SizedBox(height: 4),
+            Text(
+              'Generate a QR and tap "Save Locally in App" to keep it here.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: Colors.grey),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: _savedQrs.map((item) {
+        final id = item['id'] as int;
+        final label = (item['label'] as String?) ?? 'QR';
+        final content = (item['content'] as String?) ?? '';
+        final matrix = _PureQrEncoder.encode(content);
+        return Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: _kUtilityLavender,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFE0DAFF)),
+          ),
+          child: Row(
+            children: [
+              if (matrix != null)
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: CustomPaint(
+                    size: const Size(42, 42),
+                    painter: _QrMatrixPainter(matrix),
+                  ),
+                ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: InkWell(
+                  onTap: () {
+                    setState(() {
+                      _ctrl.text = content;
+                      _labelCtrl.text = label;
+                      _showSavedList = false;
+                    });
+                  },
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                      Text(content, maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                    ],
+                  ),
+                ),
+              ),
+              if (matrix != null)
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  tooltip: 'Share QR',
+                  icon: const Icon(Icons.share_rounded, size: 18, color: _kUtilityPurple),
+                  onPressed: () => _shareQr(matrix, content),
+                ),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                tooltip: 'Delete',
+                icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
+                onPressed: () => _deleteSavedQr(id),
+              ),
+            ],
+          ),
+        );
+      }).toList(),
     );
   }
 }

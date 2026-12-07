@@ -19,7 +19,7 @@ class AppDatabase {
 
     final db = await openDatabase(
       path,
-      version: 9,
+      version: 10,
       onCreate: _createDB,
       onUpgrade: _onUpgrade,
     );
@@ -30,6 +30,7 @@ class AppDatabase {
     await _upgradeToV7(db);
     await _upgradeToV8(db);
     await _upgradeToV9(db);
+    await _upgradeToV10(db);
     return db;
   }
 
@@ -58,6 +59,22 @@ class AppDatabase {
     if (oldVersion < 9) {
       await _upgradeToV9(db);
     }
+    if (oldVersion < 10) {
+      await _upgradeToV10(db);
+    }
+  }
+
+  Future<void> _upgradeToV10(Database db) async {
+    try {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS saved_qr_codes (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          label TEXT NOT NULL,
+          content TEXT NOT NULL,
+          created_at INTEGER NOT NULL
+        )
+      ''');
+    } catch (_) {}
   }
 
   Future<void> _upgradeToV9(Database db) async {
@@ -393,6 +410,7 @@ class AppDatabase {
 
     await _createReadingLogsTable(db);
     await _upgradeToV7(db);
+    await _upgradeToV10(db);
   }
 
   Future<void> close() async {

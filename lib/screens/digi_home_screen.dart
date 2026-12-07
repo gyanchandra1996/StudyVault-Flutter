@@ -20,6 +20,7 @@ import '../widgets/master_control_section.dart';
 import '../widgets/task_reminder_sheet.dart';
 import '../widgets/exam_analytics_modal.dart';
 import '../services/task_reminder_service.dart';
+import '../services/weather_service.dart';
 import '../theme/app_design.dart';
 import 'all_in_one_file_viewer_screen.dart';
 import 'pdf_reader_screen.dart';
@@ -54,6 +55,8 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
   List<QuizQuestion> _allQuestions = [];
   int _docVaultCount = 0;
   int _readingRefreshSignal = 0;
+  WeatherSnapshot? _weather;
+  bool _isWeatherLoading = false;
 
   @override
   bool get wantKeepAlive => true;
@@ -65,7 +68,167 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
       if (!mounted) return;
       Provider.of<StudyProvider>(context, listen: false).loadInitialData();
       _loadAssessmentData();
+      _loadWeather();
     });
+  }
+
+  Future<void> _loadWeather({bool forceRefresh = false}) async {
+    final cached = await WeatherService.getCachedWeather();
+    if (cached != null && mounted && _weather == null) {
+      setState(() => _weather = cached);
+    }
+    if (mounted) setState(() => _isWeatherLoading = true);
+    final fresh = await WeatherService.loadWeather(forceRefresh: forceRefresh);
+    if (mounted) {
+      setState(() {
+        if (fresh != null) _weather = fresh;
+        _isWeatherLoading = false;
+      });
+    }
+  }
+
+  void _showWeatherCityDialog() {
+    final searchCtrl = TextEditingController();
+    List<WeatherCityMatch> results = [];
+    bool searching = false;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) {
+          final w = _weather;
+          return AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+            title: Row(
+              children: [
+                Icon(w?.iconData ?? Icons.wb_sunny_rounded, color: w?.iconColor ?? Colors.amber),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text('Weather & Location', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold)),
+                ),
+                IconButton(
+                  tooltip: 'Refresh Weather',
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.refresh_rounded, color: AppDesign.primary),
+                  onPressed: () async {
+                    Navigator.pop(ctx);
+                    await _loadWeather(forceRefresh: true);
+                  },
+                ),
+              ],
+            ),
+            content: SizedBox(
+              width: 310,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (w != null)
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppDesign.primarySoft,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(w.iconData, size: 32, color: w.iconColor),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${w.temperatureC.round()}°C • ${w.conditionLabel}',
+                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF1E293B)),
+                                ),
+                                Text(
+                                  w.city,
+                                  style: const TextStyle(fontSize: 12, color: Color(0xFF475569)),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: searchCtrl,
+                    decoration: InputDecoration(
+                      labelText: 'Change City',
+                      hintText: 'e.g. Lucknow, Mumbai, Patna',
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      isDense: true,
+                      suffixIcon: IconButton(
+                        icon: const Icon(Icons.search_rounded),
+                        onPressed: () async {
+                          setDlgState(() => searching = true);
+                          final list = await WeatherService.searchCities(searchCtrl.text);
+                          setDlgState(() {
+                            results = list;
+                            searching = false;
+                          });
+                        },
+                      ),
+                    ),
+                    onSubmitted: (val) async {
+                      setDlgState(() => searching = true);
+                      final list = await WeatherService.searchCities(val);
+                      setDlgState(() {
+                        results = list;
+                        searching = false;
+                      });
+                    },
+                  ),
+                  if (searching)
+                    const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  else if (results.isNotEmpty)
+                    Container(
+                      constraints: const BoxConstraints(maxHeight: 180),
+                      margin: const EdgeInsets.only(top: 8),
+                      child: ListView.builder(
+                        shrinkWrap: true,
+                        itemCount: results.length,
+                        itemBuilder: (_, i) {
+                          final city = results[i];
+                          return ListTile(
+                            dense: true,
+                            leading: const Icon(Icons.location_on_outlined, size: 18, color: AppDesign.primary),
+                            title: Text(city.displayLabel, style: const TextStyle(fontSize: 12.5)),
+                            onTap: () async {
+                              Navigator.pop(ctx);
+                              if (mounted) setState(() => _isWeatherLoading = true);
+                              final updated = await WeatherService.fetchAndSaveForLocation(
+                                city: city.name,
+                                latitude: city.latitude,
+                                longitude: city.longitude,
+                                saveAsDefault: true,
+                              );
+                              if (mounted) {
+                                setState(() {
+                                  if (updated != null) _weather = updated;
+                                  _isWeatherLoading = false;
+                                });
+                              }
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+            ],
+          );
+        },
+      ),
+    );
   }
 
   Future<void> _loadAssessmentData() async {
@@ -258,6 +421,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
         onRefresh: () async {
           await Provider.of<StudyProvider>(context, listen: false).loadInitialData();
           await _loadAssessmentData();
+          _loadWeather(forceRefresh: true);
           if (mounted) setState(() => _readingRefreshSignal++);
         },
         child: SingleChildScrollView(
@@ -296,20 +460,73 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                         child: const Icon(Icons.school_rounded, color: AppDesign.primary, size: 20),
                       ),
                       const SizedBox(width: 9),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Medhavi',
-                            style: AppDesign.appTitle(isDark),
-                          ),
-                          const Text(
-                            'SMART EXAM VAULT',
-                            style: AppDesign.appSubtitle,
-                          ),
-                        ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Medhavi',
+                              style: AppDesign.appTitle(isDark),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const Text(
+                              'SMART EXAM VAULT',
+                              style: AppDesign.appSubtitle,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
                       ),
-                      const Spacer(),
+                      const SizedBox(width: 6),
+                      // Compact Top Weather Pill
+                      InkWell(
+                        onTap: _showWeatherCityDialog,
+                        borderRadius: BorderRadius.circular(14),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: isDark ? AppDesign.cardDark : Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: isDark ? Colors.white10 : AppDesign.borderLight,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (_isWeatherLoading && _weather == null)
+                                const SizedBox(
+                                  width: 13,
+                                  height: 13,
+                                  child: CircularProgressIndicator(strokeWidth: 1.8, color: AppDesign.primary),
+                                )
+                              else
+                                Icon(
+                                  _weather?.iconData ?? Icons.wb_sunny_rounded,
+                                  size: 15,
+                                  color: _weather?.iconColor ?? const Color(0xFFF59E0B),
+                                ),
+                              const SizedBox(width: 4),
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 74),
+                                child: Text(
+                                  _weather != null
+                                      ? '${_weather!.temperatureC.round()}° ${_weather!.city}'
+                                      : '--°',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: isDark ? Colors.white : AppDesign.textPrimaryLight,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 7),
                       // Notification Bell with Live Reminder Badge
                       AnimatedBuilder(
                         animation: TaskReminderService.instance,

@@ -39,6 +39,7 @@ class SettingsProvider extends ChangeNotifier {
   String _readerFilter = 'original'; // 'original', 'sepia', 'night'
   String _scrollDirection = 'vertical'; // 'vertical', 'horizontal'
   bool _isLockEnabled = false;
+  bool _isBiometricEnabled = false;
   String _lockPin = '';
   bool _isAppUnlocked = false;
   String _categoryViewMode = 'grid'; // 'grid', 'list'
@@ -137,6 +138,7 @@ class SettingsProvider extends ChangeNotifier {
   String get readerFilter => _readerFilter;
   String get scrollDirection => _scrollDirection;
   bool get isLockEnabled => _isLockEnabled;
+  bool get isBiometricEnabled => _isBiometricEnabled;
   String get lockPin => _lockPin;
   bool get isAppUnlocked => _isAppUnlocked;
   String get categoryViewMode => _categoryViewMode;
@@ -238,6 +240,7 @@ class SettingsProvider extends ChangeNotifier {
     _readerFilter = prefs.getString('readerFilter') ?? 'original';
     _scrollDirection = prefs.getString('scrollDirection') ?? 'vertical';
     _isLockEnabled = prefs.getBool('isLockEnabled') ?? false;
+    _isBiometricEnabled = prefs.getBool('isBiometricEnabled') ?? false;
     _lockPin = prefs.getString('lockPin') ?? '';
     _categoryViewMode = prefs.getString('categoryViewMode') ?? 'grid';
     _isAppUnlocked = !_isLockEnabled;
@@ -516,6 +519,18 @@ class SettingsProvider extends ChangeNotifier {
     return false;
   }
 
+  void unlockWithBiometric() {
+    _isAppUnlocked = true;
+    notifyListeners();
+  }
+
+  Future<void> setBiometricEnabled(bool enabled) async {
+    _isBiometricEnabled = enabled;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('isBiometricEnabled', enabled);
+    notifyListeners();
+  }
+
   void lockApp() {
     if (_isLockEnabled) {
       _isAppUnlocked = false;
@@ -530,6 +545,10 @@ class SettingsProvider extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('isLockEnabled', enabled);
     await prefs.setString('lockPin', pin);
+    if (!enabled && _isBiometricEnabled) {
+      _isBiometricEnabled = false;
+      await prefs.setBool('isBiometricEnabled', false);
+    }
     notifyListeners();
   }
 

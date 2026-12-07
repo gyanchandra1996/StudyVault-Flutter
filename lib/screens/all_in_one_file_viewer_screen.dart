@@ -7,6 +7,7 @@ import 'package:open_file/open_file.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/pdf_document.dart';
+import '../services/office_document_parser.dart';
 import 'pdf_reader_screen.dart';
 
 /// All-in-One File Viewer supporting PDF, PPTX, PPT, DOCX, DOC, XLSX, XLS, CSV, TXT, Images & Any File.
@@ -36,9 +37,12 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
   final TransformationController _imageZoomController = TransformationController();
 
   // Parsed content states
-  List<List<String>> _pptxSlides = [];
-  List<String> _docParagraphs = [];
-  Map<String, List<List<String>>> _excelSheets = {};
+  List<PptxSlideData> _pptxSlides = [];
+  bool _pptxPageMode = false;
+  int _currentSlideIndex = 0;
+  final PageController _pptxPageController = PageController();
+  List<DocxBlock> _docBlocks = [];
+  Map<String, XlsxSheetData> _excelSheets = {};
   String? _selectedSheetName;
   String? _plainText;
   bool _isImage = false;
@@ -57,6 +61,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
   @override
   void dispose() {
     _imageZoomController.dispose();
+    _pptxPageController.dispose();
     super.dispose();
   }
 
@@ -150,7 +155,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
       _isMinimized = false;
       _imageZoomController.value = Matrix4.identity();
       _pptxSlides = [];
-      _docParagraphs = [];
+      _currentSlideIndex = 0;
+      _docBlocks = [];
       _excelSheets = {};
       _selectedSheetName = null;
       _plainText = null;
@@ -176,7 +182,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
       }
 
       if (ext == '.pptx') {
-        final slides = _extractPptxSlides(bytes);
+        final slides = PptxParser.parse(bytes);
         setState(() {
           _pptxSlides = slides;
           _isLoading = false;
@@ -186,17 +192,17 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
       }
 
       if (ext == '.docx') {
-        final paras = _extractDocxParagraphs(bytes);
+        final blocks = DocxParser.parse(bytes);
         setState(() {
-          _docParagraphs = paras;
+          _docBlocks = blocks;
           _isLoading = false;
-          if (paras.isEmpty) _isUnsupportedBinary = true;
+          if (blocks.isEmpty) _isUnsupportedBinary = true;
         });
         return;
       }
 
       if (ext == '.xlsx') {
-        final sheets = _extractXlsxSheets(bytes);
+        final sheets = XlsxParser.parse(bytes);
         setState(() {
           _excelSheets = sheets;
           _selectedSheetName = sheets.isNotEmpty ? sheets.keys.first : null;
@@ -211,8 +217,16 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
         final rows = _parseDelimitedRows(text, delimiter: ext == '.tsv' ? '\t' : ',');
         setState(() {
           if (rows.isNotEmpty) {
-            _excelSheets = {ext == '.tsv' ? 'TSV Sheet' : 'CSV Sheet': rows};
-            _selectedSheetName = _excelSheets.keys.first;
+            final sheetName = ext == '.tsv' ? 'TSV Sheet' : 'CSV Sheet';
+            _excelSheets = {
+              sheetName: XlsxSheetData(
+                name: sheetName,
+                rows: rows
+                    .map((r) => r.map((v) => XlsxCellData(value: v)).toList())
+                    .toList(),
+              ),
+            };
+            _selectedSheetName = sheetName;
           } else {
             _plainText = text;
           }
@@ -265,245 +279,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     return '${(bytes / (1024 * 1024)).toStringAsFixed(2)} MB';
   }
 
-  // ==================== PURE-DART ZIP & OFFICE PARSERS ====================
-
-  static Map<String, Uint8List> _readZipEntries(Uint8List data) {
-    final result = <String, Uint8List>{};
-    int eocdOffset = -1;
-    final minOffset = data.length - 65557 < 0 ? 0 : data.length - 65557;
-    for (int i = data.length - 22; i >= minOffset; i--) {
-      if (data[i] == 0x50 &&
-          data[i + 1] == 0x4b &&
-          data[i + 2] == 0x05 &&
-          data[i + 3] == 0x06) {
-        eocdOffset = i;
-        break;
-      }
-    }
-    if (eocdOffset == -1) return result;
-
-    final bd = ByteData.sublistView(data);
-    final totalEntries = bd.getUint16(eocdOffset + 10, Endian.little);
-    final cdOffset = bd.getUint32(eocdOffset + 16, Endian.little);
-
-    int pos = cdOffset;
-    for (int i = 0; i < totalEntries && pos + 46 <= data.length; i++) {
-      if (bd.getUint32(pos, Endian.little) != 0x02014b50) break;
-      final method = bd.getUint16(pos + 10, Endian.little);
-      final compSize = bd.getUint32(pos + 20, Endian.little);
-      final nameLen = bd.getUint16(pos + 28, Endian.little);
-      final extraLen = bd.getUint16(pos + 30, Endian.little);
-      final commentLen = bd.getUint16(pos + 32, Endian.little);
-      final localHeaderOffset = bd.getUint32(pos + 42, Endian.little);
-
-      final name = utf8.decode(
-        data.sublist(pos + 46, pos + 46 + nameLen),
-        allowMalformed: true,
-      );
-      pos += 46 + nameLen + extraLen + commentLen;
-
-      if (localHeaderOffset + 30 > data.length) continue;
-      if (bd.getUint32(localHeaderOffset, Endian.little) != 0x04034b50) continue;
-      final lhNameLen = bd.getUint16(localHeaderOffset + 26, Endian.little);
-      final lhExtraLen = bd.getUint16(localHeaderOffset + 28, Endian.little);
-      final dataStart = localHeaderOffset + 30 + lhNameLen + lhExtraLen;
-      final dataEnd = dataStart + compSize;
-      if (dataEnd > data.length) continue;
-
-      final compressed = data.sublist(dataStart, dataEnd);
-      if (method == 0) {
-        result[name] = compressed;
-      } else if (method == 8) {
-        try {
-          final inflated = ZLibDecoder(raw: true).convert(compressed);
-          result[name] = Uint8List.fromList(inflated);
-        } catch (_) {}
-      }
-    }
-    return result;
-  }
-
-  static String _decodeXmlEntities(String s) {
-    return s
-        .replaceAll('&amp;', '&')
-        .replaceAll('&lt;', '<')
-        .replaceAll('&gt;', '>')
-        .replaceAll('&quot;', '"')
-        .replaceAll('&apos;', "'");
-  }
-
-  static List<List<String>> _extractPptxSlides(Uint8List bytes) {
-    final entries = _readZipEntries(bytes);
-    final slideKeys = entries.keys
-        .where((k) => RegExp(r'^ppt/slides/slide\d+\.xml$').hasMatch(k))
-        .toList();
-    slideKeys.sort((a, b) {
-      final na = int.tryParse(RegExp(r'(\d+)').firstMatch(a)?.group(1) ?? '0') ?? 0;
-      final nb = int.tryParse(RegExp(r'(\d+)').firstMatch(b)?.group(1) ?? '0') ?? 0;
-      return na.compareTo(nb);
-    });
-
-    final slides = <List<String>>[];
-    final paraRegex = RegExp(r'<a:p\b[^>]*>(.*?)</a:p>', dotAll: true);
-    final textRegex = RegExp(r'<a:t\b[^>]*>(.*?)</a:t>', dotAll: true);
-
-    for (final key in slideKeys) {
-      final xml = utf8.decode(entries[key]!, allowMalformed: true);
-      final lines = <String>[];
-      for (final pm in paraRegex.allMatches(xml)) {
-        final pXml = pm.group(1) ?? '';
-        final buf = StringBuffer();
-        for (final tm in textRegex.allMatches(pXml)) {
-          buf.write(_decodeXmlEntities(tm.group(1) ?? ''));
-        }
-        final line = buf.toString().trim();
-        if (line.isNotEmpty) lines.add(line);
-      }
-      slides.add(lines);
-    }
-    return slides;
-  }
-
-  static List<String> _extractDocxParagraphs(Uint8List bytes) {
-    final entries = _readZipEntries(bytes);
-    final docBytes = entries['word/document.xml'];
-    if (docBytes == null) return [];
-
-    final xml = utf8.decode(docBytes, allowMalformed: true);
-    final paraRegex = RegExp(r'<w:p\b[^>]*>(.*?)</w:p>', dotAll: true);
-    final textRegex = RegExp(r'<w:t\b[^>]*>(.*?)</w:t>', dotAll: true);
-    final paras = <String>[];
-
-    for (final pm in paraRegex.allMatches(xml)) {
-      final pXml = pm.group(1) ?? '';
-      final buf = StringBuffer();
-      for (final tm in textRegex.allMatches(pXml)) {
-        buf.write(_decodeXmlEntities(tm.group(1) ?? ''));
-      }
-      final line = buf.toString().trim();
-      if (line.isNotEmpty) paras.add(line);
-    }
-    return paras;
-  }
-
-  static int _colRefToIndex(String ref) {
-    final letters = RegExp(r'^[A-Za-z]+').firstMatch(ref)?.group(0)?.toUpperCase() ?? 'A';
-    int idx = 0;
-    for (int i = 0; i < letters.length; i++) {
-      idx = idx * 26 + (letters.codeUnitAt(i) - 64);
-    }
-    return (idx - 1).clamp(0, 200);
-  }
-
-  static Map<String, List<List<String>>> _extractXlsxSheets(Uint8List bytes) {
-    final entries = _readZipEntries(bytes);
-    if (entries.isEmpty) return {};
-
-    // 1. Parse shared strings
-    final sharedStrings = <String>[];
-    final ssBytes = entries['xl/sharedStrings.xml'];
-    if (ssBytes != null) {
-      final ssXml = utf8.decode(ssBytes, allowMalformed: true);
-      final siRegex = RegExp(r'<si\b[^>]*>(.*?)</si>', dotAll: true);
-      final tRegex = RegExp(r'<t\b[^>]*>(.*?)</t>', dotAll: true);
-      for (final m in siRegex.allMatches(ssXml)) {
-        final inner = m.group(1) ?? '';
-        final buf = StringBuffer();
-        for (final tm in tRegex.allMatches(inner)) {
-          buf.write(_decodeXmlEntities(tm.group(1) ?? ''));
-        }
-        sharedStrings.add(buf.toString());
-      }
-    }
-
-    // 2. Parse sheet names from xl/workbook.xml if available
-    final sheetNames = <String>[];
-    final wbBytes = entries['xl/workbook.xml'];
-    if (wbBytes != null) {
-      final wbXml = utf8.decode(wbBytes, allowMalformed: true);
-      final sheetRegex = RegExp(r'<sheet\b[^>]*name="([^"]*)"', dotAll: true);
-      for (final m in sheetRegex.allMatches(wbXml)) {
-        sheetNames.add(_decodeXmlEntities(m.group(1) ?? 'Sheet'));
-      }
-    }
-
-    // 3. Collect worksheet XMLs in order
-    final sheetKeys = entries.keys
-        .where((k) => RegExp(r'^xl/worksheets/sheet\d+\.xml$').hasMatch(k))
-        .toList();
-    sheetKeys.sort((a, b) {
-      final na = int.tryParse(RegExp(r'(\d+)').firstMatch(a)?.group(1) ?? '0') ?? 0;
-      final nb = int.tryParse(RegExp(r'(\d+)').firstMatch(b)?.group(1) ?? '0') ?? 0;
-      return na.compareTo(nb);
-    });
-
-    final sheets = <String, List<List<String>>>{};
-    final rowRegex = RegExp(r'<row\b[^>]*>(.*?)</row>', dotAll: true);
-    final cellRegex = RegExp(r'<c\b([^>]*)>(.*?)</c>', dotAll: true);
-    final valRegex = RegExp(r'<v\b[^>]*>(.*?)</v>', dotAll: true);
-    final inlineRegex = RegExp(r'<t\b[^>]*>(.*?)</t>', dotAll: true);
-
-    for (int sIdx = 0; sIdx < sheetKeys.length; sIdx++) {
-      final xml = utf8.decode(entries[sheetKeys[sIdx]]!, allowMalformed: true);
-      final rows = <List<String>>[];
-      int maxCols = 0;
-
-      for (final rm in rowRegex.allMatches(xml)) {
-        final rowXml = rm.group(1) ?? '';
-        final rowMap = <int, String>{};
-        int fallbackCol = 0;
-
-        for (final cm in cellRegex.allMatches(rowXml)) {
-          final attrs = cm.group(1) ?? '';
-          final body = cm.group(2) ?? '';
-          final rAttr = RegExp(r'\br="([A-Za-z]+\d+)"').firstMatch(attrs)?.group(1);
-          final tAttr = RegExp(r'\bt="([^"]+)"').firstMatch(attrs)?.group(1) ?? '';
-          final colIdx = rAttr != null ? _colRefToIndex(rAttr) : fallbackCol;
-          fallbackCol = colIdx + 1;
-
-          String cellVal = '';
-          if (tAttr == 'inlineStr') {
-            final buf = StringBuffer();
-            for (final im in inlineRegex.allMatches(body)) {
-              buf.write(_decodeXmlEntities(im.group(1) ?? ''));
-            }
-            cellVal = buf.toString();
-          } else {
-            final rawV = valRegex.firstMatch(body)?.group(1) ?? '';
-            if (tAttr == 's') {
-              final idx = int.tryParse(rawV);
-              if (idx != null && idx >= 0 && idx < sharedStrings.length) {
-                cellVal = sharedStrings[idx];
-              }
-            } else {
-              cellVal = _decodeXmlEntities(rawV);
-            }
-          }
-          rowMap[colIdx] = cellVal;
-          if (colIdx + 1 > maxCols) maxCols = colIdx + 1;
-        }
-
-        if (rowMap.isNotEmpty) {
-          final rowList = List<String>.generate(
-            maxCols,
-            (c) => rowMap[c] ?? '',
-          );
-          rows.add(rowList);
-        }
-      }
-
-      // Normalize row lengths
-      final normalized = rows
-          .map((r) => r.length < maxCols ? [...r, ...List.filled(maxCols - r.length, '')] : r)
-          .toList();
-
-      final name = sIdx < sheetNames.length ? sheetNames[sIdx] : 'Sheet ${sIdx + 1}';
-      if (normalized.isNotEmpty) {
-        sheets[name] = normalized;
-      }
-    }
-    return sheets;
-  }
+  // ==================== DELIMITED & BINARY HELPERS ====================
 
   static List<List<String>> _parseDelimitedRows(String text, {String delimiter = ','}) {
     final lines = const LineSplitter().convert(text);
@@ -1269,152 +1045,15 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     }
 
     if (_excelSheets.isNotEmpty) {
-      final activeSheet = _selectedSheetName ?? _excelSheets.keys.first;
-      final rows = _excelSheets[activeSheet] ?? [];
-      final colCount = rows.isEmpty ? 0 : rows.first.length;
-
-      return Column(
-        children: [
-          if (_excelSheets.length > 1)
-            SizedBox(
-              height: 44,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                children: _excelSheets.keys.map((name) {
-                  final sel = name == activeSheet;
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(name, style: TextStyle(fontSize: 12, color: sel ? Colors.white : null)),
-                      selected: sel,
-                      selectedColor: const Color(0xFF059669),
-                      onSelected: (_) => setState(() => _selectedSheetName = name),
-                    ),
-                  );
-                }).toList(),
-              ),
-            ),
-          Expanded(
-            child: rows.isEmpty
-                ? const Center(child: Text('Empty worksheet'))
-                : SingleChildScrollView(
-                    padding: const EdgeInsets.all(12),
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: DataTable(
-                        headingRowColor: WidgetStateProperty.all(
-                          const Color(0xFF059669).withOpacity(0.12),
-                        ),
-                        border: TableBorder.all(
-                          color: isDark ? Colors.white12 : Colors.grey.shade300,
-                        ),
-                        columns: List.generate(colCount, (c) {
-                          final headerText = rows.first[c].trim().isNotEmpty
-                              ? rows.first[c]
-                              : 'Col ${c + 1}';
-                          return DataColumn(
-                            label: Text(
-                              headerText,
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5 * _zoomScale),
-                            ),
-                          );
-                        }),
-                        rows: rows.skip(1).map((r) {
-                          return DataRow(
-                            cells: List.generate(
-                              colCount,
-                              (c) => DataCell(
-                                SelectableText(
-                                  c < r.length ? r[c] : '',
-                                  style: TextStyle(fontSize: 12.5 * _zoomScale),
-                                ),
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                    ),
-                  ),
-          ),
-        ],
-      );
+      return _buildExcelView(isDark);
     }
 
     if (_pptxSlides.isNotEmpty) {
-      return ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: _pptxSlides.length,
-        itemBuilder: (ctx, idx) {
-          final lines = _pptxSlides[idx];
-          return Card(
-            margin: const EdgeInsets.only(bottom: 14),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            elevation: 2,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.deepOrange.withOpacity(0.12),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          'Slide ${idx + 1} of ${_pptxSlides.length}',
-                          style: const TextStyle(
-                            color: Colors.deepOrange,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const Divider(height: 18),
-                  if (lines.isEmpty)
-                    const Text(
-                      '(No text on this slide — may contain images/diagrams)',
-                      style: TextStyle(fontStyle: FontStyle.italic, color: Colors.grey, fontSize: 12),
-                    )
-                  else
-                    ...lines.asMap().entries.map((e) => Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          child: SelectableText(
-                            e.key == 0 ? e.value : '• ${e.value}',
-                            style: TextStyle(
-                              fontSize: (e.key == 0 ? 15.5 : 13.5) * _zoomScale,
-                              fontWeight: e.key == 0 ? FontWeight.bold : FontWeight.normal,
-                              height: 1.4,
-                            ),
-                          ),
-                        )),
-                ],
-              ),
-            ),
-          );
-        },
-      );
+      return _buildPptxSlidesView(isDark);
     }
 
-    if (_docParagraphs.isNotEmpty) {
-      return ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: _docParagraphs.length,
-        itemBuilder: (ctx, idx) {
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: SelectableText(
-              _docParagraphs[idx],
-              style: TextStyle(fontSize: 14 * _zoomScale, height: 1.5),
-            ),
-          );
-        },
-      );
+    if (_docBlocks.isNotEmpty) {
+      return _buildDocxDocumentView(isDark);
     }
 
     if (_plainText != null && !_isUnsupportedBinary) {
@@ -1497,6 +1136,688 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
             ),
           ],
         ],
+      ),
+    );
+  }
+
+  void _showFullScreenImage(Uint8List bytes, {String title = 'Image Preview'}) {
+    showDialog(
+      context: context,
+      builder: (ctx) => Dialog.fullscreen(
+        backgroundColor: Colors.black,
+        child: Scaffold(
+          backgroundColor: Colors.black,
+          appBar: AppBar(
+            backgroundColor: Colors.black,
+            foregroundColor: Colors.white,
+            title: Text(title, style: const TextStyle(fontSize: 15, color: Colors.white)),
+          ),
+          body: InteractiveViewer(
+            minScale: 0.5,
+            maxScale: 6.0,
+            child: Center(
+              child: Image.memory(bytes, fit: BoxFit.contain),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ==================== EXCEL VIEWER ====================
+
+  Widget _buildExcelView(bool isDark) {
+    final activeSheet = _selectedSheetName ?? _excelSheets.keys.first;
+    final sheetData = _excelSheets[activeSheet];
+    final rows = sheetData?.rows ?? [];
+    final colCount = rows.isEmpty ? 0 : rows.first.length;
+    final gridBorder = isDark ? Colors.white12 : Colors.grey.shade300;
+    final headerBg = isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0);
+
+    return Column(
+      children: [
+        if (_excelSheets.length > 1)
+          SizedBox(
+            height: 44,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              children: _excelSheets.keys.map((name) {
+                final sel = name == activeSheet;
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text(name, style: TextStyle(fontSize: 12, color: sel ? Colors.white : null)),
+                    selected: sel,
+                    selectedColor: const Color(0xFF059669),
+                    onSelected: (_) => setState(() => _selectedSheetName = name),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        Expanded(
+          child: rows.isEmpty
+              ? const Center(child: Text('Empty worksheet'))
+              : InteractiveViewer(
+                  minScale: 0.6,
+                  maxScale: 3.0,
+                  constrained: false,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Table(
+                      defaultColumnWidth: IntrinsicColumnWidth(),
+                      border: TableBorder.all(color: gridBorder, width: 0.8),
+                      children: [
+                        // Top Excel A, B, C... column header row
+                        TableRow(
+                          decoration: BoxDecoration(color: headerBg),
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                              alignment: Alignment.center,
+                              child: const Text(
+                                '#',
+                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey),
+                              ),
+                            ),
+                            ...List.generate(colCount, (c) {
+                              return Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                                alignment: Alignment.center,
+                                constraints: const BoxConstraints(minWidth: 72, maxWidth: 260),
+                                child: Text(
+                                  XlsxParser.columnLabel(c),
+                                  style: TextStyle(
+                                    fontSize: 11.5 * _zoomScale,
+                                    fontWeight: FontWeight.bold,
+                                    color: const Color(0xFF059669),
+                                  ),
+                                ),
+                              );
+                            }),
+                          ],
+                        ),
+                        // Data rows with 1, 2, 3... row numbers
+                        ...List.generate(rows.length, (rIdx) {
+                          final row = rows[rIdx];
+                          final isFirstRow = rIdx == 0;
+                          return TableRow(
+                            decoration: BoxDecoration(
+                              color: isFirstRow
+                                  ? const Color(0xFF059669).withOpacity(0.10)
+                                  : (rIdx.isOdd
+                                      ? (isDark ? Colors.white.withOpacity(0.02) : const Color(0xFFF8FAFC))
+                                      : (isDark ? const Color(0xFF0F172A) : Colors.white)),
+                            ),
+                            children: [
+                              Container(
+                                color: headerBg,
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  '${rIdx + 1}',
+                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.grey),
+                                ),
+                              ),
+                              ...List.generate(colCount, (cIdx) {
+                                final cell = cIdx < row.length ? row[cIdx] : const XlsxCellData(value: '');
+                                final bg = cell.style.fillColor;
+                                Color? textColor = cell.style.textColor;
+                                if (bg != null && textColor == null) {
+                                  textColor = bg.computeLuminance() < 0.45 ? Colors.white : const Color(0xFF0F172A);
+                                }
+                                return Container(
+                                  color: bg,
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                  constraints: const BoxConstraints(minWidth: 72, maxWidth: 260),
+                                  child: SelectableText(
+                                    cell.value,
+                                    style: TextStyle(
+                                      fontSize: 12.5 * _zoomScale,
+                                      fontWeight: (cell.style.bold || isFirstRow)
+                                          ? FontWeight.bold
+                                          : FontWeight.normal,
+                                      color: textColor,
+                                    ),
+                                  ),
+                                );
+                              }),
+                            ],
+                          );
+                        }),
+                      ],
+                    ),
+                  ),
+                ),
+        ),
+      ],
+    );
+  }
+
+  // ==================== PPTX VISUAL SLIDES + IMAGES VIEWER ====================
+
+  Widget _buildPptxSlidesView(bool isDark) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 2, 14, 6),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: Colors.deepOrange.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  _pptxPageMode
+                      ? 'Slide ${_currentSlideIndex + 1} / ${_pptxSlides.length}'
+                      : '${_pptxSlides.length} Slides',
+                  style: const TextStyle(color: Colors.deepOrange, fontWeight: FontWeight.bold, fontSize: 12),
+                ),
+              ),
+              const Spacer(),
+              ChoiceChip(
+                label: Text(_pptxPageMode ? 'Slide Pager' : 'Scroll Deck', style: const TextStyle(fontSize: 11.5)),
+                selected: _pptxPageMode,
+                selectedColor: _purple,
+                labelStyle: TextStyle(color: _pptxPageMode ? Colors.white : null, fontWeight: FontWeight.bold),
+                visualDensity: VisualDensity.compact,
+                onSelected: (v) => setState(() => _pptxPageMode = v),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: _pptxPageMode
+              ? Column(
+                  children: [
+                    Expanded(
+                      child: PageView.builder(
+                        controller: _pptxPageController,
+                        itemCount: _pptxSlides.length,
+                        onPageChanged: (i) => setState(() => _currentSlideIndex = i),
+                        itemBuilder: (ctx, idx) => SingleChildScrollView(
+                          padding: const EdgeInsets.all(14),
+                          child: _buildSlideCard(_pptxSlides[idx], isDark),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          OutlinedButton.icon(
+                            icon: const Icon(Icons.chevron_left_rounded),
+                            label: const Text('Prev'),
+                            onPressed: _currentSlideIndex > 0
+                                ? () => _pptxPageController.previousPage(
+                                      duration: const Duration(milliseconds: 220),
+                                      curve: Curves.easeOut,
+                                    )
+                                : null,
+                          ),
+                          Text(
+                            'Swipe or tap arrows',
+                            style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+                          ),
+                          OutlinedButton.icon(
+                            icon: const Icon(Icons.chevron_right_rounded),
+                            label: const Text('Next'),
+                            onPressed: _currentSlideIndex < _pptxSlides.length - 1
+                                ? () => _pptxPageController.nextPage(
+                                      duration: const Duration(milliseconds: 220),
+                                      curve: Curves.easeOut,
+                                    )
+                                : null,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
+                  itemCount: _pptxSlides.length,
+                  itemBuilder: (ctx, idx) => Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: _buildSlideCard(_pptxSlides[idx], isDark),
+                  ),
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSlideCard(PptxSlideData slide, bool isDark) {
+    final aspectRatio = (slide.widthEmu / slide.heightEmu).clamp(1.1, 2.2);
+    final slideBg = slide.backgroundColor ?? Colors.white;
+    final darkSlideBg = slideBg.computeLuminance() < 0.4;
+
+    return Card(
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      elevation: 2,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: Colors.deepOrange.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    'Slide ${slide.slideNumber} of ${_pptxSlides.length}',
+                    style: const TextStyle(
+                      color: Colors.deepOrange,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 11.5,
+                    ),
+                  ),
+                ),
+                if (slide.allSlideImages.isNotEmpty) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: _purple.withOpacity(0.10),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.image_rounded, size: 13, color: _purple),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${slide.allSlideImages.length} image${slide.allSlideImages.length > 1 ? "s" : ""}',
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: _purple),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                decoration: BoxDecoration(
+                  border: Border.all(color: Colors.grey.shade300),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: AspectRatio(
+                  aspectRatio: aspectRatio,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final boxW = constraints.maxWidth;
+                      final boxH = constraints.maxHeight;
+                      // Standard PPTX slide width ~960px on screen reference
+                      final fontScale = (boxW / 680.0).clamp(0.45, 1.8) * _zoomScale;
+
+                      return InteractiveViewer(
+                        minScale: 1.0,
+                        maxScale: 3.5,
+                        child: Container(
+                          width: boxW,
+                          height: boxH,
+                          color: slideBg,
+                          child: Stack(
+                            clipBehavior: Clip.hardEdge,
+                            children: [
+                              if (slide.backgroundImage != null)
+                                Positioned.fill(
+                                  child: Image.memory(
+                                    slide.backgroundImage!,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                                  ),
+                                ),
+                              ...slide.elements.map((el) {
+                                final left = (el.x / slide.widthEmu) * boxW;
+                                final top = (el.y / slide.heightEmu) * boxH;
+                                final width = ((el.w / slide.widthEmu) * boxW).clamp(8.0, boxW);
+                                final height = ((el.h / slide.heightEmu) * boxH).clamp(8.0, boxH);
+
+                                if (el.type == PptxElementType.image && el.imageBytes != null) {
+                                  return Positioned(
+                                    left: left,
+                                    top: top,
+                                    width: width,
+                                    height: height,
+                                    child: GestureDetector(
+                                      onTap: () => _showFullScreenImage(
+                                        el.imageBytes!,
+                                        title: 'Slide ${slide.slideNumber} Image',
+                                      ),
+                                      child: Image.memory(
+                                        el.imageBytes!,
+                                        fit: BoxFit.contain,
+                                        errorBuilder: (_, __, ___) => const Center(
+                                          child: Icon(Icons.broken_image_outlined, color: Colors.grey),
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                }
+
+                                if (el.type == PptxElementType.table && el.tableRows != null) {
+                                  final rows = el.tableRows!;
+                                  return Positioned(
+                                    left: left,
+                                    top: top,
+                                    width: width,
+                                    height: height,
+                                    child: SingleChildScrollView(
+                                      child: Table(
+                                        border: TableBorder.all(color: Colors.grey.shade400, width: 0.6),
+                                        children: rows.asMap().entries.map((entry) {
+                                          final isHeader = entry.key == 0;
+                                          return TableRow(
+                                            decoration: BoxDecoration(
+                                              color: isHeader
+                                                  ? _purple.withOpacity(0.14)
+                                                  : Colors.white.withOpacity(0.85),
+                                            ),
+                                            children: entry.value
+                                                .map((c) => Padding(
+                                                      padding: const EdgeInsets.all(3),
+                                                      child: Text(
+                                                        c,
+                                                        style: TextStyle(
+                                                          fontSize: (9.5 * fontScale).clamp(7.0, 18.0),
+                                                          fontWeight: isHeader ? FontWeight.bold : FontWeight.normal,
+                                                          color: const Color(0xFF0F172A),
+                                                        ),
+                                                      ),
+                                                    ))
+                                                .toList(),
+                                          );
+                                        }).toList(),
+                                      ),
+                                    ),
+                                  );
+                                }
+
+                                // TextBox / Shape
+                                final shapeDark = el.fillColor != null
+                                    ? el.fillColor!.computeLuminance() < 0.45
+                                    : darkSlideBg;
+                                final defaultTextColor = shapeDark ? Colors.white : const Color(0xFF0F172A);
+
+                                return Positioned(
+                                  left: left,
+                                  top: top,
+                                  width: width,
+                                  height: height,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: el.fillColor,
+                                      border: el.borderColor != null
+                                          ? Border.all(color: el.borderColor!, width: 1)
+                                          : null,
+                                    ),
+                                    child: SingleChildScrollView(
+                                      physics: const ClampingScrollPhysics(),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: el.paragraphs.map((p) {
+                                          return Padding(
+                                            padding: const EdgeInsets.only(bottom: 2),
+                                            child: RichText(
+                                              textAlign: p.align,
+                                              text: TextSpan(
+                                                children: [
+                                                  if (p.isBullet)
+                                                    TextSpan(
+                                                      text: '• ',
+                                                      style: TextStyle(
+                                                        fontSize: (13 * fontScale).clamp(7.5, 28.0),
+                                                        color: defaultTextColor,
+                                                        fontWeight: FontWeight.bold,
+                                                      ),
+                                                    ),
+                                                  ...p.spans.map((sp) => TextSpan(
+                                                        text: sp.text,
+                                                        style: TextStyle(
+                                                          fontSize: (sp.fontSizePt * fontScale).clamp(7.5, 36.0),
+                                                          fontWeight: sp.bold ? FontWeight.bold : FontWeight.normal,
+                                                          fontStyle: sp.italic ? FontStyle.italic : FontStyle.normal,
+                                                          color: sp.color ?? defaultTextColor,
+                                                          height: 1.25,
+                                                        ),
+                                                      )),
+                                                ],
+                                              ),
+                                            ),
+                                          );
+                                        }).toList(),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+            if (slide.allSlideImages.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              SizedBox(
+                height: 66,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: slide.allSlideImages.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (ctx, i) {
+                    final imgBytes = slide.allSlideImages[i];
+                    return InkWell(
+                      onTap: () => _showFullScreenImage(
+                        imgBytes,
+                        title: 'Slide ${slide.slideNumber} • Image ${i + 1}',
+                      ),
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        width: 88,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: _purple.withOpacity(0.28)),
+                          color: Colors.grey.shade100,
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(9),
+                          child: Image.memory(
+                            imgBytes,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined, size: 20),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+            if (slide.elements.isEmpty && slide.allSlideImages.isEmpty)
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: Text(
+                  '(Blank slide)',
+                  style: TextStyle(fontStyle: FontStyle.italic, color: Colors.grey, fontSize: 12),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ==================== DOCX MS-WORD-STYLE VIEWER ====================
+
+  Widget _buildDocxDocumentView(bool isDark) {
+    final paperColor = isDark ? const Color(0xFF1E293B) : Colors.white;
+    final defaultTextColor = isDark ? const Color(0xFFF1F5F9) : const Color(0xFF0F172A);
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 24),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+        decoration: BoxDecoration(
+          color: paperColor,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: isDark ? Colors.white10 : Colors.grey.shade300),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(isDark ? 0.25 : 0.06),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: _docBlocks.map((block) {
+            if (block.type == DocxBlockType.image && block.imageBytes != null) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: GestureDetector(
+                  onTap: () => _showFullScreenImage(block.imageBytes!, title: _currentName ?? 'Document Image'),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 340),
+                      child: Image.memory(
+                        block.imageBytes!,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }
+
+            if (block.type == DocxBlockType.table && block.tableRows != null) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Table(
+                    defaultColumnWidth: const IntrinsicColumnWidth(),
+                    border: TableBorder.all(
+                      color: isDark ? Colors.white24 : Colors.grey.shade400,
+                      width: 0.9,
+                    ),
+                    children: block.tableRows!.asMap().entries.map((entry) {
+                      final isHeader = entry.key == 0;
+                      return TableRow(
+                        decoration: BoxDecoration(
+                          color: isHeader
+                              ? _purple.withOpacity(0.10)
+                              : null,
+                        ),
+                        children: entry.value.map((cell) {
+                          final bg = cell.shadingColor;
+                          return Container(
+                            color: bg,
+                            constraints: const BoxConstraints(minWidth: 72, maxWidth: 240),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                            child: SelectableText(
+                              cell.text,
+                              style: TextStyle(
+                                fontSize: 13 * _zoomScale,
+                                fontWeight: (cell.isBold || isHeader) ? FontWeight.bold : FontWeight.normal,
+                                color: (bg != null && bg.computeLuminance() < 0.45)
+                                    ? Colors.white
+                                    : defaultTextColor,
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      );
+                    }).toList(),
+                  ),
+                ),
+              );
+            }
+
+            // Paragraph
+            double baseSize = 14.0;
+            FontWeight defaultWeight = FontWeight.normal;
+            double topPad = 0;
+            double bottomPad = 8;
+            if (block.headingLevel == 1) {
+              baseSize = 20.0;
+              defaultWeight = FontWeight.bold;
+              topPad = 10;
+              bottomPad = 8;
+            } else if (block.headingLevel == 2) {
+              baseSize = 17.5;
+              defaultWeight = FontWeight.bold;
+              topPad = 8;
+              bottomPad = 6;
+            } else if (block.headingLevel == 3) {
+              baseSize = 15.5;
+              defaultWeight = FontWeight.w700;
+              topPad = 6;
+              bottomPad = 5;
+            } else if (block.headingLevel == 4) {
+              baseSize = 14.5;
+              defaultWeight = FontWeight.w600;
+              topPad = 4;
+            }
+
+            return Padding(
+              padding: EdgeInsets.only(
+                top: topPad,
+                bottom: bottomPad,
+                left: block.isBullet ? 12 : 0,
+              ),
+              child: SelectableText.rich(
+                TextSpan(
+                  children: [
+                    if (block.isBullet)
+                      TextSpan(
+                        text: '•  ',
+                        style: TextStyle(
+                          fontSize: baseSize * _zoomScale,
+                          fontWeight: FontWeight.bold,
+                          color: _purple,
+                        ),
+                      ),
+                    ...block.runs.map((r) => TextSpan(
+                          text: r.text,
+                          style: TextStyle(
+                            fontSize: (r.fontSizePt ?? baseSize) * _zoomScale,
+                            fontWeight: (r.bold || block.headingLevel > 0) ? FontWeight.bold : defaultWeight,
+                            fontStyle: r.italic ? FontStyle.italic : FontStyle.normal,
+                            decoration: r.underline ? TextDecoration.underline : null,
+                            color: r.color ?? defaultTextColor,
+                            height: 1.5,
+                          ),
+                        )),
+                  ],
+                ),
+                textAlign: block.align,
+              ),
+            );
+          }).toList(),
+        ),
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/settings_provider.dart';
+import '../services/biometric_service.dart';
 
 class LockScreen extends StatefulWidget {
   const LockScreen({Key? key}) : super(key: key);
@@ -12,6 +13,41 @@ class LockScreen extends StatefulWidget {
 class _LockScreenState extends State<LockScreen> {
   String _pinInput = '';
   String _errorMessage = '';
+  bool _biometricAvailable = false;
+  bool _isAuthenticatingBio = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _initBiometric());
+  }
+
+  Future<void> _initBiometric() async {
+    final settings = Provider.of<SettingsProvider>(context, listen: false);
+    if (!settings.isBiometricEnabled) return;
+    final supported = await BiometricService.isSupported();
+    if (!mounted) return;
+    setState(() => _biometricAvailable = supported);
+    if (supported) {
+      await _triggerBiometric(settings);
+    }
+  }
+
+  Future<void> _triggerBiometric(SettingsProvider settings) async {
+    if (_isAuthenticatingBio) return;
+    setState(() {
+      _isAuthenticatingBio = true;
+      _errorMessage = '';
+    });
+    final ok = await BiometricService.authenticate(
+      reason: 'Unlock Medhavi StudyVault with Biometrics',
+    );
+    if (!mounted) return;
+    setState(() => _isAuthenticatingBio = false);
+    if (ok) {
+      settings.unlockWithBiometric();
+    }
+  }
 
   void _onDigitPress(String digit, SettingsProvider settings) {
     if (_pinInput.length < 4) {
@@ -164,7 +200,15 @@ class _LockScreenState extends State<LockScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
-                      const SizedBox(width: 72, height: 72),
+                      if (settings.isBiometricEnabled && _biometricAvailable)
+                        _buildKeypadButton(
+                          '',
+                          () => _triggerBiometric(settings),
+                          accent,
+                          icon: Icons.fingerprint_rounded,
+                        )
+                      else
+                        const SizedBox(width: 72, height: 72),
                       _buildKeypadButton('0', () => _onDigitPress('0', settings), accent),
                       _buildKeypadButton('', _onDeletePress, accent, icon: Icons.backspace_outlined),
                     ],

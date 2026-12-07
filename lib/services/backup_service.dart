@@ -38,6 +38,7 @@ class BackupService {
     'study_sessions',
     'target_exam_reminders',
     'ebooks',
+    'saved_qr_codes',
   ];
 
   /// Exports all StudyVault SQLite tables & user profile to a timestamped JSON backup file

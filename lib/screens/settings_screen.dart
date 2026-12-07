@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 import '../providers/settings_provider.dart';
 import '../services/ai_service.dart';
+import '../services/biometric_service.dart';
 import 'flashcards_screen.dart';
 import 'notes_screen.dart';
 import 'recent_screen.dart';
@@ -39,6 +40,15 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   final _apiKeyController = TextEditingController();
   String _lastSyncedProvider = '';
+  bool _biometricSupported = false;
+
+  @override
+  void initState() {
+    super.initState();
+    BiometricService.isSupported().then((ok) {
+      if (mounted) setState(() => _biometricSupported = ok);
+    });
+  }
 
   @override
   void didChangeDependencies() {
@@ -449,6 +459,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           onPressed: () => _showSetPinDialog(context, settings),
                         ),
                       ],
+                    ),
+                    const Divider(height: 16),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      secondary: Icon(
+                        Icons.fingerprint_rounded,
+                        color: _biometricSupported ? settings.activeAccentColor : Colors.grey,
+                      ),
+                      title: const Text('Fingerprint / Face Unlock'),
+                      subtitle: Text(
+                        _biometricSupported
+                            ? (settings.isBiometricEnabled
+                                ? 'Biometric unlock active alongside PIN'
+                                : 'Use device fingerprint or face to unlock')
+                            : 'Biometric hardware not available or not enrolled',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                      value: settings.isBiometricEnabled && _biometricSupported,
+                      onChanged: _biometricSupported
+                          ? (val) async {
+                              if (val) {
+                                final ok = await BiometricService.authenticate(
+                                  reason: 'Confirm biometrics to enable Fingerprint / Face Unlock',
+                                );
+                                if (ok) {
+                                  await settings.setBiometricEnabled(true);
+                                }
+                              } else {
+                                await settings.setBiometricEnabled(false);
+                              }
+                            }
+                          : null,
                     ),
                   ],
                 ],
