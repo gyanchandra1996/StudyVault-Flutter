@@ -972,7 +972,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
               ..._recentPaths.take(4).map((path) => _buildFileItemTile(path, isDark)),
             ],
           ],
-        ),
+        ],
+      ),
     );
   }
 
