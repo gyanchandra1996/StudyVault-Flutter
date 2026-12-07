@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/study_provider.dart';
 import '../services/backup_service.dart';
+import '../services/share_service.dart';
 
 class BackupRestoreModal extends StatefulWidget {
   final VoidCallback? onRestored;
@@ -224,13 +225,24 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
                           ),
                           if (_lastExportedPath != null && _isSuccess) ...[
                             const SizedBox(height: 8),
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: TextButton.icon(
-                                icon: const Icon(Icons.open_in_new, size: 14),
-                                label: const Text('Open Backup File', style: TextStyle(fontSize: 12)),
-                                onPressed: () => OpenFile.open(_lastExportedPath!),
-                              ),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                TextButton.icon(
+                                  icon: const Icon(Icons.share_rounded, size: 15),
+                                  label: const Text('Share Backup', style: TextStyle(fontSize: 12)),
+                                  onPressed: () => ShareService.shareFile(
+                                    _lastExportedPath!,
+                                    title: 'Medhavi StudyVault Backup',
+                                    mimeType: 'application/json',
+                                  ),
+                                ),
+                                TextButton.icon(
+                                  icon: const Icon(Icons.open_in_new, size: 14),
+                                  label: const Text('Open Backup File', style: TextStyle(fontSize: 12)),
+                                  onPressed: () => OpenFile.open(_lastExportedPath!),
+                                ),
+                              ],
                             ),
                           ],
                         ],

@@ -60,16 +60,26 @@ class BackupService {
     final userProfileJson = prefs.getString('user_profile_data_v1');
     final gamificationJson = prefs.getString('medhavi_gamification_v1');
     final customHandbookJson = prefs.getString('revision_handbook_custom_tabs_v2');
+    final syllabusChecked = prefs.getStringList('syllabus_checked_topics');
+    final syllabusStars = prefs.getStringList('syllabus_revision_stars_v1');
+    final syllabusCustomExams = prefs.getString('syllabus_custom_exams_v2');
+    final syllabusCustomSubjects = prefs.getString('syllabus_custom_subjects_v2');
+    final syllabusSelectedExam = prefs.getString('syllabus_selected_exam');
 
     final backupPayload = {
       'app': 'StudyVault',
-      'version': 3,
+      'version': 4,
       'exported_at': DateTime.now().toIso8601String(),
       'tables': tablesData,
       'preferences': {
         'user_profile': userProfileJson,
         'gamification': gamificationJson,
         'custom_handbook': customHandbookJson,
+        'syllabus_checked_topics': syllabusChecked,
+        'syllabus_revision_stars_v1': syllabusStars,
+        'syllabus_custom_exams_v2': syllabusCustomExams,
+        'syllabus_custom_subjects_v2': syllabusCustomSubjects,
+        'syllabus_selected_exam': syllabusSelectedExam,
       },
     };
 
@@ -117,6 +127,27 @@ class BackupService {
         }
         if (pMap['custom_handbook'] != null) {
           await prefs.setString('revision_handbook_custom_tabs_v2', pMap['custom_handbook'].toString());
+        }
+        if (pMap['syllabus_checked_topics'] is List) {
+          await prefs.setStringList(
+            'syllabus_checked_topics',
+            (pMap['syllabus_checked_topics'] as List).map((e) => e.toString()).toList(),
+          );
+        }
+        if (pMap['syllabus_revision_stars_v1'] is List) {
+          await prefs.setStringList(
+            'syllabus_revision_stars_v1',
+            (pMap['syllabus_revision_stars_v1'] as List).map((e) => e.toString()).toList(),
+          );
+        }
+        if (pMap['syllabus_custom_exams_v2'] != null) {
+          await prefs.setString('syllabus_custom_exams_v2', pMap['syllabus_custom_exams_v2'].toString());
+        }
+        if (pMap['syllabus_custom_subjects_v2'] != null) {
+          await prefs.setString('syllabus_custom_subjects_v2', pMap['syllabus_custom_subjects_v2'].toString());
+        }
+        if (pMap['syllabus_selected_exam'] != null) {
+          await prefs.setString('syllabus_selected_exam', pMap['syllabus_selected_exam'].toString());
         }
       } catch (_) {}
     }
