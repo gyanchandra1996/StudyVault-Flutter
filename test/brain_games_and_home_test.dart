@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:study_vault_flutter/screens/brain_games/brain_games_hub_screen.dart';
 import 'package:study_vault_flutter/screens/brain_games/game_2048.dart';
 import 'package:study_vault_flutter/screens/brain_games/simon_sequence_game.dart';
+import 'package:study_vault_flutter/services/weather_service.dart';
 import 'package:study_vault_flutter/widgets/exam_revision_spotlight_card.dart';
 import 'package:study_vault_flutter/widgets/reading_tracker_card.dart';
 
@@ -167,6 +168,69 @@ void main() {
       );
       await tester.pump();
       expect(find.byType(CustomPaint), findsWidgets);
+    });
+
+    testWidgets('Compact WeeklyLineChartPainter renders at 64px height cleanly', (tester) async {
+      final weekData = <Map<String, dynamic>>[
+        {'day': 'Thu', 'minutes': 0, 'isToday': false},
+        {'day': 'Fri', 'minutes': 0, 'isToday': false},
+        {'day': 'Sat', 'minutes': 0, 'isToday': false},
+        {'day': 'Sun', 'minutes': 0, 'isToday': false},
+        {'day': 'Mon', 'minutes': 0, 'isToday': false},
+        {'day': 'Tue', 'minutes': 0, 'isToday': false},
+        {'day': 'Wed', 'minutes': 0, 'isToday': true},
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 320,
+              height: 64,
+              child: CustomPaint(
+                painter: WeeklyLineChartPainter(
+                  weekData: weekData,
+                  accentColor: const Color(0xFF5B3DF5),
+                  isDark: false,
+                  selectedIndex: null,
+                  animProgress: 1.0,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(CustomPaint), findsWidgets);
+    });
+
+    test('WeatherSnapshot serializes AQI and weather metrics cleanly', () {
+      const snap = WeatherSnapshot(
+        city: 'Delhi',
+        latitude: 28.6139,
+        longitude: 77.2090,
+        temperatureC: 19.4,
+        weatherCode: 1,
+        isDay: true,
+        fetchedAtMs: 1700000000000,
+        aqi: 42,
+        pm25: 11.2,
+        pm10: 24.5,
+        humidity: 58,
+        windSpeedKmh: 7.5,
+        feelsLikeC: 18.0,
+      );
+
+      final decoded = WeatherSnapshot.fromJson(snap.toJson());
+      expect(decoded.city, 'Delhi');
+      expect(decoded.temperatureC, 19.4);
+      expect(decoded.aqi, 42);
+      expect(decoded.aqiLabel, 'Good');
+      expect(decoded.pm25, 11.2);
+      expect(decoded.pm10, 24.5);
+      expect(decoded.humidity, 58);
+      expect(decoded.windSpeedKmh, 7.5);
+      expect(decoded.feelsLikeC, 18.0);
     });
   });
 }

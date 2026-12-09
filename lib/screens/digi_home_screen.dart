@@ -8,22 +8,15 @@ import '../models/pdf_document.dart';
 import '../providers/study_provider.dart';
 import '../providers/settings_provider.dart';
 import '../database/quiz_repo.dart';
-import '../database/document_repo.dart';
-import '../services/pip_service.dart';
 import '../widgets/reading_tracker_card.dart';
 import '../widgets/exam_countdown_widget.dart';
 import '../widgets/ai_assistant_modal.dart';
 import '../widgets/ai_quiz_modal.dart';
-import '../widgets/quick_revision_handbook_modal.dart';
-import '../widgets/exam_revision_spotlight_card.dart';
 import '../widgets/master_control_section.dart';
 import '../widgets/task_reminder_sheet.dart';
-import '../widgets/exam_analytics_modal.dart';
 import '../services/task_reminder_service.dart';
 import '../services/weather_service.dart';
 import '../theme/app_design.dart';
-import 'all_in_one_file_viewer_screen.dart';
-import 'pdf_reader_screen.dart';
 import 'quiz_runner_screen.dart';
 import 'document_vault_screen.dart';
 import 'ebook_library_screen.dart';
@@ -50,10 +43,8 @@ class DigiHomeScreen extends StatefulWidget {
 
 class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAliveClientMixin {
   final QuizRepo _quizRepo = QuizRepo();
-  final DocumentRepo _docRepo = DocumentRepo();
 
   List<QuizQuestion> _allQuestions = [];
-  int _docVaultCount = 0;
   int _readingRefreshSignal = 0;
   WeatherSnapshot? _weather;
   bool _isWeatherLoading = false;
@@ -104,12 +95,28 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                 Icon(w?.iconData ?? Icons.wb_sunny_rounded, color: w?.iconColor ?? Colors.amber),
                 const SizedBox(width: 8),
                 const Expanded(
-                  child: Text('Weather & Location', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold)),
+                  child: Text('Area Weather & AQI', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 ),
                 IconButton(
-                  tooltip: 'Refresh Weather',
+                  tooltip: 'Auto-detect Current Area',
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.refresh_rounded, color: AppDesign.primary),
+                  icon: const Icon(Icons.my_location_rounded, color: AppDesign.primary, size: 20),
+                  onPressed: () async {
+                    Navigator.pop(ctx);
+                    if (mounted) setState(() => _isWeatherLoading = true);
+                    final detected = await WeatherService.autoDetectAndReload();
+                    if (mounted) {
+                      setState(() {
+                        if (detected != null) _weather = detected;
+                        _isWeatherLoading = false;
+                      });
+                    }
+                  },
+                ),
+                IconButton(
+                  tooltip: 'Refresh',
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.refresh_rounded, color: AppDesign.primary, size: 21),
                   onPressed: () async {
                     Navigator.pop(ctx);
                     await _loadWeather(forceRefresh: true);
@@ -118,108 +125,186 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
               ],
             ),
             content: SizedBox(
-              width: 310,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (w != null)
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppDesign.primarySoft,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(w.iconData, size: 32, color: w.iconColor),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+              width: 315,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (w != null)
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF5B3DF5), Color(0xFF7C3AED)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Column(
+                          children: [
+                            Row(
                               children: [
-                                Text(
-                                  '${w.temperatureC.round()}°C • ${w.conditionLabel}',
-                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF1E293B)),
+                                Icon(w.iconData, size: 34, color: Colors.amberAccent),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '${w.temperatureC.round()}°C • ${w.conditionLabel}',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 15,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Row(
+                                        children: [
+                                          const Icon(Icons.location_on_rounded, size: 12, color: Colors.white70),
+                                          const SizedBox(width: 3),
+                                          Expanded(
+                                            child: Text(
+                                              w.city,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(fontSize: 11.5, color: Colors.white70),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                                Text(
-                                  w.city,
-                                  style: const TextStyle(fontSize: 12, color: Color(0xFF475569)),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withOpacity(0.16),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      Text(
+                                        'AQI ${w.aqi ?? "--"}',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1.5),
+                                        decoration: BoxDecoration(
+                                          color: w.aqiColor,
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        child: Text(
+                                          w.aqiLabel,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ],
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 10),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.13),
+                                borderRadius: BorderRadius.circular(11),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                                children: [
+                                  _buildWeatherStat('Feels', w.feelsLikeC != null ? '${w.feelsLikeC!.round()}°C' : '--'),
+                                  _buildWeatherStat('Humidity', w.humidity != null ? '${w.humidity}%' : '--'),
+                                  _buildWeatherStat('Wind', w.windSpeedKmh != null ? '${w.windSpeedKmh!.round()} km/h' : '--'),
+                                  _buildWeatherStat('PM2.5', w.pm25 != null ? w.pm25!.toStringAsFixed(0) : '--'),
+                                  _buildWeatherStat('PM10', w.pm10 != null ? w.pm10!.toStringAsFixed(0) : '--'),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: searchCtrl,
-                    decoration: InputDecoration(
-                      labelText: 'Change City',
-                      hintText: 'e.g. Lucknow, Mumbai, Patna',
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                      isDense: true,
-                      suffixIcon: IconButton(
-                        icon: const Icon(Icons.search_rounded),
-                        onPressed: () async {
-                          setDlgState(() => searching = true);
-                          final list = await WeatherService.searchCities(searchCtrl.text);
-                          setDlgState(() {
-                            results = list;
-                            searching = false;
-                          });
-                        },
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: searchCtrl,
+                      decoration: InputDecoration(
+                        labelText: 'Search Area / City',
+                        hintText: 'e.g. Delhi, Lucknow, Mumbai, Patna',
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        isDense: true,
+                        suffixIcon: IconButton(
+                          icon: const Icon(Icons.search_rounded),
+                          onPressed: () async {
+                            setDlgState(() => searching = true);
+                            final list = await WeatherService.searchCities(searchCtrl.text);
+                            setDlgState(() {
+                              results = list;
+                              searching = false;
+                            });
+                          },
+                        ),
                       ),
+                      onSubmitted: (val) async {
+                        setDlgState(() => searching = true);
+                        final list = await WeatherService.searchCities(val);
+                        setDlgState(() {
+                          results = list;
+                          searching = false;
+                        });
+                      },
                     ),
-                    onSubmitted: (val) async {
-                      setDlgState(() => searching = true);
-                      final list = await WeatherService.searchCities(val);
-                      setDlgState(() {
-                        results = list;
-                        searching = false;
-                      });
-                    },
-                  ),
-                  if (searching)
-                    const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  else if (results.isNotEmpty)
-                    Container(
-                      constraints: const BoxConstraints(maxHeight: 180),
-                      margin: const EdgeInsets.only(top: 8),
-                      child: ListView.builder(
-                        shrinkWrap: true,
-                        itemCount: results.length,
-                        itemBuilder: (_, i) {
-                          final city = results[i];
-                          return ListTile(
-                            dense: true,
-                            leading: const Icon(Icons.location_on_outlined, size: 18, color: AppDesign.primary),
-                            title: Text(city.displayLabel, style: const TextStyle(fontSize: 12.5)),
-                            onTap: () async {
-                              Navigator.pop(ctx);
-                              if (mounted) setState(() => _isWeatherLoading = true);
-                              final updated = await WeatherService.fetchAndSaveForLocation(
-                                city: city.name,
-                                latitude: city.latitude,
-                                longitude: city.longitude,
-                                saveAsDefault: true,
-                              );
-                              if (mounted) {
-                                setState(() {
-                                  if (updated != null) _weather = updated;
-                                  _isWeatherLoading = false;
-                                });
-                              }
-                            },
-                          );
-                        },
+                    if (searching)
+                      const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    else if (results.isNotEmpty)
+                      Container(
+                        constraints: const BoxConstraints(maxHeight: 160),
+                        margin: const EdgeInsets.only(top: 8),
+                        child: ListView.builder(
+                          shrinkWrap: true,
+                          itemCount: results.length,
+                          itemBuilder: (_, i) {
+                            final city = results[i];
+                            return ListTile(
+                              dense: true,
+                              leading: const Icon(Icons.location_on_outlined, size: 18, color: AppDesign.primary),
+                              title: Text(city.displayLabel, style: const TextStyle(fontSize: 12.5)),
+                              onTap: () async {
+                                Navigator.pop(ctx);
+                                if (mounted) setState(() => _isWeatherLoading = true);
+                                final updated = await WeatherService.fetchAndSaveForLocation(
+                                  city: city.name,
+                                  latitude: city.latitude,
+                                  longitude: city.longitude,
+                                  saveAsDefault: true,
+                                );
+                                if (mounted) {
+                                  setState(() {
+                                    if (updated != null) _weather = updated;
+                                    _isWeatherLoading = false;
+                                  });
+                                }
+                              },
+                            );
+                          },
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
             actions: [
@@ -231,15 +316,28 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
     );
   }
 
+  Widget _buildWeatherStat(String label, String value) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(fontSize: 9.5, color: Colors.white70, fontWeight: FontWeight.w500),
+        ),
+        const SizedBox(height: 1),
+        Text(
+          value,
+          style: const TextStyle(fontSize: 11.5, color: Colors.white, fontWeight: FontWeight.w700),
+        ),
+      ],
+    );
+  }
+
   Future<void> _loadAssessmentData() async {
-    final results = await Future.wait([
-      _quizRepo.getAllQuestions(),
-      _docRepo.getDocumentCount(),
-    ]);
+    final questions = await _quizRepo.getAllQuestions();
     if (mounted) {
       setState(() {
-        _allQuestions = results[0] as List<QuizQuestion>;
-        _docVaultCount = results[1] as int;
+        _allQuestions = questions;
       });
     }
   }
@@ -414,663 +512,994 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final userName = settingsState.name.isNotEmpty ? settingsState.name : 'Scholar';
+    final hour = DateTime.now().hour;
+    final greetingPrefix = hour < 12
+        ? 'Good Morning'
+        : hour < 17
+            ? 'Good Afternoon'
+            : 'Good Evening';
+    final w = _weather;
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F5FF),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          await Provider.of<StudyProvider>(context, listen: false).loadInitialData();
-          await _loadAssessmentData();
-          _loadWeather(forceRefresh: true);
-          if (mounted) setState(() => _readingRefreshSignal++);
-        },
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // ==================== 1. TOP BAR + PURPLE HERO BANNER (Matches Image 1) ====================
-              SafeArea(
-                bottom: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
-                  child: Row(
-                    children: [
-                      if (widget.onOpenDrawer != null) ...[
-                        InkWell(
-                          onTap: widget.onOpenDrawer,
-                          borderRadius: BorderRadius.circular(10),
-                          child: Padding(
-                            padding: const EdgeInsets.all(5),
-                            child: Icon(
-                              Icons.menu_rounded,
-                              color: isDark ? Colors.white : AppDesign.textPrimaryLight,
-                              size: 22,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                      ],
-                      Container(
-                        padding: const EdgeInsets.all(7),
-                        decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF312E81) : AppDesign.primarySoft,
-                          borderRadius: BorderRadius.circular(11),
-                        ),
-                        child: const Icon(Icons.school_rounded, color: AppDesign.primary, size: 20),
-                      ),
-                      const SizedBox(width: 9),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Medhavi',
-                              style: AppDesign.appTitle(isDark),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const Text(
-                              'SMART EXAM VAULT',
-                              style: AppDesign.appSubtitle,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      // Compact Top Weather Pill
-                      InkWell(
-                        onTap: _showWeatherCityDialog,
-                        borderRadius: BorderRadius.circular(14),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                          decoration: BoxDecoration(
-                            color: isDark ? AppDesign.cardDark : Colors.white,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: isDark ? Colors.white10 : AppDesign.borderLight,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
+      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF3F1FF),
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: isDark
+                ? const [Color(0xFF0F172A), Color(0xFF141D33)]
+                : const [Color(0xFFE7E4FF), Color(0xFFF2F0FF), Color(0xFFF8F7FF)],
+          ),
+        ),
+        child: RefreshIndicator(
+          onRefresh: () async {
+            await Provider.of<StudyProvider>(context, listen: false).loadInitialData();
+            await _loadAssessmentData();
+            await _loadWeather(forceRefresh: true);
+            if (mounted) setState(() => _readingRefreshSignal++);
+          },
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 4, 14, 6),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // ==================== 1. TOP HEADER BAR ====================
+                          Row(
                             children: [
-                              if (_isWeatherLoading && _weather == null)
-                                const SizedBox(
-                                  width: 13,
-                                  height: 13,
-                                  child: CircularProgressIndicator(strokeWidth: 1.8, color: AppDesign.primary),
-                                )
-                              else
-                                Icon(
-                                  _weather?.iconData ?? Icons.wb_sunny_rounded,
-                                  size: 15,
-                                  color: _weather?.iconColor ?? const Color(0xFFF59E0B),
-                                ),
-                              const SizedBox(width: 4),
-                              ConstrainedBox(
-                                constraints: const BoxConstraints(maxWidth: 74),
-                                child: Text(
-                                  _weather != null
-                                      ? '${_weather!.temperatureC.round()}° ${_weather!.city}'
-                                      : '--°',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: isDark ? Colors.white : AppDesign.textPrimaryLight,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 7),
-                      // Notification Bell with Live Reminder Badge
-                      AnimatedBuilder(
-                        animation: TaskReminderService.instance,
-                        builder: (context, _) {
-                          final count = TaskReminderService.instance.activeCount;
-                          return InkWell(
-                            onTap: () => showTaskReminderSheet(context),
-                            borderRadius: BorderRadius.circular(12),
-                            child: Container(
-                              padding: const EdgeInsets.all(7),
-                              decoration: BoxDecoration(
-                                color: isDark ? AppDesign.cardDark : Colors.white,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: isDark ? Colors.white10 : AppDesign.borderLight,
-                                ),
-                              ),
-                              child: Stack(
-                                clipBehavior: Clip.none,
-                                children: [
-                                  Icon(
-                                    Icons.notifications_none_rounded,
-                                    color: isDark ? Colors.white : AppDesign.textPrimaryLight,
-                                    size: 20,
-                                  ),
-                                  Positioned(
-                                    top: -4,
-                                    right: -4,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 4.5, vertical: 1),
-                                      decoration: const BoxDecoration(
-                                        color: Color(0xFFEF4444),
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: Text(
-                                        '${count > 0 ? count : 1}',
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 9,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
+                              if (widget.onOpenDrawer != null) ...[
+                                InkWell(
+                                  onTap: widget.onOpenDrawer,
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(4),
+                                    child: Icon(
+                                      Icons.menu_rounded,
+                                      color: isDark ? Colors.white : AppDesign.textPrimaryLight,
+                                      size: 21,
                                     ),
                                   ),
-                                ],
+                                ),
+                                const SizedBox(width: 5),
+                              ],
+                              Container(
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                  color: isDark ? const Color(0xFF312E81) : AppDesign.primarySoft,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: const Icon(Icons.school_rounded, color: AppDesign.primary, size: 18),
                               ),
-                            ),
-                          );
-                        },
-                      ),
-                      const SizedBox(width: 9),
-                      // Profile Avatar
-                      InkWell(
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (_) => const DigiProfileScreen()),
-                          );
-                        },
-                        child: CircleAvatar(
-                          radius: 17,
-                          backgroundColor: AppDesign.primarySoft,
-                          child: (settingsState.pic.isNotEmpty && !kIsWeb)
-                              ? ClipOval(
-                                  child: Image.file(
-                                    File(settingsState.pic),
-                                    width: 34,
-                                    height: 34,
-                                    fit: BoxFit.cover,
-                                    cacheWidth: 96,
-                                    errorBuilder: (_, __, ___) => Text(
-                                      userName.isNotEmpty ? userName[0].toUpperCase() : 'M',
-                                      style: const TextStyle(
-                                        color: AppDesign.primary,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 14,
-                                      ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      'Medhavi',
+                                      style: AppDesign.appTitle(isDark).copyWith(fontSize: 16.5, height: 1.1),
+                                      overflow: TextOverflow.ellipsis,
                                     ),
-                                  ),
-                                )
-                              : Text(
-                                  userName.isNotEmpty ? userName[0].toUpperCase() : 'M',
-                                  style: const TextStyle(
-                                    color: AppDesign.primary,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 14,
-                                  ),
+                                    const Text(
+                                      'SMART EXAM VAULT',
+                                      style: TextStyle(
+                                        fontSize: 8.2,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: 0.85,
+                                        color: AppDesign.textSecondary,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
                                 ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              // Hero Greeting Card (Compact height matching Image 1)
-              Container(
-                margin: const EdgeInsets.symmetric(horizontal: 16),
-                padding: const EdgeInsets.fromLTRB(16, 13, 14, 13),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [AppDesign.primary, AppDesign.primaryLight],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(18),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppDesign.primary.withOpacity(0.24),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: InkWell(
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const DigiProfileScreen()),
-                    );
-                  },
-                  borderRadius: BorderRadius.circular(16),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${DateTime.now().hour < 12 ? "Good Morning" : DateTime.now().hour < 17 ? "Good Afternoon" : "Good Evening"}, $userName! 👋',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 16.5,
-                                fontWeight: FontWeight.w700,
                               ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Ready for today\'s session? Medhavi Vault ke saath apni preparation ko aur aage badhaye!',
-                              style: TextStyle(
-                                color: Colors.white.withOpacity(0.92),
-                                fontSize: 10.8,
-                                height: 1.3,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      // Compact Vault & Books Badge
-                      Container(
-                        width: 58,
-                        height: 58,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.18),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: const Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Icon(Icons.lock_person_rounded, color: Colors.white, size: 30),
-                            Positioned(
-                              bottom: 5,
-                              right: 5,
-                              child: Icon(Icons.menu_book_rounded, color: Colors.amberAccent, size: 17),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 11),
-
-              // ==================== 2. SET TARGET EXAM CARD ====================
-              Container(
-                margin: const EdgeInsets.symmetric(horizontal: 16),
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                decoration: AppDesign.cardDecoration(isDark),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(Icons.track_changes_rounded, color: AppDesign.primary, size: 18),
-                            const SizedBox(width: 7),
-                            Text(
-                              'Set Target Exam',
-                              style: AppDesign.sectionTitle(isDark),
-                            ),
-                          ],
-                        ),
-                        InkWell(
-                          onTap: () {
-                            if (widget.onNavigateToTab != null) widget.onNavigateToTab!(1);
-                          },
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text('See All', style: AppDesign.seeAllStyle),
-                              SizedBox(width: 2),
-                              Icon(Icons.arrow_forward_rounded, size: 13, color: AppDesign.primary),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 9),
-                    const ExamCountdownWidget(),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 11),
-
-              // ==================== 3. REMINDER CARD ====================
-              AnimatedBuilder(
-                animation: TaskReminderService.instance,
-                builder: (context, _) {
-                  final active = TaskReminderService.instance.reminders.where((r) => !r.isCompleted).toList();
-                  final first = active.isNotEmpty ? active.first : null;
-                  final badgeDate = first?.scheduledAt ?? DateTime.now();
-                  return Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 16),
-                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                    decoration: AppDesign.cardDecoration(isDark),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(Icons.notifications_rounded, color: AppDesign.primary, size: 18),
-                            const SizedBox(width: 7),
-                            Text(
-                              'Reminder',
-                              style: AppDesign.sectionTitle(isDark),
-                            ),
-                            const Spacer(),
-                            InkWell(
-                              onTap: () => showTaskReminderSheet(context),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text('See All', style: AppDesign.seeAllStyle),
-                                  SizedBox(width: 2),
-                                  Icon(Icons.arrow_forward_rounded, size: 13, color: AppDesign.primary),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 9),
-                        InkWell(
-                          onTap: () => showTaskReminderSheet(context),
-                          borderRadius: BorderRadius.circular(AppDesign.innerRadius),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                            decoration: AppDesign.innerBoxDecoration(isDark),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 44,
-                                  height: 44,
+                              const SizedBox(width: 6),
+                              // Top Location Pill (e.g. 📍 Delhi)
+                              InkWell(
+                                onTap: _showWeatherCityDialog,
+                                borderRadius: BorderRadius.circular(18),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                                   decoration: BoxDecoration(
-                                    color: isDark ? const Color(0xFF312E81) : AppDesign.primarySoft,
-                                    borderRadius: BorderRadius.circular(AppDesign.badgeRadius),
-                                  ),
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Text(
-                                        DateFormat('MMM').format(badgeDate).toUpperCase(),
-                                        style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: AppDesign.primary),
-                                      ),
-                                      Text(
-                                        DateFormat('dd').format(badgeDate),
-                                        style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AppDesign.primary, height: 1.1),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        first != null ? first.title : 'Set Task Reminder & AI Alarm',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: AppDesign.cardTitle(isDark).copyWith(fontSize: 12.5),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        first != null
-                                            ? '${DateFormat('dd MMM • hh:mm a').format(first.scheduledAt)}${active.length > 1 ? "  (+${active.length - 1} more)" : ""}'
-                                            : 'Tap to schedule your study task with alarm',
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: AppDesign.cardSubtitle.copyWith(fontSize: 10, height: 1.25),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                                  decoration: BoxDecoration(
-                                    color: AppDesign.primary,
+                                    color: isDark ? AppDesign.cardDark : Colors.white,
                                     borderRadius: BorderRadius.circular(18),
+                                    border: Border.all(
+                                      color: isDark ? Colors.white10 : AppDesign.borderLight,
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withOpacity(0.04),
+                                        blurRadius: 6,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
                                   ),
-                                  child: const Row(
+                                  child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(Icons.notifications_active_rounded, color: Colors.white, size: 13),
-                                      SizedBox(width: 4),
-                                      Text(
-                                        'Set Alarm',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w700,
+                                      if (_isWeatherLoading && w == null)
+                                        const SizedBox(
+                                          width: 12,
+                                          height: 12,
+                                          child: CircularProgressIndicator(strokeWidth: 1.8, color: AppDesign.primary),
+                                        )
+                                      else
+                                        const Icon(
+                                          Icons.location_on_rounded,
+                                          size: 14,
+                                          color: AppDesign.primary,
+                                        ),
+                                      const SizedBox(width: 3),
+                                      ConstrainedBox(
+                                        constraints: const BoxConstraints(maxWidth: 74),
+                                        child: Text(
+                                          w?.city ?? 'Delhi',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 11.2,
+                                            fontWeight: FontWeight.w700,
+                                            color: isDark ? Colors.white : AppDesign.textPrimaryLight,
+                                          ),
                                         ),
                                       ),
                                     ],
                                   ),
+                                ),
+                              ),
+                              const SizedBox(width: 7),
+                              // Notification Bell with Live Reminder Badge
+                              AnimatedBuilder(
+                                animation: TaskReminderService.instance,
+                                builder: (context, _) {
+                                  final count = TaskReminderService.instance.activeCount;
+                                  return InkWell(
+                                    onTap: () => showTaskReminderSheet(context),
+                                    borderRadius: BorderRadius.circular(16),
+                                    child: Container(
+                                      padding: const EdgeInsets.all(6.5),
+                                      decoration: BoxDecoration(
+                                        color: isDark ? AppDesign.cardDark : Colors.white,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: isDark ? Colors.white10 : AppDesign.borderLight,
+                                        ),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.black.withOpacity(0.04),
+                                            blurRadius: 6,
+                                            offset: const Offset(0, 2),
+                                          ),
+                                        ],
+                                      ),
+                                      child: Stack(
+                                        clipBehavior: Clip.none,
+                                        children: [
+                                          Icon(
+                                            Icons.notifications_none_rounded,
+                                            color: isDark ? Colors.white : AppDesign.textPrimaryLight,
+                                            size: 19,
+                                          ),
+                                          Positioned(
+                                            top: -4,
+                                            right: -4,
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0.5),
+                                              decoration: const BoxDecoration(
+                                                color: Color(0xFFEF4444),
+                                                shape: BoxShape.circle,
+                                              ),
+                                              child: Text(
+                                                '${count > 0 ? count : 1}',
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 8.5,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                              const SizedBox(width: 7),
+                              // Profile Avatar
+                              InkWell(
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(builder: (_) => const DigiProfileScreen()),
+                                  );
+                                },
+                                child: CircleAvatar(
+                                  radius: 15.5,
+                                  backgroundColor: AppDesign.primarySoft,
+                                  child: (settingsState.pic.isNotEmpty && !kIsWeb)
+                                      ? ClipOval(
+                                          child: Image.file(
+                                            File(settingsState.pic),
+                                            width: 31,
+                                            height: 31,
+                                            fit: BoxFit.cover,
+                                            cacheWidth: 96,
+                                            errorBuilder: (_, __, ___) => Text(
+                                              userName.isNotEmpty ? userName[0].toUpperCase() : 'M',
+                                              style: const TextStyle(
+                                                color: AppDesign.primary,
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 13,
+                                              ),
+                                            ),
+                                          ),
+                                        )
+                                      : Text(
+                                          userName.isNotEmpty ? userName[0].toUpperCase() : 'M',
+                                          style: const TextStyle(
+                                            color: AppDesign.primary,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                ),
+                              ),
+                            ],
+                          ),
+
+                          const SizedBox(height: 5),
+
+                          // ==================== 2. WEATHER + AQI + GREETING HERO BANNER ====================
+                          Container(
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFF4F46E5), Color(0xFF6D28D9), Color(0xFF8B5CF6)],
+                                begin: Alignment.centerLeft,
+                                end: Alignment.centerRight,
+                              ),
+                              borderRadius: BorderRadius.circular(16),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppDesign.primary.withOpacity(0.24),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(16),
+                              child: Stack(
+                                children: [
+                                  Positioned.fill(
+                                    child: CustomPaint(painter: _HeroSkylinePainter()),
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
+                                    child: Row(
+                                      children: [
+                                        // Left: Weather Icon + Temp + Area
+                                        InkWell(
+                                          onTap: _showWeatherCityDialog,
+                                          borderRadius: BorderRadius.circular(10),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              _buildBannerWeatherIcon(w),
+                                              const SizedBox(width: 7),
+                                              Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Text(
+                                                    w != null ? '${w.temperatureC.round()}°C' : '--°C',
+                                                    style: const TextStyle(
+                                                      color: Colors.white,
+                                                      fontSize: 18,
+                                                      fontWeight: FontWeight.w800,
+                                                      height: 1.05,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 2),
+                                                  Row(
+                                                    mainAxisSize: MainAxisSize.min,
+                                                    children: [
+                                                      const Icon(Icons.location_on_rounded, size: 9.5, color: Colors.white70),
+                                                      const SizedBox(width: 2),
+                                                      ConstrainedBox(
+                                                        constraints: const BoxConstraints(maxWidth: 64),
+                                                        child: Text(
+                                                          w?.city ?? 'Delhi',
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow.ellipsis,
+                                                          style: const TextStyle(
+                                                            color: Colors.white,
+                                                            fontSize: 9.8,
+                                                            fontWeight: FontWeight.w600,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ],
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+
+                                        Container(
+                                          width: 1,
+                                          height: 36,
+                                          margin: const EdgeInsets.symmetric(horizontal: 9),
+                                          color: Colors.white.withOpacity(0.24),
+                                        ),
+
+                                        // Middle: Live Area AQI + Status Badge
+                                        InkWell(
+                                          onTap: _showWeatherCityDialog,
+                                          borderRadius: BorderRadius.circular(10),
+                                          child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Icon(Icons.eco_rounded, size: 11.5, color: Color(0xFF4ADE80)),
+                                                  SizedBox(width: 3),
+                                                  Text(
+                                                    'AQI',
+                                                    style: TextStyle(
+                                                      color: Colors.white,
+                                                      fontSize: 9.8,
+                                                      fontWeight: FontWeight.w700,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                              Text(
+                                                w != null && w.aqi != null ? '${w.aqi}' : '--',
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 16.5,
+                                                  fontWeight: FontWeight.w800,
+                                                  height: 1.05,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 2),
+                                              Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+                                                decoration: BoxDecoration(
+                                                  color: w?.aqiColor ?? const Color(0xFF22C55E),
+                                                  borderRadius: BorderRadius.circular(9),
+                                                ),
+                                                child: Text(
+                                                  w != null && w.aqi != null ? w.aqiLabel : '...',
+                                                  style: const TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 8.5,
+                                                    fontWeight: FontWeight.w800,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+
+                                        Container(
+                                          width: 1,
+                                          height: 36,
+                                          margin: const EdgeInsets.symmetric(horizontal: 9),
+                                          color: Colors.white.withOpacity(0.24),
+                                        ),
+
+                                        // Right: Greeting + User Name
+                                        Expanded(
+                                          child: InkWell(
+                                            onTap: () {
+                                              Navigator.push(
+                                                context,
+                                                MaterialPageRoute(builder: (_) => const DigiProfileScreen()),
+                                              );
+                                            },
+                                            borderRadius: BorderRadius.circular(10),
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Text(
+                                                  '$greetingPrefix,',
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 11.2,
+                                                    fontWeight: FontWeight.w600,
+                                                    fontStyle: FontStyle.italic,
+                                                    height: 1.15,
+                                                  ),
+                                                ),
+                                                Text(
+                                                  '$userName! 👋',
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 12.6,
+                                                    fontWeight: FontWeight.w800,
+                                                    fontStyle: FontStyle.italic,
+                                                    height: 1.2,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+
+                          const SizedBox(height: 5),
+
+                          // ==================== 3. USEFUL TOOLS AT ONE PLACE BANNER ====================
+                          InkWell(
+                            onTap: () {
+                              if (widget.onNavigateToTab != null) {
+                                widget.onNavigateToTab!(2);
+                              } else {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(builder: (_) => const ToolsHubScreen()),
+                                );
+                              }
+                            },
+                            borderRadius: BorderRadius.circular(16),
+                            child: Container(
+                              padding: const EdgeInsets.fromLTRB(10, 6.5, 10, 6.5),
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: [Color(0xFF4F46E5), Color(0xFF6D28D9), Color(0xFF8B5CF6)],
+                                  begin: Alignment.centerLeft,
+                                  end: Alignment.centerRight,
+                                ),
+                                borderRadius: BorderRadius.circular(16),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: AppDesign.primary.withOpacity(0.20),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 34,
+                                    height: 34,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withOpacity(0.20),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: const Icon(Icons.handyman_rounded, color: Colors.white, size: 18),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Text(
+                                          'Useful Tools at One Place',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 12.6,
+                                            fontWeight: FontWeight.w700,
+                                            height: 1.15,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 1.5),
+                                        Text(
+                                          'Enhance your study experience',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: Colors.white.withOpacity(0.88),
+                                            fontSize: 9.8,
+                                            height: 1.15,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  _buildStackedBooksCapBadge(),
+                                ],
+                              ),
+                            ),
+                          ),
+
+                          const SizedBox(height: 5),
+
+                          // ==================== 4. SET TARGET EXAM CARD ====================
+                          Container(
+                            padding: const EdgeInsets.fromLTRB(12, 7, 12, 7),
+                            decoration: AppDesign.cardDecoration(isDark),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        const Icon(Icons.track_changes_rounded, color: AppDesign.primary, size: 16),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          'Set Target Exam',
+                                          style: AppDesign.sectionTitle(isDark).copyWith(fontSize: 13.2),
+                                        ),
+                                      ],
+                                    ),
+                                    InkWell(
+                                      onTap: () {
+                                        if (widget.onNavigateToTab != null) widget.onNavigateToTab!(1);
+                                      },
+                                      child: const Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text('See All', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: AppDesign.primary)),
+                                          SizedBox(width: 2),
+                                          Icon(Icons.arrow_forward_rounded, size: 12, color: AppDesign.primary),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 5),
+                                const ExamCountdownWidget(compact: true),
+                              ],
+                            ),
+                          ),
+
+                          const SizedBox(height: 5),
+
+                          // ==================== 5. REMINDER CARD ====================
+                          AnimatedBuilder(
+                            animation: TaskReminderService.instance,
+                            builder: (context, _) {
+                              final active = TaskReminderService.instance.reminders.where((r) => !r.isCompleted).toList();
+                              final first = active.isNotEmpty ? active.first : null;
+                              final badgeDate = first?.scheduledAt ?? DateTime.now();
+                              return Container(
+                                padding: const EdgeInsets.fromLTRB(12, 7, 12, 7),
+                                decoration: AppDesign.cardDecoration(isDark),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        const Icon(Icons.notifications_rounded, color: AppDesign.primary, size: 16),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          'Reminder',
+                                          style: AppDesign.sectionTitle(isDark).copyWith(fontSize: 13.2),
+                                        ),
+                                        const Spacer(),
+                                        InkWell(
+                                          onTap: () => showTaskReminderSheet(context),
+                                          child: const Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text('See All', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: AppDesign.primary)),
+                                              SizedBox(width: 2),
+                                              Icon(Icons.arrow_forward_rounded, size: 12, color: AppDesign.primary),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 5),
+                                    InkWell(
+                                      onTap: () => showTaskReminderSheet(context),
+                                      borderRadius: BorderRadius.circular(AppDesign.innerRadius),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                                        decoration: AppDesign.innerBoxDecoration(isDark),
+                                        child: Row(
+                                          children: [
+                                            Container(
+                                              width: 38,
+                                              height: 38,
+                                              decoration: BoxDecoration(
+                                                color: isDark ? const Color(0xFF312E81) : AppDesign.primarySoft,
+                                                borderRadius: BorderRadius.circular(10),
+                                              ),
+                                              child: Column(
+                                                mainAxisAlignment: MainAxisAlignment.center,
+                                                children: [
+                                                  Text(
+                                                    DateFormat('MMM').format(badgeDate).toUpperCase(),
+                                                    style: const TextStyle(fontSize: 8.2, fontWeight: FontWeight.w700, color: AppDesign.primary),
+                                                  ),
+                                                  Text(
+                                                    DateFormat('dd').format(badgeDate),
+                                                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppDesign.primary, height: 1.05),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            const SizedBox(width: 9),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Row(
+                                                    children: [
+                                                      const Icon(Icons.alarm_rounded, size: 12.5, color: AppDesign.textSecondary),
+                                                      const SizedBox(width: 4),
+                                                      Expanded(
+                                                        child: Text(
+                                                          first != null ? first.title : 'Set Task Reminder & AI Alarm',
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow.ellipsis,
+                                                          style: AppDesign.cardTitle(isDark).copyWith(fontSize: 12),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  const SizedBox(height: 1.5),
+                                                  Row(
+                                                    children: [
+                                                      const Icon(Icons.access_time_rounded, size: 10.5, color: AppDesign.textSecondary),
+                                                      const SizedBox(width: 4),
+                                                      Expanded(
+                                                        child: Text(
+                                                          first != null
+                                                              ? '${DateFormat('dd MMM • hh:mm a').format(first.scheduledAt)}${active.length > 1 ? " (+${active.length - 1})" : ""}'
+                                                              : 'Tap to schedule your study task with alarm',
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow.ellipsis,
+                                                          style: AppDesign.cardSubtitle.copyWith(fontSize: 9.5),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5.5),
+                                              decoration: BoxDecoration(
+                                                gradient: const LinearGradient(
+                                                  colors: [AppDesign.primary, AppDesign.primaryLight],
+                                                ),
+                                                borderRadius: BorderRadius.circular(16),
+                                              ),
+                                              child: const Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Icon(Icons.notifications_active_rounded, color: Colors.white, size: 12),
+                                                  SizedBox(width: 4),
+                                                  Text(
+                                                    'Set Alarm',
+                                                    style: TextStyle(
+                                                      color: Colors.white,
+                                                      fontSize: 10,
+                                                      fontWeight: FontWeight.w700,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+
+                          const SizedBox(height: 5),
+
+                          // ==================== 6. WEEKLY READING REPORT ====================
+                          ReadingTrackerCard(
+                            refreshSignal: _readingRefreshSignal,
+                            showCurrentlyReading: false,
+                            compact: true,
+                          ),
+
+                          const SizedBox(height: 5),
+
+                          // ==================== 7. VAULT, E BOOK, BRAIN GAMES, FLASHCARDS (2x2) ====================
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _buildHomeFeaturePill(
+                                      icon: Icons.lock_rounded,
+                                      bgColor: AppDesign.purpleBg,
+                                      iconColor: AppDesign.primary,
+                                      title: 'Vault',
+                                      subtitle: 'Your Study Locker',
+                                      isDark: isDark,
+                                      onTap: () {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(builder: (_) => const DocumentVaultScreen()),
+                                        ).then((_) => _loadAssessmentData());
+                                      },
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: _buildHomeFeaturePill(
+                                      icon: Icons.menu_book_rounded,
+                                      bgColor: AppDesign.greenBg,
+                                      iconColor: AppDesign.greenAccent,
+                                      title: 'E Book',
+                                      subtitle: 'Read & Learn',
+                                      isDark: isDark,
+                                      onTap: () {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(builder: (_) => const EbookLibraryScreen()),
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _buildHomeFeaturePill(
+                                      icon: Icons.sports_esports_rounded,
+                                      bgColor: AppDesign.orangeBg,
+                                      iconColor: AppDesign.orangeAccent,
+                                      title: 'Brain Games',
+                                      subtitle: 'Play & Boost',
+                                      isDark: isDark,
+                                      onTap: () {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(builder: (_) => const BrainGamesHubScreen()),
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: _buildHomeFeaturePill(
+                                      icon: Icons.style_rounded,
+                                      bgColor: AppDesign.blueBg,
+                                      iconColor: AppDesign.blueAccent,
+                                      title: 'Flashcards',
+                                      subtitle: 'Revise & Memorize',
+                                      isDark: isDark,
+                                      onTap: () {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(builder: (_) => const FlashcardsScreen()),
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+
+                          const SizedBox(height: 5),
+
+                          // ==================== 8. INSTANT STUDY ACTIONS (4-Column Single Row) ====================
+                          Container(
+                            padding: const EdgeInsets.fromLTRB(12, 7, 12, 7),
+                            decoration: AppDesign.cardDecoration(isDark),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Icon(Icons.bolt_rounded, color: Colors.amber, size: 17),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      'Instant Study Actions',
+                                      style: AppDesign.sectionTitle(isDark).copyWith(fontSize: 13.2),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: _buildHomeActionSquare(
+                                        icon: Icons.play_arrow_rounded,
+                                        bgColor: AppDesign.greenBg,
+                                        iconColor: AppDesign.greenAccent,
+                                        title: 'Practice Quiz',
+                                        subtitle: '10Q Mock Test',
+                                        isDark: isDark,
+                                        onTap: _allQuestions.isEmpty ? null : _showStartQuizDialog,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 7),
+                                    Expanded(
+                                      child: _buildHomeActionSquare(
+                                        icon: Icons.auto_awesome_rounded,
+                                        bgColor: AppDesign.purpleBg,
+                                        iconColor: AppDesign.primary,
+                                        title: 'AI Create Quiz',
+                                        subtitle: settingsState.canEdit ? 'Topic to Quiz' : 'Locked',
+                                        isDark: isDark,
+                                        isLocked: !settingsState.canEdit,
+                                        onTap: () {
+                                          if (!settingsState.canEdit) {
+                                            ScaffoldMessenger.of(context).showSnackBar(
+                                              SnackBar(
+                                                content: const Text('View-Only Mode: Enable Edit Mode in Master Control to create quizzes.'),
+                                                action: SnackBarAction(
+                                                  label: 'Controls',
+                                                  onPressed: () => showMasterControlModal(context),
+                                                ),
+                                              ),
+                                            );
+                                            return;
+                                          }
+                                          showDialog(
+                                            context: context,
+                                            builder: (_) => AiQuizModal(
+                                              examId: studyState.selectedExamId,
+                                              onGenerated: _loadAssessmentData,
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                    const SizedBox(width: 7),
+                                    Expanded(
+                                      child: _buildHomeActionSquare(
+                                        icon: Icons.account_balance_rounded,
+                                        bgColor: AppDesign.blueBg,
+                                        iconColor: AppDesign.blueAccent,
+                                        title: 'Import CSV',
+                                        subtitle: 'Question Bank',
+                                        isDark: isDark,
+                                        onTap: () {
+                                          Provider.of<StudyProvider>(context, listen: false).requestEduSpaceTab(1);
+                                          if (widget.onNavigateToTab != null) widget.onNavigateToTab!(1);
+                                        },
+                                      ),
+                                    ),
+                                    const SizedBox(width: 7),
+                                    Expanded(
+                                      child: _buildHomeActionSquare(
+                                        icon: Icons.chat_bubble_rounded,
+                                        bgColor: const Color(0xFFEFF6FF),
+                                        iconColor: AppDesign.blueAccent,
+                                        title: 'Ask AI Tutor',
+                                        subtitle: 'Instant Doubts',
+                                        isDark: isDark,
+                                        onTap: () {
+                                          showDialog(
+                                            context: context,
+                                            builder: (_) => const AiAssistantModal(),
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  );
-                },
-              ),
-
-              const SizedBox(height: 11),
-
-              // ==================== 4. WEEKLY READING REPORT ====================
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: ReadingTrackerCard(refreshSignal: _readingRefreshSignal),
-              ),
-
-              const SizedBox(height: 11),
-
-              // ==================== 5. VAULT, E BOOK, BRAIN GAMES, STUDY ANALYTICS (Exact 2x2) ====================
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildHomeFeaturePill(
-                            icon: Icons.lock_rounded,
-                            bgColor: AppDesign.purpleBg,
-                            iconColor: AppDesign.primary,
-                            title: 'Vault',
-                            subtitle: 'Your Study Locker',
-                            isDark: isDark,
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(builder: (_) => const DocumentVaultScreen()),
-                              ).then((_) => _loadAssessmentData());
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _buildHomeFeaturePill(
-                            icon: Icons.menu_book_rounded,
-                            bgColor: const Color(0xFFE8FBF0),
-                            iconColor: const Color(0xFF059669),
-                            title: 'E Book',
-                            subtitle: 'Read & Learn',
-                            isDark: isDark,
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(builder: (_) => const EbookLibraryScreen()),
-                              );
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildHomeFeaturePill(
-                            icon: Icons.sports_esports_rounded,
-                            bgColor: const Color(0xFFFFF2E6),
-                            iconColor: const Color(0xFFEA580C),
-                            title: 'Brain Games',
-                            subtitle: 'Play & Boost',
-                            isDark: isDark,
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(builder: (_) => const BrainGamesHubScreen()),
-                              );
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _buildHomeFeaturePill(
-                            icon: Icons.style_rounded,
-                            bgColor: const Color(0xFFEAF2FF),
-                            iconColor: const Color(0xFF2563EB),
-                            title: 'Flashcards',
-                            subtitle: 'Revise & Memorize',
-                            isDark: isDark,
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(builder: (_) => const FlashcardsScreen()),
-                              );
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-
-              const SizedBox(height: 11),
-
-              // ==================== 6. INSTANT STUDY ACTIONS (4-Column Single Row) ====================
-              Container(
-                margin: const EdgeInsets.symmetric(horizontal: 16),
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                decoration: AppDesign.cardDecoration(isDark),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.bolt_rounded, color: Colors.amber, size: 19),
-                        const SizedBox(width: 6),
-                        Text(
-                          'Instant Study Actions',
-                          style: AppDesign.sectionTitle(isDark),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 9),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildHomeActionSquare(
-                            icon: Icons.play_arrow_rounded,
-                            bgColor: const Color(0xFFE8FBF0),
-                            iconColor: const Color(0xFF059669),
-                            title: 'Practice Quiz',
-                            subtitle: '10Q Mock Test',
-                            isDark: isDark,
-                            onTap: _allQuestions.isEmpty ? null : _showStartQuizDialog,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _buildHomeActionSquare(
-                            icon: Icons.auto_awesome_rounded,
-                            bgColor: AppDesign.purpleBg,
-                            iconColor: AppDesign.primary,
-                            title: 'AI Create Quiz',
-                            subtitle: settingsState.canEdit ? 'Topic to Quiz' : 'Locked',
-                            isDark: isDark,
-                            onTap: () {
-                              if (!settingsState.canEdit) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: const Text('View-Only Mode: Enable Edit Mode in Master Control to create quizzes.'),
-                                    action: SnackBarAction(
-                                      label: 'Controls',
-                                      onPressed: () => showMasterControlModal(context),
-                                    ),
-                                  ),
-                                );
-                                return;
-                              }
-                              showDialog(
-                                context: context,
-                                builder: (_) => AiQuizModal(
-                                  examId: studyState.selectedExamId,
-                                  onGenerated: _loadAssessmentData,
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _buildHomeActionSquare(
-                            icon: Icons.table_chart_rounded,
-                            bgColor: const Color(0xFFEAF2FF),
-                            iconColor: const Color(0xFF2563EB),
-                            title: 'Import CSV',
-                            subtitle: 'Question Bank',
-                            isDark: isDark,
-                            onTap: () {
-                              Provider.of<StudyProvider>(context, listen: false).requestEduSpaceTab(1);
-                              if (widget.onNavigateToTab != null) widget.onNavigateToTab!(1);
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _buildHomeActionSquare(
-                            icon: Icons.chat_bubble_rounded,
-                            bgColor: const Color(0xFFEFF6FF),
-                            iconColor: const Color(0xFF2563EB),
-                            title: 'Ask AI Tutor',
-                            subtitle: 'Instant Doubts',
-                            isDark: isDark,
-                            onTap: () {
-                              showDialog(
-                                context: context,
-                                builder: (_) => const AiAssistantModal(),
-                              );
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 24),
-            ],
+              );
+            },
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildBannerWeatherIcon(WeatherSnapshot? w) {
+    if (w == null || (w.weatherCode <= 3 && w.isDay)) {
+      return SizedBox(
+        width: 32,
+        height: 28,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            const Positioned(
+              top: 0,
+              left: 2,
+              child: Icon(Icons.wb_sunny_rounded, color: Color(0xFFFBBF24), size: 22),
+            ),
+            Positioned(
+              bottom: 0,
+              right: 0,
+              child: Icon(Icons.cloud_rounded, color: Colors.white.withOpacity(0.95), size: 19),
+            ),
+          ],
+        ),
+      );
+    }
+    return Icon(w.iconData, color: Colors.amberAccent, size: 26);
+  }
+
+  Widget _buildStackedBooksCapBadge() {
+    return SizedBox(
+      width: 44,
+      height: 32,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Positioned(
+            bottom: 1,
+            child: Container(
+              width: 34,
+              height: 6,
+              decoration: BoxDecoration(
+                color: const Color(0xFF34D399),
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: 7,
+            child: Container(
+              width: 30,
+              height: 6,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFB923C),
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: 13,
+            child: Container(
+              width: 28,
+              height: 6,
+              decoration: BoxDecoration(
+                color: const Color(0xFFF472B6),
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+          ),
+          const Positioned(
+            top: 0,
+            child: Icon(Icons.school_rounded, color: Color(0xFF1E293B), size: 17),
+          ),
+        ],
       ),
     );
   }
@@ -1088,7 +1517,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppDesign.tileRadius),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6.5),
         decoration: BoxDecoration(
           color: isDark ? AppDesign.cardDark : bgColor,
           borderRadius: BorderRadius.circular(AppDesign.tileRadius),
@@ -1099,7 +1528,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
           boxShadow: [
             BoxShadow(
               color: isDark ? Colors.black.withOpacity(0.18) : iconColor.withOpacity(0.06),
-              blurRadius: 8,
+              blurRadius: 6,
               offset: const Offset(0, 2),
             ),
           ],
@@ -1107,34 +1536,35 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(7),
+              padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: iconColor.withOpacity(0.15),
-                borderRadius: BorderRadius.circular(11),
+                color: iconColor.withOpacity(0.16),
+                borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(icon, color: iconColor, size: 18),
+              child: Icon(icon, color: iconColor, size: 16),
             ),
-            const SizedBox(width: 9),
+            const SizedBox(width: 8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppDesign.cardTitle(isDark).copyWith(fontSize: 12.5),
+                    style: AppDesign.cardTitle(isDark).copyWith(fontSize: 12),
                   ),
                   Text(
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppDesign.cardSubtitle.copyWith(fontSize: 9.8),
+                    style: AppDesign.cardSubtitle.copyWith(fontSize: 9.2),
                   ),
                 ],
               ),
             ),
-            Icon(Icons.chevron_right_rounded, size: 17, color: iconColor),
+            Icon(Icons.chevron_right_rounded, size: 16, color: iconColor),
           ],
         ),
       ),
@@ -1148,13 +1578,14 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
     required String title,
     required String subtitle,
     required bool isDark,
+    bool isLocked = false,
     VoidCallback? onTap,
   }) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppDesign.innerRadius),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 9),
+        padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 6),
         decoration: BoxDecoration(
           color: isDark ? AppDesign.scaffoldDark : bgColor,
           borderRadius: BorderRadius.circular(AppDesign.innerRadius),
@@ -1165,271 +1596,95 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            CircleAvatar(
-              radius: 14,
-              backgroundColor: iconColor.withOpacity(0.15),
-              child: Icon(icon, color: iconColor, size: 16),
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                CircleAvatar(
+                  radius: 12.5,
+                  backgroundColor: iconColor.withOpacity(0.15),
+                  child: Icon(icon, color: iconColor, size: 14),
+                ),
+                if (isLocked)
+                  Positioned(
+                    right: -3,
+                    bottom: -2,
+                    child: Container(
+                      padding: const EdgeInsets.all(2),
+                      decoration: BoxDecoration(
+                        color: AppDesign.primary,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 1),
+                      ),
+                      child: const Icon(Icons.lock_rounded, size: 7.5, color: Colors.white),
+                    ),
+                  ),
+              ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 4.5),
             Text(
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: AppDesign.cardTitle(isDark).copyWith(fontSize: 10.2),
+              style: AppDesign.cardTitle(isDark).copyWith(fontSize: 9.8),
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: 1.5),
             Text(
               subtitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: AppDesign.cardSubtitle.copyWith(fontSize: 8.6),
+              style: AppDesign.cardSubtitle.copyWith(fontSize: 8.2),
             ),
           ],
         ),
       ),
     );
   }
+}
 
-  Widget _buildImage3UtilityTile({
-    required IconData icon,
-    required Color bgColor,
-    required Color iconColor,
-    required String title,
-    required String subtitle,
-    required bool isDark,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF0F172A) : bgColor,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: isDark ? iconColor.withOpacity(0.25) : iconColor.withOpacity(0.10),
-          ),
-        ),
-        child: Stack(
-          children: [
-            Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  CircleAvatar(
-                    radius: 17,
-                    backgroundColor: iconColor.withOpacity(0.14),
-                    child: Icon(icon, color: iconColor, size: 18),
-                  ),
-                  const SizedBox(height: 7),
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 11.5,
-                      color: isDark ? Colors.white : const Color(0xFF1E293B),
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 9.5, color: Color(0xFF64748B)),
-                  ),
-                ],
-              ),
-            ),
-            Positioned(
-              right: 0,
-              bottom: 0,
-              child: Container(
-                padding: const EdgeInsets.all(2.5),
-                decoration: BoxDecoration(
-                  color: isDark ? Colors.white10 : Colors.white.withOpacity(0.85),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(Icons.arrow_forward_rounded, size: 11, color: iconColor),
-              ),
-            ),
-          ],
-        ),
-      ),
+class _HeroSkylinePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white.withOpacity(0.14)
+      ..style = PaintingStyle.fill;
+
+    // Subtle India Gate / Arch monument silhouette on right side
+    final double w = size.width;
+    final double h = size.height;
+    final double monumentW = 46;
+    final double left = w - monumentW - 10;
+
+    final path = Path()
+      ..moveTo(left, h)
+      ..lineTo(left + 4, h * 0.25)
+      ..lineTo(left + 10, h * 0.16)
+      ..lineTo(left + monumentW - 10, h * 0.16)
+      ..lineTo(left + monumentW - 4, h * 0.25)
+      ..lineTo(left + monumentW, h)
+      ..lineTo(left + monumentW * 0.68, h)
+      ..lineTo(left + monumentW * 0.68, h * 0.58)
+      ..arcToPoint(
+        Offset(left + monumentW * 0.32, h * 0.58),
+        radius: const Radius.circular(10),
+        clockwise: false,
+      )
+      ..lineTo(left + monumentW * 0.32, h)
+      ..close();
+
+    canvas.drawPath(path, paint);
+
+    // Subtle soft glow highlight at top-left
+    canvas.drawCircle(
+      Offset(w * 0.12, h * 0.15),
+      26,
+      Paint()..color = Colors.white.withOpacity(0.06),
     );
   }
 
-  Widget _buildPastelQuickTile({
-    required IconData icon,
-    required Color bgColor,
-    required Color iconColor,
-    required String title,
-    required bool isDark,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E293B) : bgColor,
-          borderRadius: BorderRadius.circular(18),
-          border: isDark ? Border.all(color: iconColor.withOpacity(0.25)) : null,
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(9),
-              decoration: BoxDecoration(
-                color: isDark ? iconColor.withOpacity(0.15) : Colors.white.withOpacity(0.7),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: iconColor, size: 22),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                height: 1.2,
-                color: isDark ? Colors.white : const Color(0xFF1E293B),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildUtilityCard({
-    required IconData icon,
-    required Color color,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-  }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E293B) : Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.03),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: color.withOpacity(0.12),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, color: color, size: 22),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              subtitle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 10, color: Colors.grey),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildInstantActionCard({
-    required IconData icon,
-    required Color color,
-    required String title,
-    required String subtitle,
-    required VoidCallback? onTap,
-  }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF0F172A) : color.withOpacity(0.10),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: color.withOpacity(0.22),
-              width: 1.0,
-            ),
-          ),
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 15,
-                backgroundColor: color.withOpacity(0.18),
-                child: Icon(icon, color: color, size: 17),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-                    ),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 9.5, color: Color(0xFF64748B)),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right_rounded, size: 16, color: color),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

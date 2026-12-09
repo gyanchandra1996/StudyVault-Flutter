@@ -10,10 +10,14 @@ import '../theme/app_design.dart';
 
 class ReadingTrackerCard extends StatefulWidget {
   final int refreshSignal;
+  final bool showCurrentlyReading;
+  final bool compact;
 
   const ReadingTrackerCard({
     Key? key,
     this.refreshSignal = 0,
+    this.showCurrentlyReading = true,
+    this.compact = false,
   }) : super(key: key);
 
   @override
@@ -127,12 +131,14 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard> with AutomaticK
         : null;
     final Map<String, dynamic>? selectedDay = safeSelected != null ? _weekData[safeSelected] : null;
 
+    final double chartH = widget.compact ? 64.0 : 86.0;
+
     return RepaintBoundary(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Currently Reading Hero Card
-          if (_recentPdf != null) ...[
+          if (widget.showCurrentlyReading && _recentPdf != null) ...[
             Card(
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
               child: InkWell(
@@ -229,10 +235,12 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard> with AutomaticK
             const SizedBox(height: 12),
           ],
 
-          // 7-Day Weekly Report Line Chart Card (Exact Image 1 Style)
+          // 7-Day Weekly Report Line Chart Card (Exact Reference Style)
           Container(
             decoration: AppDesign.cardDecoration(isDark),
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+            padding: widget.compact
+                ? const EdgeInsets.fromLTRB(12, 8, 12, 6)
+                : const EdgeInsets.fromLTRB(14, 12, 14, 10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -241,23 +249,31 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard> with AutomaticK
                   children: [
                     Row(
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            color: isDark ? const Color(0xFF312E81) : AppDesign.primarySoft,
-                            borderRadius: BorderRadius.circular(10),
+                        if (widget.compact)
+                          const Icon(Icons.trending_up_rounded, size: 17, color: AppDesign.primary)
+                        else
+                          Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: isDark ? const Color(0xFF312E81) : AppDesign.primarySoft,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(Icons.show_chart_rounded, size: 15, color: AppDesign.primary),
                           ),
-                          child: const Icon(Icons.show_chart_rounded, size: 15, color: AppDesign.primary),
-                        ),
-                        const SizedBox(width: 8),
+                        SizedBox(width: widget.compact ? 6 : 8),
                         Text(
                           'Weekly Reading Report',
-                          style: AppDesign.sectionTitle(isDark),
+                          style: widget.compact
+                              ? AppDesign.sectionTitle(isDark).copyWith(fontSize: 13.2)
+                              : AppDesign.sectionTitle(isDark),
                         ),
                       ],
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: widget.compact ? 8 : 9,
+                        vertical: widget.compact ? 3 : 4,
+                      ),
                       decoration: BoxDecoration(
                         color: isDark ? AppDesign.primary.withOpacity(0.18) : const Color(0xFFF1EEFF),
                         borderRadius: BorderRadius.circular(14),
@@ -269,20 +285,20 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard> with AutomaticK
                             selectedDay != null
                                 ? '${selectedDay['day']}: ${_formatHours((selectedDay['minutes'] as int?) ?? 0)}'
                                 : '${_formatHours(totalWeekMinutes)} total',
-                            style: const TextStyle(
-                              fontSize: 10.5,
+                            style: TextStyle(
+                              fontSize: widget.compact ? 9.8 : 10.5,
                               fontWeight: FontWeight.w700,
                               color: AppDesign.primary,
                             ),
                           ),
                           const SizedBox(width: 2),
-                          const Icon(Icons.chevron_right_rounded, size: 14, color: AppDesign.primary),
+                          Icon(Icons.chevron_right_rounded, size: widget.compact ? 13 : 14, color: AppDesign.primary),
                         ],
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                SizedBox(height: widget.compact ? 6 : 10),
 
                 // 3 Pastel Summary Metrics Pills (Today / Avg / Streak)
                 Row(
@@ -294,8 +310,9 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard> with AutomaticK
                       bgColor: AppDesign.purpleBg,
                       color: AppDesign.primary,
                       isDark: isDark,
+                      compact: widget.compact,
                     ),
-                    const SizedBox(width: 8),
+                    SizedBox(width: widget.compact ? 6 : 8),
                     _buildMiniMetric(
                       icon: Icons.bar_chart_rounded,
                       label: 'Avg',
@@ -303,8 +320,9 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard> with AutomaticK
                       bgColor: AppDesign.greenBg,
                       color: AppDesign.greenAccent,
                       isDark: isDark,
+                      compact: widget.compact,
                     ),
-                    const SizedBox(width: 8),
+                    SizedBox(width: widget.compact ? 6 : 8),
                     _buildMiniMetric(
                       icon: Icons.local_fire_department_rounded,
                       label: 'Streak',
@@ -312,15 +330,16 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard> with AutomaticK
                       bgColor: AppDesign.orangeBg,
                       color: AppDesign.orangeAccent,
                       isDark: isDark,
+                      compact: widget.compact,
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                SizedBox(height: widget.compact ? 5 : 8),
 
                 // Compact Animated Interactive Line Chart Canvas
                 SizedBox(
                   width: double.infinity,
-                  height: 86,
+                  height: chartH,
                   child: _weekData.isEmpty
                       ? const Center(
                           child: Text(
@@ -342,7 +361,7 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard> with AutomaticK
                                 curve: Curves.easeOutCubic,
                                 builder: (ctx, animValue, _) {
                                   return CustomPaint(
-                                    size: Size(constraints.maxWidth, 86),
+                                    size: Size(constraints.maxWidth, chartH),
                                     painter: WeeklyLineChartPainter(
                                       weekData: _weekData,
                                       accentColor: AppDesign.primary,
@@ -372,39 +391,43 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard> with AutomaticK
     required Color bgColor,
     required Color color,
     required bool isDark,
+    bool compact = false,
   }) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 6 : 8,
+          vertical: compact ? 4.5 : 7,
+        ),
         decoration: BoxDecoration(
           color: isDark ? color.withOpacity(0.14) : bgColor,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(compact ? 10 : 12),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 16, color: color),
-            const SizedBox(width: 6),
+            Icon(icon, size: compact ? 14 : 16, color: color),
+            SizedBox(width: compact ? 5 : 6),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   label,
-                  style: const TextStyle(
-                    fontSize: 9.5,
+                  style: TextStyle(
+                    fontSize: compact ? 8.8 : 9.5,
                     color: AppDesign.textSecondary,
                     fontWeight: FontWeight.w500,
-                    height: 1.1,
+                    height: 1.05,
                   ),
                 ),
                 Text(
                   value,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: compact ? 11.2 : 12,
                     fontWeight: FontWeight.w800,
                     color: isDark ? Colors.white : AppDesign.textPrimaryLight,
-                    height: 1.15,
+                    height: 1.12,
                   ),
                 ),
               ],
@@ -577,22 +600,43 @@ class WeeklyLineChartPainter extends CustomPainter {
         );
       }
 
-      // Value label above point (clamped cleanly inside canvas bounds)
+      // Value label above point (pill badge for today/selected, clamped inside canvas bounds)
       if (hrs > 0 || isToday || isSelected) {
         final valTp = TextPainter(
           text: TextSpan(
             text: '${hrs.toStringAsFixed(1)}h',
             style: TextStyle(
-              fontSize: 9.5,
+              fontSize: 9.0,
               fontWeight: (isToday || isSelected) ? FontWeight.bold : FontWeight.w600,
               color: (isToday || isSelected) ? accentColor : labelColor,
             ),
           ),
           textDirection: TextDirection.ltr,
         )..layout();
-        final double vx = (pt.dx - valTp.width / 2).clamp(leftPad, math.max(leftPad, size.width - valTp.width - 2));
-        final double vy = (pt.dy - valTp.height - 7).clamp(0.0, math.max(0.0, baselineY - valTp.height));
-        valTp.paint(canvas, Offset(vx, vy));
+        final double pillPadX = (isToday || isSelected) ? 5.0 : 0.0;
+        final double pillPadY = (isToday || isSelected) ? 1.5 : 0.0;
+        final double boxW = valTp.width + pillPadX * 2;
+        final double boxH = valTp.height + pillPadY * 2;
+        final double vx = (pt.dx - boxW / 2).clamp(leftPad, math.max(leftPad, size.width - boxW - 2));
+        final double vy = (pt.dy - boxH - 6).clamp(0.0, math.max(0.0, baselineY - boxH));
+        if (isToday || isSelected) {
+          final pillRect = RRect.fromRectAndRadius(
+            Rect.fromLTWH(vx, vy, boxW, boxH),
+            const Radius.circular(6),
+          );
+          canvas.drawRRect(
+            pillRect,
+            Paint()..color = isDark ? const Color(0xFF1E293B) : Colors.white,
+          );
+          canvas.drawRRect(
+            pillRect,
+            Paint()
+              ..color = accentColor.withOpacity(0.28)
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 0.8,
+          );
+        }
+        valTp.paint(canvas, Offset(vx + pillPadX, vy + pillPadY));
       }
 
       // Day label below X-axis
@@ -600,7 +644,7 @@ class WeeklyLineChartPainter extends CustomPainter {
         text: TextSpan(
           text: dayLabel,
           style: TextStyle(
-            fontSize: 10.5,
+            fontSize: 9.8,
             fontWeight: (isToday || isSelected) ? FontWeight.bold : FontWeight.w500,
             color: (isToday || isSelected) ? accentColor : labelColor,
           ),
@@ -608,7 +652,17 @@ class WeeklyLineChartPainter extends CustomPainter {
         textDirection: TextDirection.ltr,
       )..layout();
       final double dx = (pt.dx - dayTp.width / 2).clamp(2.0, math.max(2.0, size.width - dayTp.width - 2));
-      dayTp.paint(canvas, Offset(dx, baselineY + 7));
+      final double dy = baselineY + 4;
+      if (isToday || isSelected) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(dx - 4, dy - 1, dayTp.width + 8, dayTp.height + 2),
+            const Radius.circular(5),
+          ),
+          Paint()..color = accentColor.withOpacity(0.12),
+        );
+      }
+      dayTp.paint(canvas, Offset(dx, dy));
     }
   }
 

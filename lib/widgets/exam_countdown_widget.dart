@@ -11,7 +11,12 @@ import '../theme/app_design.dart';
 import 'gamification_badges_dialog.dart';
 
 class ExamCountdownWidget extends StatefulWidget {
-  const ExamCountdownWidget({Key? key}) : super(key: key);
+  final bool compact;
+
+  const ExamCountdownWidget({
+    Key? key,
+    this.compact = false,
+  }) : super(key: key);
 
   @override
   State<ExamCountdownWidget> createState() => _ExamCountdownWidgetState();
@@ -336,39 +341,51 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
     }
 
     if (_reminders.isEmpty) {
-      // Empty state matching compact Image 1 inner card
+      // Empty state matching compact reference inner card
+      final isCompact = widget.compact;
       return InkWell(
         onTap: settings.canEdit ? () => _showAddEditExamDialog() : null,
         borderRadius: BorderRadius.circular(AppDesign.innerRadius),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          padding: EdgeInsets.symmetric(horizontal: 10, vertical: isCompact ? 6.5 : 10),
           decoration: AppDesign.innerBoxDecoration(isDark),
           child: Row(
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: isCompact ? 36 : 44,
+                height: isCompact ? 36 : 44,
                 decoration: BoxDecoration(
                   color: AppDesign.primarySoft,
                   borderRadius: BorderRadius.circular(AppDesign.badgeRadius),
                 ),
-                child: const Icon(Icons.flag_rounded, color: AppDesign.primary, size: 22),
+                child: Icon(Icons.flag_rounded, color: AppDesign.primary, size: isCompact ? 19 : 22),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Set Target Exam', style: AppDesign.cardTitle(isDark).copyWith(fontSize: 13)),
-                    const SizedBox(height: 2),
-                    const Text(
+                    Text(
+                      'Set Target Exam',
+                      style: AppDesign.cardTitle(isDark).copyWith(fontSize: isCompact ? 12.2 : 13),
+                    ),
+                    SizedBox(height: isCompact ? 1 : 2),
+                    Text(
                       'Tap to add your exam date & countdown',
-                      style: AppDesign.cardSubtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppDesign.cardSubtitle.copyWith(fontSize: isCompact ? 9.8 : 10.5),
                     ),
                   ],
                 ),
               ),
-              if (settings.canEdit)
+              if (isCompact)
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 18,
+                  color: settings.canEdit ? AppDesign.primary : AppDesign.textSecondary,
+                )
+              else if (settings.canEdit)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
@@ -390,11 +407,12 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
       );
     }
 
+    final isCompact = widget.compact;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          height: 66,
+          height: isCompact ? 54 : 66,
           child: PageView.builder(
             controller: _pageController,
             itemCount: _reminders.length,
@@ -422,14 +440,14 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                 onTap: _showAllRemindersSheet,
                 borderRadius: BorderRadius.circular(AppDesign.innerRadius),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  padding: EdgeInsets.symmetric(horizontal: 10, vertical: isCompact ? 5.5 : 8),
                   decoration: AppDesign.innerBoxDecoration(isDark),
                   child: Row(
                     children: [
-                      // Compact Green/Colored Days Box (46x46)
+                      // Compact Green/Colored Days Box
                       Container(
-                        width: 46,
-                        height: 46,
+                        width: isCompact ? 40 : 46,
+                        height: isCompact ? 40 : 46,
                         decoration: BoxDecoration(
                           color: badgeColor,
                           borderRadius: BorderRadius.circular(AppDesign.badgeRadius),
@@ -439,18 +457,18 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                           children: [
                             Text(
                               days >= 0 ? '$days' : 'Done',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: Colors.white,
-                                fontSize: 16,
+                                fontSize: isCompact ? 14 : 16,
                                 fontWeight: FontWeight.w800,
                                 height: 1.05,
                               ),
                             ),
                             Text(
                               days >= 0 ? 'DAYS' : 'PAST',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: Colors.white70,
-                                fontSize: 8,
+                                fontSize: isCompact ? 7.5 : 8,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 0.4,
                               ),
@@ -468,20 +486,20 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                           children: [
                             Text(
                               item.title,
-                              style: AppDesign.cardTitle(isDark).copyWith(fontSize: 13.5),
+                              style: AppDesign.cardTitle(isDark).copyWith(fontSize: isCompact ? 12.5 : 13.5),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            const SizedBox(height: 3),
+                            const SizedBox(height: 2),
                             if (dateObj != null)
                               Row(
                                 children: [
-                                  const Icon(Icons.calendar_today_outlined, size: 11, color: AppDesign.textSecondary),
+                                  const Icon(Icons.calendar_today_outlined, size: 10.5, color: AppDesign.textSecondary),
                                   const SizedBox(width: 4),
                                   Expanded(
                                     child: Text(
                                       DateFormat('EEE, dd MMM yyyy').format(dateObj),
-                                      style: AppDesign.cardSubtitle.copyWith(fontSize: 10.5),
+                                      style: AppDesign.cardSubtitle.copyWith(fontSize: isCompact ? 9.8 : 10.5),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                     ),
@@ -496,8 +514,8 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                       if (_gamificationData != null) ...[
                         Container(
                           width: 1,
-                          height: 28,
-                          margin: const EdgeInsets.symmetric(horizontal: 8),
+                          height: isCompact ? 24 : 28,
+                          margin: const EdgeInsets.symmetric(horizontal: 6),
                           color: isDark ? Colors.white12 : const Color(0xFFE2E0F0),
                         ),
                         InkWell(
@@ -511,7 +529,7 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                           },
                           borderRadius: BorderRadius.circular(12),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: EdgeInsets.symmetric(horizontal: isCompact ? 6 : 8, vertical: isCompact ? 3 : 4),
                             decoration: BoxDecoration(
                               color: isDark ? Colors.orange.withOpacity(0.16) : AppDesign.orangeBg,
                               borderRadius: BorderRadius.circular(12),
@@ -522,9 +540,9 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                                 const Text('🔥', style: TextStyle(fontSize: 10)),
                                 const SizedBox(width: 3),
                                 Text(
-                                  '${_gamificationData!.streakDays} Streak (Lvl ${_gamificationData!.level})',
+                                  '${_gamificationData!.streakDays}d (L${_gamificationData!.level})',
                                   style: const TextStyle(
-                                    fontSize: 10,
+                                    fontSize: 9.5,
                                     fontWeight: FontWeight.w700,
                                     color: AppDesign.orangeAccent,
                                   ),
@@ -534,7 +552,7 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                           ),
                         ),
                       ],
-                      const SizedBox(width: 4),
+                      const SizedBox(width: 3),
                       Icon(
                         Icons.chevron_right_rounded,
                         size: 18,
@@ -550,7 +568,7 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
 
         // Page Dot Indicators (if > 1 exam)
         if (_reminders.length > 1) ...[
-          const SizedBox(height: 6),
+          SizedBox(height: isCompact ? 3 : 6),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: List.generate(_reminders.length, (idx) {
@@ -558,7 +576,7 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
               return Container(
                 margin: const EdgeInsets.symmetric(horizontal: 2.5),
                 width: isSelected ? 14 : 5,
-                height: 5,
+                height: 4.5,
                 decoration: BoxDecoration(
                   color: isSelected ? accent : Colors.grey.withOpacity(0.3),
                   borderRadius: BorderRadius.circular(3),
