@@ -10,7 +10,6 @@ import '../providers/settings_provider.dart';
 import '../database/quiz_repo.dart';
 import '../widgets/reading_tracker_card.dart';
 import '../widgets/exam_countdown_widget.dart';
-import '../widgets/ai_assistant_modal.dart';
 import '../widgets/ai_quiz_modal.dart';
 import '../widgets/master_control_section.dart';
 import '../widgets/task_reminder_sheet.dart';
@@ -23,8 +22,8 @@ import 'document_vault_screen.dart';
 import 'ebook_library_screen.dart';
 import 'brain_games/brain_games_hub_screen.dart';
 import 'flashcards_screen.dart';
-import 'tools_hub_screen.dart';
 import 'digi_profile_screen.dart';
+import 'all_in_one_file_viewer_screen.dart';
 
 class DigiHomeScreen extends StatefulWidget {
   final Function(int)? onNavigateToTab;
@@ -237,7 +236,35 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                           ],
                         ),
                       ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppDesign.primary,
+                          side: BorderSide(color: AppDesign.primary.withOpacity(0.35)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                        ),
+                        icon: const Icon(Icons.my_location_rounded, size: 16),
+                        label: const Text(
+                          'Auto-Detect Current Location',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                        ),
+                        onPressed: () async {
+                          Navigator.pop(ctx);
+                          if (mounted) setState(() => _isWeatherLoading = true);
+                          final detected = await WeatherService.autoDetectAndReload();
+                          if (mounted) {
+                            setState(() {
+                              if (detected != null) _weather = detected;
+                              _isWeatherLoading = false;
+                            });
+                          }
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 10),
                     TextField(
                       controller: searchCtrl,
                       decoration: InputDecoration(
@@ -948,88 +975,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
 
                           const SizedBox(height: 5),
 
-                          // ==================== 3. USEFUL TOOLS AT ONE PLACE BANNER ====================
-                          InkWell(
-                            onTap: () {
-                              if (widget.onNavigateToTab != null) {
-                                widget.onNavigateToTab!(2);
-                              } else {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(builder: (_) => const ToolsHubScreen()),
-                                );
-                              }
-                            },
-                            borderRadius: BorderRadius.circular(16),
-                            child: Container(
-                              padding: const EdgeInsets.fromLTRB(10, 6.5, 10, 6.5),
-                              decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  colors: [Color(0xFF4F46E5), Color(0xFF6D28D9), Color(0xFF8B5CF6)],
-                                  begin: Alignment.centerLeft,
-                                  end: Alignment.centerRight,
-                                ),
-                                borderRadius: BorderRadius.circular(16),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: AppDesign.primary.withOpacity(0.20),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ],
-                              ),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 34,
-                                    height: 34,
-                                    decoration: BoxDecoration(
-                                      color: Colors.white.withOpacity(0.20),
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: const Icon(Icons.handyman_rounded, color: Colors.white, size: 18),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const Text(
-                                          'Useful Tools at One Place',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 12.6,
-                                            fontWeight: FontWeight.w700,
-                                            height: 1.15,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 1.5),
-                                        Text(
-                                          'Enhance your study experience',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            color: Colors.white.withOpacity(0.88),
-                                            fontSize: 9.8,
-                                            height: 1.15,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  _buildStackedBooksCapBadge(),
-                                ],
-                              ),
-                            ),
-                          ),
-
-                          const SizedBox(height: 5),
-
-                          // ==================== 4. SET TARGET EXAM CARD ====================
+                          // ==================== 3. SET TARGET EXAM CARD ====================
                           Container(
                             padding: const EdgeInsets.fromLTRB(12, 7, 12, 7),
                             decoration: AppDesign.cardDecoration(isDark),
@@ -1392,16 +1338,16 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                                     const SizedBox(width: 7),
                                     Expanded(
                                       child: _buildHomeActionSquare(
-                                        icon: Icons.chat_bubble_rounded,
-                                        bgColor: const Color(0xFFEFF6FF),
-                                        iconColor: AppDesign.blueAccent,
-                                        title: 'Ask AI Tutor',
-                                        subtitle: 'Instant Doubts',
+                                        icon: Icons.file_present_rounded,
+                                        bgColor: AppDesign.orangeBg,
+                                        iconColor: AppDesign.orangeAccent,
+                                        title: 'File Viewer',
+                                        subtitle: 'PDF, PPT, XLS',
                                         isDark: isDark,
                                         onTap: () {
-                                          showDialog(
-                                            context: context,
-                                            builder: (_) => const AiAssistantModal(),
+                                          Navigator.push(
+                                            context,
+                                            MaterialPageRoute(builder: (_) => const AllInOneFileViewerScreen()),
                                           );
                                         },
                                       ),
@@ -1447,55 +1393,6 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
       );
     }
     return Icon(w.iconData, color: Colors.amberAccent, size: 26);
-  }
-
-  Widget _buildStackedBooksCapBadge() {
-    return SizedBox(
-      width: 44,
-      height: 32,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Positioned(
-            bottom: 1,
-            child: Container(
-              width: 34,
-              height: 6,
-              decoration: BoxDecoration(
-                color: const Color(0xFF34D399),
-                borderRadius: BorderRadius.circular(3),
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: 7,
-            child: Container(
-              width: 30,
-              height: 6,
-              decoration: BoxDecoration(
-                color: const Color(0xFFFB923C),
-                borderRadius: BorderRadius.circular(3),
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: 13,
-            child: Container(
-              width: 28,
-              height: 6,
-              decoration: BoxDecoration(
-                color: const Color(0xFFF472B6),
-                borderRadius: BorderRadius.circular(3),
-              ),
-            ),
-          ),
-          const Positioned(
-            top: 0,
-            child: Icon(Icons.school_rounded, color: Color(0xFF1E293B), size: 17),
-          ),
-        ],
-      ),
-    );
   }
 
   Widget _buildHomeFeaturePill({

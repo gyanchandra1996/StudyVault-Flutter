@@ -31,41 +31,41 @@ class AppDesign {
   static const double tileRadius = 16.0;
   static const double badgeRadius = 12.0;
 
-  // Typography
+  // Typography (Matched to Home screen scale across the entire app)
   static TextStyle appTitle(bool isDark) => TextStyle(
-        fontSize: 17.5,
+        fontSize: 16.5,
         fontWeight: FontWeight.w800,
         letterSpacing: 0.1,
         color: isDark ? Colors.white : textPrimaryLight,
       );
 
   static const TextStyle appSubtitle = TextStyle(
-    fontSize: 8.8,
+    fontSize: 8.2,
     fontWeight: FontWeight.w700,
-    letterSpacing: 0.9,
+    letterSpacing: 0.85,
     color: textSecondary,
   );
 
   static TextStyle sectionTitle(bool isDark) => TextStyle(
-        fontSize: 14.5,
+        fontSize: 13.2,
         fontWeight: FontWeight.w700,
         color: isDark ? Colors.white : textPrimaryLight,
       );
 
   static TextStyle cardTitle(bool isDark) => TextStyle(
-        fontSize: 13.0,
+        fontSize: 12.0,
         fontWeight: FontWeight.w700,
         color: isDark ? Colors.white : textPrimaryLight,
       );
 
   static const TextStyle cardSubtitle = TextStyle(
-    fontSize: 10.5,
+    fontSize: 9.5,
     fontWeight: FontWeight.w500,
     color: textSecondary,
   );
 
   static const TextStyle seeAllStyle = TextStyle(
-    fontSize: 11.5,
+    fontSize: 10.5,
     fontWeight: FontWeight.w600,
     color: primary,
   );

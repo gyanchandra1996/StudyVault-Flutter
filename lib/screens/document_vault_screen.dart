@@ -288,7 +288,7 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
       appBar: AppBar(
         title: const Text(
           'DigiLocker ID Vault',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white),
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16.5, color: Colors.white),
         ),
         backgroundColor: const Color(0xFF5B3DF5),
         foregroundColor: Colors.white,

@@ -6,12 +6,14 @@ class NoteRepo {
 
   Future<int> addNote({
     int? pdfId,
+    int? categoryId,
     int pageNumber = 1,
     required String noteText,
   }) async {
     final db = await _db.database;
     final note = PersonalNote(
       pdfId: pdfId,
+      categoryId: categoryId,
       pageNumber: pageNumber,
       noteText: noteText,
     );
@@ -32,14 +34,21 @@ class NoteRepo {
   Future<List<PersonalNote>> getAllNotes({String? search}) async {
     final db = await _db.database;
     String query = '''
-      SELECT n.*, p.title as pdf_title
+      SELECT n.*,
+             p.title AS pdf_title,
+             COALESCE(n.category_id, p.category_id) AS effective_category_id,
+             CASE WHEN pc.id IS NOT NULL THEN pc.title ELSE c.title END AS category_title,
+             CASE WHEN pc.id IS NOT NULL THEN c.title ELSE NULL END AS subcategory_title
       FROM personal_notes n
       LEFT JOIN pdfs p ON n.pdf_id = p.id
+      LEFT JOIN categories c ON COALESCE(n.category_id, p.category_id) = c.id
+      LEFT JOIN categories pc ON c.parent_id = pc.id
     ''';
     List<dynamic> args = [];
     if (search != null && search.trim().isNotEmpty) {
-      query += ' WHERE n.note_text LIKE ?';
-      args.add('%${search.trim()}%');
+      final like = '%${search.trim()}%';
+      query += ' WHERE (n.note_text LIKE ? OR c.title LIKE ? OR pc.title LIKE ?)';
+      args.addAll([like, like, like]);
     }
     query += ' ORDER BY n.updated_at DESC';
 
@@ -47,14 +56,18 @@ class NoteRepo {
     return maps.map((m) => PersonalNote.fromMap(m)).toList();
   }
 
-  Future<int> updateNote(int id, String newText) async {
+  Future<int> updateNote(int id, String newText, {int? categoryId, bool updateCategory = false}) async {
     final db = await _db.database;
+    final values = <String, dynamic>{
+      'note_text': newText,
+      'updated_at': DateTime.now().millisecondsSinceEpoch,
+    };
+    if (updateCategory) {
+      values['category_id'] = categoryId;
+    }
     return await db.update(
       'personal_notes',
-      {
-        'note_text': newText,
-        'updated_at': DateTime.now().millisecondsSinceEpoch,
-      },
+      values,
       where: 'id = ?',
       whereArgs: [id],
     );

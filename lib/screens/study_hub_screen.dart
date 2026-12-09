@@ -55,6 +55,8 @@ class _StudyHubScreenState extends State<StudyHubScreen>
   bool _isLoading = true;
   bool _isFetching = false;
   bool _hasLoadedOnce = false;
+  int _lastDataVersion = -1;
+  int? _lastExamId;
   String _searchQuery = '';
   int _selectedFilterTab = 0; // 0: All Subjects, 1: Quizzes & Tests, 2: Mistake Bank
 
@@ -68,6 +70,20 @@ class _StudyHubScreenState extends State<StudyHubScreen>
     _studyProviderRef = Provider.of<StudyProvider>(context, listen: false);
     _studyProviderRef!.eduSpaceTabNotifier.addListener(_onEduSpaceTabRequested);
     _loadAllStudyData(showLoading: true);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final study = Provider.of<StudyProvider>(context);
+    if (_hasLoadedOnce &&
+        (study.dataVersion != _lastDataVersion || study.selectedExam?.id != _lastExamId)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_isFetching) {
+          _loadAllStudyData(showLoading: false);
+        }
+      });
+    }
   }
 
   void _onEduSpaceTabRequested() {
@@ -102,7 +118,12 @@ class _StudyHubScreenState extends State<StudyHubScreen>
       await study.refreshRecentPdfs();
     } else {
       await study.loadInitialData();
+      if (study.categories.isEmpty) {
+        await study.loadCategoriesForSelectedExam();
+      }
     }
+    _lastDataVersion = study.dataVersion;
+    _lastExamId = study.selectedExam?.id;
     final statsMap = await _categoryRepo.getAllCategoryStats();
 
     // Load subcategories for each root category and merge/deduplicate by category title
@@ -458,12 +479,12 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                 children: [
                   Text(
                     'EduSpace',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16.5),
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(
                     'Notes • Quiz • Mistake',
-                    style: TextStyle(fontSize: 11, color: Colors.grey, fontWeight: FontWeight.w500),
+                    style: TextStyle(fontSize: 9.5, color: Colors.grey, fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
@@ -655,7 +676,7 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                                 const Text(
                                   'Learn Smarter,\nGrow Better',
                                   style: TextStyle(
-                                    fontSize: 17.5,
+                                    fontSize: 15.0,
                                     fontWeight: FontWeight.w800,
                                     height: 1.2,
                                     color: Colors.white,
@@ -665,7 +686,7 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                                 Text(
                                   'Your smart study companion',
                                   style: TextStyle(
-                                    fontSize: 11,
+                                    fontSize: 10.0,
                                     color: Colors.white.withOpacity(0.9),
                                   ),
                                 ),
@@ -770,13 +791,13 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                                   'Track Your Progress',
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
-                                    fontSize: 14,
+                                    fontSize: 12.5,
                                     color: isDark ? Colors.white : const Color(0xFF1E293B),
                                   ),
                                 ),
                                 const Text(
                                   'View insights, improve performance',
-                                  style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                                  style: TextStyle(fontSize: 9.8, color: Color(0xFF64748B)),
                                 ),
                               ],
                             ),
@@ -969,35 +990,7 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                           ),
                         )
                       else ...[
-                        // 3-Column Category Cards Grid (Matches reference image)
-                        GridView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 3,
-                            crossAxisSpacing: 10,
-                            mainAxisSpacing: 10,
-                            childAspectRatio: 0.84,
-                          ),
-                          itemCount: filteredCategories.length,
-                          itemBuilder: (ctx, idx) {
-                            final cat = filteredCategories[idx];
-                            final subs = _subcategoriesMap[cat.id] ?? [];
-                            final isSelected = _selectedCategoryId == cat.id ||
-                                (_selectedCategoryId == null && idx == 0);
-                            return _buildGridCategoryTile(
-                              cat: cat,
-                              subs: subs,
-                              isSelected: isSelected,
-                              settings: settings,
-                              isDark: isDark,
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 16),
-
-                        // Selected Category Panel (Subcategories List + Start Quiz Button)
+                        // Resolve active category once so grid highlight and subcategory panel always match
                         Builder(
                           builder: (ctx) {
                             final selectedCat = filteredCategories.firstWhere(
@@ -1005,11 +998,42 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                               orElse: () => filteredCategories.first,
                             );
                             final subs = _subcategoriesMap[selectedCat.id] ?? [];
-                            return _buildSelectedCategoryPanel(
-                              cat: selectedCat,
-                              subcategories: subs,
-                              settings: settings,
-                              isDark: isDark,
+                            return Column(
+                              children: [
+                                // 3-Column Category Cards Grid
+                                GridView.builder(
+                                  shrinkWrap: true,
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: 3,
+                                    crossAxisSpacing: 10,
+                                    mainAxisSpacing: 10,
+                                    childAspectRatio: 0.84,
+                                  ),
+                                  itemCount: filteredCategories.length,
+                                  itemBuilder: (ctx, idx) {
+                                    final cat = filteredCategories[idx];
+                                    final catSubs = _subcategoriesMap[cat.id] ?? [];
+                                    final isSelected = cat.id == selectedCat.id;
+                                    return _buildGridCategoryTile(
+                                      cat: cat,
+                                      subs: catSubs,
+                                      isSelected: isSelected,
+                                      settings: settings,
+                                      isDark: isDark,
+                                    );
+                                  },
+                                ),
+                                const SizedBox(height: 16),
+                                // Selected Category Panel (Subcategories List + Start Quiz Button)
+                                _buildSelectedCategoryPanel(
+                                  cat: selectedCat,
+                                  subcategories: subs,
+                                  settings: settings,
+                                  isDark: isDark,
+                                ),
+                              ],
                             );
                           },
                         ),
@@ -1544,14 +1568,14 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                     children: [
                       Text(
                         cat.title,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.2),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         totalPdfs > 0 || totalQuestions > 0
                             ? 'Select a subcategory • $totalPdfs Files • $totalQuestions Qs'
                             : 'Select a subcategory to start',
-                        style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+                        style: TextStyle(fontSize: 9.8, color: Colors.grey.shade600),
                       ),
                     ],
                   ),
@@ -1779,7 +1803,7 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       fontWeight: FontWeight.w700,
-                                      fontSize: 13.5,
+                                      fontSize: 12.0,
                                       color: isDark ? Colors.white : const Color(0xFF1E293B),
                                     ),
                                   ),
@@ -1790,7 +1814,7 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                                         if (nestedSubs.isNotEmpty) '${nestedSubs.length} subtopics',
                                         if (subStats.pdfCount > 0) '${subStats.pdfCount} PDFs',
                                       ].join(' • '),
-                                      style: const TextStyle(fontSize: 11, color: Colors.grey),
+                                      style: const TextStyle(fontSize: 9.5, color: Colors.grey),
                                     ),
                                   ],
                                 ],
@@ -1959,7 +1983,7 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                       style: TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
-                        fontSize: 15,
+                        fontSize: 13.2,
                       ),
                     ),
                     Spacer(),

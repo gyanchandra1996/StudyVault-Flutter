@@ -383,7 +383,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                           const SizedBox(width: 6),
                           Text(
                             'Subtopics / Folders (${_subcategories.length})',
-                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                            style: const TextStyle(fontSize: 13.2, fontWeight: FontWeight.bold),
                           ),
                         ],
                       ),
@@ -553,7 +553,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                           const SizedBox(width: 6),
                           Text(
                             'Question Bank (${_questions.length})',
-                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                            style: const TextStyle(fontSize: 13.2, fontWeight: FontWeight.bold),
                           ),
                         ],
                       ),
@@ -654,11 +654,11 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                             q.questionText,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                            style: const TextStyle(fontSize: 12.0, fontWeight: FontWeight.w600),
                           ),
                           subtitle: Text(
                             q.subject,
-                            style: const TextStyle(fontSize: 11, color: Colors.grey),
+                            style: const TextStyle(fontSize: 9.8, color: Colors.grey),
                           ),
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -757,7 +757,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                           const SizedBox(width: 6),
                           Text(
                             'Quizzes (${_quizzes.length})',
-                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                            style: const TextStyle(fontSize: 13.2, fontWeight: FontWeight.bold),
                           ),
                         ],
                       ),

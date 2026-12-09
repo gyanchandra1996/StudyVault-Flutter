@@ -73,7 +73,21 @@ class StudyVaultApp extends StatelessWidget {
     final cached = _cachedThemes[cacheKey];
     if (cached != null) return cached;
 
-    final textTheme = _cachedDevanagariTextTheme;
+    final base = _cachedDevanagariTextTheme;
+    final TextTheme textTheme = base.copyWith(
+      headlineLarge: base.headlineLarge?.copyWith(fontSize: 18.0, fontWeight: FontWeight.w800),
+      headlineMedium: base.headlineMedium?.copyWith(fontSize: 16.5, fontWeight: FontWeight.w800),
+      headlineSmall: base.headlineSmall?.copyWith(fontSize: 15.0, fontWeight: FontWeight.w700),
+      titleLarge: base.titleLarge?.copyWith(fontSize: 16.5, fontWeight: FontWeight.w800),
+      titleMedium: base.titleMedium?.copyWith(fontSize: 13.2, fontWeight: FontWeight.w700),
+      titleSmall: base.titleSmall?.copyWith(fontSize: 12.0, fontWeight: FontWeight.w700),
+      bodyLarge: base.bodyLarge?.copyWith(fontSize: 12.5),
+      bodyMedium: base.bodyMedium?.copyWith(fontSize: 12.0),
+      bodySmall: base.bodySmall?.copyWith(fontSize: 9.5),
+      labelLarge: base.labelLarge?.copyWith(fontSize: 12.0, fontWeight: FontWeight.w600),
+      labelMedium: base.labelMedium?.copyWith(fontSize: 10.5, fontWeight: FontWeight.w600),
+      labelSmall: base.labelSmall?.copyWith(fontSize: 9.5, fontWeight: FontWeight.w600),
+    );
 
     ThemeData makeTheme({
       required Brightness brightness,
@@ -100,9 +114,56 @@ class StudyVaultApp extends StatelessWidget {
           foregroundColor: textColor,
           elevation: appBarElevation,
           surfaceTintColor: Colors.transparent,
-          titleTextStyle: (_cachedDevanagariTextTheme.titleLarge ?? const TextStyle()).copyWith(
-            fontSize: 17.5,
+          titleTextStyle: (textTheme.titleLarge ?? const TextStyle()).copyWith(
+            fontSize: 16.5,
             fontWeight: FontWeight.w800,
+            color: textColor,
+          ),
+        ),
+        listTileTheme: ListTileThemeData(
+          titleTextStyle: (textTheme.titleSmall ?? const TextStyle()).copyWith(
+            fontSize: 12.2,
+            fontWeight: FontWeight.w600,
+            color: textColor,
+          ),
+          subtitleTextStyle: (textTheme.bodySmall ?? const TextStyle()).copyWith(
+            fontSize: 9.8,
+            color: textColor.withOpacity(0.65),
+          ),
+        ),
+        tabBarTheme: TabBarTheme(
+          labelStyle: (textTheme.titleSmall ?? const TextStyle()).copyWith(
+            fontSize: 12.0,
+            fontWeight: FontWeight.w700,
+          ),
+          unselectedLabelStyle: (textTheme.bodyMedium ?? const TextStyle()).copyWith(
+            fontSize: 12.0,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            textStyle: const TextStyle(fontSize: 11.8, fontWeight: FontWeight.w700),
+          ),
+        ),
+        textButtonTheme: TextButtonThemeData(
+          style: TextButton.styleFrom(
+            textStyle: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+          ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            textStyle: const TextStyle(fontSize: 11.8, fontWeight: FontWeight.w600),
+          ),
+        ),
+        dialogTheme: DialogTheme(
+          titleTextStyle: (textTheme.titleMedium ?? const TextStyle()).copyWith(
+            fontSize: 15.0,
+            fontWeight: FontWeight.w700,
+            color: textColor,
+          ),
+          contentTextStyle: (textTheme.bodyMedium ?? const TextStyle()).copyWith(
+            fontSize: 12.0,
             color: textColor,
           ),
         ),

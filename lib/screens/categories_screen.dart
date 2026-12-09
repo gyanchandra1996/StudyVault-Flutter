@@ -293,7 +293,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
                                     leading: CategoryVisualBadge(category: cat, size: 42, circular: true),
                                     title: Text(
                                       cat.title,
-                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.0),
                                     ),
                                     subtitle: Text(
                                       cat.description.isNotEmpty
@@ -301,7 +301,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
                                           : '📁 ${stats.directSubcategoryCount} Topics • 📄 ${stats.pdfCount} Files • ❓ ${stats.questionCount} Qs',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 12),
+                                      style: const TextStyle(fontSize: 9.8),
                                     ),
                                     trailing: Row(
                                       mainAxisSize: MainAxisSize.min,

@@ -601,7 +601,7 @@ class _EbookLibraryScreenState extends State<EbookLibraryScreen> {
             const Expanded(
               child: Text(
                 'E-Book Library & Reader',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16.5),
                 overflow: TextOverflow.ellipsis,
               ),
             ),

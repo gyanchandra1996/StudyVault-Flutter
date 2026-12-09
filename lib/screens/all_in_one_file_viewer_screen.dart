@@ -540,15 +540,15 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 17.5,
+                fontWeight: FontWeight.w800,
+                fontSize: 16.5,
                 color: isDark ? Colors.white : const Color(0xFF1E293B),
               ),
             ),
             if (viewingActive)
               Text(
                 '${_currentExt.replaceFirst('.', '').toUpperCase()} • ${_formatBytes(_fileSizeBytes)}',
-                style: const TextStyle(fontSize: 11, color: Colors.grey),
+                style: const TextStyle(fontSize: 9.5, color: Colors.grey),
               ),
           ],
         ),
@@ -660,10 +660,10 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
             child: TextField(
               controller: _searchCtrl,
               onChanged: (v) => setState(() => _searchQuery = v),
-              style: TextStyle(color: titleColor, fontSize: 14.5),
+              style: TextStyle(color: titleColor, fontSize: 12.5),
               decoration: InputDecoration(
                 hintText: 'Search',
-                hintStyle: TextStyle(color: subColor, fontSize: 15),
+                hintStyle: TextStyle(color: subColor, fontSize: 12.5),
                 prefixIcon: Icon(Icons.search_rounded, color: isDark ? Colors.white70 : _purple),
                 suffixIcon: _searchQuery.isNotEmpty
                     ? IconButton(
@@ -684,7 +684,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
             const SizedBox(height: 16),
             Text(
               'Search Results (${searchMatches.length})',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: titleColor),
+              style: TextStyle(fontSize: 13.2, fontWeight: FontWeight.bold, color: titleColor),
             ),
             const SizedBox(height: 10),
             if (searchMatches.isEmpty)
@@ -711,7 +711,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
             const SizedBox(height: 20),
             Text(
               'Categories',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: titleColor),
+              style: TextStyle(fontSize: 13.2, fontWeight: FontWeight.bold, color: titleColor),
             ),
             const SizedBox(height: 12),
             GridView.count(
@@ -818,7 +818,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
             const SizedBox(height: 22),
             Text(
               'Places',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: titleColor),
+              style: TextStyle(fontSize: 13.2, fontWeight: FontWeight.bold, color: titleColor),
             ),
             const SizedBox(height: 12),
             GridView.count(
@@ -888,7 +888,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
             const SizedBox(height: 22),
             Text(
               'PDF Operation',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: titleColor),
+              style: TextStyle(fontSize: 13.2, fontWeight: FontWeight.bold, color: titleColor),
             ),
             const SizedBox(height: 12),
             GridView.count(
@@ -956,7 +956,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                 children: [
                   Text(
                     'Quick Recent',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: titleColor),
+                    style: TextStyle(fontSize: 13.2, fontWeight: FontWeight.bold, color: titleColor),
                   ),
                   const Spacer(),
                   TextButton(
@@ -965,7 +965,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                       paths: _recentPaths,
                       emptyText: 'No recent files.',
                     ),
-                    child: const Text('See All', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
+                    child: const Text('See All', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold)),
                   ),
                 ],
               ),
@@ -1030,12 +1030,12 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: titleColor),
+                    style: TextStyle(fontSize: 12.0, fontWeight: FontWeight.w700, color: titleColor),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     countText,
-                    style: TextStyle(fontSize: 11.5, color: subColor),
+                    style: TextStyle(fontSize: 9.5, color: subColor),
                   ),
                 ],
               ),

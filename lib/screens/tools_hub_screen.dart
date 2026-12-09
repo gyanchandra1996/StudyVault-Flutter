@@ -344,7 +344,7 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
       appBar: AppBar(
         title: const Text(
           'Exam Utility Suite',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white),
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16.5, color: Colors.white),
         ),
         backgroundColor: primaryBlue,
         foregroundColor: Colors.white,
@@ -395,12 +395,12 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
                       children: [
                         Text(
                           'Study & PDF Tools Suite',
-                          style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
+                          style: TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.bold),
                         ),
                         SizedBox(height: 4),
                         Text(
                           'PDF generator, merge/split, AI notes to PDF, syllabus tracker, analytics & brain games.',
-                          style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.3),
+                          style: TextStyle(color: Colors.white70, fontSize: 10.5, height: 1.3),
                         ),
                       ],
                     ),

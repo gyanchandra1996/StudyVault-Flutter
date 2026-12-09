@@ -276,12 +276,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             userProfile.name.isNotEmpty ? userProfile.name : 'Scholar Candidate',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 17),
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15.0),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             settings.isLockEnabled ? 'Protected with 4-Digit PIN' : 'Local Offline Security Active',
-                            style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 12),
+                            style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 10.0),
                           ),
                         ],
                       ),
@@ -419,14 +419,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       SizedBox(width: 8),
                       Text(
                         'App Security & PIN Lock',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        style: TextStyle(fontSize: 13.2, fontWeight: FontWeight.bold),
                       ),
                     ],
                   ),
                   const SizedBox(height: 8),
                   const Text(
                     'Lock StudyVault with a 4-digit PIN code to secure your study notes, questions, and revision material from unauthorized access.',
-                    style: TextStyle(fontSize: 13, color: Colors.grey),
+                    style: TextStyle(fontSize: 11.0, color: Colors.grey),
                   ),
                   const SizedBox(height: 12),
                   SwitchListTile(
@@ -514,14 +514,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       SizedBox(width: 8),
                       Text(
                         'AI Study Agents & Quiz Master',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        style: TextStyle(fontSize: 13.2, fontWeight: FontWeight.bold),
                       ),
                     ],
                   ),
                   const SizedBox(height: 8),
                   const Text(
                     'Generate high-yield exam quizzes, explanations, and summaries with ChatGPT, Claude, Gemini, or DeepSeek.',
-                    style: TextStyle(fontSize: 13, color: Colors.grey),
+                    style: TextStyle(fontSize: 11.0, color: Colors.grey),
                   ),
                   const SizedBox(height: 12),
                   SwitchListTile(
@@ -820,12 +820,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       SizedBox(width: 8),
                       Text(
                         'Appearance & Theme Center',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        style: TextStyle(fontSize: 13.2, fontWeight: FontWeight.bold),
                       ),
                     ],
                   ),
                   const SizedBox(height: 12),
-                  const Text('Base Theme Style:', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                  const Text('Base Theme Style:', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.8)),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
@@ -1085,14 +1085,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       SizedBox(width: 8),
                       Text(
                         'PDF Utilities & Study Tools',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        style: TextStyle(fontSize: 13.2, fontWeight: FontWeight.bold),
                       ),
                     ],
                   ),
                   const SizedBox(height: 8),
                   const Text(
                     'Convert images to PDF, merge documents, trim or delete pages, and ask AI academic questions.',
-                    style: TextStyle(fontSize: 13, color: Colors.grey),
+                    style: TextStyle(fontSize: 11.0, color: Colors.grey),
                   ),
                   const SizedBox(height: 12),
                   ListTile(
@@ -1101,8 +1101,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       backgroundColor: Color(0xFFFFEDD5),
                       child: Icon(Icons.build, color: Colors.deepOrange, size: 20),
                     ),
-                    title: const Text('Open Utility Tools', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                    subtitle: const Text('Image to PDF • Merge • Edit • PDF to Image', style: TextStyle(fontSize: 12)),
+                    title: const Text('Open Utility Tools', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.2)),
+                    subtitle: const Text('Image to PDF • Merge • Edit • PDF to Image', style: TextStyle(fontSize: 10.0)),
                     trailing: const Icon(Icons.arrow_forward_ios, size: 14),
                     onTap: () {
                       showDialog(
@@ -1119,8 +1119,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         backgroundColor: Color(0xFFCCFBF1),
                         child: Icon(Icons.picture_as_pdf, color: Colors.teal, size: 20),
                       ),
-                      title: const Text('AI PDF Notes Generator', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                      subtitle: const Text('Draft and compile real PDF study notes', style: TextStyle(fontSize: 12)),
+                      title: const Text('AI PDF Notes Generator', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.2)),
+                      subtitle: const Text('Draft and compile real PDF study notes', style: TextStyle(fontSize: 10.0)),
                       trailing: const Icon(Icons.arrow_forward_ios, size: 14),
                       onTap: () {
                         showDialog(
@@ -1134,14 +1134,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       contentPadding: EdgeInsets.zero,
                       leading: CircleAvatar(
                         backgroundColor: settings.activeAccentColor.withOpacity(0.15),
-                        child: Text('आ', style: TextStyle(color: settings.activeAccentColor, fontWeight: FontWeight.bold, fontSize: 16)),
+                        child: Text('आ', style: TextStyle(color: settings.activeAccentColor, fontWeight: FontWeight.bold, fontSize: 14)),
                       ),
-                      title: const Text('Aarna AI Study Assistant (आर्ना)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                      title: const Text('Aarna AI Study Assistant (आर्ना)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.2)),
                       subtitle: Text(
                         settings.isAiEnabled && settings.activeApiKey.isNotEmpty
                             ? 'Gemini Linked • Ask doubts, problem solving, concepts'
                             : 'Built-in Offline Engine • Always replies',
-                        style: const TextStyle(fontSize: 12),
+                        style: const TextStyle(fontSize: 10.0),
                       ),
                       trailing: const Icon(Icons.arrow_forward_ios, size: 14),
                       onTap: () {
@@ -1158,10 +1158,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         backgroundColor: Color(0xFFE0F2FE),
                         child: Icon(Icons.record_voice_over_rounded, color: Color(0xFF0284C7), size: 20),
                       ),
-                      title: const Text('Aarna Voice & Speech Settings', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                      title: const Text('Aarna Voice & Speech Settings', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.2)),
                       subtitle: Text(
                         'Speed: ${settings.ttsSpeechRate.toStringAsFixed(2)} • Accent: ${settings.ttsPreferredLocale.toUpperCase()}',
-                        style: const TextStyle(fontSize: 12),
+                        style: const TextStyle(fontSize: 10.0),
                       ),
                       trailing: const Icon(Icons.arrow_forward_ios, size: 14),
                       onTap: () => showVoiceSettingsSheet(context),
@@ -1173,10 +1173,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         backgroundColor: Color(0xFFFEF3C7),
                         child: Icon(Icons.badge_outlined, color: Colors.amber, size: 20),
                       ),
-                      title: const Text('My Profile & Aarna Memory ("About Me")', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                      title: const Text('My Profile & Aarna Memory ("About Me")', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.2)),
                       subtitle: Text(
                         '${settings.userProfile.name} • ${settings.userProfile.targetExams.firstOrNull ?? "General"} • Tap to update',
-                        style: const TextStyle(fontSize: 12),
+                        style: const TextStyle(fontSize: 10.0),
                       ),
                       trailing: const Icon(Icons.arrow_forward_ios, size: 14),
                       onTap: () {
@@ -1201,8 +1201,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 backgroundColor: settings.activeAccentColor.withOpacity(0.15),
                 child: Icon(Icons.explore_outlined, color: settings.activeAccentColor),
               ),
-              title: const Text('App Tour & Section Walkthrough', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-              subtitle: const Text('Replay the step-by-step feature intro tour', style: TextStyle(fontSize: 12)),
+              title: const Text('App Tour & Section Walkthrough', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.2)),
+              subtitle: const Text('Replay the step-by-step feature intro tour', style: TextStyle(fontSize: 10.0)),
               trailing: ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: settings.activeAccentColor,

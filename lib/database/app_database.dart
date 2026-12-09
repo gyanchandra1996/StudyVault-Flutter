@@ -19,7 +19,7 @@ class AppDatabase {
 
     final db = await openDatabase(
       path,
-      version: 10,
+      version: 11,
       onCreate: _createDB,
       onUpgrade: _onUpgrade,
     );
@@ -31,6 +31,7 @@ class AppDatabase {
     await _upgradeToV8(db);
     await _upgradeToV9(db);
     await _upgradeToV10(db);
+    await _upgradeToV11(db);
     return db;
   }
 
@@ -62,6 +63,19 @@ class AppDatabase {
     if (oldVersion < 10) {
       await _upgradeToV10(db);
     }
+    if (oldVersion < 11) {
+      await _upgradeToV11(db);
+    }
+  }
+
+  Future<void> _upgradeToV11(Database db) async {
+    try {
+      final noteCols = await db.rawQuery('PRAGMA table_info(personal_notes)');
+      final colNames = noteCols.map((c) => c['name'] as String).toSet();
+      if (!colNames.contains('category_id')) {
+        await db.execute('ALTER TABLE personal_notes ADD COLUMN category_id INTEGER');
+      }
+    } catch (_) {}
   }
 
   Future<void> _upgradeToV10(Database db) async {
@@ -361,6 +375,7 @@ class AppDatabase {
       CREATE TABLE personal_notes (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         pdf_id INTEGER,
+        category_id INTEGER,
         page_number INTEGER DEFAULT 1,
         note_text TEXT NOT NULL,
         created_at INTEGER NOT NULL,

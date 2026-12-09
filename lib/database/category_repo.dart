@@ -23,10 +23,20 @@ class CategoryRepo {
     final db = await dbProvider.database;
     final res = await db.query(
       'categories',
-      where: examId == null ? 'exam_id IS NULL AND parent_id IS NULL' : 'exam_id = ? AND parent_id IS NULL',
+      where: examId == null
+          ? 'parent_id IS NULL'
+          : '(exam_id = ? OR exam_id IS NULL) AND parent_id IS NULL',
       whereArgs: examId == null ? null : [examId],
       orderBy: 'id ASC',
     );
+    if (res.isEmpty && examId != null) {
+      final fallback = await db.query(
+        'categories',
+        where: 'parent_id IS NULL',
+        orderBy: 'id ASC',
+      );
+      return fallback.map((m) => Category.fromMap(m)).toList();
+    }
     return res.map((m) => Category.fromMap(m)).toList();
   }
 

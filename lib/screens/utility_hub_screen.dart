@@ -69,553 +69,605 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
     final userName = settingsState.name.isNotEmpty ? settingsState.name : 'S';
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F5FF),
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: _loadEbookStats,
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // ==================== 1. HEADER BAR ====================
-                Row(
-                  children: [
-                    if (widget.onOpenDrawer != null) ...[
-                      InkWell(
-                        onTap: widget.onOpenDrawer,
-                        borderRadius: BorderRadius.circular(10),
-                        child: Padding(
-                          padding: const EdgeInsets.all(6),
-                          child: Icon(
-                            Icons.menu_rounded,
-                            color: isDark ? Colors.white : const Color(0xFF1E293B),
-                            size: 24,
+      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF3F1FF),
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: isDark
+                ? const [Color(0xFF0F172A), Color(0xFF141D33)]
+                : const [Color(0xFFE7E4FF), Color(0xFFF2F0FF), Color(0xFFF8F7FF)],
+          ),
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: RefreshIndicator(
+            onRefresh: _loadEbookStats,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(14, 6, 14, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // ==================== 1. HEADER BAR ====================
+                  Row(
+                    children: [
+                      if (widget.onOpenDrawer != null) ...[
+                        InkWell(
+                          onTap: widget.onOpenDrawer,
+                          borderRadius: BorderRadius.circular(10),
+                          child: Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: Icon(
+                              Icons.menu_rounded,
+                              color: isDark ? Colors.white : AppDesign.textPrimaryLight,
+                              size: 21,
+                            ),
                           ),
+                        ),
+                        const SizedBox(width: 6),
+                      ],
+                      Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF312E81) : const Color(0xFFEDE9FE),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(Icons.school_rounded, color: _purple, size: 18),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Utility Hub',
+                              style: AppDesign.appTitle(isDark).copyWith(fontSize: 16.5, height: 1.1),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const Text(
+                              'SMART EXAM VAULT',
+                              style: TextStyle(
+                                fontSize: 8.2,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.85,
+                                color: AppDesign.textSecondary,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
                         ),
                       ),
                       const SizedBox(width: 6),
-                    ],
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF312E81) : const Color(0xFFEDE9FE),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(Icons.school_rounded, color: _purple, size: 22),
-                    ),
-                    const SizedBox(width: 10),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Utility Hub',
-                          style: AppDesign.appTitle(isDark),
-                        ),
-                        const Text(
-                          'STUDY • LEARN • GROW',
-                          style: AppDesign.appSubtitle,
-                        ),
-                      ],
-                    ),
-                    const Spacer(),
-                    AnimatedBuilder(
-                      animation: TaskReminderService.instance,
-                      builder: (context, _) {
-                        final count = TaskReminderService.instance.activeCount;
-                        return InkWell(
-                          onTap: () => showTaskReminderSheet(context),
-                          borderRadius: BorderRadius.circular(14),
-                          child: Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                Icon(
-                                  Icons.notifications_none_rounded,
-                                  color: isDark ? Colors.white : const Color(0xFF1E293B),
-                                  size: 22,
+                      AnimatedBuilder(
+                        animation: TaskReminderService.instance,
+                        builder: (context, _) {
+                          final count = TaskReminderService.instance.activeCount;
+                          return InkWell(
+                            onTap: () => showTaskReminderSheet(context),
+                            borderRadius: BorderRadius.circular(16),
+                            child: Container(
+                              padding: const EdgeInsets.all(6.5),
+                              decoration: BoxDecoration(
+                                color: isDark ? AppDesign.cardDark : Colors.white,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: isDark ? Colors.white10 : AppDesign.borderLight,
                                 ),
-                                Positioned(
-                                  top: -4,
-                                  right: -4,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 4.5, vertical: 1),
-                                    decoration: const BoxDecoration(
-                                      color: Color(0xFFEF4444),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Text(
-                                      '${count > 0 ? count : 1}',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 9.5,
-                                        fontWeight: FontWeight.bold,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(0.04),
+                                    blurRadius: 6,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  Icon(
+                                    Icons.notifications_none_rounded,
+                                    color: isDark ? Colors.white : AppDesign.textPrimaryLight,
+                                    size: 19,
+                                  ),
+                                  Positioned(
+                                    top: -4,
+                                    right: -4,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0.5),
+                                      decoration: const BoxDecoration(
+                                        color: Color(0xFFEF4444),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: Text(
+                                        '${count > 0 ? count : 1}',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 8.5,
+                                          fontWeight: FontWeight.bold,
+                                        ),
                                       ),
                                     ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(width: 7),
+                      InkWell(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const DigiProfileScreen()),
+                          );
+                        },
+                        child: CircleAvatar(
+                          radius: 15.5,
+                          backgroundColor: const Color(0xFFEDE9FE),
+                          child: (settingsState.pic.isNotEmpty && !kIsWeb)
+                              ? ClipOval(
+                                  child: Image.file(
+                                    File(settingsState.pic),
+                                    width: 31,
+                                    height: 31,
+                                    fit: BoxFit.cover,
+                                    cacheWidth: 96,
+                                    errorBuilder: (_, __, ___) => Text(
+                                      userName[0].toUpperCase(),
+                                      style: const TextStyle(color: _purple, fontWeight: FontWeight.bold, fontSize: 13),
+                                    ),
+                                  ),
+                                )
+                              : Text(
+                                  userName[0].toUpperCase(),
+                                  style: const TextStyle(color: _purple, fontWeight: FontWeight.bold, fontSize: 13),
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+
+                  // ==================== 2. PURPLE HERO BANNER (Image 2 Design) ====================
+                  InkWell(
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const ToolsHubScreen()),
+                    ),
+                    borderRadius: BorderRadius.circular(AppDesign.cardRadius),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF4F46E5), Color(0xFF6D28D9), Color(0xFF8B5CF6)],
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                        ),
+                        borderRadius: BorderRadius.circular(AppDesign.cardRadius),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppDesign.primary.withOpacity(0.24),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.92),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.track_changes_rounded, color: _purple, size: 24),
+                          ),
+                          const SizedBox(width: 11),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Useful Tools at One Place',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Enhance your study experience',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: Colors.white.withOpacity(0.88),
+                                    fontSize: 9.8,
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                        );
-                      },
-                    ),
-                    const SizedBox(width: 10),
-                    InkWell(
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const DigiProfileScreen()),
-                        );
-                      },
-                      child: CircleAvatar(
-                        radius: 19,
-                        backgroundColor: const Color(0xFFEDE9FE),
-                        child: (settingsState.pic.isNotEmpty && !kIsWeb)
-                            ? ClipOval(
-                                child: Image.file(
-                                  File(settingsState.pic),
-                                  width: 38,
-                                  height: 38,
-                                  fit: BoxFit.cover,
-                                  cacheWidth: 96,
-                                  errorBuilder: (_, __, ___) => Text(
-                                    userName[0].toUpperCase(),
-                                    style: const TextStyle(color: _purple, fontWeight: FontWeight.bold),
-                                  ),
-                                ),
-                              )
-                            : Text(
-                                userName[0].toUpperCase(),
-                                style: const TextStyle(color: _purple, fontWeight: FontWeight.bold),
-                              ),
+                          const SizedBox(width: 8),
+                          _buildStackedBooksBadge(),
+                          const SizedBox(width: 6),
+                          Container(
+                            width: 24,
+                            height: 24,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.22),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 17),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-
-                // ==================== 2. PURPLE HERO BANNER ====================
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(16, 13, 14, 13),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [AppDesign.primary, AppDesign.primaryLight],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(AppDesign.cardRadius),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppDesign.primary.withOpacity(0.24),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
                   ),
-                  child: Row(
+                  const SizedBox(height: 12),
+
+                  // ==================== 3. STUDY TOOLS (Image 2 Row 1) ====================
+                  _buildSectionHeader(
+                    icon: Icons.apps_rounded,
+                    title: 'Study Tools',
+                    isDark: isDark,
+                    onSeeAll: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const ToolsHubScreen()),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.18),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: const Icon(Icons.handyman_rounded, color: Colors.white, size: 26),
-                      ),
-                      const SizedBox(width: 12),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Useful Tools at One Place',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 16.5,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              'Enhance your study experience',
-                              style: TextStyle(color: Colors.white.withOpacity(0.88), fontSize: 12),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        width: 58,
-                        height: 58,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.16),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: const Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Positioned(
-                              bottom: 8,
-                              child: Icon(Icons.laptop_mac_rounded, color: Colors.white, size: 28),
-                            ),
-                            Positioned(
-                              top: 6,
-                              right: 8,
-                              child: Icon(Icons.school_rounded, color: Colors.amberAccent, size: 18),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // ==================== 3. STUDY TOOLS (Screenshot Row 1) ====================
-                _buildSectionHeader(
-                  icon: Icons.apps_rounded,
-                  title: 'Study Tools',
-                  isDark: isDark,
-                  onSeeAll: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const ToolsHubScreen()),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildToolSquareTile(
-                        title: 'Calculator',
-                        subtitle: 'Sci, Age & BMI',
-                        icon: Icons.calculate_rounded,
-                        bgColor: const Color(0xFFFFE4EC),
-                        iconColor: const Color(0xFFE11D48),
-                        isDark: isDark,
-                        onTap: () => showScientificCalculatorDialog(context),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _buildToolSquareTile(
-                        title: 'Notes Maker',
-                        subtitle: 'Create Notes',
-                        icon: Icons.edit_note_rounded,
-                        bgColor: const Color(0xFFE0ECFF),
-                        iconColor: const Color(0xFF2563EB),
-                        isDark: isDark,
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const NotesScreen()),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _buildToolSquareTile(
-                        title: 'Time Converter',
-                        subtitle: 'Date & Time',
-                        icon: Icons.schedule_rounded,
-                        bgColor: const Color(0xFFDCFCE7),
-                        iconColor: const Color(0xFF059669),
-                        isDark: isDark,
-                        onTap: () => showTimeConverterDialog(context),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _buildToolSquareTile(
-                        title: 'QR Code',
-                        subtitle: 'Scan & Generate',
-                        icon: Icons.qr_code_2_rounded,
-                        bgColor: const Color(0xFFFFEDD5),
-                        iconColor: const Color(0xFFEA580C),
-                        isDark: isDark,
-                        onTap: () => showQrCodeToolDialog(context),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-
-                // ==================== 4. CONVERTERS (Screenshot Row 2) ====================
-                _buildSectionHeader(
-                  icon: Icons.swap_horiz_rounded,
-                  title: 'Converters',
-                  isDark: isDark,
-                  onSeeAll: () => showUnitConverterDialog(context, initialTab: 0),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildToolSquareTile(
-                        title: 'Length',
-                        subtitle: 'Converter',
-                        icon: Icons.straighten_rounded,
-                        bgColor: const Color(0xFFEDE9FE),
-                        iconColor: _purple,
-                        isDark: isDark,
-                        onTap: () => showUnitConverterDialog(context, initialTab: 0),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _buildToolSquareTile(
-                        title: 'Weight',
-                        subtitle: 'Converter',
-                        icon: Icons.monitor_weight_rounded,
-                        bgColor: const Color(0xFFDCFCE7),
-                        iconColor: const Color(0xFF059669),
-                        isDark: isDark,
-                        onTap: () => showUnitConverterDialog(context, initialTab: 1),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _buildToolSquareTile(
-                        title: 'Temperature',
-                        subtitle: 'Converter',
-                        icon: Icons.thermostat_rounded,
-                        bgColor: const Color(0xFFE0ECFF),
-                        iconColor: const Color(0xFF2563EB),
-                        isDark: isDark,
-                        onTap: () => showUnitConverterDialog(context, initialTab: 2),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _buildToolSquareTile(
-                        title: 'Currency',
-                        subtitle: 'Converter',
-                        icon: Icons.currency_exchange_rounded,
-                        bgColor: const Color(0xFFF3E8FF),
-                        iconColor: const Color(0xFF9333EA),
-                        isDark: isDark,
-                        onTap: () => showUnitConverterDialog(context, initialTab: 3),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-
-                // ==================== 5. MORE UTILITIES (Screenshot Row 3) ====================
-                _buildSectionHeader(
-                  icon: Icons.star_rounded,
-                  title: 'More Utilities',
-                  isDark: isDark,
-                  onSeeAll: () => _showMoreUtilitiesSheet(),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildToolSquareTile(
-                        title: 'PDF Tools',
-                        subtitle: 'Compress, Merge',
-                        icon: Icons.picture_as_pdf_rounded,
-                        bgColor: const Color(0xFFDCFCE7),
-                        iconColor: const Color(0xFFE11D48),
-                        isDark: isDark,
-                        onTap: () => showDialog(
-                          context: context,
-                          builder: (_) => PdfToolsModal(onUpdated: _loadEbookStats),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _buildToolSquareTile(
-                        title: 'File Viewer',
-                        subtitle: 'PDF, PPT, XLS',
-                        icon: Icons.file_present_rounded,
-                        bgColor: const Color(0xFFFFEDD5),
-                        iconColor: const Color(0xFFEA580C),
-                        isDark: isDark,
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const AllInOneFileViewerScreen()),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _buildToolSquareTile(
-                        title: 'Text Tools',
-                        subtitle: 'Case, Count',
-                        icon: Icons.text_fields_rounded,
-                        bgColor: const Color(0xFFEDE9FE),
-                        iconColor: _purple,
-                        isDark: isDark,
-                        onTap: () => showTextToolsDialog(context),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _buildToolSquareTile(
-                        title: 'Other Tools',
-                        subtitle: 'More Tools',
-                        icon: Icons.grid_view_rounded,
-                        bgColor: const Color(0xFFE0ECFF),
-                        iconColor: const Color(0xFF2563EB),
-                        isDark: isDark,
-                        onTap: () => _showMoreUtilitiesSheet(),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-
-                // ==================== 6. LIVE POMODORO FOCUS & TASK ALARM STRIP ====================
-                Consumer<PomodoroProvider>(
-                  builder: (context, pomodoro, _) => Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: _purple.withOpacity(0.18)),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.04),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: _purple.withOpacity(0.12),
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Icon(
-                            pomodoro.alarmEnabled ? Icons.alarm_on_rounded : Icons.timer_outlined,
-                            color: _purple,
-                            size: 22,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Focus Timer • ${pomodoro.formattedTime}',
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
-                              ),
-                              Text(
-                                '${pomodoro.isWorkMode ? "Focus" : "Break"} • Alarm ${pomodoro.alarmEnabled ? "ON" : "OFF"}',
-                                style: const TextStyle(fontSize: 11, color: Colors.grey),
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Task Alarms',
-                          icon: const Icon(Icons.notifications_active_outlined, color: Color(0xFFEA580C), size: 21),
-                          onPressed: () => showTaskReminderSheet(context),
-                        ),
-                        IconButton(
-                          tooltip: 'Start / Pause',
-                          icon: Icon(
-                            pomodoro.isRunning ? Icons.pause_circle_filled : Icons.play_circle_filled,
-                            color: _purple,
-                            size: 30,
-                          ),
-                          onPressed: () {
-                            if (pomodoro.isRunning) {
-                              pomodoro.pause();
-                            } else {
-                              pomodoro.start();
-                            }
-                          },
-                        ),
-                        IconButton(
-                          tooltip: 'Pomodoro Alarm Settings',
-                          icon: const Icon(Icons.tune_rounded, color: Color(0xFF64748B), size: 20),
-                          onPressed: () => showPomodoroSettingsModal(context),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-
-                // ==================== 7. BOTTOM PROMO CARD ====================
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.04),
-                        blurRadius: 10,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFEF3C7),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: const Icon(Icons.lightbulb_rounded, color: Color(0xFFF59E0B), size: 22),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Study Smarter with EduSpace',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13.5,
-                                color: isDark ? Colors.white : const Color(0xFF1E293B),
-                              ),
-                            ),
-                            const Text(
-                              'Explore more tools to boost your productivity.',
-                              style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
-                            ),
-                          ],
+                        child: _buildToolSquareTile(
+                          title: 'Calculator',
+                          subtitle: 'Sci, Age & BMI',
+                          icon: Icons.calculate_rounded,
+                          bgColor: const Color(0xFFFCE7F3),
+                          iconColor: const Color(0xFFE11D48),
+                          isDark: isDark,
+                          onTap: () => showScientificCalculatorDialog(context),
                         ),
                       ),
                       const SizedBox(width: 8),
-                      ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: _purple,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      Expanded(
+                        child: _buildToolSquareTile(
+                          title: 'Notes Maker',
+                          subtitle: 'Create Notes',
+                          icon: Icons.edit_note_rounded,
+                          bgColor: const Color(0xFFEAF2FF),
+                          iconColor: const Color(0xFF2563EB),
+                          isDark: isDark,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const NotesScreen()),
+                          ),
                         ),
-                        onPressed: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const ToolsHubScreen()),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildToolSquareTile(
+                          title: 'Time Converter',
+                          subtitle: 'Date & Time',
+                          icon: Icons.schedule_rounded,
+                          bgColor: const Color(0xFFE8FBF0),
+                          iconColor: const Color(0xFF059669),
+                          isDark: isDark,
+                          onTap: () => showTimeConverterDialog(context),
                         ),
-                        child: const Text('Explore Now →', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildToolSquareTile(
+                          title: 'QR Code',
+                          subtitle: 'Scan & Generate',
+                          icon: Icons.qr_code_2_rounded,
+                          bgColor: const Color(0xFFFFF2E6),
+                          iconColor: const Color(0xFFEA580C),
+                          isDark: isDark,
+                          onTap: () => showQrCodeToolDialog(context),
+                        ),
                       ),
                     ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: 12),
+
+                  // ==================== 4. CONVERTERS (Image 2 Row 2) ====================
+                  _buildSectionHeader(
+                    icon: Icons.swap_horiz_rounded,
+                    title: 'Converters',
+                    isDark: isDark,
+                    onSeeAll: () => showUnitConverterDialog(context, initialTab: 0),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildToolSquareTile(
+                          title: 'Length',
+                          subtitle: 'Converter',
+                          icon: Icons.straighten_rounded,
+                          bgColor: const Color(0xFFF3EFFF),
+                          iconColor: _purple,
+                          isDark: isDark,
+                          onTap: () => showUnitConverterDialog(context, initialTab: 0),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildToolSquareTile(
+                          title: 'Weight',
+                          subtitle: 'Converter',
+                          icon: Icons.monitor_weight_rounded,
+                          bgColor: const Color(0xFFE8FBF0),
+                          iconColor: const Color(0xFF059669),
+                          isDark: isDark,
+                          onTap: () => showUnitConverterDialog(context, initialTab: 1),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildToolSquareTile(
+                          title: 'Temperature',
+                          subtitle: 'Converter',
+                          icon: Icons.thermostat_rounded,
+                          bgColor: const Color(0xFFEAF2FF),
+                          iconColor: const Color(0xFF2563EB),
+                          isDark: isDark,
+                          onTap: () => showUnitConverterDialog(context, initialTab: 2),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildToolSquareTile(
+                          title: 'Currency',
+                          subtitle: 'Converter',
+                          icon: Icons.currency_exchange_rounded,
+                          bgColor: const Color(0xFFFFF2E6),
+                          iconColor: _purple,
+                          isDark: isDark,
+                          onTap: () => showUnitConverterDialog(context, initialTab: 3),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+
+                  // ==================== 5. MORE UTILITIES (Image 2 Row 3) ====================
+                  _buildSectionHeader(
+                    icon: Icons.star_rounded,
+                    title: 'More Utilities',
+                    isDark: isDark,
+                    onSeeAll: () => _showMoreUtilitiesSheet(),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildToolSquareTile(
+                          title: 'PDF Tools',
+                          subtitle: 'Compress, Merge',
+                          icon: Icons.picture_as_pdf_rounded,
+                          bgColor: const Color(0xFFE8FBF0),
+                          iconColor: const Color(0xFFE11D48),
+                          isDark: isDark,
+                          onTap: () => showDialog(
+                            context: context,
+                            builder: (_) => PdfToolsModal(onUpdated: _loadEbookStats),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildToolSquareTile(
+                          title: 'File Viewer',
+                          subtitle: 'PDF, PPT, XLS',
+                          icon: Icons.file_present_rounded,
+                          bgColor: const Color(0xFFFFF2E6),
+                          iconColor: const Color(0xFFEA580C),
+                          isDark: isDark,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const AllInOneFileViewerScreen()),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildToolSquareTile(
+                          title: 'Text Tools',
+                          subtitle: 'Case, Count',
+                          icon: Icons.text_fields_rounded,
+                          bgColor: const Color(0xFFF3EFFF),
+                          iconColor: _purple,
+                          isDark: isDark,
+                          onTap: () => showTextToolsDialog(context),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildToolSquareTile(
+                          title: 'Other Tools',
+                          subtitle: 'More Tools',
+                          icon: Icons.grid_view_rounded,
+                          bgColor: const Color(0xFFEAF2FF),
+                          iconColor: const Color(0xFF2563EB),
+                          isDark: isDark,
+                          onTap: () => _showMoreUtilitiesSheet(),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+
+                  // ==================== 6. FOCUS TIMER BAR (Image 2 Bottom Strip) ====================
+                  Consumer<PomodoroProvider>(
+                    builder: (context, pomodoro, _) => Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      decoration: AppDesign.cardDecoration(isDark),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: isDark ? const Color(0xFF312E81) : AppDesign.purpleBg,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              pomodoro.alarmEnabled ? Icons.timer_outlined : Icons.timer_off_outlined,
+                              color: _purple,
+                              size: 19,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Focus Timer • ${pomodoro.formattedTime}',
+                                  style: AppDesign.cardTitle(isDark).copyWith(fontSize: 12.5),
+                                ),
+                                const SizedBox(height: 1),
+                                Text(
+                                  '${pomodoro.isWorkMode ? "Focus" : "Break"} • Alarm ${pomodoro.alarmEnabled ? "ON" : "OFF"}',
+                                  style: AppDesign.cardSubtitle.copyWith(fontSize: 9.5),
+                                ),
+                              ],
+                            ),
+                          ),
+                          InkWell(
+                            onTap: () => showTaskReminderSheet(context),
+                            borderRadius: BorderRadius.circular(18),
+                            child: Container(
+                              width: 32,
+                              height: 32,
+                              decoration: BoxDecoration(
+                                color: isDark ? Colors.white10 : const Color(0xFFFFF7ED),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.notifications_active_rounded,
+                                color: Color(0xFFF59E0B),
+                                size: 17,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          InkWell(
+                            onTap: () {
+                              if (pomodoro.isRunning) {
+                                pomodoro.pause();
+                              } else {
+                                pomodoro.start();
+                              }
+                            },
+                            borderRadius: BorderRadius.circular(20),
+                            child: Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: [Color(0xFF5B3DF5), Color(0xFF7C3AED)],
+                                ),
+                                shape: BoxShape.circle,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: _purple.withOpacity(0.28),
+                                    blurRadius: 6,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: Icon(
+                                pomodoro.isRunning ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                                color: Colors.white,
+                                size: 21,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          InkWell(
+                            onTap: () => showPomodoroSettingsModal(context),
+                            borderRadius: BorderRadius.circular(18),
+                            child: Padding(
+                              padding: const EdgeInsets.all(6),
+                              child: Icon(
+                                Icons.tune_rounded,
+                                color: isDark ? Colors.white70 : AppDesign.textSecondary,
+                                size: 19,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildStackedBooksBadge() {
+    return SizedBox(
+      width: 42,
+      height: 30,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Positioned(
+            bottom: 0,
+            child: Container(
+              width: 34,
+              height: 7,
+              decoration: BoxDecoration(
+                color: const Color(0xFF34D399),
+                borderRadius: BorderRadius.circular(3.5),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: 7,
+            child: Container(
+              width: 30,
+              height: 7,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFB923C),
+                borderRadius: BorderRadius.circular(3.5),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: 14,
+            child: Container(
+              width: 28,
+              height: 7,
+              decoration: BoxDecoration(
+                color: const Color(0xFFF472B6),
+                borderRadius: BorderRadius.circular(3.5),
+              ),
+            ),
+          ),
+          const Positioned(
+            top: 0,
+            child: Icon(Icons.school_rounded, color: Color(0xFF1E293B), size: 16),
+          ),
+        ],
       ),
     );
   }
@@ -771,11 +823,11 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
   }) {
     return Row(
       children: [
-        Icon(icon, color: AppDesign.primary, size: 18),
-        const SizedBox(width: 7),
+        Icon(icon, color: AppDesign.primary, size: 17),
+        const SizedBox(width: 6),
         Text(
           title,
-          style: AppDesign.sectionTitle(isDark),
+          style: AppDesign.sectionTitle(isDark).copyWith(fontSize: 13.2),
         ),
         const Spacer(),
         InkWell(
@@ -783,9 +835,9 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
           child: const Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('See All', style: AppDesign.seeAllStyle),
+              Text('See All', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: AppDesign.primary)),
               SizedBox(width: 2),
-              Icon(Icons.arrow_forward_rounded, size: 13, color: AppDesign.primary),
+              Icon(Icons.arrow_forward_rounded, size: 12, color: AppDesign.primary),
             ],
           ),
         ),
@@ -806,7 +858,7 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppDesign.tileRadius),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 9),
         decoration: BoxDecoration(
           color: isDark ? AppDesign.cardDark : bgColor,
           borderRadius: BorderRadius.circular(AppDesign.tileRadius),
@@ -814,42 +866,43 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
             color: isDark ? iconColor.withOpacity(0.25) : iconColor.withOpacity(0.14),
             width: 0.9,
           ),
+          boxShadow: [
+            BoxShadow(
+              color: isDark ? Colors.black.withOpacity(0.16) : iconColor.withOpacity(0.05),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: isDark ? iconColor.withOpacity(0.15) : Colors.white.withOpacity(0.8),
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: Icon(icon, color: iconColor, size: 20),
-            ),
-            const SizedBox(height: 7),
+            Icon(icon, color: iconColor, size: 24),
+            const SizedBox(height: 6),
             Text(
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: AppDesign.cardTitle(isDark).copyWith(fontSize: 10.8),
+              style: AppDesign.cardTitle(isDark).copyWith(fontSize: 10.5),
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: 1.5),
             Text(
               subtitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: AppDesign.cardSubtitle.copyWith(fontSize: 9.2),
+              style: AppDesign.cardSubtitle.copyWith(fontSize: 8.6),
             ),
-            const SizedBox(height: 5),
+            const SizedBox(height: 6),
             Container(
-              padding: const EdgeInsets.all(3),
+              width: 22,
+              height: 22,
               decoration: BoxDecoration(
-                color: isDark ? Colors.white10 : Colors.white.withOpacity(0.85),
+                color: isDark ? Colors.white10 : Colors.white.withOpacity(0.92),
                 shape: BoxShape.circle,
               ),
-              child: Icon(Icons.arrow_forward_rounded, size: 11, color: iconColor),
+              child: Icon(Icons.chevron_right_rounded, size: 14, color: iconColor),
             ),
           ],
         ),

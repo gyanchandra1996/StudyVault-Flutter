@@ -85,7 +85,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
             children: [
               const Text(
                 'Select Profile Picture',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
               ),
               const SizedBox(height: 12),
               ListTile(
@@ -213,470 +213,478 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
             ),
           ),
           SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(18, 16, 18, 36),
-              child: Column(
-                children: [
-                  // ==================== TOP BRAND HEADER (Matches Screenshot + Purple Theme) ====================
-                  Container(
-                    padding: const EdgeInsets.all(3),
-                    decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF312E81) : Colors.white.withOpacity(0.85),
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: _purple.withOpacity(0.18)),
-                      boxShadow: [
-                        BoxShadow(
-                          color: _purple.withOpacity(0.16),
-                          blurRadius: 16,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: (constraints.maxHeight - 24).clamp(0.0, double.infinity),
                     ),
-                    child: const AppLogo(size: 68),
-                  ),
-                const SizedBox(height: 12),
-                Text(
-                  'GyanSetu',
-                  style: TextStyle(
-                    color: isDark ? Colors.white : const Color(0xFF1E1B4B),
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.4,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF312E81) : _softLavenderCard,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: _purple.withOpacity(0.2)),
-                  ),
-                  child: Text(
-                    'Verified Digital Student Locker',
-                    style: TextStyle(
-                      color: isDark ? Colors.white : _purple,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'Mandatory One-Time Registration\nSave your credentials safely to start studying',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: isDark ? Colors.white70 : const Color(0xFF475569),
-                    fontSize: 12.5,
-                    height: 1.4,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // ==================== STUDENT DETAILS FORM CARD ====================
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(
-                      color: isDark ? Colors.white12 : const Color(0xFFE9E5FF),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: _purple.withOpacity(0.08),
-                        blurRadius: 20,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
-                  ),
-                  child: Form(
-                    key: _formKey,
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
+                        // ==================== COMPACT TOP BRAND HEADER ====================
                         Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Container(
-                              padding: const EdgeInsets.all(7),
+                              padding: const EdgeInsets.all(2.5),
                               decoration: BoxDecoration(
-                                color: _softLavenderCard,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Icon(Icons.group_rounded, color: _purple, size: 18),
-                            ),
-                            const SizedBox(width: 10),
-                            Text(
-                              'Student Details',
-                              style: TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.bold,
-                                color: isDark ? Colors.white : const Color(0xFF1E293B),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const Divider(height: 22),
-
-                        // Profile Picture Avatar Picker with Flanking Leaves
-                        Center(
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Transform.rotate(
-                                angle: -0.45,
-                                child: Icon(
-                                  Icons.eco_rounded,
-                                  color: const Color(0xFF10B981).withOpacity(0.55),
-                                  size: 24,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Stack(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.all(4),
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      border: Border.all(color: _purple.withOpacity(0.25), width: 2),
-                                      color: isDark ? const Color(0xFF0F172A) : _softLavenderBg,
-                                    ),
-                                    child: CircleAvatar(
-                                      radius: 44,
-                                      backgroundColor: isDark ? const Color(0xFF312E81) : _softLavenderCard,
-                                      backgroundImage: (_profileImagePath != null &&
-                                              !kIsWeb &&
-                                              File(_profileImagePath!).existsSync())
-                                          ? FileImage(File(_profileImagePath!))
-                                          : null,
-                                      child: (_profileImagePath == null ||
-                                              (kIsWeb || !File(_profileImagePath!).existsSync()))
-                                          ? const Icon(Icons.person_rounded, size: 48, color: _purple)
-                                          : null,
-                                    ),
-                                  ),
-                                  Positioned(
-                                    bottom: 0,
-                                    right: 0,
-                                    child: InkWell(
-                                      onTap: _showImagePickerModal,
-                                      borderRadius: BorderRadius.circular(20),
-                                      child: Container(
-                                        padding: const EdgeInsets.all(7),
-                                        decoration: BoxDecoration(
-                                          color: _purple,
-                                          shape: BoxShape.circle,
-                                          border: Border.all(color: Colors.white, width: 2.5),
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: _purple.withOpacity(0.35),
-                                              blurRadius: 6,
-                                              offset: const Offset(0, 2),
-                                            ),
-                                          ],
-                                        ),
-                                        child: const Icon(Icons.camera_alt_rounded, color: Colors.white, size: 15),
-                                      ),
-                                    ),
+                                color: isDark ? const Color(0xFF312E81) : Colors.white.withOpacity(0.9),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: _purple.withOpacity(0.18)),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: _purple.withOpacity(0.14),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 3),
                                   ),
                                 ],
                               ),
-                              const SizedBox(width: 6),
-                              Transform.rotate(
-                                angle: 0.45,
-                                child: Icon(
-                                  Icons.eco_rounded,
-                                  color: const Color(0xFF10B981).withOpacity(0.55),
-                                  size: 24,
+                              child: const AppLogo(size: 40),
+                            ),
+                            const SizedBox(width: 10),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'GyanSetu',
+                                  style: TextStyle(
+                                    color: isDark ? Colors.white : const Color(0xFF1E1B4B),
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w800,
+                                    height: 1.1,
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ),
+                                const SizedBox(height: 3),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: isDark ? const Color(0xFF312E81) : _softLavenderCard,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: _purple.withOpacity(0.2)),
+                                  ),
+                                  child: Text(
+                                    'Verified Digital Student Locker',
+                                    style: TextStyle(
+                                      color: isDark ? Colors.white : _purple,
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 6),
-                        Center(
-                          child: TextButton.icon(
-                            onPressed: _showImagePickerModal,
-                            icon: const Icon(Icons.add_a_photo_rounded, size: 15, color: _purple),
-                            label: Text(
-                              _profileImagePath == null
-                                  ? 'Upload Profile Picture (Optional)'
-                                  : 'Change Profile Picture',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: _purple,
-                              ),
-                            ),
+                        Text(
+                          'One-time registration to secure your study vault',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: isDark ? Colors.white70 : const Color(0xFF475569),
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                         const SizedBox(height: 10),
 
-                        // Full Name
-                        const Row(
-                          children: [
-                            Icon(Icons.star_rounded, size: 15, color: _purple),
-                            SizedBox(width: 5),
-                            Text(
-                              'Full Name *',
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        TextFormField(
-                          controller: _nameController,
-                          textCapitalization: TextCapitalization.words,
-                          decoration: InputDecoration(
-                            hintText: 'Enter your full name',
-                            prefixIcon: Container(
-                              margin: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: isDark ? const Color(0xFF312E81) : _softLavenderCard,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Icon(Icons.person_rounded, color: _purple, size: 20),
-                            ),
-                            filled: true,
-                            fillColor: isDark ? const Color(0xFF0F172A) : _softLavenderBg,
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(14),
-                              borderSide: BorderSide(
-                                color: isDark ? Colors.white12 : const Color(0xFFE0DAFF),
-                              ),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(14),
-                              borderSide: const BorderSide(color: _purple, width: 1.5),
-                            ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                          ),
-                          validator: (val) {
-                            if (val == null || val.trim().isEmpty) {
-                              return 'Please enter your full name';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 14),
-
-                        // 4-Digit App Security PIN
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Row(
-                              children: [
-                                Icon(Icons.verified_user_rounded, size: 15, color: _purple),
-                                SizedBox(width: 5),
-                                Text(
-                                  'App Security PIN (4-Digits) *',
-                                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                                ),
-                              ],
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: _purple.withOpacity(0.12),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Text(
-                                '4-Digit PIN',
-                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: _purple),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        TextFormField(
-                          controller: _pinController,
-                          keyboardType: TextInputType.number,
-                          maxLength: 4,
-                          obscureText: _obscurePin,
-                          style: TextStyle(
-                            fontSize: 18,
-                            letterSpacing: 4,
-                            fontWeight: FontWeight.bold,
-                            color: isDark ? Colors.white : const Color(0xFF1E293B),
-                          ),
-                          decoration: InputDecoration(
-                            hintText: '••••',
-                            counterText: '',
-                            prefixIcon: Container(
-                              margin: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: isDark ? const Color(0xFF312E81) : _softLavenderCard,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Icon(Icons.lock_rounded, color: _purple, size: 20),
-                            ),
-                            suffixIcon: IconButton(
-                              icon: Icon(
-                                _obscurePin ? Icons.visibility_off_rounded : Icons.visibility_rounded,
-                                color: const Color(0xFF64748B),
-                                size: 20,
-                              ),
-                              onPressed: () => setState(() => _obscurePin = !_obscurePin),
-                            ),
-                            filled: true,
-                            fillColor: isDark ? const Color(0xFF0F172A) : _softLavenderBg,
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(14),
-                              borderSide: BorderSide(
-                                color: isDark ? Colors.white12 : const Color(0xFFE0DAFF),
-                              ),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(14),
-                              borderSide: const BorderSide(color: _purple, width: 1.5),
-                            ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                          ),
-                          validator: (val) {
-                            if (val == null || val.trim().isEmpty) {
-                              return 'Please enter 4-digit PIN';
-                            }
-                            if (val.trim().length != 4) {
-                              return 'PIN must be exactly 4 digits';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 6),
-                        Row(
-                          children: [
-                            const Icon(Icons.shield_rounded, size: 14, color: Color(0xFF10B981)),
-                            const SizedBox(width: 5),
-                            Expanded(
-                              child: Text(
-                                'Set a 4-digit PIN to securely protect your study vault and results.',
-                                style: TextStyle(fontSize: 11, color: isDark ? Colors.white60 : Colors.grey.shade600),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-
-                        // Target Exam / Stream
-                        const Text(
-                          'Target Stream / Exam',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                        ),
-                        const SizedBox(height: 6),
+                        // ==================== COMPACT STUDENT DETAILS FORM CARD ====================
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                          padding: const EdgeInsets.fromLTRB(15, 13, 15, 13),
                           decoration: BoxDecoration(
-                            color: isDark ? const Color(0xFF0F172A) : _softLavenderBg,
-                            borderRadius: BorderRadius.circular(14),
+                            color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                            borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                              color: isDark ? Colors.white12 : const Color(0xFFE0DAFF),
+                              color: isDark ? Colors.white12 : const Color(0xFFE9E5FF),
                             ),
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(7),
-                                decoration: BoxDecoration(
-                                  color: isDark ? const Color(0xFF312E81) : _softLavenderCard,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: const Icon(Icons.school_rounded, color: _purple, size: 19),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: DropdownButtonHideUnderline(
-                                  child: DropdownButton<String>(
-                                    value: _selectedStream,
-                                    isExpanded: true,
-                                    icon: const Icon(Icons.keyboard_arrow_down_rounded, color: _purple),
-                                    items: _streams.map((s) {
-                                      return DropdownMenuItem(
-                                        value: s,
-                                        child: Text(s, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
-                                      );
-                                    }).toList(),
-                                    onChanged: (val) {
-                                      if (val != null) setState(() => _selectedStream = val);
-                                    },
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 22),
-
-                        // Gradient Submit Button
-                        Container(
-                          width: double.infinity,
-                          height: 52,
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [_purple, _brightPurple],
-                              begin: Alignment.centerLeft,
-                              end: Alignment.centerRight,
-                            ),
-                            borderRadius: BorderRadius.circular(24),
                             boxShadow: [
                               BoxShadow(
-                                color: _purple.withOpacity(0.32),
-                                blurRadius: 12,
-                                offset: const Offset(0, 5),
+                                color: _purple.withOpacity(0.08),
+                                blurRadius: 16,
+                                offset: const Offset(0, 6),
                               ),
                             ],
                           ),
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.transparent,
-                              shadowColor: Colors.transparent,
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(24),
-                              ),
-                            ),
-                            onPressed: _isSaving ? null : _submitRegistration,
-                            child: _isSaving
-                                ? const SizedBox(
-                                    width: 24,
-                                    height: 24,
-                                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
-                                  )
-                                : const Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
+                          child: Form(
+                            key: _formKey,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(5.5),
+                                      decoration: BoxDecoration(
+                                        color: _softLavenderCard,
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: const Icon(Icons.group_rounded, color: _purple, size: 15),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      'Student Details',
+                                      style: TextStyle(
+                                        fontSize: 13.2,
+                                        fontWeight: FontWeight.w700,
+                                        color: isDark ? Colors.white : const Color(0xFF1E293B),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const Divider(height: 14),
+
+                                // Compact Profile Picture Row
+                                InkWell(
+                                  onTap: _showImagePickerModal,
+                                  borderRadius: BorderRadius.circular(14),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                                    decoration: BoxDecoration(
+                                      color: isDark ? const Color(0xFF0F172A) : _softLavenderBg,
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: isDark ? Colors.white12 : const Color(0xFFE0DAFF),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Stack(
+                                          children: [
+                                            CircleAvatar(
+                                              radius: 22,
+                                              backgroundColor: isDark ? const Color(0xFF312E81) : _softLavenderCard,
+                                              backgroundImage: (_profileImagePath != null &&
+                                                      !kIsWeb &&
+                                                      File(_profileImagePath!).existsSync())
+                                                  ? FileImage(File(_profileImagePath!))
+                                                  : null,
+                                              child: (_profileImagePath == null ||
+                                                      (kIsWeb || !File(_profileImagePath!).existsSync()))
+                                                  ? const Icon(Icons.person_rounded, size: 24, color: _purple)
+                                                  : null,
+                                            ),
+                                            Positioned(
+                                              bottom: -1,
+                                              right: -1,
+                                              child: Container(
+                                                padding: const EdgeInsets.all(3.5),
+                                                decoration: BoxDecoration(
+                                                  color: _purple,
+                                                  shape: BoxShape.circle,
+                                                  border: Border.all(color: Colors.white, width: 1.5),
+                                                ),
+                                                child: const Icon(Icons.camera_alt_rounded, color: Colors.white, size: 10),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                _profileImagePath == null
+                                                    ? 'Profile Photo (Optional)'
+                                                    : 'Profile Photo Selected',
+                                                style: TextStyle(
+                                                  fontSize: 12.0,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: isDark ? Colors.white : const Color(0xFF1E293B),
+                                                ),
+                                              ),
+                                              const Text(
+                                                'Tap to choose from camera or gallery',
+                                                style: TextStyle(fontSize: 9.5, color: Color(0xFF64748B)),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        const Icon(Icons.add_a_photo_rounded, size: 16, color: _purple),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+
+                                // Full Name
+                                const Row(
+                                  children: [
+                                    Icon(Icons.star_rounded, size: 13, color: _purple),
+                                    SizedBox(width: 4),
+                                    Text(
+                                      'Full Name *',
+                                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                TextFormField(
+                                  controller: _nameController,
+                                  textCapitalization: TextCapitalization.words,
+                                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                                  decoration: InputDecoration(
+                                    hintText: 'Enter your full name',
+                                    hintStyle: const TextStyle(fontSize: 11.5),
+                                    isDense: true,
+                                    prefixIcon: Container(
+                                      margin: const EdgeInsets.all(5),
+                                      decoration: BoxDecoration(
+                                        color: isDark ? const Color(0xFF312E81) : _softLavenderCard,
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: const Icon(Icons.person_rounded, color: _purple, size: 17),
+                                    ),
+                                    filled: true,
+                                    fillColor: isDark ? const Color(0xFF0F172A) : _softLavenderBg,
+                                    enabledBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                      borderSide: BorderSide(
+                                        color: isDark ? Colors.white12 : const Color(0xFFE0DAFF),
+                                      ),
+                                    ),
+                                    focusedBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                      borderSide: const BorderSide(color: _purple, width: 1.5),
+                                    ),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                                  ),
+                                  validator: (val) {
+                                    if (val == null || val.trim().isEmpty) {
+                                      return 'Please enter your full name';
+                                    }
+                                    return null;
+                                  },
+                                ),
+                                const SizedBox(height: 10),
+
+                                // 4-Digit App Security PIN
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    const Row(
+                                      children: [
+                                        Icon(Icons.verified_user_rounded, size: 13, color: _purple),
+                                        SizedBox(width: 4),
+                                        Text(
+                                          'App Security PIN *',
+                                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5),
+                                        ),
+                                      ],
+                                    ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: _purple.withOpacity(0.12),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: const Text(
+                                        '4-Digit PIN',
+                                        style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: _purple),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                TextFormField(
+                                  controller: _pinController,
+                                  keyboardType: TextInputType.number,
+                                  maxLength: 4,
+                                  obscureText: _obscurePin,
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    letterSpacing: 4,
+                                    fontWeight: FontWeight.bold,
+                                    color: isDark ? Colors.white : const Color(0xFF1E293B),
+                                  ),
+                                  decoration: InputDecoration(
+                                    hintText: '••••',
+                                    counterText: '',
+                                    isDense: true,
+                                    prefixIcon: Container(
+                                      margin: const EdgeInsets.all(5),
+                                      decoration: BoxDecoration(
+                                        color: isDark ? const Color(0xFF312E81) : _softLavenderCard,
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: const Icon(Icons.lock_rounded, color: _purple, size: 17),
+                                    ),
+                                    suffixIcon: IconButton(
+                                      visualDensity: VisualDensity.compact,
+                                      icon: Icon(
+                                        _obscurePin ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+                                        color: const Color(0xFF64748B),
+                                        size: 18,
+                                      ),
+                                      onPressed: () => setState(() => _obscurePin = !_obscurePin),
+                                    ),
+                                    filled: true,
+                                    fillColor: isDark ? const Color(0xFF0F172A) : _softLavenderBg,
+                                    enabledBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                      borderSide: BorderSide(
+                                        color: isDark ? Colors.white12 : const Color(0xFFE0DAFF),
+                                      ),
+                                    ),
+                                    focusedBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                      borderSide: const BorderSide(color: _purple, width: 1.5),
+                                    ),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                                  ),
+                                  validator: (val) {
+                                    if (val == null || val.trim().isEmpty) {
+                                      return 'Please enter 4-digit PIN';
+                                    }
+                                    if (val.trim().length != 4) {
+                                      return 'PIN must be exactly 4 digits';
+                                    }
+                                    return null;
+                                  },
+                                ),
+                                const SizedBox(height: 4),
+                                Row(
+                                  children: [
+                                    const Icon(Icons.shield_rounded, size: 12, color: Color(0xFF10B981)),
+                                    const SizedBox(width: 4),
+                                    Expanded(
+                                      child: Text(
+                                        'Protects your study vault and quiz results.',
+                                        style: TextStyle(fontSize: 9.5, color: isDark ? Colors.white60 : Colors.grey.shade600),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+
+                                // Target Exam / Stream
+                                const Text(
+                                  'Target Stream / Exam',
+                                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5),
+                                ),
+                                const SizedBox(height: 4),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
+                                  decoration: BoxDecoration(
+                                    color: isDark ? const Color(0xFF0F172A) : _softLavenderBg,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: isDark ? Colors.white12 : const Color(0xFFE0DAFF),
+                                    ),
+                                  ),
+                                  child: Row(
                                     children: [
-                                      Icon(Icons.lock_rounded, size: 19),
-                                      SizedBox(width: 8),
-                                      Text(
-                                        'Register & Access GyanSetu',
-                                        style: TextStyle(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.bold,
-                                          letterSpacing: 0.3,
+                                      Container(
+                                        padding: const EdgeInsets.all(6),
+                                        decoration: BoxDecoration(
+                                          color: isDark ? const Color(0xFF312E81) : _softLavenderCard,
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        child: const Icon(Icons.school_rounded, color: _purple, size: 16),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: DropdownButtonHideUnderline(
+                                          child: DropdownButton<String>(
+                                            value: _selectedStream,
+                                            isExpanded: true,
+                                            isDense: true,
+                                            padding: const EdgeInsets.symmetric(vertical: 8),
+                                            icon: const Icon(Icons.keyboard_arrow_down_rounded, color: _purple, size: 20),
+                                            items: _streams.map((s) {
+                                              return DropdownMenuItem(
+                                                value: s,
+                                                child: Text(s, style: const TextStyle(fontSize: 12.0, fontWeight: FontWeight.w600)),
+                                              );
+                                            }).toList(),
+                                            onChanged: (val) {
+                                              if (val != null) setState(() => _selectedStream = val);
+                                            },
+                                          ),
                                         ),
                                       ),
                                     ],
                                   ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        const Center(
-                          child: Text(
-                            '🔒 All details are securely saved in your local database',
-                            style: TextStyle(fontSize: 11, color: Colors.grey),
+                                ),
+                                const SizedBox(height: 14),
+
+                                // Gradient Submit Button
+                                Container(
+                                  width: double.infinity,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    gradient: const LinearGradient(
+                                      colors: [_purple, _brightPurple],
+                                      begin: Alignment.centerLeft,
+                                      end: Alignment.centerRight,
+                                    ),
+                                    borderRadius: BorderRadius.circular(22),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: _purple.withOpacity(0.30),
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ],
+                                  ),
+                                  child: ElevatedButton(
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.transparent,
+                                      shadowColor: Colors.transparent,
+                                      foregroundColor: Colors.white,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(22),
+                                      ),
+                                    ),
+                                    onPressed: _isSaving ? null : _submitRegistration,
+                                    child: _isSaving
+                                        ? const SizedBox(
+                                            width: 20,
+                                            height: 20,
+                                            child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.2),
+                                          )
+                                        : const Row(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            children: [
+                                              Icon(Icons.lock_rounded, size: 16),
+                                              SizedBox(width: 7),
+                                              Text(
+                                                'Register & Access GyanSetu',
+                                                style: TextStyle(
+                                                  fontSize: 13.0,
+                                                  fontWeight: FontWeight.bold,
+                                                  letterSpacing: 0.2,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                const Center(
+                                  child: Text(
+                                    '🔒 All details are securely saved locally on your device',
+                                    style: TextStyle(fontSize: 9.5, color: Colors.grey),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                ),
-              ],
+                );
+              },
             ),
           ),
         ),

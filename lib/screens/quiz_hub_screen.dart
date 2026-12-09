@@ -1629,7 +1629,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
               const SizedBox(width: 6),
               Text(
                 'Subcategories (${directSubcategories.length})',
-                style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold),
+                style: const TextStyle(fontSize: 13.2, fontWeight: FontWeight.bold),
               ),
             ],
           ),
@@ -1648,10 +1648,10 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                   backgroundColor: const Color(0xFF5B3DF5).withOpacity(0.1),
                   child: const Icon(Icons.folder_open, size: 17, color: Color(0xFF5B3DF5)),
                 ),
-                title: Text(sub.title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
+                title: Text(sub.title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.0)),
                 subtitle: Text(
                   '$subQs Questions${childCount > 0 ? " • $childCount Subcategories" : ""}',
-                  style: const TextStyle(fontSize: 11.5),
+                  style: const TextStyle(fontSize: 9.8),
                 ),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -1694,7 +1694,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                 const SizedBox(width: 6),
                 Text(
                   'Quizzes ($totalQuizzesCount)',
-                  style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold),
+                  style: const TextStyle(fontSize: 13.2, fontWeight: FontWeight.bold),
                 ),
               ],
             ),
@@ -1990,12 +1990,12 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                   children: [
                     const Text(
                       'Quiz & Mock Test\nHub',
-                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 17.5, height: 1.2),
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15.0, height: 1.2),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'Test Your Knowledge, Track Your Progress',
-                      style: TextStyle(color: Colors.white.withOpacity(0.9), fontSize: 11),
+                      style: TextStyle(color: Colors.white.withOpacity(0.9), fontSize: 10.0),
                     ),
                     const SizedBox(height: 10),
                     ElevatedButton.icon(
@@ -2548,7 +2548,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: AppDesign.cardTitle(isDark).copyWith(fontSize: 13)),
+                    Text(title, style: AppDesign.cardTitle(isDark).copyWith(fontSize: 12.0)),
                     const SizedBox(height: 1),
                     Text(subtitle, style: AppDesign.cardSubtitle),
                   ],

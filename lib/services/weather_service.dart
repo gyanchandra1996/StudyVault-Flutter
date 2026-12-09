@@ -1,5 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -150,6 +153,17 @@ class WeatherService {
 
   static const String _cacheKey = 'medhavi_weather_cache_v1';
   static const String _cityKey = 'medhavi_weather_saved_city_v1';
+  static const String _manualCityKey = 'medhavi_weather_manual_city_v1';
+  static const MethodChannel _locationChannel = MethodChannel('com.studyvault.app/location');
+
+  static Future<bool> isManualLocationMode() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(_manualCityKey) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
 
   static Future<WeatherSnapshot?> getCachedWeather() async {
     try {
@@ -164,37 +178,82 @@ class WeatherService {
 
   static Future<WeatherSnapshot?> loadWeather({bool forceRefresh = false}) async {
     final cached = await getCachedWeather();
-    if (!forceRefresh && cached != null && cached.aqi != null) {
-      final ageMinutes = DateTime.now()
-          .difference(DateTime.fromMillisecondsSinceEpoch(cached.fetchedAtMs))
-          .inMinutes;
-      if (ageMinutes < 30) {
-        return cached;
-      }
-    }
-
     try {
       final prefs = await SharedPreferences.getInstance();
-      String city = 'Delhi';
-      double lat = 28.6139;
-      double lon = 77.2090;
-
+      final isManual = prefs.getBool(_manualCityKey) ?? false;
       final savedCityRaw = prefs.getString(_cityKey);
+
+      if (isManual && savedCityRaw != null && savedCityRaw.isNotEmpty) {
+        if (!forceRefresh && cached != null && cached.aqi != null) {
+          final ageMinutes = DateTime.now()
+              .difference(DateTime.fromMillisecondsSinceEpoch(cached.fetchedAtMs))
+              .inMinutes;
+          if (ageMinutes < 20) {
+            return cached;
+          }
+        }
+        final decoded = jsonDecode(savedCityRaw) as Map<String, dynamic>;
+        final city = (decoded['city'] as String?) ?? 'Delhi';
+        final lat = (decoded['lat'] as num?)?.toDouble() ?? 28.6139;
+        final lon = (decoded['lon'] as num?)?.toDouble() ?? 77.2090;
+        return await fetchAndSaveForLocation(
+          city: city,
+          latitude: lat,
+          longitude: lon,
+          saveAsDefault: false,
+        );
+      }
+
+      // Auto current-location mode: always prefer live GPS/network location first
+      final detected = await _detectCurrentLocation(
+        requestPermission: forceRefresh || cached == null,
+      );
+
+      if (detected != null) {
+        if (!forceRefresh && cached != null && cached.aqi != null) {
+          final ageMinutes = DateTime.now()
+              .difference(DateTime.fromMillisecondsSinceEpoch(cached.fetchedAtMs))
+              .inMinutes;
+          final sameCoords = (detected.latitude - cached.latitude).abs() < 0.03 &&
+              (detected.longitude - cached.longitude).abs() < 0.03;
+          final sameCity = detected.name.toLowerCase() == cached.city.toLowerCase();
+          if (ageMinutes < 15 && sameCoords && sameCity) {
+            return cached;
+          }
+        }
+        return await fetchAndSaveForLocation(
+          city: detected.name,
+          latitude: detected.latitude,
+          longitude: detected.longitude,
+          saveAsDefault: false,
+        );
+      }
+
+      if (!forceRefresh && cached != null && cached.aqi != null) {
+        final ageMinutes = DateTime.now()
+            .difference(DateTime.fromMillisecondsSinceEpoch(cached.fetchedAtMs))
+            .inMinutes;
+        if (ageMinutes < 20) {
+          return cached;
+        }
+      }
+
+      String city = cached?.city ?? 'Delhi';
+      double lat = cached?.latitude ?? 28.6139;
+      double lon = cached?.longitude ?? 77.2090;
       if (savedCityRaw != null && savedCityRaw.isNotEmpty) {
         final decoded = jsonDecode(savedCityRaw) as Map<String, dynamic>;
         city = (decoded['city'] as String?) ?? city;
         lat = (decoded['lat'] as num?)?.toDouble() ?? lat;
         lon = (decoded['lon'] as num?)?.toDouble() ?? lon;
-      } else {
-        final detected = await _detectAreaByIp();
-        if (detected != null) {
-          city = detected.name;
-          lat = detected.latitude;
-          lon = detected.longitude;
-        }
       }
 
-      return await fetchAndSaveForLocation(city: city, latitude: lat, longitude: lon, saveAsDefault: false);
+      return await fetchAndSaveForLocation(
+        city: city,
+        latitude: lat,
+        longitude: lon,
+        saveAsDefault: false,
+      );
     } catch (_) {
       return cached;
     }
@@ -204,8 +263,101 @@ class WeatherService {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_cityKey);
+      await prefs.setBool(_manualCityKey, false);
     } catch (_) {}
     return loadWeather(forceRefresh: true);
+  }
+
+  static Future<WeatherCityMatch?> _detectCurrentLocation({bool requestPermission = false}) async {
+    final deviceLoc = await _detectDeviceLocation(requestPermission: requestPermission);
+    if (deviceLoc != null) return deviceLoc;
+    return await _detectAreaByIp();
+  }
+
+  static Future<WeatherCityMatch?> _detectDeviceLocation({bool requestPermission = false}) async {
+    if (kIsWeb || !Platform.isAndroid) return null;
+    try {
+      final res = await _locationChannel.invokeMethod<dynamic>(
+        'getCurrentLocation',
+        {'requestPermission': requestPermission},
+      );
+      if (res is! Map) return null;
+      final lat = (res['latitude'] as num?)?.toDouble();
+      final lon = (res['longitude'] as num?)?.toDouble();
+      if (lat == null || lon == null) return null;
+
+      String city = ((res['city'] as String?) ?? '').trim();
+      String admin1 = '';
+      String country = '';
+      if (city.isEmpty) {
+        final rev = await _reverseGeocode(lat, lon);
+        if (rev != null) {
+          city = rev.name;
+          admin1 = rev.admin1;
+          country = rev.country;
+        }
+      }
+      if (city.isEmpty) {
+        city = 'Current Area';
+      }
+      return WeatherCityMatch(
+        name: city,
+        admin1: admin1,
+        country: country,
+        latitude: lat,
+        longitude: lon,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<WeatherCityMatch?> _reverseGeocode(double lat, double lon) async {
+    try {
+      final uri = Uri.parse(
+        'https://api.bigdatacloud.net/data/reverse-geocode-client'
+        '?latitude=$lat&longitude=$lon&localityLanguage=en',
+      );
+      final resp = await http.get(uri).timeout(const Duration(seconds: 5));
+      if (resp.statusCode == 200) {
+        final json = jsonDecode(resp.body) as Map<String, dynamic>;
+        final city = ((json['city'] as String?)?.trim().isNotEmpty == true
+                ? json['city'] as String
+                : (json['locality'] as String?) ?? '')
+            .trim();
+        if (city.isNotEmpty) {
+          return WeatherCityMatch(
+            name: city,
+            admin1: (json['principalSubdivision'] as String?) ?? '',
+            country: (json['countryName'] as String?) ?? '',
+            latitude: lat,
+            longitude: lon,
+          );
+        }
+      }
+    } catch (_) {}
+
+    try {
+      final uri = Uri.parse(
+        'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=$lat&lon=$lon&zoom=10',
+      );
+      final resp = await http.get(uri, headers: {'User-Agent': 'GyanSetuStudyApp/3.0'}).timeout(const Duration(seconds: 5));
+      if (resp.statusCode == 200) {
+        final json = jsonDecode(resp.body) as Map<String, dynamic>;
+        final addr = json['address'] as Map<String, dynamic>?;
+        final city = ((addr?['city'] ?? addr?['town'] ?? addr?['village'] ?? addr?['state_district'] ?? addr?['state']) as String? ?? '').trim();
+        if (city.isNotEmpty) {
+          return WeatherCityMatch(
+            name: city,
+            admin1: (addr?['state'] as String?) ?? '',
+            country: (addr?['country'] as String?) ?? '',
+            latitude: lat,
+            longitude: lon,
+          );
+        }
+      }
+    } catch (_) {}
+    return null;
   }
 
   static Future<WeatherCityMatch?> _detectAreaByIp() async {
@@ -255,7 +407,47 @@ class WeatherService {
       }
     } catch (_) {}
 
+    // Fallback 3: get.geojs.io
+    try {
+      final resp = await http
+          .get(Uri.parse('https://get.geojs.io/v1/ip/geo.json'))
+          .timeout(const Duration(seconds: 5));
+      if (resp.statusCode == 200) {
+        final json = jsonDecode(resp.body) as Map<String, dynamic>;
+        final detectedCity = (json['city'] as String?)?.trim();
+        final dLat = double.tryParse((json['latitude'] ?? '').toString());
+        final dLon = double.tryParse((json['longitude'] ?? '').toString());
+        if (detectedCity != null && detectedCity.isNotEmpty && dLat != null && dLon != null) {
+          return WeatherCityMatch(
+            name: detectedCity,
+            admin1: (json['region'] as String?) ?? '',
+            country: (json['country'] as String?) ?? '',
+            latitude: dLat,
+            longitude: dLon,
+          );
+        }
+      }
+    } catch (_) {}
+
     return null;
+  }
+
+  static int? _computeUsAqiFromPm25(double pm25) {
+    final c = (pm25 * 10).floor() / 10.0;
+    const breakpoints = [
+      (0.0, 12.0, 0, 50),
+      (12.1, 35.4, 51, 100),
+      (35.5, 55.4, 101, 150),
+      (55.5, 150.4, 151, 200),
+      (150.5, 250.4, 201, 300),
+      (250.5, 500.4, 301, 500),
+    ];
+    for (final (cLo, cHi, iLo, iHi) in breakpoints) {
+      if (c >= cLo && c <= cHi) {
+        return (((iHi - iLo) / (cHi - cLo)) * (c - cLo) + iLo).round();
+      }
+    }
+    return c > 500.4 ? 500 : null;
   }
 
   static Future<WeatherSnapshot?> fetchAndSaveForLocation({
@@ -273,7 +465,7 @@ class WeatherService {
       final aqiUri = Uri.parse(
         'https://air-quality-api.open-meteo.com/v1/air-quality'
         '?latitude=$latitude&longitude=$longitude'
-        '&current=us_aqi,pm2_5,pm10&timezone=auto',
+        '&current=us_aqi,european_aqi,pm2_5,pm10&timezone=auto',
       );
 
       final responses = await Future.wait<http.Response?>([
@@ -302,6 +494,10 @@ class WeatherService {
             aqi = (aqiCurrent['us_aqi'] as num?)?.round();
             pm25 = (aqiCurrent['pm2_5'] as num?)?.toDouble();
             pm10 = (aqiCurrent['pm10'] as num?)?.toDouble();
+            if (aqi == null && pm25 != null) {
+              aqi = _computeUsAqiFromPm25(pm25);
+            }
+            aqi ??= (aqiCurrent['european_aqi'] as num?)?.round();
           }
         } catch (_) {}
       }
@@ -325,6 +521,7 @@ class WeatherService {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_cacheKey, jsonEncode(snapshot.toJson()));
       if (saveAsDefault) {
+        await prefs.setBool(_manualCityKey, true);
         await prefs.setString(
           _cityKey,
           jsonEncode({'city': city, 'lat': latitude, 'lon': longitude}),
