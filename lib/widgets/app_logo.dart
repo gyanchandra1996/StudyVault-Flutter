@@ -18,45 +18,33 @@ class AppLogo extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF2563EB), Color(0xFF5B3DF5), Color(0xFF7C3AED)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(size * 0.24),
+        borderRadius: BorderRadius.circular(size * 0.22),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF5B3DF5).withOpacity(0.32),
-            blurRadius: size * 0.28,
-            offset: Offset(0, size * 0.1),
+            color: const Color(0xFF5B3DF5).withOpacity(0.24),
+            blurRadius: size * 0.22,
+            offset: Offset(0, size * 0.08),
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(size * 0.24),
-        child: Image.asset(
-          'assets/images/gyansetu_logo.png',
-          width: size,
-          height: size,
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => Stack(
-            alignment: Alignment.center,
-            children: [
-              Icon(
-                Icons.menu_book_rounded,
-                color: Colors.white,
-                size: size * 0.56,
-              ),
-              Positioned(
-                top: size * 0.12,
-                right: size * 0.12,
-                child: Icon(
-                  Icons.auto_awesome,
-                  color: const Color(0xFFFDE047),
-                  size: size * 0.3,
-                ),
-              ),
-            ],
+      child: Image.asset(
+        'assets/images/gyansetu_logo.png',
+        width: size,
+        height: size,
+        fit: BoxFit.contain,
+        errorBuilder: (_, __, ___) => Container(
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF2563EB), Color(0xFF5B3DF5), Color(0xFF7C3AED)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(size * 0.22),
+          ),
+          child: Icon(
+            Icons.menu_book_rounded,
+            color: Colors.white,
+            size: size * 0.56,
           ),
         ),
       ),
