@@ -27,6 +27,7 @@ import '../widgets/master_excel_import_modal.dart';
 import '../widgets/api_key_generator_modal.dart';
 import '../widgets/master_control_section.dart';
 import '../widgets/voice_settings_sheet.dart';
+import '../widgets/app_logo.dart';
 
 class SettingsScreen extends StatefulWidget {
   final VoidCallback? onOpenDrawer;
@@ -1242,14 +1243,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               padding: const EdgeInsets.all(20),
               child: Column(
                 children: [
-                  CircleAvatar(
-                    radius: 30,
-                    backgroundColor: settings.activeAccentColor.withOpacity(0.18),
-                    child: Icon(Icons.code_rounded, size: 32, color: settings.activeAccentColor),
-                  ),
+                  const AppLogo(size: 62),
                   const SizedBox(height: 10),
                   const Text(
-                    'Medhavi (मेधावी)',
+                    'GyanSetu (ज्ञानसेतु)',
                     style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 4),

@@ -19,39 +19,46 @@ class AppLogo extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF4F46E5), Color(0xFF7C3AED)],
+          colors: [Color(0xFF2563EB), Color(0xFF5B3DF5), Color(0xFF7C3AED)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(size * 0.28),
+        borderRadius: BorderRadius.circular(size * 0.24),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF6366F1).withOpacity(0.35),
-            blurRadius: size * 0.3,
-            offset: Offset(0, size * 0.12),
+            color: const Color(0xFF5B3DF5).withOpacity(0.32),
+            blurRadius: size * 0.28,
+            offset: Offset(0, size * 0.1),
           ),
         ],
       ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          // Open Book
-          Icon(
-            Icons.menu_book_rounded,
-            color: Colors.white,
-            size: size * 0.58,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(size * 0.24),
+        child: Image.asset(
+          'assets/images/gyansetu_logo.png',
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => Stack(
+            alignment: Alignment.center,
+            children: [
+              Icon(
+                Icons.menu_book_rounded,
+                color: Colors.white,
+                size: size * 0.56,
+              ),
+              Positioned(
+                top: size * 0.12,
+                right: size * 0.12,
+                child: Icon(
+                  Icons.auto_awesome,
+                  color: const Color(0xFFFDE047),
+                  size: size * 0.3,
+                ),
+              ),
+            ],
           ),
-          // AI Sparkle Star on top right
-          Positioned(
-            top: size * 0.12,
-            right: size * 0.12,
-            child: Icon(
-              Icons.auto_awesome,
-              color: const Color(0xFFFDE047),
-              size: size * 0.32,
-            ),
-          ),
-        ],
+        ),
       ),
     );
 
@@ -71,7 +78,7 @@ class AppLogo extends StatelessWidget {
             Row(
               children: [
                 Text(
-                  'Medhavi',
+                  'GyanSetu',
                   style: TextStyle(
                     fontSize: size * 0.48,
                     fontWeight: FontWeight.w800,
@@ -98,7 +105,7 @@ class AppLogo extends StatelessWidget {
               ],
             ),
             Text(
-              'मेधावी • Smart Exam Vault',
+              'ज्ञानसेतु • Smart Exam Vault',
               style: TextStyle(
                 fontSize: size * 0.24,
                 fontWeight: FontWeight.w500,

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Unified Medhavi design tokens matching the crisp, compact Home reference.
+/// Unified GyanSetu design tokens matching the crisp, compact Home reference.
 class AppDesign {
   AppDesign._();
 

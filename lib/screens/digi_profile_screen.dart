@@ -173,7 +173,7 @@ class DigiProfileScreen extends StatelessWidget {
           ],
         ),
         content: const Text(
-          'Are you sure you want to log out from Medhavi?\n\nYour study records, tests, and vault items remain securely saved on this device. You will be redirected to the student registration/login screen.',
+          'Are you sure you want to log out from GyanSetu?\n\nYour study records, tests, and vault items remain securely saved on this device. You will be redirected to the student registration/login screen.',
           style: TextStyle(fontSize: 13, height: 1.4),
         ),
         actions: [
@@ -308,7 +308,7 @@ class DigiProfileScreen extends StatelessWidget {
       body: SingleChildScrollView(
         child: Column(
           children: [
-            // Medhavi Profile Header
+            // GyanSetu Profile Header
             Container(
               width: double.infinity,
               padding: const EdgeInsets.only(top: 48, bottom: 24, left: 16, right: 16),
@@ -396,7 +396,7 @@ class DigiProfileScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    profile.email.isNotEmpty ? profile.email : 'student@medhavi.vault',
+                    profile.email.isNotEmpty ? profile.email : 'student@gyansetu.vault',
                     style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 13),
                   ),
                   if (profile.mobile.isNotEmpty) ...[
@@ -419,7 +419,7 @@ class DigiProfileScreen extends StatelessWidget {
                         Icon(Icons.verified, size: 14, color: Colors.white),
                         SizedBox(width: 4),
                         Text(
-                          'Verified Medhavi Student',
+                          'Verified GyanSetu Student',
                           style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
                         ),
                       ],

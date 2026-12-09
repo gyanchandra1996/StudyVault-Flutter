@@ -1504,7 +1504,7 @@ class _CustomPdfGeneratorDialogState extends State<_CustomPdfGeneratorDialog> {
       if (_addPageNumbers) {
         final lastPage = result?.page ?? page;
         final footerFont = PdfStandardFont(PdfFontFamily.helvetica, 9);
-        lastPage.graphics.drawString('Page 1 of 1 • Medhavi Study Companion', footerFont, brush: PdfSolidBrush(PdfColor(148, 163, 184)), bounds: Rect.fromLTWH(0, pageSize.height - 15, pageSize.width, 15));
+        lastPage.graphics.drawString('Page 1 of 1 • GyanSetu Study Companion', footerFont, brush: PdfSolidBrush(PdfColor(148, 163, 184)), bounds: Rect.fromLTWH(0, pageSize.height - 15, pageSize.width, 15));
       }
 
       final bytes = await document.save();

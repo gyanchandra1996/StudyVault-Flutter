@@ -5,6 +5,7 @@ import 'package:study_vault_flutter/screens/brain_games/brain_games_hub_screen.d
 import 'package:study_vault_flutter/screens/brain_games/game_2048.dart';
 import 'package:study_vault_flutter/screens/brain_games/simon_sequence_game.dart';
 import 'package:study_vault_flutter/services/weather_service.dart';
+import 'package:study_vault_flutter/widgets/app_logo.dart';
 import 'package:study_vault_flutter/widgets/exam_revision_spotlight_card.dart';
 import 'package:study_vault_flutter/widgets/reading_tracker_card.dart';
 
@@ -231,6 +232,19 @@ void main() {
       expect(decoded.humidity, 58);
       expect(decoded.windSpeedKmh, 7.5);
       expect(decoded.feelsLikeC, 18.0);
+    });
+
+    testWidgets('AppLogo renders GyanSetu branding cleanly', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Center(child: AppLogo(size: 40, showText: true)),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('GyanSetu'), findsOneWidget);
+      expect(find.textContaining('Smart Exam Vault'), findsOneWidget);
     });
   });
 }

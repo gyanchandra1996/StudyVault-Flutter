@@ -306,7 +306,7 @@ class _HomeScreenState extends State<HomeScreen>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Medhavi (मेधावी) is an all-in-one offline Indic Exam & Study Companion with AI Quiz, PDF Notes Generator, Passport Photo & Image Utility Tools, and ID Vault.',
+              'GyanSetu (ज्ञानसेतु) is an all-in-one offline Indic Exam & Study Companion with AI Quiz, PDF Notes Generator, Passport Photo & Image Utility Tools, and ID Vault.',
               style: TextStyle(fontSize: 13, height: 1.4),
             ),
             const SizedBox(height: 16),

@@ -14,6 +14,7 @@ import '../widgets/ai_assistant_modal.dart';
 import '../widgets/ai_quiz_modal.dart';
 import '../widgets/master_control_section.dart';
 import '../widgets/task_reminder_sheet.dart';
+import '../widgets/app_logo.dart';
 import '../services/task_reminder_service.dart';
 import '../services/weather_service.dart';
 import '../theme/app_design.dart';
@@ -571,14 +572,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                                 ),
                                 const SizedBox(width: 5),
                               ],
-                              Container(
-                                padding: const EdgeInsets.all(6),
-                                decoration: BoxDecoration(
-                                  color: isDark ? const Color(0xFF312E81) : AppDesign.primarySoft,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: const Icon(Icons.school_rounded, color: AppDesign.primary, size: 18),
-                              ),
+                              const AppLogo(size: 30),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Column(
@@ -586,7 +580,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Text(
-                                      'Medhavi',
+                                      'GyanSetu',
                                       style: AppDesign.appTitle(isDark).copyWith(fontSize: 16.5, height: 1.1),
                                       overflow: TextOverflow.ellipsis,
                                     ),

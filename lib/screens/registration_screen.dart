@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../providers/settings_provider.dart';
+import '../widgets/app_logo.dart';
 import 'main_screen.dart';
 
 class RegistrationScreen extends StatefulWidget {
@@ -218,8 +219,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                 children: [
                   // ==================== TOP BRAND HEADER (Matches Screenshot + Purple Theme) ====================
                   Container(
-                    width: 74,
-                    height: 74,
+                    padding: const EdgeInsets.all(3),
                     decoration: BoxDecoration(
                       color: isDark ? const Color(0xFF312E81) : Colors.white.withOpacity(0.85),
                       borderRadius: BorderRadius.circular(24),
@@ -232,23 +232,11 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                         ),
                       ],
                     ),
-                    child: const Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        Positioned(
-                          bottom: 12,
-                          child: Icon(Icons.menu_book_rounded, color: _brightPurple, size: 32),
-                        ),
-                        Positioned(
-                          top: 10,
-                          child: Icon(Icons.school_rounded, color: _purple, size: 34),
-                        ),
-                      ],
-                    ),
+                    child: const AppLogo(size: 68),
                   ),
                 const SizedBox(height: 12),
                 Text(
-                  'Medhavi',
+                  'GyanSetu',
                   style: TextStyle(
                     color: isDark ? Colors.white : const Color(0xFF1E1B4B),
                     fontSize: 28,
@@ -666,7 +654,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                                       Icon(Icons.lock_rounded, size: 19),
                                       SizedBox(width: 8),
                                       Text(
-                                        'Register & Access Medhavi',
+                                        'Register & Access GyanSetu',
                                         style: TextStyle(
                                           fontSize: 15,
                                           fontWeight: FontWeight.bold,

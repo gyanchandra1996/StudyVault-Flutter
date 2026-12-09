@@ -613,7 +613,7 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                                       child: Text(
                                         (doc.notes != null && doc.notes!.isNotEmpty)
                                             ? doc.notes!
-                                            : 'Official Document • Verified & Secured in Medhavi ID Vault',
+                                            : 'Official Document • Verified & Secured in GyanSetu ID Vault',
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(

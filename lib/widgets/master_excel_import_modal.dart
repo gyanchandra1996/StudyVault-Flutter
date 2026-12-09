@@ -83,7 +83,7 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
     try {
       final file = await MasterExcelService.saveMasterTemplateFile();
       if (mounted) setState(() => _isBusy = false);
-      await ShareService.shareFile(file.path, title: 'Medhavi Master Import Template.xlsx');
+      await ShareService.shareFile(file.path, title: 'GyanSetu Master Import Template.xlsx');
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -107,7 +107,7 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
         _isBusy = false;
         _infoMessage = 'Exported all data to Excel: ${file.path}';
       });
-      await ShareService.shareFile(file.path, title: 'Medhavi Master Data Export.xlsx');
+      await ShareService.shareFile(file.path, title: 'GyanSetu Master Data Export.xlsx');
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -131,7 +131,7 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
         _isBusy = false;
         _infoMessage = 'Master CSV template saved: ${file.path}';
       });
-      await ShareService.shareFile(file.path, title: 'Medhavi Master Import Template.csv');
+      await ShareService.shareFile(file.path, title: 'GyanSetu Master Import Template.csv');
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -155,7 +155,7 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
         _isBusy = false;
         _infoMessage = 'Exported all data to Master CSV: ${file.path}';
       });
-      await ShareService.shareFile(file.path, title: 'Medhavi Master Data Export.csv');
+      await ShareService.shareFile(file.path, title: 'GyanSetu Master Data Export.csv');
     } catch (e) {
       if (mounted) {
         setState(() {

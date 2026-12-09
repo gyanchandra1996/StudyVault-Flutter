@@ -130,7 +130,7 @@ class MainActivity: FlutterFragmentActivity() {
                 }
                 "saveImageToDownloads" -> {
                     val bytes = call.argument<ByteArray>("bytes")
-                    val fileName = call.argument<String>("fileName") ?: "medhavi_qr_${System.currentTimeMillis()}.png"
+                    val fileName = call.argument<String>("fileName") ?: "gyansetu_qr_${System.currentTimeMillis()}.png"
                     if (bytes != null) {
                         try {
                             val savedLocation = savePngToDownloads(bytes, fileName)
@@ -193,7 +193,7 @@ class MainActivity: FlutterFragmentActivity() {
             val values = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
                 put(MediaStore.MediaColumns.MIME_TYPE, "image/png")
-                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Medhavi")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/GyanSetu")
             }
             val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
                 ?: throw IllegalStateException("Failed to create MediaStore entry")
@@ -201,9 +201,9 @@ class MainActivity: FlutterFragmentActivity() {
                 out.write(bytes)
                 out.flush()
             } ?: throw IllegalStateException("Failed to open output stream")
-            return "Pictures/Medhavi/$fileName"
+            return "Pictures/GyanSetu/$fileName"
         } else {
-            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Medhavi")
+            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "GyanSetu")
             if (!dir.exists()) dir.mkdirs()
             val outFile = File(dir, fileName)
             FileOutputStream(outFile).use { out ->

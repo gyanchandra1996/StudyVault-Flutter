@@ -20,7 +20,7 @@ class AarnaLocalService {
       final focusStr = profile.focusSubjects.isNotEmpty ? profile.focusSubjects.join(', ') : 'All general subjects';
 
       if (q.contains('who are you') || q.contains('who is aarna')) {
-        return '''Namaste $name! 🙏 I am **Aarna (आर्ना)**, your personal AI study companion and academic mentor in Medhavi.
+        return '''Namaste $name! 🙏 I am **Aarna (आर्ना)**, your personal AI study companion and academic mentor in GyanSetu.
 
 I am built to know your target goals, track your revision, and help you crack your exams:
 • **Your Name**: $name
@@ -98,7 +98,7 @@ Based on your profile, your primary focus should be on: **${profile.weakAreas}**
 1. **🍅 The Pomodoro Technique**:
    • 25 minutes of 100% focused study + 5 minutes absolute break.
    • After 4 cycles, take a longer 20-minute restorative walk or water break.
-   • *You can use the built-in Pomodoro timer in Medhavi!*
+   • *You can use the built-in Pomodoro timer in GyanSetu!*
 
 2. **📝 The Feynman Technique**:
    • Step 1: Pick a complex concept (e.g., Article 32 or Newton's 3rd Law).
@@ -107,7 +107,7 @@ Based on your profile, your primary focus should be on: **${profile.weakAreas}**
 
 3. **🗂️ SuperMemo Spaced Repetition (SM-2)**:
    • Review information right at the forgetting curve threshold (1, 3, 7, 14, 30 days).
-   • *Medhavi\'s Flashcard section uses this exact SM-2 algorithm automatically!*''';
+   • *GyanSetu\'s Flashcard section uses this exact SM-2 algorithm automatically!*''';
     }
 
     // 5. Subject Concept Heuristics: Indian Polity

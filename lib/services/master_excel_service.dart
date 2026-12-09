@@ -229,7 +229,7 @@ class MasterExcelService {
 
   static Future<File> saveMasterTemplateFile() async {
     final dir = await getApplicationDocumentsDirectory();
-    final file = File('${dir.path}/Medhavi_Master_Import_Template.xlsx');
+    final file = File('${dir.path}/GyanSetu_Master_Import_Template.xlsx');
     final bytes = buildMasterTemplateBytes();
     return await file.writeAsBytes(bytes, flush: true);
   }
@@ -342,7 +342,7 @@ class MasterExcelService {
     });
 
     final dir = await getApplicationDocumentsDirectory();
-    final file = File('${dir.path}/Medhavi_Master_Data_Export.xlsx');
+    final file = File('${dir.path}/GyanSetu_Master_Data_Export.xlsx');
     return await file.writeAsBytes(bytes, flush: true);
   }
 
@@ -445,7 +445,7 @@ class MasterExcelService {
 
   static Future<File> saveMasterCsvTemplateFile() async {
     final dir = await getApplicationDocumentsDirectory();
-    final file = File('${dir.path}/Medhavi_Master_Import_Template.csv');
+    final file = File('${dir.path}/GyanSetu_Master_Import_Template.csv');
     return await file.writeAsString(buildMasterCsvTemplate(), flush: true);
   }
 
@@ -567,7 +567,7 @@ class MasterExcelService {
     }
 
     final dir = await getApplicationDocumentsDirectory();
-    final file = File('${dir.path}/Medhavi_Master_Data_Export.csv');
+    final file = File('${dir.path}/GyanSetu_Master_Data_Export.csv');
     return await file.writeAsString(_rowsToCsv(rows), flush: true);
   }
 

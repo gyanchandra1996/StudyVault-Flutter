@@ -183,7 +183,7 @@ Future<void> showVoiceSettingsSheet(BuildContext context) async {
                         label: const Text('Test Aarna Voice', style: TextStyle(fontWeight: FontWeight.bold)),
                         onPressed: () {
                           VoiceService.instance.speak(
-                            'Namaste! I am Aarna, your Medhavi study companion. Let us revise together clearly and calmly.',
+                            'Namaste! I am Aarna, your GyanSetu study companion. Let us revise together clearly and calmly.',
                             speechRate: settings.ttsSpeechRate,
                             preferredLocale: settings.ttsPreferredLocale,
                             preferredVoiceName: settings.ttsPreferredVoiceName,

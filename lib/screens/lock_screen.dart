@@ -40,7 +40,7 @@ class _LockScreenState extends State<LockScreen> {
       _errorMessage = '';
     });
     final ok = await BiometricService.authenticate(
-      reason: 'Unlock Medhavi StudyVault with Biometrics',
+      reason: 'Unlock GyanSetu StudyVault with Biometrics',
     );
     if (!mounted) return;
     setState(() => _isAuthenticatingBio = false);

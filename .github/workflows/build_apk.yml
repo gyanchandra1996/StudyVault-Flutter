@@ -116,9 +116,9 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: v3.0.1
-          name: "Medhavi (मेधावी) Flutter v3.0.1 - Document Viewer UI Redesign & Rich PPTX Theme/Shapes/Images"
+          name: "GyanSetu (ज्ञानसेतु) Flutter v3.0.1 - Document Viewer UI Redesign & Rich PPTX Theme/Shapes/Images"
           body: |
-            ### 📱 Medhavi (मेधावी) Flutter v3.0.1 Official Release APK
+            ### 📱 GyanSetu (ज्ञानसेतु) Flutter v3.0.1 Official Release APK
             - **1. Redesigned Document Viewer Hub**: Categories grid (All, PDF, Word, Excel, PPT, TXT with live counts), Places (Folder files, Recent, Favourites, My Creation), Search bar, and PDF Operations (Images to PDF, Merge, Compress, PDF Tools).
             - **2. Accurate PPTX Slide Rendering**: Theme colors (`theme1.xml`), gradients, circles/pills (`ellipse`/`roundRect`), grouped shapes, accurate slide pt scaling (no clipped titles), fullscreen presentation mode, and bottom slide selector strip.
             - **3. Enhanced DOCX & XLSX Viewers**: Word shading/callout borders, tables, inline images, and Excel themed grid styling.

@@ -256,7 +256,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
       );
       final file = await MasterExcelService.exportCurrentMasterWorkbook();
       if (!mounted) return;
-      await ShareService.shareFile(file.path, title: 'Medhavi_Master_Data_Export.xlsx');
+      await ShareService.shareFile(file.path, title: 'GyanSetu_Master_Data_Export.xlsx');
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

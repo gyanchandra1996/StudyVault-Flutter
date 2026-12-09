@@ -120,7 +120,7 @@ class CsvQuestionService {
   /// Saves the sample CSV template into the temporary/documents directory
   static Future<File> saveSampleCsvTemplate() async {
     final dir = await getApplicationDocumentsDirectory();
-    final file = File('${dir.path}/Medhavi_Question_Bank_Template.csv');
+    final file = File('${dir.path}/GyanSetu_Question_Bank_Template.csv');
     final content = generateSampleCsvContent();
     return await file.writeAsString(content, encoding: utf8);
   }

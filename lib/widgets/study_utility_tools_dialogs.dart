@@ -537,7 +537,7 @@ class _ScientificCalculatorDialogState extends State<_ScientificCalculatorDialog
                 final dobStr = DateFormat('dd MMM yyyy').format(_dob);
                 final asOfStr = DateFormat('dd MMM yyyy').format(_asOfDate);
                 ShareService.shareText(
-                  '🎂 Age Calculation (Medhavi)\n'
+                  '🎂 Age Calculation (GyanSetu)\n'
                   'Date of Birth: $dobStr\n'
                   'As of: $asOfStr\n'
                   'Exact Age: $years Years, $months Months, $days Days\n'
@@ -748,7 +748,7 @@ class _ScientificCalculatorDialogState extends State<_ScientificCalculatorDialog
                     : '${_heightFtCtrl.text.trim()} ft ${_heightInCtrl.text.trim()} in';
                 final weightDesc = '${_weightCtrl.text.trim()} ${_useMetric ? 'kg' : 'lbs'}';
                 ShareService.shareText(
-                  '⚖️ BMI Report (Medhavi)\n'
+                  '⚖️ BMI Report (GyanSetu)\n'
                   'Height: $heightDesc | Weight: $weightDesc\n'
                   'BMI: ${bmi.toStringAsFixed(1)} ($category)\n'
                   'Healthy Weight Range: ${minHealthyKg.toStringAsFixed(1)} – ${maxHealthyKg.toStringAsFixed(1)} kg',
@@ -1438,7 +1438,7 @@ class _UnitConverterDialogState extends State<_UnitConverterDialog> with SingleT
                           ? DateFormat('dd MMM yyyy, hh:mm a').format(_ratesUpdatedAt!)
                           : 'Reference';
                       ShareService.shareText(
-                        '💱 Currency Conversion (Medhavi)\n'
+                        '💱 Currency Conversion (GyanSetu)\n'
                         '$inputRaw ${_currencyLabels[_curFrom] ?? _curFrom} = $resultText\n'
                         'Rate: 1 $_curFrom = ${_fmt(oneUnitRate)} $_curTo\n'
                         'Updated: $rateStamp',
@@ -1594,7 +1594,7 @@ class _QrCodeToolDialog extends StatefulWidget {
 }
 
 class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
-  final _ctrl = TextEditingController(text: 'https://medhavi.study');
+  final _ctrl = TextEditingController(text: 'https://gyansetu.study');
   final _labelCtrl = TextEditingController();
   List<Map<String, dynamic>> _savedQrs = [];
   bool _showSavedList = false;
@@ -1666,7 +1666,7 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
       final bytes = await _renderQrPngBytes(matrix);
       if (bytes == null) return;
       final tempDir = await getTemporaryDirectory();
-      final file = File('${tempDir.path}/medhavi_qr_${DateTime.now().millisecondsSinceEpoch}.png');
+      final file = File('${tempDir.path}/gyansetu_qr_${DateTime.now().millisecondsSinceEpoch}.png');
       await file.writeAsBytes(bytes, flush: true);
       await ShareService.shareFile(file.path, title: 'QR Code: $text', mimeType: 'image/png');
     } finally {
@@ -1680,7 +1680,7 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
     try {
       final bytes = await _renderQrPngBytes(matrix);
       if (bytes == null) return;
-      final fileName = 'Medhavi_QR_${DateTime.now().millisecondsSinceEpoch}.png';
+      final fileName = 'GyanSetu_QR_${DateTime.now().millisecondsSinceEpoch}.png';
       final savedLocation = await ShareService.saveImageToDownloads(bytes, fileName);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1732,7 +1732,7 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final text = _ctrl.text.trim().isEmpty ? 'Medhavi Study App' : _ctrl.text.trim();
+    final text = _ctrl.text.trim().isEmpty ? 'GyanSetu Study App' : _ctrl.text.trim();
     final matrix = _PureQrEncoder.encode(text);
 
     return AlertDialog(

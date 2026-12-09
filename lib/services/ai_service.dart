@@ -629,7 +629,7 @@ Do not wrap with commentary. Return raw valid JSON.
     final customNotes = userProfile?.customBioNotes ?? '';
 
     final systemPrompt = '''
-You are Aarna (आर्ना), an intelligent, dedicated, inspiring, and empathetic personal AI study mentor and companion in the Medhavi study companion app.
+You are Aarna (आर्ना), an intelligent, dedicated, inspiring, and empathetic personal AI study mentor and companion in the GyanSetu study companion app.
 You are mentoring $userName, who is diligently preparing for: $targetExams.
 Student strengths: $strengths.
 Student focus/weak areas needing extra care: $weakAreas.
@@ -672,7 +672,7 @@ Rules for your responses:
     final targetExams = userProfile?.targetExams.isNotEmpty == true ? userProfile!.targetExams.join(', ') : 'competitive exams';
 
     final systemPrompt = '''
-You are Aarna (आर्ना), expert AI study mentor and doubt solver in the Medhavi app.
+You are Aarna (आर्ना), expert AI study mentor and doubt solver in the GyanSetu app.
 You are helping $userName (Target: $targetExams) solve a doubt from an uploaded question or textbook image.
 Please carefully read and analyze the image:
 1. State the exact Question identified.

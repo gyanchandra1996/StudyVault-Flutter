@@ -69,7 +69,7 @@ class GamificationService {
     ),
     BadgeInfo(
       id: 'grandmaster',
-      title: 'Medhavi Scholar (परम मेधावी)',
+      title: 'GyanSetu Scholar (ज्ञानसेतु)',
       description: 'Crossed 500+ XP in your study vault.',
       icon: Icons.workspace_premium_rounded,
       color: Colors.teal,

@@ -32,6 +32,7 @@ import '../widgets/syllabus_tracker_modal.dart';
 import '../widgets/exam_analytics_modal.dart';
 import '../widgets/backup_restore_modal.dart';
 import '../widgets/master_control_section.dart';
+import '../widgets/app_logo.dart';
 import '../services/task_reminder_service.dart';
 import '../models/task_reminder.dart';
 
@@ -241,7 +242,7 @@ class _MainScreenState extends State<MainScreen> {
               child: const Icon(Icons.exit_to_app, color: Colors.red, size: 22),
             ),
             const SizedBox(width: 12),
-            const Text('Exit Medhavi?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Text('Exit GyanSetu?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           ],
         ),
         content: const Text(
@@ -397,14 +398,10 @@ class _MainScreenState extends State<MainScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CircleAvatar(
-                radius: 36,
-                backgroundColor: Colors.white,
-                child: Icon(Icons.verified_user_rounded, color: primaryBlue, size: 40),
-              ),
+              AppLogo(size: 74),
               SizedBox(height: 16),
               Text(
-                'Medhavi',
+                'GyanSetu',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 24,
@@ -505,7 +502,7 @@ class _MainScreenState extends State<MainScreen> {
                   return FloatingPipOverlay(
                     onClose: () => setState(() => _showPipOverlay = false),
                     onReturnFullScreen: () => setState(() => _showPipOverlay = false),
-                    currentSubject: 'Medhavi • ${pomodoro.isWorkMode ? "Focus Mode" : "Break Mode"}',
+                    currentSubject: 'GyanSetu • ${pomodoro.isWorkMode ? "Focus Mode" : "Break Mode"}',
                   );
                 },
               ),
@@ -835,7 +832,7 @@ class _MainScreenState extends State<MainScreen> {
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: const Text(
-                            'Medhavi • View Profile',
+                            'GyanSetu • View Profile',
                             style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w600),
                           ),
                         ),

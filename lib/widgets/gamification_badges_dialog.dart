@@ -282,7 +282,7 @@ class _GamificationBadgesDialogState extends State<GamificationBadgesDialog> {
                             '• 🧠 Train in Brain Games: +15 XP\n'
                             '• 📚 Review Flashcards: +10 XP\n'
                             '• 🍅 Complete Pomodoro block: +25 XP\n'
-                            '• Open Medhavi daily to maintain your 🔥 Streak!',
+                            '• Open GyanSetu daily to maintain your 🔥 Streak!',
                             style: TextStyle(fontSize: 11, height: 1.4),
                           ),
                         ],
