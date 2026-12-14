@@ -52,4 +52,43 @@ class ShareService {
   static Future<void> sharePdf(String filePath, {String? title}) async {
     await shareFile(filePath, title: title, mimeType: 'application/pdf');
   }
+
+  static Future<bool> sharePpt(String filePath, {String? title}) async {
+    final lower = filePath.toLowerCase();
+    final mime = lower.endsWith('.pptx')
+        ? 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+        : 'application/vnd.ms-powerpoint';
+    return shareFile(filePath, title: title ?? 'Presentation', mimeType: mime);
+  }
+
+  static Future<bool> shareDocument(String filePath, {String? title}) async {
+    final lower = filePath.toLowerCase();
+    String? mime;
+    if (lower.endsWith('.pptx')) {
+      mime = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+    } else if (lower.endsWith('.ppt')) {
+      mime = 'application/vnd.ms-powerpoint';
+    } else if (lower.endsWith('.pdf')) {
+      mime = 'application/pdf';
+    } else if (lower.endsWith('.docx')) {
+      mime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    } else if (lower.endsWith('.doc')) {
+      mime = 'application/msword';
+    } else if (lower.endsWith('.xlsx')) {
+      mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    } else if (lower.endsWith('.xls')) {
+      mime = 'application/vnd.ms-excel';
+    } else if (lower.endsWith('.csv')) {
+      mime = 'text/csv';
+    } else if (lower.endsWith('.txt') || lower.endsWith('.md')) {
+      mime = 'text/plain';
+    } else if (lower.endsWith('.m4a') || lower.endsWith('.aac')) {
+      mime = 'audio/mp4';
+    } else if (lower.endsWith('.mp3')) {
+      mime = 'audio/mpeg';
+    } else if (lower.endsWith('.wav')) {
+      mime = 'audio/wav';
+    }
+    return shareFile(filePath, title: title, mimeType: mime);
+  }
 }

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:open_file/open_file.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,6 +13,7 @@ import '../database/ebook_repo.dart';
 import '../database/pdf_repo.dart';
 import '../models/pdf_document.dart';
 import '../services/office_document_parser.dart';
+import '../services/share_service.dart';
 import '../widgets/pdf_tools_modal.dart';
 import 'camera_to_pdf_screen.dart';
 import 'document_vault_screen.dart';
@@ -57,9 +59,17 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
 
   // Parsed content states
   List<PptxSlideData> _pptxSlides = [];
-  bool _pptxPageMode = true;
+  bool _pptxPageMode = false; // Default Vertical scroll mode (matching mobile slide viewer)
   int _currentSlideIndex = 0;
   final PageController _pptxPageController = PageController();
+  final ScrollController _pptxVerticalScrollController = ScrollController();
+  bool _isLandscape = false;
+  bool _isInverted = false;
+  bool _showInDocSearch = false;
+  final TextEditingController _inDocSearchCtrl = TextEditingController();
+  String _inDocSearchQuery = '';
+  List<int> _matchingSlideIndices = [];
+  int _matchingSlideCursor = 0;
   List<DocxBlock> _docBlocks = [];
   Map<String, XlsxSheetData> _excelSheets = {};
   String? _selectedSheetName;
@@ -71,17 +81,137 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
   void initState() {
     super.initState();
     _loadViewerIndex();
+    _pptxVerticalScrollController.addListener(_onVerticalSlidesScroll);
     if (widget.initialFilePath != null && widget.initialFilePath!.isNotEmpty) {
       _openFilePath(widget.initialFilePath!);
     }
   }
 
   @override
+  void didUpdateWidget(covariant AllInOneFileViewerScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialFilePath != null &&
+        widget.initialFilePath!.isNotEmpty &&
+        widget.initialFilePath != oldWidget.initialFilePath) {
+      _openFilePath(widget.initialFilePath!);
+    }
+  }
+
+  @override
   void dispose() {
+    if (_isLandscape) {
+      SystemChrome.setPreferredOrientations([
+        DeviceOrientation.portraitUp,
+        DeviceOrientation.portraitDown,
+        DeviceOrientation.landscapeLeft,
+        DeviceOrientation.landscapeRight,
+      ]);
+    }
+    _pptxVerticalScrollController.removeListener(_onVerticalSlidesScroll);
+    _pptxVerticalScrollController.dispose();
     _imageZoomController.dispose();
     _pptxPageController.dispose();
     _searchCtrl.dispose();
+    _inDocSearchCtrl.dispose();
     super.dispose();
+  }
+
+  void _onVerticalSlidesScroll() {
+    if (_pptxSlides.isEmpty || _pptxPageMode) return;
+    if (!_pptxVerticalScrollController.hasClients) return;
+    final maxScroll = _pptxVerticalScrollController.position.maxScrollExtent;
+    if (maxScroll <= 0) return;
+    final ratio = (_pptxVerticalScrollController.offset / maxScroll).clamp(0.0, 1.0);
+    final approxIdx = (ratio * (_pptxSlides.length - 1)).round().clamp(0, _pptxSlides.length - 1);
+    if (approxIdx != _currentSlideIndex && mounted) {
+      setState(() => _currentSlideIndex = approxIdx);
+    }
+  }
+
+  Future<void> _toggleOrientation() async {
+    final nextLandscape = !_isLandscape;
+    setState(() => _isLandscape = nextLandscape);
+    if (nextLandscape) {
+      await SystemChrome.setPreferredOrientations([
+        DeviceOrientation.landscapeLeft,
+        DeviceOrientation.landscapeRight,
+      ]);
+    } else {
+      await SystemChrome.setPreferredOrientations([
+        DeviceOrientation.portraitUp,
+      ]);
+    }
+  }
+
+  Future<void> _shareCurrentFile([String? overridePath]) async {
+    final targetPath = overridePath ?? _currentPath;
+    if (targetPath == null || targetPath.isEmpty) return;
+    final ok = await ShareService.shareDocument(
+      targetPath,
+      title: p.basename(targetPath),
+    );
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open share sheet for this file')),
+      );
+    }
+  }
+
+  void _runInDocSearch(String query) {
+    final q = query.trim().toLowerCase();
+    final matches = <int>[];
+    if (q.isNotEmpty && _pptxSlides.isNotEmpty) {
+      for (int i = 0; i < _pptxSlides.length; i++) {
+        final slideText = _extractSlidePlainText(_pptxSlides[i]).toLowerCase();
+        if (slideText.contains(q)) {
+          matches.add(i);
+        }
+      }
+    }
+    setState(() {
+      _inDocSearchQuery = q;
+      _matchingSlideIndices = matches;
+      _matchingSlideCursor = 0;
+    });
+    if (matches.isNotEmpty) {
+      _jumpToSlide(matches.first);
+    }
+  }
+
+  String _extractSlidePlainText(PptxSlideData slide) {
+    final buf = StringBuffer();
+    for (final el in slide.elements) {
+      for (final para in el.paragraphs) {
+        for (final span in para.spans) {
+          buf.write(span.text);
+          buf.write(' ');
+        }
+      }
+    }
+    return buf.toString();
+  }
+
+  void _jumpToSlide(int index) {
+    if (_pptxSlides.isEmpty) return;
+    final clamped = index.clamp(0, _pptxSlides.length - 1);
+    setState(() => _currentSlideIndex = clamped);
+    if (_pptxPageMode && _pptxPageController.hasClients) {
+      _pptxPageController.animateToPage(
+        clamped,
+        duration: const Duration(milliseconds: 360),
+        curve: Curves.easeOutCubic,
+      );
+    } else if (!_pptxPageMode && _pptxVerticalScrollController.hasClients) {
+      final maxScroll = _pptxVerticalScrollController.position.maxScrollExtent;
+      final target = _pptxSlides.length <= 1
+          ? 0.0
+          : (clamped / (_pptxSlides.length - 1)) * maxScroll;
+      _pptxVerticalScrollController.animateTo(
+        target,
+        duration: const Duration(milliseconds: 360),
+        curve: Curves.easeOutCubic,
+      );
+    }
   }
 
   Future<void> _loadViewerIndex() async {
@@ -573,6 +703,11 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
               },
             ),
             IconButton(
+              icon: Icon(Icons.share_rounded, color: isDark ? Colors.white70 : _purple),
+              tooltip: 'Share File',
+              onPressed: () => _shareCurrentFile(),
+            ),
+            IconButton(
               icon: Icon(Icons.minimize_rounded, color: isDark ? Colors.white70 : _purple),
               tooltip: 'Minimize File',
               onPressed: () => setState(() => _isMinimized = true),
@@ -596,6 +731,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
             children: [
               if (viewingActive && !_isLoading && _error == null)
                 _buildViewerControlsBar(isDark),
+              if (viewingActive && _showInDocSearch)
+                _buildInDocSearchBar(isDark),
               Expanded(
                 child: _isLoading
                     ? const Center(child: CircularProgressIndicator(color: _purple))
@@ -608,10 +745,39 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                           )
                         : (!viewingActive
                             ? _buildDocumentViewerHome(isDark)
-                            : _buildFileContentView(isDark)),
+                            : _wrapWithInvertFilter(_buildFileContentView(isDark))),
               ),
+              if (viewingActive && !_isLoading && _error == null)
+                _buildViewerBottomActionBar(isDark),
             ],
           ),
+          if (viewingActive && !_isLoading && _error == null && _pptxSlides.isNotEmpty)
+            Positioned(
+              left: 14,
+              bottom: 74,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1E293B).withOpacity(0.88),
+                  borderRadius: BorderRadius.circular(18),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.22),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Text(
+                  '${_currentSlideIndex + 1} / ${_pptxSlides.length}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
           if (_currentPath != null && _isMinimized)
             Positioned(
               left: 16,
@@ -620,6 +786,193 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
               child: _buildMinimizedFileBar(isDark),
             ),
         ],
+      ),
+    );
+  }
+
+  Widget _wrapWithInvertFilter(Widget child) {
+    if (!_isInverted) return child;
+    return ColorFiltered(
+      colorFilter: const ColorFilter.matrix(<double>[
+        -1, 0, 0, 0, 255,
+        0, -1, 0, 0, 255,
+        0, 0, -1, 0, 255,
+        0, 0, 0, 1, 0,
+      ]),
+      child: child,
+    );
+  }
+
+  Widget _buildInDocSearchBar(bool isDark) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 2, 12, 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E2229) : Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _purple.withOpacity(0.25)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.search_rounded, size: 18, color: _purple),
+          const SizedBox(width: 8),
+          Expanded(
+            child: TextField(
+              controller: _inDocSearchCtrl,
+              autofocus: true,
+              decoration: const InputDecoration(
+                hintText: 'Search inside file...',
+                border: InputBorder.none,
+                isDense: true,
+              ),
+              style: const TextStyle(fontSize: 13),
+              onChanged: _runInDocSearch,
+            ),
+          ),
+          if (_inDocSearchQuery.isNotEmpty && _pptxSlides.isNotEmpty) ...[
+            Text(
+              _matchingSlideIndices.isEmpty
+                  ? '0'
+                  : '${_matchingSlideCursor + 1}/${_matchingSlideIndices.length}',
+              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: _purple),
+            ),
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.keyboard_arrow_up_rounded, size: 20),
+              onPressed: _matchingSlideIndices.isEmpty
+                  ? null
+                  : () {
+                      final prev = (_matchingSlideCursor - 1 + _matchingSlideIndices.length) %
+                          _matchingSlideIndices.length;
+                      setState(() => _matchingSlideCursor = prev);
+                      _jumpToSlide(_matchingSlideIndices[prev]);
+                    },
+            ),
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 20),
+              onPressed: _matchingSlideIndices.isEmpty
+                  ? null
+                  : () {
+                      final next = (_matchingSlideCursor + 1) % _matchingSlideIndices.length;
+                      setState(() => _matchingSlideCursor = next);
+                      _jumpToSlide(_matchingSlideIndices[next]);
+                    },
+            ),
+          ],
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(Icons.close_rounded, size: 18),
+            onPressed: () {
+              _inDocSearchCtrl.clear();
+              setState(() {
+                _showInDocSearch = false;
+                _inDocSearchQuery = '';
+                _matchingSlideIndices = [];
+              });
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildViewerBottomActionBar(bool isDark) {
+    final bg = isDark ? const Color(0xFF1B1E23) : Colors.white;
+    final fg = isDark ? Colors.white : const Color(0xFF1E293B);
+    return SafeArea(
+      top: false,
+      child: Container(
+        height: 62,
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        decoration: BoxDecoration(
+          color: bg,
+          border: Border(
+            top: BorderSide(color: isDark ? Colors.white10 : const Color(0xFFE2E8F0)),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.06),
+              blurRadius: 8,
+              offset: const Offset(0, -2),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            _buildBottomBarAction(
+              icon: _pptxPageMode ? Icons.view_carousel_outlined : Icons.view_agenda_outlined,
+              label: _pptxPageMode ? 'Slide' : 'Vertical',
+              active: _pptxSlides.isNotEmpty,
+              fg: fg,
+              onTap: () {
+                if (_pptxSlides.isEmpty) return;
+                setState(() => _pptxPageMode = !_pptxPageMode);
+              },
+            ),
+            _buildBottomBarAction(
+              icon: Icons.screen_rotation_rounded,
+              label: 'Rotate',
+              active: _isLandscape,
+              fg: fg,
+              onTap: _toggleOrientation,
+            ),
+            _buildBottomBarAction(
+              icon: Icons.manage_search_rounded,
+              label: 'Search',
+              active: _showInDocSearch,
+              fg: fg,
+              onTap: () => setState(() => _showInDocSearch = !_showInDocSearch),
+            ),
+            _buildBottomBarAction(
+              icon: Icons.contrast_rounded,
+              label: 'Invert',
+              active: _isInverted,
+              fg: fg,
+              onTap: () => setState(() => _isInverted = !_isInverted),
+            ),
+            _buildBottomBarAction(
+              icon: Icons.share_outlined,
+              label: 'Share',
+              active: false,
+              fg: fg,
+              onTap: () => _shareCurrentFile(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBottomBarAction({
+    required IconData icon,
+    required String label,
+    required bool active,
+    required Color fg,
+    required VoidCallback onTap,
+  }) {
+    final color = active ? _purple : fg;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 21, color: color),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                color: color,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1210,12 +1563,14 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
           icon: const Icon(Icons.more_vert_rounded, size: 18, color: Colors.grey),
           onSelected: (val) {
             if (val == 'open') (onOpen ?? () => _openFilePath(path))();
+            if (val == 'share') _shareCurrentFile(path);
             if (val == 'fav') _toggleFavoritePath(path);
             if (val == 'ext') _openExternal(path);
             if (val == 'remove') _removeRecentPath(path);
           },
           itemBuilder: (_) => [
             const PopupMenuItem(value: 'open', child: Text('Open in Viewer')),
+            const PopupMenuItem(value: 'share', child: Text('Share File')),
             PopupMenuItem(
               value: 'fav',
               child: Text(_favoritePaths.contains(path) ? 'Remove Favourite' : 'Add to Favourites'),
@@ -1671,12 +2026,39 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
   Widget _buildPptxSlidesView(bool isDark) {
     if (!_pptxPageMode) {
       return ListView.builder(
-        padding: const EdgeInsets.fromLTRB(12, 6, 12, 24),
+        controller: _pptxVerticalScrollController,
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 70),
         itemCount: _pptxSlides.length,
-        itemBuilder: (ctx, idx) => Padding(
-          padding: const EdgeInsets.only(bottom: 14),
-          child: _buildSlideCard(_pptxSlides[idx], isDark),
-        ),
+        itemBuilder: (ctx, idx) {
+          final isMatch = _inDocSearchQuery.isNotEmpty && _matchingSlideIndices.contains(idx);
+          return TweenAnimationBuilder<double>(
+            key: ValueKey('vslide_${_pptxSlides[idx].slideNumber}_$_currentPath'),
+            tween: Tween(begin: 0.0, end: 1.0),
+            duration: const Duration(milliseconds: 340),
+            curve: Curves.easeOutCubic,
+            builder: (context, anim, child) {
+              return Opacity(
+                opacity: anim,
+                child: Transform.translate(
+                  offset: Offset(0, 18 * (1 - anim)),
+                  child: child,
+                ),
+              );
+            },
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Container(
+                decoration: isMatch
+                    ? BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: Colors.amber, width: 2.5),
+                      )
+                    : null,
+                child: _buildSlideCard(_pptxSlides[idx], isDark),
+              ),
+            ),
+          );
+        },
       );
     }
 
@@ -1687,9 +2069,32 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
             controller: _pptxPageController,
             itemCount: _pptxSlides.length,
             onPageChanged: (i) => setState(() => _currentSlideIndex = i),
-            itemBuilder: (ctx, idx) => SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-              child: _buildSlideCard(_pptxSlides[idx], isDark),
+            itemBuilder: (ctx, idx) => AnimatedBuilder(
+              animation: _pptxPageController,
+              builder: (context, child) {
+                double delta = 0.0;
+                if (_pptxPageController.position.haveDimensions) {
+                  final page = _pptxPageController.page ?? _currentSlideIndex.toDouble();
+                  delta = (page - idx).clamp(-1.0, 1.0);
+                }
+                final scale = 1.0 - (delta.abs() * 0.08);
+                final opacity = (1.0 - (delta.abs() * 0.35)).clamp(0.4, 1.0);
+                return Opacity(
+                  opacity: opacity,
+                  child: Transform(
+                    alignment: Alignment.center,
+                    transform: Matrix4.identity()
+                      ..setEntry(3, 2, 0.0012)
+                      ..rotateY(delta * 0.16)
+                      ..scale(scale),
+                    child: child,
+                  ),
+                );
+              },
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                child: _buildSlideCard(_pptxSlides[idx], isDark),
+              ),
             ),
           ),
         ),

@@ -41,13 +41,15 @@ class DigiHomeScreen extends StatefulWidget {
   State<DigiHomeScreen> createState() => _DigiHomeScreenState();
 }
 
-class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAliveClientMixin {
+class _DigiHomeScreenState extends State<DigiHomeScreen>
+    with AutomaticKeepAliveClientMixin, WidgetsBindingObserver {
   final QuizRepo _quizRepo = QuizRepo();
 
   List<QuizQuestion> _allQuestions = [];
   int _readingRefreshSignal = 0;
   WeatherSnapshot? _weather;
   bool _isWeatherLoading = false;
+  DateTime? _lastWeatherResumeCheck;
 
   @override
   bool get wantKeepAlive => true;
@@ -55,12 +57,31 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       Provider.of<StudyProvider>(context, listen: false).loadInitialData();
       _loadAssessmentData();
       _loadWeather();
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      final now = DateTime.now();
+      if (_lastWeatherResumeCheck == null ||
+          now.difference(_lastWeatherResumeCheck!).inMinutes >= 2) {
+        _lastWeatherResumeCheck = now;
+        _loadWeather();
+      }
+    }
   }
 
   Future<void> _loadWeather({bool forceRefresh = false}) async {
@@ -192,6 +213,14 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                                           color: Colors.white,
                                           fontWeight: FontWeight.w800,
                                           fontSize: 13,
+                                        ),
+                                      ),
+                                      Text(
+                                        w.aqiStandard,
+                                        style: const TextStyle(
+                                          color: Colors.white70,
+                                          fontSize: 8.5,
+                                          fontWeight: FontWeight.w600,
                                         ),
                                       ),
                                       const SizedBox(height: 2),
@@ -581,8 +610,12 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          const SizedBox(height: 4),
                           // ==================== 1. TOP HEADER BAR ====================
-                          Row(
+                          MediaQuery.withClampedTextScaling(
+                            minScaleFactor: 0.90,
+                            maxScaleFactor: 1.05,
+                            child: Row(
                             children: [
                               if (widget.onOpenDrawer != null) ...[
                                 InkWell(
@@ -778,197 +811,250 @@ class _DigiHomeScreenState extends State<DigiHomeScreen> with AutomaticKeepAlive
                               ),
                             ],
                           ),
+                          ),
 
                           const SizedBox(height: 5),
 
-                          // ==================== 2. WEATHER + AQI + GREETING HERO BANNER ====================
-                          Container(
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFF4F46E5), Color(0xFF6D28D9), Color(0xFF8B5CF6)],
-                                begin: Alignment.centerLeft,
-                                end: Alignment.centerRight,
-                              ),
-                              borderRadius: BorderRadius.circular(16),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: AppDesign.primary.withOpacity(0.24),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 3),
+                          // ==================== 2. WEATHER + DATE/TIME + AQI + GREETING HERO BANNER ====================
+                          MediaQuery.withClampedTextScaling(
+                            minScaleFactor: 0.90,
+                            maxScaleFactor: 1.05,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: [Color(0xFF4F46E5), Color(0xFF6D28D9), Color(0xFF8B5CF6)],
+                                  begin: Alignment.centerLeft,
+                                  end: Alignment.centerRight,
                                 ),
-                              ],
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(16),
-                              child: Stack(
-                                children: [
-                                  Positioned.fill(
-                                    child: CustomPaint(painter: _HeroSkylinePainter()),
+                                borderRadius: BorderRadius.circular(16),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: AppDesign.primary.withOpacity(0.24),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 3),
                                   ),
-                                  Padding(
-                                    padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
-                                    child: Row(
-                                      children: [
-                                        // Left: Weather Icon + Temp + Area
-                                        InkWell(
-                                          onTap: _showWeatherCityDialog,
-                                          borderRadius: BorderRadius.circular(10),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              _buildBannerWeatherIcon(w),
-                                              const SizedBox(width: 7),
-                                              Column(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                ],
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(16),
+                                child: Stack(
+                                  children: [
+                                    Positioned.fill(
+                                      child: CustomPaint(painter: _HeroSkylinePainter()),
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
+                                      child: Row(
+                                        children: [
+                                          // 1. Left: Weather Icon + Temp + Area
+                                          InkWell(
+                                            onTap: _showWeatherCityDialog,
+                                            borderRadius: BorderRadius.circular(10),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                _buildBannerWeatherIcon(w),
+                                                const SizedBox(width: 6),
+                                                Column(
+                                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                                  mainAxisSize: MainAxisSize.min,
+                                                  children: [
+                                                    FittedBox(
+                                                      fit: BoxFit.scaleDown,
+                                                      child: Text(
+                                                        w != null ? '${w.temperatureC.round()}°C' : '--°C',
+                                                        style: const TextStyle(
+                                                          color: Colors.white,
+                                                          fontSize: 17,
+                                                          fontWeight: FontWeight.w800,
+                                                          height: 1.05,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 2),
+                                                    Row(
+                                                      mainAxisSize: MainAxisSize.min,
+                                                      children: [
+                                                        const Icon(Icons.location_on_rounded, size: 9.5, color: Colors.white70),
+                                                        const SizedBox(width: 2),
+                                                        ConstrainedBox(
+                                                          constraints: const BoxConstraints(maxWidth: 56),
+                                                          child: Text(
+                                                            w?.city ?? 'Delhi',
+                                                            maxLines: 1,
+                                                            overflow: TextOverflow.ellipsis,
+                                                            style: const TextStyle(
+                                                              color: Colors.white,
+                                                              fontSize: 9.5,
+                                                              fontWeight: FontWeight.w600,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ],
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+
+                                          Container(
+                                            width: 1,
+                                            height: 36,
+                                            margin: const EdgeInsets.symmetric(horizontal: 7),
+                                            color: Colors.white.withOpacity(0.24),
+                                          ),
+
+                                          // 2. Date + Live Time
+                                          FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Row(
+                                                  mainAxisSize: MainAxisSize.min,
+                                                  children: [
+                                                    const Icon(Icons.calendar_today_rounded, size: 10.5, color: Colors.white70),
+                                                    const SizedBox(width: 4),
+                                                    Text(
+                                                      DateFormat('MMM d, yyyy').format(DateTime.now()),
+                                                      style: const TextStyle(
+                                                        color: Colors.white,
+                                                        fontSize: 9.5,
+                                                        fontWeight: FontWeight.w600,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                                const SizedBox(height: 4),
+                                                Row(
+                                                  mainAxisSize: MainAxisSize.min,
+                                                  children: [
+                                                    const Icon(Icons.access_time_rounded, size: 10.5, color: Colors.white70),
+                                                    const SizedBox(width: 4),
+                                                    Text(
+                                                      DateFormat('hh:mm a').format(DateTime.now()),
+                                                      style: const TextStyle(
+                                                        color: Colors.white,
+                                                        fontSize: 10.5,
+                                                        fontWeight: FontWeight.w700,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+
+                                          Container(
+                                            width: 1,
+                                            height: 36,
+                                            margin: const EdgeInsets.symmetric(horizontal: 7),
+                                            color: Colors.white.withOpacity(0.24),
+                                          ),
+
+                                          // 3. Area AQI + Status Badge
+                                          InkWell(
+                                            onTap: _showWeatherCityDialog,
+                                            borderRadius: BorderRadius.circular(10),
+                                            child: FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              child: Column(
                                                 mainAxisSize: MainAxisSize.min,
                                                 children: [
+                                                  const Text(
+                                                    'AQI',
+                                                    style: TextStyle(
+                                                      color: Colors.white70,
+                                                      fontSize: 9.2,
+                                                      fontWeight: FontWeight.w700,
+                                                    ),
+                                                  ),
                                                   Text(
-                                                    w != null ? '${w.temperatureC.round()}°C' : '--°C',
+                                                    w != null && w.aqi != null ? '${w.aqi}' : '--',
                                                     style: const TextStyle(
                                                       color: Colors.white,
-                                                      fontSize: 18,
+                                                      fontSize: 15.5,
                                                       fontWeight: FontWeight.w800,
                                                       height: 1.05,
                                                     ),
                                                   ),
                                                   const SizedBox(height: 2),
-                                                  Row(
-                                                    mainAxisSize: MainAxisSize.min,
-                                                    children: [
-                                                      const Icon(Icons.location_on_rounded, size: 9.5, color: Colors.white70),
-                                                      const SizedBox(width: 2),
-                                                      ConstrainedBox(
-                                                        constraints: const BoxConstraints(maxWidth: 64),
-                                                        child: Text(
-                                                          w?.city ?? 'Delhi',
-                                                          maxLines: 1,
-                                                          overflow: TextOverflow.ellipsis,
-                                                          style: const TextStyle(
-                                                            color: Colors.white,
-                                                            fontSize: 9.8,
-                                                            fontWeight: FontWeight.w600,
-                                                          ),
-                                                        ),
+                                                  Container(
+                                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                                    decoration: BoxDecoration(
+                                                      color: w?.aqiColor ?? const Color(0xFF22C55E),
+                                                      borderRadius: BorderRadius.circular(9),
+                                                    ),
+                                                    child: Text(
+                                                      w != null && w.aqi != null ? w.aqiLabel : '...',
+                                                      style: const TextStyle(
+                                                        color: Colors.white,
+                                                        fontSize: 8.0,
+                                                        fontWeight: FontWeight.w800,
                                                       ),
-                                                    ],
-                                                  ),
-                                                ],
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-
-                                        Container(
-                                          width: 1,
-                                          height: 36,
-                                          margin: const EdgeInsets.symmetric(horizontal: 9),
-                                          color: Colors.white.withOpacity(0.24),
-                                        ),
-
-                                        // Middle: Live Area AQI + Status Badge
-                                        InkWell(
-                                          onTap: _showWeatherCityDialog,
-                                          borderRadius: BorderRadius.circular(10),
-                                          child: Column(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              const Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  Icon(Icons.eco_rounded, size: 11.5, color: Color(0xFF4ADE80)),
-                                                  SizedBox(width: 3),
-                                                  Text(
-                                                    'AQI',
-                                                    style: TextStyle(
-                                                      color: Colors.white,
-                                                      fontSize: 9.8,
-                                                      fontWeight: FontWeight.w700,
                                                     ),
                                                   ),
                                                 ],
                                               ),
-                                              Text(
-                                                w != null && w.aqi != null ? '${w.aqi}' : '--',
-                                                style: const TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 16.5,
-                                                  fontWeight: FontWeight.w800,
-                                                  height: 1.05,
-                                                ),
-                                              ),
-                                              const SizedBox(height: 2),
-                                              Container(
-                                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-                                                decoration: BoxDecoration(
-                                                  color: w?.aqiColor ?? const Color(0xFF22C55E),
-                                                  borderRadius: BorderRadius.circular(9),
-                                                ),
-                                                child: Text(
-                                                  w != null && w.aqi != null ? w.aqiLabel : '...',
-                                                  style: const TextStyle(
-                                                    color: Colors.white,
-                                                    fontSize: 8.5,
-                                                    fontWeight: FontWeight.w800,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-
-                                        Container(
-                                          width: 1,
-                                          height: 36,
-                                          margin: const EdgeInsets.symmetric(horizontal: 9),
-                                          color: Colors.white.withOpacity(0.24),
-                                        ),
-
-                                        // Right: Greeting + User Name
-                                        Expanded(
-                                          child: InkWell(
-                                            onTap: () {
-                                              Navigator.push(
-                                                context,
-                                                MaterialPageRoute(builder: (_) => const DigiProfileScreen()),
-                                              );
-                                            },
-                                            borderRadius: BorderRadius.circular(10),
-                                            child: Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Text(
-                                                  '$greetingPrefix,',
-                                                  maxLines: 1,
-                                                  overflow: TextOverflow.ellipsis,
-                                                  style: const TextStyle(
-                                                    color: Colors.white,
-                                                    fontSize: 11.2,
-                                                    fontWeight: FontWeight.w600,
-                                                    fontStyle: FontStyle.italic,
-                                                    height: 1.15,
-                                                  ),
-                                                ),
-                                                Text(
-                                                  '$userName! 👋',
-                                                  maxLines: 1,
-                                                  overflow: TextOverflow.ellipsis,
-                                                  style: const TextStyle(
-                                                    color: Colors.white,
-                                                    fontSize: 12.6,
-                                                    fontWeight: FontWeight.w800,
-                                                    fontStyle: FontStyle.italic,
-                                                    height: 1.2,
-                                                  ),
-                                                ),
-                                              ],
                                             ),
                                           ),
-                                        ),
-                                      ],
+
+                                          Container(
+                                            width: 1,
+                                            height: 36,
+                                            margin: const EdgeInsets.symmetric(horizontal: 7),
+                                            color: Colors.white.withOpacity(0.24),
+                                          ),
+
+                                          // 4. Right: Greeting + User Name
+                                          Expanded(
+                                            child: InkWell(
+                                              onTap: () {
+                                                Navigator.push(
+                                                  context,
+                                                  MaterialPageRoute(builder: (_) => const DigiProfileScreen()),
+                                                );
+                                              },
+                                              borderRadius: BorderRadius.circular(10),
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Text(
+                                                    '$greetingPrefix,',
+                                                    maxLines: 1,
+                                                    overflow: TextOverflow.ellipsis,
+                                                    style: const TextStyle(
+                                                      color: Colors.white,
+                                                      fontSize: 10.8,
+                                                      fontWeight: FontWeight.w600,
+                                                      fontStyle: FontStyle.italic,
+                                                      height: 1.15,
+                                                    ),
+                                                  ),
+                                                  Text(
+                                                    '$userName! 👋',
+                                                    maxLines: 1,
+                                                    overflow: TextOverflow.ellipsis,
+                                                    style: const TextStyle(
+                                                      color: Colors.white,
+                                                      fontSize: 12.0,
+                                                      fontWeight: FontWeight.w800,
+                                                      fontStyle: FontStyle.italic,
+                                                      height: 1.2,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                           ),

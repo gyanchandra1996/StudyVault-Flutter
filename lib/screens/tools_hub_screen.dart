@@ -18,6 +18,7 @@ import 'brain_games/tic_tac_toe_game.dart';
 import 'brain_games/study_spinner_game.dart';
 import 'package:image_picker/image_picker.dart';
 import '../widgets/ai_assistant_modal.dart';
+import '../widgets/audio_recorder_sheet.dart';
 
 class ToolsHubScreen extends StatefulWidget {
   final VoidCallback? onRefresh;
@@ -32,6 +33,16 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
   String _selectedFilter = 'all';
 
   final List<Map<String, dynamic>> _allTools = [
+    {
+      'id': 'audio_recorder',
+      'title': 'Audio Recorder & Voice Memos',
+      'hindi': 'ऑडियो रिकॉर्डिंग एवं वॉयस नोट्स',
+      'category': 'study',
+      'icon': Icons.mic_rounded,
+      'color': const Color(0xFF5B3DF5),
+      'description': 'Record lectures and oral revision notes with quality options, pause/resume, live waveform, playback & sharing.',
+      'badge': 'VOICE NOTES',
+    },
     {
       'id': 'snap_solve_doubt',
       'title': 'Snap & Solve AI Doubt Scanner',
@@ -232,6 +243,9 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
           context,
           MaterialPageRoute(builder: (_) => const StudySpinnerGame()),
         );
+        break;
+      case 'audio_recorder':
+        showAudioRecorderSheet(context);
         break;
     }
   }

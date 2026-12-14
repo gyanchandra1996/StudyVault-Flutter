@@ -8,6 +8,7 @@ import '../models/personal_note.dart';
 import '../providers/settings_provider.dart';
 import '../services/voice_service.dart';
 import '../theme/app_design.dart';
+import '../widgets/audio_recorder_sheet.dart';
 import '../widgets/formatted_note_content.dart';
 
 class NotesScreen extends StatefulWidget {
@@ -438,6 +439,13 @@ class _NotesScreenState extends State<NotesScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Consolidated Study Notes'),
+        actions: [
+          IconButton(
+            tooltip: 'Audio Recorder & Voice Memos',
+            icon: const Icon(Icons.mic_rounded),
+            onPressed: () => showAudioRecorderSheet(context),
+          ),
+        ],
       ),
       floatingActionButton: settings.canEdit
           ? FloatingActionButton.extended(

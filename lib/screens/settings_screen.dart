@@ -27,6 +27,9 @@ import '../widgets/master_excel_import_modal.dart';
 import '../widgets/api_key_generator_modal.dart';
 import '../widgets/master_control_section.dart';
 import '../widgets/voice_settings_sheet.dart';
+import '../widgets/audio_recorder_sheet.dart';
+import '../widgets/daily_briefing_dialog.dart';
+import '../services/daily_briefing_service.dart';
 import '../widgets/app_logo.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -899,6 +902,82 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       _buildAccentCircle(context, settings, 'cobalt', const Color(0xFF2563EB), 'Cobalt'),
                     ],
                   ),
+                  const SizedBox(height: 18),
+                  const Divider(height: 1),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      const Icon(Icons.text_fields_rounded, size: 18, color: Colors.purple),
+                      const SizedBox(width: 6),
+                      const Expanded(
+                        child: Text(
+                          'App Font Size',
+                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: settings.activeAccentColor.withOpacity(0.12),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          '${(settings.fontScale * 100).round()}%',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                            color: settings.activeAccentColor,
+                          ),
+                        ),
+                      ),
+                      if ((settings.fontScale - 1.0).abs() > 0.01) ...[
+                        const SizedBox(width: 6),
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          onPressed: () => settings.resetFontScale(),
+                          child: const Text('Reset', style: TextStyle(fontSize: 11.5)),
+                        ),
+                      ],
+                    ],
+                  ),
+                  Slider(
+                    value: settings.fontScale.clamp(0.85, 1.30),
+                    min: 0.85,
+                    max: 1.30,
+                    divisions: 9,
+                    label: '${(settings.fontScale * 100).round()}%',
+                    activeColor: settings.activeAccentColor,
+                    onChanged: (v) => settings.setFontScale(v),
+                  ),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.white.withOpacity(0.05) : const Color(0xFFF6F5FF),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: settings.activeAccentColor.withOpacity(0.20),
+                      ),
+                    ),
+                    child: const Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Preview Heading • अध्ययन पूर्वावलोकन',
+                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                        ),
+                        SizedBox(height: 3),
+                        Text(
+                          'Adjust the slider for comfortable reading without breaking cards or layout.',
+                          style: TextStyle(fontSize: 11.5, color: Colors.grey),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -1190,6 +1269,56 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ],
               ),
             ),
+          ),
+          const SizedBox(height: 16),
+
+          // Daily Quotes, GK & Goals Reminder
+          AnimatedBuilder(
+            animation: DailyBriefingService.instance,
+            builder: (context, _) {
+              final db = DailyBriefingService.instance;
+              return Card(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                child: Column(
+                  children: [
+                    SwitchListTile(
+                      secondary: const CircleAvatar(
+                        backgroundColor: Color(0xFFFEF3C7),
+                        child: Icon(Icons.wb_sunny_rounded, color: Color(0xFFD97706)),
+                      ),
+                      title: const Text(
+                        'Startup Quotes, GK & Daily Goals',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.8),
+                      ),
+                      subtitle: Text(
+                        db.enabled
+                            ? 'Shown ${db.frequency == 'once_per_day' ? 'once a day' : 'on every app open'} • ${db.selectedTopics.length} topics'
+                            : 'Disabled on app open',
+                        style: const TextStyle(fontSize: 10.5),
+                      ),
+                      value: db.enabled,
+                      onChanged: (v) => db.setEnabled(v),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      dense: true,
+                      leading: const Icon(Icons.tune_rounded, color: Color(0xFF5B3DF5)),
+                      title: const Text('Customize Quotes, GK & Daily Checklist', style: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w600)),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => showDailyBriefingDialog(context),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      dense: true,
+                      leading: const Icon(Icons.mic_rounded, color: Color(0xFF5B3DF5)),
+                      title: const Text('Audio Recorder & Saved Voice Memos', style: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w600)),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => showAudioRecorderSheet(context),
+                    ),
+                  ],
+                ),
+              );
+            },
           ),
           const SizedBox(height: 16),
 

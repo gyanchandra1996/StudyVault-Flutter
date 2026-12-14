@@ -1,9 +1,10 @@
 import 'dart:io';
-import 'package:flutter/foundation.dart';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../providers/settings_provider.dart';
+import '../services/daily_briefing_service.dart';
 import '../widgets/app_logo.dart';
 import 'main_screen.dart';
 
@@ -16,11 +17,17 @@ class RegistrationScreen extends StatefulWidget {
   State<RegistrationScreen> createState() => _RegistrationScreenState();
 }
 
-class _RegistrationScreenState extends State<RegistrationScreen> {
+class _RegistrationScreenState extends State<RegistrationScreen> with TickerProviderStateMixin {
   static const Color _purple = Color(0xFF5B3DF5);
+  static const Color _blueBtn = Color(0xFF1D6CE0);
   static const Color _brightPurple = Color(0xFF8B5CF6);
   static const Color _softLavenderBg = Color(0xFFF6F5FF);
   static const Color _softLavenderCard = Color(0xFFEDE9FE);
+
+  final PageController _onboardingController = PageController();
+  late final AnimationController _floatCtrl;
+  int _onboardingPage = 0;
+  bool _showFormStep = false;
 
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
@@ -29,6 +36,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   String? _profileImagePath;
   bool _isSaving = false;
   bool _obscurePin = false;
+  final List<String> _selectedDailyTopics = ['Motivation', 'Indian Polity', 'Science & Tech'];
 
   final List<String> _streams = [
     'Computer Science & IT',
@@ -42,7 +50,18 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _floatCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 3),
+    )..repeat(reverse: true);
+  }
+
+  @override
   void dispose() {
+    _floatCtrl.dispose();
+    _onboardingController.dispose();
     _nameController.dispose();
     _pinController.dispose();
     super.dispose();
@@ -135,6 +154,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     setState(() => _isSaving = true);
     final settings = Provider.of<SettingsProvider>(context, listen: false);
 
+    await DailyBriefingService.instance.initialize();
+    await DailyBriefingService.instance.setSelectedTopics(_selectedDailyTopics);
+
     await settings.registerUser(
       name: _nameController.text.trim(),
       pin: _pinController.text.trim(),
@@ -156,13 +178,443 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_showFormStep) {
+      return _buildRegistrationFormScaffold(context);
+    }
+    return _buildOnboardingShowcase(context);
+  }
+
+  // ==================== STEP 1: DARK HERO ONBOARDING SHOWCASE ====================
+
+  Widget _buildOnboardingShowcase(BuildContext context) {
+    const slides = [
+      (
+        title: 'All-in-one\nDocument Reader',
+        subtitle: 'Open PDF, PPT, Word, Excel & TXT files seamlessly — even directly from your phone file manager.',
+        header: 'All Document Reader',
+      ),
+      (
+        title: 'AI Quiz, Voice\nNotes & Flashcards',
+        subtitle: 'Record lecture audio notes, generate smart quizzes, and revise anywhere completely offline.',
+        header: 'Study & Voice Hub',
+      ),
+      (
+        title: 'Daily Quotes, GK\n& Exam Goals',
+        subtitle: 'Start every session with your selected GK topics, motivational quotes, and daily checklist reminders.',
+        header: 'Today’s Focus',
+      ),
+    ];
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF0E131D),
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color(0xFF1A1F2E),
+              Color(0xFF111520),
+              Color(0xFF0A0D14),
+            ],
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
+            children: [
+              // Top bar: App badge + Skip
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 10, 14, 4),
+                child: Row(
+                  children: [
+                    const AppLogo(size: 30),
+                    const SizedBox(width: 8),
+                    const Text(
+                      'GyanSetu',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: () => setState(() => _showFormStep = true),
+                      child: const Text(
+                        'Skip',
+                        style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Main PageView: Tilted Phone Preview + Headline
+              Expanded(
+                child: PageView.builder(
+                  controller: _onboardingController,
+                  itemCount: slides.length,
+                  onPageChanged: (i) => setState(() => _onboardingPage = i),
+                  itemBuilder: (ctx, idx) {
+                    final slide = slides[idx];
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Column(
+                        children: [
+                          Expanded(
+                            child: Center(
+                              child: _buildHeroPhoneShowcase(idx, slide.header),
+                            ),
+                          ),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              slide.title,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 28,
+                                fontWeight: FontWeight.w800,
+                                height: 1.15,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              slide.subtitle,
+                              style: TextStyle(
+                                color: Colors.white.withOpacity(0.72),
+                                fontSize: 13.5,
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+
+              // Bottom Bar: Dot Indicators + "Next" / "Get Started" Pill Button
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 6, 22, 22),
+                child: Row(
+                  children: [
+                    Row(
+                      children: List.generate(slides.length, (i) {
+                        final active = i == _onboardingPage;
+                        return AnimatedContainer(
+                          duration: const Duration(milliseconds: 240),
+                          margin: const EdgeInsets.only(right: 6),
+                          width: active ? 22 : 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: active ? _blueBtn : Colors.white24,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        );
+                      }),
+                    ),
+                    const Spacer(),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _blueBtn,
+                        foregroundColor: Colors.white,
+                        elevation: 6,
+                        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 13),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+                      ),
+                      onPressed: () {
+                        if (_onboardingPage < slides.length - 1) {
+                          _onboardingController.nextPage(
+                            duration: const Duration(milliseconds: 320),
+                            curve: Curves.easeOutCubic,
+                          );
+                        } else {
+                          setState(() => _showFormStep = true);
+                        }
+                      },
+                      child: Text(
+                        _onboardingPage == slides.length - 1 ? 'Get Started' : 'Next',
+                        style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeroPhoneShowcase(int slideIndex, String headerTitle) {
+    return AnimatedBuilder(
+      animation: _floatCtrl,
+      builder: (context, _) {
+        final bob = math.sin(_floatCtrl.value * math.pi) * 6.0;
+        return SizedBox(
+          width: 310,
+          height: 360,
+          child: Stack(
+            alignment: Alignment.center,
+            clipBehavior: Clip.none,
+            children: [
+              // Subtle ambient glow behind phone
+              Container(
+                width: 240,
+                height: 240,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      _purple.withOpacity(0.32),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+              ),
+
+              // Tilted Phone Frame
+              Transform.rotate(
+                angle: -0.06,
+                child: Container(
+                  width: 205,
+                  height: 330,
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0F172A),
+                    borderRadius: BorderRadius.circular(28),
+                    border: Border.all(color: Colors.white24, width: 2),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.55),
+                        blurRadius: 28,
+                        offset: const Offset(0, 14),
+                      ),
+                    ],
+                  ),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(22),
+                    ),
+                    padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.menu_rounded, size: 14, color: Color(0xFF1E293B)),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                headerTitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF0F172A),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Container(
+                          height: 24,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade200,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Row(
+                            children: [
+                              Icon(Icons.search_rounded, size: 12, color: Colors.grey),
+                              SizedBox(width: 4),
+                              Text('Search...', style: TextStyle(fontSize: 9.5, color: Colors.grey)),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        ..._mockPhoneRows(slideIndex),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+
+              // Floating 3D-style Badges matching Reference Screenshot
+              Positioned(
+                left: 6,
+                top: 84 + bob,
+                child: _buildFloatingAppBadge(
+                  label: slideIndex == 0 ? 'W' : (slideIndex == 1 ? 'AI' : 'GK'),
+                  color: const Color(0xFF2563EB),
+                  tilt: -0.14,
+                ),
+              ),
+              Positioned(
+                right: 4,
+                top: 48 - bob,
+                child: _buildFloatingAppBadge(
+                  label: slideIndex == 0 ? 'PDF' : (slideIndex == 1 ? 'MIC' : 'Q'),
+                  color: const Color(0xFFEF4444),
+                  tilt: 0.12,
+                  isLarge: true,
+                ),
+              ),
+              Positioned(
+                left: 16,
+                bottom: 54 - bob * 0.7,
+                child: _buildFloatingAppBadge(
+                  label: slideIndex == 0 ? 'P' : (slideIndex == 1 ? 'QZ' : '✓'),
+                  color: const Color(0xFFF97316),
+                  tilt: 0.10,
+                ),
+              ),
+              Positioned(
+                right: 10,
+                bottom: 84 + bob * 0.8,
+                child: _buildFloatingAppBadge(
+                  label: slideIndex == 0 ? 'X' : (slideIndex == 1 ? 'FC' : '★'),
+                  color: const Color(0xFF10B981),
+                  tilt: -0.10,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  List<Widget> _mockPhoneRows(int slideIndex) {
+    final rows = slideIndex == 0
+        ? [
+            ('W', Color(0xFF2563EB), 'Project Proposal_2026.docx', '3.2 MB'),
+            ('PDF', Color(0xFFEF4444), 'Polity Revision Notes.pdf', '1.8 MB'),
+            ('X', Color(0xFF10B981), 'Exam Timetable.xlsx', '420 KB'),
+            ('P', Color(0xFFF97316), 'IndiTalk Series-33.pptx', '2.5 MB'),
+            ('TXT', Color(0xFF64748B), 'Quick Formulas.txt', '48 KB'),
+          ]
+        : slideIndex == 1
+            ? [
+                ('MIC', Color(0xFF5B3DF5), 'Lecture Voice Memo #1', '04:32'),
+                ('QZ', Color(0xFF10B981), '100 MCQ Practice Mock', '88%'),
+                ('AI', Color(0xFF7C3AED), 'Aarna Doubt Solver', 'Ready'),
+                ('FC', Color(0xFF2563EB), 'Spaced Flashcards', '24 Cards'),
+                ('PDF', Color(0xFFEF4444), 'AI Compiled Notes.pdf', '1.2 MB'),
+              ]
+            : [
+                ('GK', Color(0xFF5B3DF5), 'Article 21A • Polity Fact', 'Today'),
+                ('Q', Color(0xFFF59E0B), 'Daily Motivation Quote', 'Pinned'),
+                ('✓', Color(0xFF10B981), 'Revise 1 Chapter Notes', 'Done'),
+                ('✓', Color(0xFF10B981), 'Complete 1 Mock Test', 'Pending'),
+                ('★', Color(0xFFEF4444), 'Target Exam Countdown', 'Active'),
+              ];
+
+    return rows.map((r) {
+      return Container(
+        margin: const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: Colors.grey.shade200),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 20,
+              height: 20,
+              decoration: BoxDecoration(
+                color: r.$2,
+                borderRadius: BorderRadius.circular(5),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                r.$1,
+                style: const TextStyle(color: Colors.white, fontSize: 7.5, fontWeight: FontWeight.w800),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    r.$3,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                  ),
+                  Text(r.$4, style: const TextStyle(fontSize: 7, color: Colors.grey)),
+                ],
+              ),
+            ),
+            const Icon(Icons.bookmark_rounded, size: 11, color: Color(0xFFFBBF24)),
+          ],
+        ),
+      );
+    }).toList();
+  }
+
+  Widget _buildFloatingAppBadge({
+    required String label,
+    required Color color,
+    required double tilt,
+    bool isLarge = false,
+  }) {
+    final size = isLarge ? 58.0 : 48.0;
+    return Transform.rotate(
+      angle: tilt,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [color.withOpacity(0.95), color],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.white.withOpacity(0.35), width: 1.2),
+          boxShadow: [
+            BoxShadow(
+              color: color.withOpacity(0.45),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          label,
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: isLarge ? 16 : 15,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ==================== STEP 2: PROFILE REGISTRATION FORM ====================
+
+  Widget _buildRegistrationFormScaffold(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       backgroundColor: isDark ? const Color(0xFF0F172A) : _softLavenderBg,
       body: Stack(
         children: [
-          // Soft Lavender Gradient & Decorative Waves + Book Accents
           Positioned.fill(
             child: Container(
               decoration: BoxDecoration(
@@ -179,39 +631,6 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
               ),
             ),
           ),
-          // Subtle bottom-corner book & leaf accents matching screenshot
-          Positioned(
-            bottom: 6,
-            left: 14,
-            child: IgnorePointer(
-              child: Opacity(
-                opacity: isDark ? 0.25 : 0.75,
-                child: const Row(
-                  children: [
-                    Icon(Icons.eco_rounded, color: Color(0xFF10B981), size: 22),
-                    SizedBox(width: 2),
-                    Icon(Icons.menu_book_rounded, color: Color(0xFF8B5CF6), size: 32),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: 6,
-            right: 14,
-            child: IgnorePointer(
-              child: Opacity(
-                opacity: isDark ? 0.25 : 0.75,
-                child: const Row(
-                  children: [
-                    Icon(Icons.library_books_rounded, color: Color(0xFFF59E0B), size: 30),
-                    SizedBox(width: 2),
-                    Icon(Icons.eco_rounded, color: Color(0xFF10B981), size: 20),
-                  ],
-                ),
-              ),
-            ),
-          ),
           SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -224,86 +643,45 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        // ==================== COMPACT TOP BRAND HEADER ====================
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.all(2.5),
-                              decoration: BoxDecoration(
-                                color: isDark ? const Color(0xFF312E81) : Colors.white.withOpacity(0.9),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: _purple.withOpacity(0.18)),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: _purple.withOpacity(0.14),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 3),
-                                  ),
-                                ],
+                            IconButton(
+                              onPressed: () => setState(() => _showFormStep = false),
+                              icon: Icon(
+                                Icons.arrow_back_rounded,
+                                color: isDark ? Colors.white : const Color(0xFF1E1B4B),
                               ),
-                              child: const AppLogo(size: 40),
                             ),
-                            const SizedBox(width: 10),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'GyanSetu',
-                                  style: TextStyle(
-                                    color: isDark ? Colors.white : const Color(0xFF1E1B4B),
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w800,
-                                    height: 1.1,
-                                  ),
-                                ),
-                                const SizedBox(height: 3),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: isDark ? const Color(0xFF312E81) : _softLavenderCard,
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(color: _purple.withOpacity(0.2)),
-                                  ),
-                                  child: Text(
-                                    'Verified Digital Student Locker',
-                                    style: TextStyle(
-                                      color: isDark ? Colors.white : _purple,
-                                      fontSize: 9.5,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                              ],
+                            const Spacer(),
+                            const AppLogo(size: 36),
+                            const SizedBox(width: 8),
+                            Text(
+                              'GyanSetu',
+                              style: TextStyle(
+                                color: isDark ? Colors.white : const Color(0xFF1E1B4B),
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
+                            const Spacer(),
+                            const SizedBox(width: 48),
                           ],
                         ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'One-time registration to secure your study vault',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: isDark ? Colors.white70 : const Color(0xFF475569),
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
                         const SizedBox(height: 10),
-
-                        // ==================== COMPACT STUDENT DETAILS FORM CARD ====================
                         Container(
-                          padding: const EdgeInsets.fromLTRB(15, 13, 15, 13),
+                          width: double.infinity,
+                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
                           decoration: BoxDecoration(
                             color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(24),
                             border: Border.all(
-                              color: isDark ? Colors.white12 : const Color(0xFFE9E5FF),
+                              color: isDark ? Colors.white10 : const Color(0xFFE9E5FF),
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: _purple.withOpacity(0.08),
-                                blurRadius: 16,
-                                offset: const Offset(0, 6),
+                                color: _purple.withOpacity(0.10),
+                                blurRadius: 20,
+                                offset: const Offset(0, 8),
                               ),
                             ],
                           ),
@@ -313,337 +691,148 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Row(
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.all(5.5),
-                                      decoration: BoxDecoration(
-                                        color: _softLavenderCard,
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: const Icon(Icons.group_rounded, color: _purple, size: 15),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      'Student Details',
-                                      style: TextStyle(
-                                        fontSize: 13.2,
-                                        fontWeight: FontWeight.w700,
-                                        color: isDark ? Colors.white : const Color(0xFF1E293B),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const Divider(height: 14),
-
-                                // Compact Profile Picture Row
-                                InkWell(
-                                  onTap: _showImagePickerModal,
-                                  borderRadius: BorderRadius.circular(14),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                                    decoration: BoxDecoration(
-                                      color: isDark ? const Color(0xFF0F172A) : _softLavenderBg,
-                                      borderRadius: BorderRadius.circular(14),
-                                      border: Border.all(
-                                        color: isDark ? Colors.white12 : const Color(0xFFE0DAFF),
-                                      ),
-                                    ),
-                                    child: Row(
+                                Center(
+                                  child: GestureDetector(
+                                    onTap: _showImagePickerModal,
+                                    child: Stack(
                                       children: [
-                                        Stack(
-                                          children: [
-                                            CircleAvatar(
-                                              radius: 22,
-                                              backgroundColor: isDark ? const Color(0xFF312E81) : _softLavenderCard,
-                                              backgroundImage: (_profileImagePath != null &&
-                                                      !kIsWeb &&
-                                                      File(_profileImagePath!).existsSync())
-                                                  ? FileImage(File(_profileImagePath!))
-                                                  : null,
-                                              child: (_profileImagePath == null ||
-                                                      (kIsWeb || !File(_profileImagePath!).existsSync()))
-                                                  ? const Icon(Icons.person_rounded, size: 24, color: _purple)
-                                                  : null,
-                                            ),
-                                            Positioned(
-                                              bottom: -1,
-                                              right: -1,
-                                              child: Container(
-                                                padding: const EdgeInsets.all(3.5),
-                                                decoration: BoxDecoration(
-                                                  color: _purple,
-                                                  shape: BoxShape.circle,
-                                                  border: Border.all(color: Colors.white, width: 1.5),
-                                                ),
-                                                child: const Icon(Icons.camera_alt_rounded, color: Colors.white, size: 10),
-                                              ),
-                                            ),
-                                          ],
+                                        CircleAvatar(
+                                          radius: 30,
+                                          backgroundColor: _softLavenderCard,
+                                          backgroundImage: _profileImagePath != null
+                                              ? FileImage(File(_profileImagePath!))
+                                              : null,
+                                          child: _profileImagePath == null
+                                              ? const Icon(Icons.person_rounded, size: 32, color: _purple)
+                                              : null,
                                         ),
-                                        const SizedBox(width: 10),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                _profileImagePath == null
-                                                    ? 'Profile Photo (Optional)'
-                                                    : 'Profile Photo Selected',
-                                                style: TextStyle(
-                                                  fontSize: 12.0,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: isDark ? Colors.white : const Color(0xFF1E293B),
-                                                ),
-                                              ),
-                                              const Text(
-                                                'Tap to choose from camera or gallery',
-                                                style: TextStyle(fontSize: 9.5, color: Color(0xFF64748B)),
-                                              ),
-                                            ],
+                                        Positioned(
+                                          bottom: 0,
+                                          right: 0,
+                                          child: Container(
+                                            padding: const EdgeInsets.all(4),
+                                            decoration: const BoxDecoration(
+                                              color: _purple,
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: const Icon(Icons.camera_alt_rounded, size: 12, color: Colors.white),
                                           ),
                                         ),
-                                        const Icon(Icons.add_a_photo_rounded, size: 16, color: _purple),
                                       ],
                                     ),
                                   ),
                                 ),
                                 const SizedBox(height: 10),
-
-                                // Full Name
-                                const Row(
-                                  children: [
-                                    Icon(Icons.star_rounded, size: 13, color: _purple),
-                                    SizedBox(width: 4),
-                                    Text(
-                                      'Full Name *',
-                                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5),
-                                    ),
-                                  ],
+                                const Center(
+                                  child: Text(
+                                    'Create Your Study Profile',
+                                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                                  ),
                                 ),
+                                const SizedBox(height: 12),
+
+                                const Text('Full Name *', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5)),
                                 const SizedBox(height: 4),
                                 TextFormField(
                                   controller: _nameController,
                                   textCapitalization: TextCapitalization.words,
-                                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                                   decoration: InputDecoration(
                                     hintText: 'Enter your full name',
-                                    hintStyle: const TextStyle(fontSize: 11.5),
                                     isDense: true,
-                                    prefixIcon: Container(
-                                      margin: const EdgeInsets.all(5),
-                                      decoration: BoxDecoration(
-                                        color: isDark ? const Color(0xFF312E81) : _softLavenderCard,
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: const Icon(Icons.person_rounded, color: _purple, size: 17),
-                                    ),
+                                    prefixIcon: const Icon(Icons.person_rounded, color: _purple, size: 18),
                                     filled: true,
                                     fillColor: isDark ? const Color(0xFF0F172A) : _softLavenderBg,
-                                    enabledBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                      borderSide: BorderSide(
-                                        color: isDark ? Colors.white12 : const Color(0xFFE0DAFF),
-                                      ),
-                                    ),
-                                    focusedBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                      borderSide: const BorderSide(color: _purple, width: 1.5),
-                                    ),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                                   ),
-                                  validator: (val) {
-                                    if (val == null || val.trim().isEmpty) {
-                                      return 'Please enter your full name';
-                                    }
-                                    return null;
-                                  },
+                                  validator: (val) =>
+                                      (val == null || val.trim().isEmpty) ? 'Please enter your full name' : null,
                                 ),
                                 const SizedBox(height: 10),
 
-                                // 4-Digit App Security PIN
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    const Row(
-                                      children: [
-                                        Icon(Icons.verified_user_rounded, size: 13, color: _purple),
-                                        SizedBox(width: 4),
-                                        Text(
-                                          'App Security PIN *',
-                                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5),
-                                        ),
-                                      ],
-                                    ),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                      decoration: BoxDecoration(
-                                        color: _purple.withOpacity(0.12),
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: const Text(
-                                        '4-Digit PIN',
-                                        style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: _purple),
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                                const Text('4-Digit Security PIN *', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5)),
                                 const SizedBox(height: 4),
                                 TextFormField(
                                   controller: _pinController,
                                   keyboardType: TextInputType.number,
                                   maxLength: 4,
                                   obscureText: _obscurePin,
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    letterSpacing: 4,
-                                    fontWeight: FontWeight.bold,
-                                    color: isDark ? Colors.white : const Color(0xFF1E293B),
-                                  ),
                                   decoration: InputDecoration(
                                     hintText: '••••',
                                     counterText: '',
                                     isDense: true,
-                                    prefixIcon: Container(
-                                      margin: const EdgeInsets.all(5),
-                                      decoration: BoxDecoration(
-                                        color: isDark ? const Color(0xFF312E81) : _softLavenderCard,
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: const Icon(Icons.lock_rounded, color: _purple, size: 17),
-                                    ),
+                                    prefixIcon: const Icon(Icons.lock_rounded, color: _purple, size: 18),
                                     suffixIcon: IconButton(
-                                      visualDensity: VisualDensity.compact,
-                                      icon: Icon(
-                                        _obscurePin ? Icons.visibility_off_rounded : Icons.visibility_rounded,
-                                        color: const Color(0xFF64748B),
-                                        size: 18,
-                                      ),
+                                      icon: Icon(_obscurePin ? Icons.visibility_off_rounded : Icons.visibility_rounded, size: 18),
                                       onPressed: () => setState(() => _obscurePin = !_obscurePin),
                                     ),
                                     filled: true,
                                     fillColor: isDark ? const Color(0xFF0F172A) : _softLavenderBg,
-                                    enabledBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                      borderSide: BorderSide(
-                                        color: isDark ? Colors.white12 : const Color(0xFFE0DAFF),
-                                      ),
-                                    ),
-                                    focusedBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                      borderSide: const BorderSide(color: _purple, width: 1.5),
-                                    ),
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                                   ),
                                   validator: (val) {
-                                    if (val == null || val.trim().isEmpty) {
-                                      return 'Please enter 4-digit PIN';
-                                    }
-                                    if (val.trim().length != 4) {
-                                      return 'PIN must be exactly 4 digits';
-                                    }
+                                    if (val == null || val.trim().isEmpty) return 'Please enter 4-digit PIN';
+                                    if (val.trim().length != 4) return 'PIN must be exactly 4 digits';
                                     return null;
                                   },
                                 ),
+                                const SizedBox(height: 10),
+
+                                const Text('Target Stream / Exam', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5)),
                                 const SizedBox(height: 4),
-                                Row(
-                                  children: [
-                                    const Icon(Icons.shield_rounded, size: 12, color: Color(0xFF10B981)),
-                                    const SizedBox(width: 4),
-                                    Expanded(
-                                      child: Text(
-                                        'Protects your study vault and quiz results.',
-                                        style: TextStyle(fontSize: 9.5, color: isDark ? Colors.white60 : Colors.grey.shade600),
-                                      ),
-                                    ),
-                                  ],
+                                DropdownButtonFormField<String>(
+                                  value: _selectedStream,
+                                  isExpanded: true,
+                                  isDense: true,
+                                  decoration: InputDecoration(
+                                    filled: true,
+                                    fillColor: isDark ? const Color(0xFF0F172A) : _softLavenderBg,
+                                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                  ),
+                                  items: _streams.map((s) => DropdownMenuItem(value: s, child: Text(s, style: const TextStyle(fontSize: 12.5)))).toList(),
+                                  onChanged: (val) {
+                                    if (val != null) setState(() => _selectedStream = val);
+                                  },
                                 ),
                                 const SizedBox(height: 10),
 
-                                // Target Exam / Stream
-                                const Text(
-                                  'Target Stream / Exam',
-                                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5),
-                                ),
-                                const SizedBox(height: 4),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
-                                  decoration: BoxDecoration(
-                                    color: isDark ? const Color(0xFF0F172A) : _softLavenderBg,
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color: isDark ? Colors.white12 : const Color(0xFFE0DAFF),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Container(
-                                        padding: const EdgeInsets.all(6),
-                                        decoration: BoxDecoration(
-                                          color: isDark ? const Color(0xFF312E81) : _softLavenderCard,
-                                          borderRadius: BorderRadius.circular(8),
-                                        ),
-                                        child: const Icon(Icons.school_rounded, color: _purple, size: 16),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: DropdownButtonHideUnderline(
-                                          child: DropdownButton<String>(
-                                            value: _selectedStream,
-                                            isExpanded: true,
-                                            isDense: true,
-                                            padding: const EdgeInsets.symmetric(vertical: 8),
-                                            icon: const Icon(Icons.keyboard_arrow_down_rounded, color: _purple, size: 20),
-                                            items: _streams.map((s) {
-                                              return DropdownMenuItem(
-                                                value: s,
-                                                child: Text(s, style: const TextStyle(fontSize: 12.0, fontWeight: FontWeight.w600)),
-                                              );
-                                            }).toList(),
-                                            onChanged: (val) {
-                                              if (val != null) setState(() => _selectedStream = val);
-                                            },
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                                const Text('Daily Quotes & GK Topics (On Startup):', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5)),
+                                const SizedBox(height: 6),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 6,
+                                  children: DailyBriefingService.allTopics.map((topic) {
+                                    final sel = _selectedDailyTopics.contains(topic);
+                                    return FilterChip(
+                                      label: Text(topic, style: const TextStyle(fontSize: 10.5)),
+                                      selected: sel,
+                                      visualDensity: VisualDensity.compact,
+                                      onSelected: (v) {
+                                        setState(() {
+                                          if (v) {
+                                            if (!_selectedDailyTopics.contains(topic)) _selectedDailyTopics.add(topic);
+                                          } else if (_selectedDailyTopics.length > 1) {
+                                            _selectedDailyTopics.remove(topic);
+                                          }
+                                        });
+                                      },
+                                    );
+                                  }).toList(),
                                 ),
                                 const SizedBox(height: 14),
 
-                                // Gradient Submit Button
                                 Container(
                                   width: double.infinity,
                                   height: 44,
                                   decoration: BoxDecoration(
-                                    gradient: const LinearGradient(
-                                      colors: [_purple, _brightPurple],
-                                      begin: Alignment.centerLeft,
-                                      end: Alignment.centerRight,
-                                    ),
+                                    gradient: const LinearGradient(colors: [_purple, _brightPurple]),
                                     borderRadius: BorderRadius.circular(22),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: _purple.withOpacity(0.30),
-                                        blurRadius: 10,
-                                        offset: const Offset(0, 4),
-                                      ),
-                                    ],
                                   ),
                                   child: ElevatedButton(
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: Colors.transparent,
                                       shadowColor: Colors.transparent,
                                       foregroundColor: Colors.white,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(22),
-                                      ),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
                                     ),
                                     onPressed: _isSaving ? null : _submitRegistration,
                                     child: _isSaving
@@ -652,28 +841,10 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                                             height: 20,
                                             child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.2),
                                           )
-                                        : const Row(
-                                            mainAxisAlignment: MainAxisAlignment.center,
-                                            children: [
-                                              Icon(Icons.lock_rounded, size: 16),
-                                              SizedBox(width: 7),
-                                              Text(
-                                                'Register & Access GyanSetu',
-                                                style: TextStyle(
-                                                  fontSize: 13.0,
-                                                  fontWeight: FontWeight.bold,
-                                                  letterSpacing: 0.2,
-                                                ),
-                                              ),
-                                            ],
+                                        : const Text(
+                                            'Register & Access GyanSetu',
+                                            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
                                           ),
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                const Center(
-                                  child: Text(
-                                    '🔒 All details are securely saved locally on your device',
-                                    style: TextStyle(fontSize: 9.5, color: Colors.grey),
                                   ),
                                 ),
                               ],
@@ -687,8 +858,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
               },
             ),
           ),
-      ],
-    ),
+        ],
+      ),
     );
   }
 }

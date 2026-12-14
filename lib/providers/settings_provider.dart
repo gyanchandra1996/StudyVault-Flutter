@@ -52,6 +52,8 @@ class SettingsProvider extends ChangeNotifier {
   double _ttsSpeechRate = 0.50;
   String _ttsPreferredLocale = 'auto'; // 'auto', 'en-IN', 'en-US', 'en-GB', 'hi-IN'
   String _ttsPreferredVoiceName = '';
+  double _fontScale = 1.0;
+  bool _fontScaleModified = false;
 
   UserProfile get userProfile => _userProfile;
   String get assistantName => _assistantName;
@@ -61,6 +63,7 @@ class SettingsProvider extends ChangeNotifier {
   double get ttsSpeechRate => _ttsSpeechRate;
   String get ttsPreferredLocale => _ttsPreferredLocale;
   String get ttsPreferredVoiceName => _ttsPreferredVoiceName;
+  double get fontScale => _fontScale;
 
   bool get isAiEnabled => _isAiEnabled;
   String get aiProvider => _aiProvider;
@@ -258,8 +261,25 @@ class SettingsProvider extends ChangeNotifier {
     _ttsSpeechRate = (prefs.getDouble('ttsSpeechRate') ?? 0.50).clamp(0.35, 0.70);
     _ttsPreferredLocale = prefs.getString('ttsPreferredLocale') ?? 'auto';
     _ttsPreferredVoiceName = prefs.getString('ttsPreferredVoiceName') ?? '';
+    if (!_fontScaleModified) {
+      _fontScale = (prefs.getDouble('app_font_scale') ?? 1.0).clamp(0.85, 1.30);
+    }
     _isInitialized = true;
     notifyListeners();
+  }
+
+  Future<void> setFontScale(double scale) async {
+    final clamped = (scale.clamp(0.85, 1.30) * 20).round() / 20.0;
+    if ((clamped - _fontScale).abs() < 0.001) return;
+    _fontScaleModified = true;
+    _fontScale = clamped;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble('app_font_scale', _fontScale);
+    notifyListeners();
+  }
+
+  Future<void> resetFontScale() async {
+    await setFontScale(1.0);
   }
 
   Future<void> setTtsSpeechRate(double rate) async {

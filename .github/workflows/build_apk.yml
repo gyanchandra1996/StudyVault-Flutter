@@ -115,12 +115,15 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: github.ref == 'refs/heads/main'
         with:
-          tag_name: v3.0.1
-          name: "GyanSetu (ज्ञानसेतु) Flutter v3.0.1 - Document Viewer UI Redesign & Rich PPTX Theme/Shapes/Images"
+          tag_name: v3.0.2
+          name: "SmartDesk / GyanSetu v3.0.2 - New Logo, Font Slider, India NAQI, PPT Viewer, Voice Notes & Startup GK"
           body: |
-            ### 📱 GyanSetu (ज्ञानसेतु) Flutter v3.0.1 Official Release APK
-            - **1. Redesigned Document Viewer Hub**: Categories grid (All, PDF, Word, Excel, PPT, TXT with live counts), Places (Folder files, Recent, Favourites, My Creation), Search bar, and PDF Operations (Images to PDF, Merge, Compress, PDF Tools).
-            - **2. Accurate PPTX Slide Rendering**: Theme colors (`theme1.xml`), gradients, circles/pills (`ellipse`/`roundRect`), grouped shapes, accurate slide pt scaling (no clipped titles), fullscreen presentation mode, and bottom slide selector strip.
-            - **3. Enhanced DOCX & XLSX Viewers**: Word shading/callout borders, tables, inline images, and Excel themed grid styling.
+            ### 📱 SmartDesk / GyanSetu Flutter v3.0.2 Official Release APK
+            - **1. New App Logo & Launcher Icons**: Updated in-app logo and Android launcher icons (`mdpi`–`xxxhdpi`).
+            - **2. Font Size Slider (UI-Safe)**: Global font scale (`85%–130%`) with preserved 4-column top card & 4px top margin.
+            - **3. Accurate India NAQI & Location Refresh**: CPCB NAQI calculation + auto-refresh on resume & coordinate change.
+            - **4. Upgraded PPT & File Viewer + Open With**: Vertical/Slide toggle, Rotate, Search, Invert, Share, slide animations, and Android "Open With GyanSetu" intent support.
+            - **5. Audio Recorder & Voice Memos**: Pause/resume recording, live waveform, playback & sharing.
+            - **6. Startup Quotes, GK & Daily Goals + Modern Onboarding**: Customizable daily briefing popup and dark-hero onboarding registration.
           files: build/app/outputs/flutter-apk/app-release.apk
           overwrite: true

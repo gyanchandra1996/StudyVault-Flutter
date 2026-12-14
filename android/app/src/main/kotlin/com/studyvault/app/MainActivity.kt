@@ -13,7 +13,9 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.media.AudioAttributes
 import android.media.MediaPlayer
+import android.media.MediaRecorder
 import android.media.RingtoneManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.CancellationSignal
@@ -21,6 +23,7 @@ import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
+import android.provider.OpenableColumns
 import android.util.Rational
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -38,10 +41,111 @@ class MainActivity: FlutterFragmentActivity() {
     private val PIP_CHANNEL = "com.studyvault.app/pip"
     private val ALARM_CHANNEL = "com.studyvault.app/alarm"
     private val LOCATION_CHANNEL = "com.studyvault.app/location"
+    private val FILE_INTENT_CHANNEL = "com.studyvault.app/file_intent"
+    private val AUDIO_CHANNEL = "com.studyvault.app/audio"
     private val LOCATION_PERM_REQ = 4102
+    private val AUDIO_PERM_REQ = 4103
     private var pendingLocationResult: MethodChannel.Result? = null
+    private var pendingAudioPermResult: MethodChannel.Result? = null
+    private var pendingAudioRecordArgs: Pair<String, Int>? = null
     private var alarmPlayer: MediaPlayer? = null
+    private var mediaRecorder: MediaRecorder? = null
+    private var currentRecordingPath: String? = null
+    private var audioPlayer: MediaPlayer? = null
+    private var fileIntentChannel: MethodChannel? = null
+    private var pendingIncomingFilePath: String? = null
     private val geoExecutor = Executors.newSingleThreadExecutor()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        handleIncomingIntent(intent, notifyFlutter = false)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingIntent(intent, notifyFlutter = true)
+    }
+
+    private fun handleIncomingIntent(intent: Intent?, notifyFlutter: Boolean) {
+        if (intent == null) return
+        val uri: Uri? = when (intent.action) {
+            Intent.ACTION_VIEW -> intent.data
+            Intent.ACTION_SEND -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM)
+                }
+            }
+            else -> null
+        }
+        if (uri == null) return
+
+        geoExecutor.execute {
+            val resolvedPath = resolveUriToCacheFile(uri)
+            if (resolvedPath != null) {
+                runOnUiThread {
+                    pendingIncomingFilePath = resolvedPath
+                    if (notifyFlutter) {
+                        fileIntentChannel?.invokeMethod("onIncomingFile", resolvedPath)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun resolveUriToCacheFile(uri: Uri): String? {
+        return try {
+            if ("file".equals(uri.scheme, ignoreCase = true)) {
+                val directPath = uri.path
+                if (!directPath.isNullOrEmpty() && File(directPath).exists()) {
+                    return directPath
+                }
+            }
+            var fileName = "shared_document_${System.currentTimeMillis()}"
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (idx >= 0) {
+                        val name = cursor.getString(idx)
+                        if (!name.isNullOrBlank()) {
+                            fileName = name.replace(Regex("[\\\\/:*?\"<>|]"), "_")
+                        }
+                    }
+                }
+            }
+            if (!fileName.contains(".")) {
+                val mime = contentResolver.getType(uri) ?: ""
+                val ext = when {
+                    mime.contains("presentationml") -> ".pptx"
+                    mime.contains("ms-powerpoint") -> ".ppt"
+                    mime.contains("pdf") -> ".pdf"
+                    mime.contains("wordprocessingml") -> ".docx"
+                    mime.contains("msword") -> ".doc"
+                    mime.contains("spreadsheetml") -> ".xlsx"
+                    mime.contains("ms-excel") -> ".xls"
+                    mime.contains("csv") -> ".csv"
+                    mime.contains("text/plain") -> ".txt"
+                    else -> ""
+                }
+                fileName += ext
+            }
+            val dir = File(cacheDir, "incoming_files")
+            if (!dir.exists()) dir.mkdirs()
+            val outFile = File(dir, fileName)
+            contentResolver.openInputStream(uri)?.use { input ->
+                FileOutputStream(outFile).use { output ->
+                    input.copyTo(output)
+                    output.flush()
+                }
+            } ?: return null
+            outFile.absolutePath
+        } catch (_: Exception) {
+            null
+        }
+    }
 
     private fun stopNativeAlarm() {
         try {
@@ -106,8 +210,17 @@ class MainActivity: FlutterFragmentActivity() {
                             val lower = path.lowercase()
                             val detectedMime = explicitMime ?: when {
                                 lower.endsWith(".pdf") -> "application/pdf"
+                                lower.endsWith(".pptx") -> "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                                lower.endsWith(".ppt") -> "application/vnd.ms-powerpoint"
+                                lower.endsWith(".docx") -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                                lower.endsWith(".doc") -> "application/msword"
                                 lower.endsWith(".xlsx") -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                                lower.endsWith(".xls") -> "application/vnd.ms-excel"
                                 lower.endsWith(".csv") -> "text/csv"
+                                lower.endsWith(".txt") -> "text/plain"
+                                lower.endsWith(".m4a") || lower.endsWith(".aac") -> "audio/mp4"
+                                lower.endsWith(".mp3") -> "audio/mpeg"
+                                lower.endsWith(".wav") -> "audio/wav"
                                 lower.endsWith(".png") -> "image/png"
                                 lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".webp") -> "image/*"
                                 else -> "*/*"
@@ -216,6 +329,197 @@ class MainActivity: FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
+
+        // Open-With File Intent Channel
+        fileIntentChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, FILE_INTENT_CHANNEL).also { ch ->
+            ch.setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "getInitialFile" -> {
+                        val path = pendingIncomingFilePath
+                        pendingIncomingFilePath = null
+                        result.success(path)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
+
+        // Native Audio Recorder & Player Channel
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, AUDIO_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "hasPermission" -> result.success(hasAudioPermission())
+                "startRecording" -> {
+                    val path = call.argument<String>("path") ?: ""
+                    val bitRate = call.argument<Int>("bitRate") ?: 128000
+                    if (path.isEmpty()) {
+                        result.error("PATH_EMPTY", "Recording path is empty", null)
+                    } else if (!hasAudioPermission()) {
+                        pendingAudioPermResult = result
+                        pendingAudioRecordArgs = Pair(path, bitRate)
+                        ActivityCompat.requestPermissions(
+                            this,
+                            arrayOf(Manifest.permission.RECORD_AUDIO),
+                            AUDIO_PERM_REQ
+                        )
+                    } else {
+                        result.success(startNativeRecording(path, bitRate))
+                    }
+                }
+                "pauseRecording" -> {
+                    try {
+                        mediaRecorder?.pause()
+                        result.success(true)
+                    } catch (_: Exception) {
+                        result.success(false)
+                    }
+                }
+                "resumeRecording" -> {
+                    try {
+                        mediaRecorder?.resume()
+                        result.success(true)
+                    } catch (_: Exception) {
+                        result.success(false)
+                    }
+                }
+                "stopRecording" -> result.success(stopNativeRecording(deleteFile = false))
+                "cancelRecording" -> {
+                    stopNativeRecording(deleteFile = true)
+                    result.success(true)
+                }
+                "getMaxAmplitude" -> {
+                    val amp = try { mediaRecorder?.maxAmplitude ?: 0 } catch (_: Exception) { 0 }
+                    result.success(amp)
+                }
+                "startPlayback" -> {
+                    val path = call.argument<String>("path") ?: ""
+                    result.success(startAudioPlayback(path))
+                }
+                "pausePlayback" -> {
+                    try {
+                        if (audioPlayer?.isPlaying == true) audioPlayer?.pause()
+                        result.success(true)
+                    } catch (_: Exception) {
+                        result.success(false)
+                    }
+                }
+                "resumePlayback" -> {
+                    try {
+                        audioPlayer?.start()
+                        result.success(true)
+                    } catch (_: Exception) {
+                        result.success(false)
+                    }
+                }
+                "seekPlayback" -> {
+                    val posMs = call.argument<Int>("positionMs") ?: 0
+                    try {
+                        audioPlayer?.seekTo(posMs)
+                        result.success(true)
+                    } catch (_: Exception) {
+                        result.success(false)
+                    }
+                }
+                "stopPlayback" -> {
+                    stopAudioPlayback()
+                    result.success(true)
+                }
+                "getPlaybackState" -> {
+                    val p = audioPlayer
+                    if (p == null) {
+                        result.success(mapOf("isPlaying" to false, "positionMs" to 0, "durationMs" to 0))
+                    } else {
+                        result.success(
+                            mapOf(
+                                "isPlaying" to (try { p.isPlaying } catch (_: Exception) { false }),
+                                "positionMs" to (try { p.currentPosition } catch (_: Exception) { 0 }),
+                                "durationMs" to (try { p.duration } catch (_: Exception) { 0 })
+                            )
+                        )
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    private fun hasAudioPermission(): Boolean {
+        return ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun startNativeRecording(path: String, bitRate: Int): Boolean {
+        stopNativeRecording(deleteFile = false)
+        return try {
+            val outFile = File(path)
+            outFile.parentFile?.mkdirs()
+            val recorder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                MediaRecorder(this)
+            } else {
+                @Suppress("DEPRECATION")
+                MediaRecorder()
+            }
+            recorder.setAudioSource(MediaRecorder.AudioSource.MIC)
+            recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            recorder.setAudioSamplingRate(44100)
+            recorder.setAudioEncodingBitRate(bitRate)
+            recorder.setOutputFile(path)
+            recorder.prepare()
+            recorder.start()
+            mediaRecorder = recorder
+            currentRecordingPath = path
+            true
+        } catch (_: Exception) {
+            stopNativeRecording(deleteFile = true)
+            false
+        }
+    }
+
+    private fun stopNativeRecording(deleteFile: Boolean): String? {
+        val path = currentRecordingPath
+        try {
+            mediaRecorder?.apply {
+                try { stop() } catch (_: Exception) {}
+                try { reset() } catch (_: Exception) {}
+                try { release() } catch (_: Exception) {}
+            }
+        } catch (_: Exception) {
+        } finally {
+            mediaRecorder = null
+            currentRecordingPath = null
+        }
+        if (deleteFile && path != null) {
+            try { File(path).delete() } catch (_: Exception) {}
+            return null
+        }
+        return path
+    }
+
+    private fun startAudioPlayback(path: String): Boolean {
+        stopAudioPlayback()
+        if (path.isEmpty() || !File(path).exists()) return false
+        return try {
+            val player = MediaPlayer()
+            player.setDataSource(path)
+            player.prepare()
+            player.start()
+            audioPlayer = player
+            true
+        } catch (_: Exception) {
+            stopAudioPlayback()
+            false
+        }
+    }
+
+    private fun stopAudioPlayback() {
+        try {
+            audioPlayer?.let { p ->
+                if (p.isPlaying) p.stop()
+                p.release()
+            }
+        } catch (_: Exception) {
+        } finally {
+            audioPlayer = null
+        }
     }
 
     private fun hasLocationPermission(): Boolean {
@@ -251,6 +555,18 @@ class MainActivity: FlutterFragmentActivity() {
                     fetchCurrentLocation(pending)
                 } else {
                     pending.success(null)
+                }
+            }
+        } else if (requestCode == AUDIO_PERM_REQ) {
+            val pending = pendingAudioPermResult
+            val args = pendingAudioRecordArgs
+            pendingAudioPermResult = null
+            pendingAudioRecordArgs = null
+            if (pending != null) {
+                if (hasAudioPermission() && args != null) {
+                    pending.success(startNativeRecording(args.first, args.second))
+                } else {
+                    pending.success(false)
                 }
             }
         }
@@ -400,7 +716,11 @@ class MainActivity: FlutterFragmentActivity() {
 
     override fun onDestroy() {
         stopNativeAlarm()
+        stopNativeRecording(deleteFile = false)
+        stopAudioPlayback()
         pendingLocationResult = null
+        pendingAudioPermResult = null
+        pendingAudioRecordArgs = null
         geoExecutor.shutdownNow()
         super.onDestroy()
     }

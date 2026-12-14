@@ -33,8 +33,12 @@ import '../widgets/exam_analytics_modal.dart';
 import '../widgets/backup_restore_modal.dart';
 import '../widgets/master_control_section.dart';
 import '../widgets/app_logo.dart';
+import '../widgets/audio_recorder_sheet.dart';
+import '../widgets/daily_briefing_dialog.dart';
+import '../services/daily_briefing_service.dart';
 import '../services/task_reminder_service.dart';
 import '../models/task_reminder.dart';
+import 'all_in_one_file_viewer_screen.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({Key? key}) : super(key: key);
@@ -51,12 +55,70 @@ class _MainScreenState extends State<MainScreen> {
   bool _isTaskAlarmShowing = false;
   bool _isExitDialogShowing = false;
   bool _showPipOverlay = false;
+  static const MethodChannel _fileIntentChannel = MethodChannel('com.studyvault.app/file_intent');
+  String? _pendingIncomingFilePath;
+  bool _hasHandledStartupBriefing = false;
 
   @override
   void initState() {
     super.initState();
     TaskReminderService.instance.initialize();
     TaskReminderService.instance.addListener(_onTaskReminderChanged);
+    DailyBriefingService.instance.initialize();
+    _initFileIntentChannel();
+  }
+
+  Future<void> _initFileIntentChannel() async {
+    _fileIntentChannel.setMethodCallHandler((call) async {
+      if (call.method == 'onIncomingFile' && call.arguments is String) {
+        final path = call.arguments as String;
+        if (path.isNotEmpty && mounted) {
+          _pendingIncomingFilePath = path;
+          _tryOpenPendingIncomingFile();
+        }
+      }
+    });
+    if (!kIsWeb && Platform.isAndroid) {
+      try {
+        final initialPath = await _fileIntentChannel.invokeMethod<String>('getInitialFile');
+        if (initialPath != null && initialPath.isNotEmpty && mounted) {
+          _pendingIncomingFilePath = initialPath;
+          _tryOpenPendingIncomingFile();
+        }
+      } catch (_) {}
+    }
+  }
+
+  void _tryOpenPendingIncomingFile() {
+    final path = _pendingIncomingFilePath;
+    if (path == null || path.isEmpty || !mounted) return;
+    final settings = Provider.of<SettingsProvider>(context, listen: false);
+    if (!settings.isInitialized || !settings.isRegistered) return;
+    if (settings.isLockEnabled && !settings.isAppUnlocked) return;
+    _pendingIncomingFilePath = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => AllInOneFileViewerScreen(initialFilePath: path)),
+      );
+    });
+  }
+
+  void _scheduleStartupFlowsIfReady() {
+    if (_pendingIncomingFilePath != null) {
+      _tryOpenPendingIncomingFile();
+      return;
+    }
+    if (_hasHandledStartupBriefing) return;
+    _hasHandledStartupBriefing = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final shouldShow = await DailyBriefingService.instance.shouldShowOnOpen();
+      if (shouldShow && mounted) {
+        await showDailyBriefingDialog(context);
+      }
+    });
   }
 
   @override
@@ -433,6 +495,8 @@ class _MainScreenState extends State<MainScreen> {
     if (gateState.isLockEnabled && !gateState.isAppUnlocked) {
       return const LockScreen();
     }
+
+    _scheduleStartupFlowsIfReady();
 
     return PopScope(
       canPop: false,
@@ -881,6 +945,20 @@ class _MainScreenState extends State<MainScreen> {
                 ),
 
                 buildSectionTitle('Study & AI Workspace'),
+                buildNavTile(
+                  icon: Icons.wb_sunny_rounded,
+                  color: const Color(0xFFF59E0B),
+                  title: 'Today’s Quotes, GK & Goals',
+                  subtitle: 'Daily reminder & selected topics',
+                  onTap: () => showDailyBriefingDialog(context),
+                ),
+                buildNavTile(
+                  icon: Icons.mic_rounded,
+                  color: const Color(0xFF5B3DF5),
+                  title: 'Audio Recorder & Voice Memos',
+                  subtitle: 'Record lectures & revision notes',
+                  onTap: () => showAudioRecorderSheet(context),
+                ),
                 buildNavTile(
                   icon: Icons.auto_awesome,
                   color: const Color(0xFF7C3AED),

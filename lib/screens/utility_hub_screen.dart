@@ -15,6 +15,7 @@ import '../widgets/exam_analytics_modal.dart';
 import '../widgets/backup_restore_modal.dart';
 import '../widgets/pdf_tools_modal.dart';
 import '../widgets/ai_notes_generator_modal.dart';
+import '../widgets/audio_recorder_sheet.dart';
 import '../database/ebook_repo.dart';
 import '../theme/app_design.dart';
 import 'all_in_one_file_viewer_screen.dart';
@@ -687,6 +688,15 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
             children: [
               const Text('More Study & File Utilities', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
               const SizedBox(height: 10),
+              ListTile(
+                leading: const Icon(Icons.mic_rounded, color: _purple),
+                title: const Text('Audio Recorder & Voice Memos'),
+                subtitle: const Text('Record lectures, pause/resume, play & share audio notes'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  showAudioRecorderSheet(context);
+                },
+              ),
               ListTile(
                 leading: const Icon(Icons.cake_rounded, color: Color(0xFFE11D48)),
                 title: const Text('Age Calculator'),

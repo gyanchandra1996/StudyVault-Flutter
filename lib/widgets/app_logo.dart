@@ -27,12 +27,14 @@ class AppLogo extends StatelessWidget {
           ),
         ],
       ),
-      child: Image.asset(
-        'assets/images/gyansetu_logo.png',
-        width: size,
-        height: size,
-        fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) => Container(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(size * 0.22),
+        child: Image.asset(
+          'assets/images/gyansetu_logo.png',
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => Container(
           decoration: BoxDecoration(
             gradient: const LinearGradient(
               colors: [Color(0xFF2563EB), Color(0xFF5B3DF5), Color(0xFF7C3AED)],
@@ -46,6 +48,7 @@ class AppLogo extends StatelessWidget {
             color: Colors.white,
             size: size * 0.56,
           ),
+        ),
         ),
       ),
     );

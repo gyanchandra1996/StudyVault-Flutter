@@ -20,6 +20,7 @@ class WeatherSnapshot {
   final int? humidity;
   final double? windSpeedKmh;
   final double? feelsLikeC;
+  final String aqiStandard;
 
   const WeatherSnapshot({
     required this.city,
@@ -35,6 +36,7 @@ class WeatherSnapshot {
     this.humidity,
     this.windSpeedKmh,
     this.feelsLikeC,
+    this.aqiStandard = 'India NAQI',
   });
 
   Map<String, dynamic> toJson() => {
@@ -51,6 +53,7 @@ class WeatherSnapshot {
         if (humidity != null) 'humidity': humidity,
         if (windSpeedKmh != null) 'windSpeedKmh': windSpeedKmh,
         if (feelsLikeC != null) 'feelsLikeC': feelsLikeC,
+        'aqiStandard': aqiStandard,
       };
 
   factory WeatherSnapshot.fromJson(Map<String, dynamic> json) {
@@ -68,12 +71,21 @@ class WeatherSnapshot {
       humidity: (json['humidity'] as num?)?.toInt(),
       windSpeedKmh: (json['windSpeedKmh'] as num?)?.toDouble(),
       feelsLikeC: (json['feelsLikeC'] as num?)?.toDouble(),
+      aqiStandard: (json['aqiStandard'] as String?) ?? 'India NAQI',
     );
   }
 
   String get aqiLabel {
     final val = aqi;
     if (val == null) return 'N/A';
+    if (aqiStandard == 'India NAQI') {
+      if (val <= 50) return 'Good';
+      if (val <= 100) return 'Satisfactory';
+      if (val <= 200) return 'Moderate';
+      if (val <= 300) return 'Poor';
+      if (val <= 400) return 'Very Poor';
+      return 'Severe';
+    }
     if (val <= 50) return 'Good';
     if (val <= 100) return 'Moderate';
     if (val <= 150) return 'Sensitive';
@@ -85,6 +97,14 @@ class WeatherSnapshot {
   Color get aqiColor {
     final val = aqi;
     if (val == null) return const Color(0xFF64748B);
+    if (aqiStandard == 'India NAQI') {
+      if (val <= 50) return const Color(0xFF16A34A);
+      if (val <= 100) return const Color(0xFF65A30D);
+      if (val <= 200) return const Color(0xFFEAB308);
+      if (val <= 300) return const Color(0xFFF97316);
+      if (val <= 400) return const Color(0xFFEF4444);
+      return const Color(0xFF991B1B);
+    }
     if (val <= 50) return const Color(0xFF22C55E);
     if (val <= 100) return const Color(0xFFEAB308);
     if (val <= 150) return const Color(0xFFF97316);
@@ -214,10 +234,10 @@ class WeatherService {
           final ageMinutes = DateTime.now()
               .difference(DateTime.fromMillisecondsSinceEpoch(cached.fetchedAtMs))
               .inMinutes;
-          final sameCoords = (detected.latitude - cached.latitude).abs() < 0.03 &&
-              (detected.longitude - cached.longitude).abs() < 0.03;
+          final sameCoords = (detected.latitude - cached.latitude).abs() < 0.015 &&
+              (detected.longitude - cached.longitude).abs() < 0.015;
           final sameCity = detected.name.toLowerCase() == cached.city.toLowerCase();
-          if (ageMinutes < 15 && sameCoords && sameCity) {
+          if (ageMinutes < 12 && sameCoords && sameCity) {
             return cached;
           }
         }
@@ -432,6 +452,16 @@ class WeatherService {
     return null;
   }
 
+  static int? _computeSubIndex(double val, List<(double, double, int, int)> breakpoints) {
+    if (val < 0) return null;
+    for (final (cLo, cHi, iLo, iHi) in breakpoints) {
+      if (val >= cLo && val <= cHi) {
+        return (((iHi - iLo) / (cHi - cLo)) * (val - cLo) + iLo).round();
+      }
+    }
+    return val > breakpoints.last.$2 ? 500 : null;
+  }
+
   static int? _computeUsAqiFromPm25(double pm25) {
     final c = (pm25 * 10).floor() / 10.0;
     const breakpoints = [
@@ -442,12 +472,86 @@ class WeatherService {
       (150.5, 250.4, 201, 300),
       (250.5, 500.4, 301, 500),
     ];
-    for (final (cLo, cHi, iLo, iHi) in breakpoints) {
-      if (c >= cLo && c <= cHi) {
-        return (((iHi - iLo) / (cHi - cLo)) * (c - cLo) + iLo).round();
-      }
+    return _computeSubIndex(c, breakpoints);
+  }
+
+  /// Indian CPCB National Air Quality Index (NAQI) from PM2.5, PM10, NO2, SO2, O3.
+  static int? _computeIndiaNaqi({
+    double? pm25,
+    double? pm10,
+    double? no2,
+    double? so2,
+    double? o3,
+  }) {
+    const pm25Bp = [
+      (0.0, 30.0, 0, 50),
+      (30.0, 60.0, 51, 100),
+      (60.0, 90.0, 101, 200),
+      (90.0, 120.0, 201, 300),
+      (120.0, 250.0, 301, 400),
+      (250.0, 500.0, 401, 500),
+    ];
+    const pm10Bp = [
+      (0.0, 50.0, 0, 50),
+      (50.0, 100.0, 51, 100),
+      (100.0, 250.0, 101, 200),
+      (250.0, 350.0, 201, 300),
+      (350.0, 430.0, 301, 400),
+      (430.0, 800.0, 401, 500),
+    ];
+    const no2Bp = [
+      (0.0, 40.0, 0, 50),
+      (40.0, 80.0, 51, 100),
+      (80.0, 180.0, 101, 200),
+      (180.0, 280.0, 201, 300),
+      (280.0, 400.0, 301, 400),
+      (400.0, 800.0, 401, 500),
+    ];
+    const o3Bp = [
+      (0.0, 50.0, 0, 50),
+      (50.0, 100.0, 51, 100),
+      (100.0, 168.0, 101, 200),
+      (168.0, 208.0, 201, 300),
+      (208.0, 748.0, 301, 400),
+      (748.0, 1200.0, 401, 500),
+    ];
+    const so2Bp = [
+      (0.0, 40.0, 0, 50),
+      (40.0, 80.0, 51, 100),
+      (80.0, 380.0, 101, 200),
+      (380.0, 800.0, 201, 300),
+      (800.0, 1600.0, 301, 400),
+      (1600.0, 2400.0, 401, 500),
+    ];
+
+    final subIndices = <int>[];
+    if (pm25 != null) {
+      final idx = _computeSubIndex(pm25, pm25Bp);
+      if (idx != null) subIndices.add(idx);
     }
-    return c > 500.4 ? 500 : null;
+    if (pm10 != null) {
+      final idx = _computeSubIndex(pm10, pm10Bp);
+      if (idx != null) subIndices.add(idx);
+    }
+    if (no2 != null) {
+      final idx = _computeSubIndex(no2, no2Bp);
+      if (idx != null) subIndices.add(idx);
+    }
+    if (o3 != null) {
+      final idx = _computeSubIndex(o3, o3Bp);
+      if (idx != null) subIndices.add(idx);
+    }
+    if (so2 != null) {
+      final idx = _computeSubIndex(so2, so2Bp);
+      if (idx != null) subIndices.add(idx);
+    }
+    if (subIndices.isEmpty) return null;
+    subIndices.sort();
+    return subIndices.last;
+  }
+
+  static bool _isIndiaCoordinates(double lat, double lon) {
+    return lat >= 6.0 && lat <= 37.5 && lon >= 68.0 && lon <= 97.5;
   }
 
   static Future<WeatherSnapshot?> fetchAndSaveForLocation({
@@ -465,7 +569,7 @@ class WeatherService {
       final aqiUri = Uri.parse(
         'https://air-quality-api.open-meteo.com/v1/air-quality'
         '?latitude=$latitude&longitude=$longitude'
-        '&current=us_aqi,european_aqi,pm2_5,pm10&timezone=auto',
+        '&current=us_aqi,european_aqi,pm2_5,pm10,nitrogen_dioxide,sulphur_dioxide,ozone&timezone=auto',
       );
 
       final responses = await Future.wait<http.Response?>([
@@ -482,18 +586,26 @@ class WeatherService {
       final current = json['current'] as Map<String, dynamic>?;
       if (current == null) return await getCachedWeather();
 
+      final isIndia = _isIndiaCoordinates(latitude, longitude);
       int? aqi;
       double? pm25;
       double? pm10;
+      String aqiStandard = isIndia ? 'India NAQI' : 'US AQI';
       final aqiResp = responses[1];
       if (aqiResp != null && aqiResp.statusCode == 200) {
         try {
           final aqiJson = jsonDecode(aqiResp.body) as Map<String, dynamic>;
           final aqiCurrent = aqiJson['current'] as Map<String, dynamic>?;
           if (aqiCurrent != null) {
-            aqi = (aqiCurrent['us_aqi'] as num?)?.round();
             pm25 = (aqiCurrent['pm2_5'] as num?)?.toDouble();
             pm10 = (aqiCurrent['pm10'] as num?)?.toDouble();
+            final no2 = (aqiCurrent['nitrogen_dioxide'] as num?)?.toDouble();
+            final so2 = (aqiCurrent['sulphur_dioxide'] as num?)?.toDouble();
+            final o3 = (aqiCurrent['ozone'] as num?)?.toDouble();
+            if (isIndia) {
+              aqi = _computeIndiaNaqi(pm25: pm25, pm10: pm10, no2: no2, so2: so2, o3: o3);
+            }
+            aqi ??= (aqiCurrent['us_aqi'] as num?)?.round();
             if (aqi == null && pm25 != null) {
               aqi = _computeUsAqiFromPm25(pm25);
             }
@@ -516,6 +628,7 @@ class WeatherService {
         humidity: (current['relative_humidity_2m'] as num?)?.round(),
         windSpeedKmh: (current['wind_speed_10m'] as num?)?.toDouble(),
         feelsLikeC: (current['apparent_temperature'] as num?)?.toDouble(),
+        aqiStandard: aqiStandard,
       );
 
       final prefs = await SharedPreferences.getInstance();

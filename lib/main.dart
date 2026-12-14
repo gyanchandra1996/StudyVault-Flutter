@@ -276,10 +276,11 @@ class StudyVaultApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => StudyProvider()),
         ChangeNotifierProvider(create: (_) => PomodoroProvider()),
       ],
-      child: Selector<SettingsProvider, ({String themeStyle, String accentName})>(
+      child: Selector<SettingsProvider, ({String themeStyle, String accentName, double fontScale})>(
         selector: (_, settings) => (
           themeStyle: settings.themeStyle,
           accentName: settings.accentName,
+          fontScale: settings.fontScale,
         ),
         builder: (context, themeState, _) {
           final accent = Provider.of<SettingsProvider>(context, listen: false).activeAccentColor;
@@ -288,6 +289,15 @@ class StudyVaultApp extends StatelessWidget {
             debugShowCheckedModeBanner: false,
             scrollBehavior: const _SmoothScrollBehavior(),
             theme: _buildTheme(themeState.themeStyle, themeState.accentName, accent),
+            builder: (context, child) {
+              final mq = MediaQuery.of(context);
+              return MediaQuery(
+                data: mq.copyWith(
+                  textScaler: TextScaler.linear(themeState.fontScale.clamp(0.85, 1.30)),
+                ),
+                child: child ?? const SizedBox.shrink(),
+              );
+            },
             home: const MainScreen(),
           );
         },
