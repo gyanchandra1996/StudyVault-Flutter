@@ -1,4 +1,5 @@
-﻿import 'dart:io';
+﻿import 'dart:async';
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -8,6 +9,7 @@ import '../models/pdf_document.dart';
 import '../providers/study_provider.dart';
 import '../providers/settings_provider.dart';
 import '../database/quiz_repo.dart';
+import '../database/exam_reminder_repo.dart';
 import '../widgets/reading_tracker_card.dart';
 import '../widgets/exam_countdown_widget.dart';
 import '../widgets/ai_quiz_modal.dart';
@@ -44,12 +46,14 @@ class DigiHomeScreen extends StatefulWidget {
 class _DigiHomeScreenState extends State<DigiHomeScreen>
     with AutomaticKeepAliveClientMixin, WidgetsBindingObserver {
   final QuizRepo _quizRepo = QuizRepo();
+  final ExamReminderRepo _examReminderRepo = ExamReminderRepo();
 
   List<QuizQuestion> _allQuestions = [];
   int _readingRefreshSignal = 0;
   WeatherSnapshot? _weather;
   bool _isWeatherLoading = false;
   DateTime? _lastWeatherResumeCheck;
+  Timer? _clockTimer;
 
   @override
   bool get wantKeepAlive => true;
@@ -58,6 +62,9 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _clockTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() {});
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       Provider.of<StudyProvider>(context, listen: false).loadInitialData();
@@ -68,6 +75,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
 
   @override
   void dispose() {
+    _clockTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -99,10 +107,14 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
     }
   }
 
-  void _showWeatherCityDialog() {
+  void _showWeatherCityDialog() async {
     final searchCtrl = TextEditingController();
+    final savedToken = await WeatherService.getWaqiToken();
+    final tokenCtrl = TextEditingController(text: savedToken);
+    if (!mounted) return;
     List<WeatherCityMatch> results = [];
     bool searching = false;
+    bool showAqiApiConfig = false;
 
     showDialog(
       context: context,
@@ -262,9 +274,83 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                 ],
                               ),
                             ),
+                            if (w.aqiSource.isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  'Source: ${w.aqiSource}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 9.5, color: Colors.white70, fontWeight: FontWeight.w500),
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),
+                    const SizedBox(height: 8),
+                    InkWell(
+                      onTap: () => setDlgState(() => showAqiApiConfig = !showAqiApiConfig),
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: AppDesign.primary.withOpacity(0.08),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.air_rounded, size: 16, color: AppDesign.primary),
+                            const SizedBox(width: 6),
+                            const Expanded(
+                              child: Text(
+                                'Ground-Station AQI API (WAQI Token)',
+                                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppDesign.primary),
+                              ),
+                            ),
+                            Icon(
+                              showAqiApiConfig ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+                              size: 18,
+                              color: AppDesign.primary,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (showAqiApiConfig) ...[
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: tokenCtrl,
+                        decoration: InputDecoration(
+                          labelText: 'WAQI API Token (aqicn.org)',
+                          hintText: 'Paste free token for live CPCB station AQI',
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                          isDense: true,
+                          helperText: 'Leave blank for 24h-averaged Open-Meteo AQI',
+                          helperStyle: const TextStyle(fontSize: 10),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppDesign.primary,
+                            foregroundColor: Colors.white,
+                            visualDensity: VisualDensity.compact,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                          icon: const Icon(Icons.save_rounded, size: 14),
+                          label: const Text('Save & Refresh AQI', style: TextStyle(fontSize: 11.5)),
+                          onPressed: () async {
+                            await WeatherService.setWaqiToken(tokenCtrl.text);
+                            if (ctx.mounted) Navigator.pop(ctx);
+                            await _loadWeather(forceRefresh: true);
+                          },
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 10),
                     SizedBox(
                       width: double.infinity,
@@ -640,12 +726,12 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Text(
-                                      'GyanSetu',
+                                      'SmartDesk',
                                       style: AppDesign.appTitle(isDark).copyWith(fontSize: 16.5, height: 1.1),
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                     const Text(
-                                      'SMART EXAM VAULT',
+                                      'SMART STUDY WORKSPACE',
                                       style: TextStyle(
                                         fontSize: 8.2,
                                         fontWeight: FontWeight.w700,
@@ -744,25 +830,26 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                             color: isDark ? Colors.white : AppDesign.textPrimaryLight,
                                             size: 19,
                                           ),
-                                          Positioned(
-                                            top: -4,
-                                            right: -4,
-                                            child: Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0.5),
-                                              decoration: const BoxDecoration(
-                                                color: Color(0xFFEF4444),
-                                                shape: BoxShape.circle,
-                                              ),
-                                              child: Text(
-                                                '${count > 0 ? count : 1}',
-                                                style: const TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 8.5,
-                                                  fontWeight: FontWeight.bold,
+                                          if (count > 0)
+                                            Positioned(
+                                              top: -4,
+                                              right: -4,
+                                              child: Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0.5),
+                                                decoration: const BoxDecoration(
+                                                  color: Color(0xFFEF4444),
+                                                  shape: BoxShape.circle,
+                                                ),
+                                                child: Text(
+                                                  '$count',
+                                                  style: const TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 8.5,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
                                                 ),
                                               ),
                                             ),
-                                          ),
                                         ],
                                       ),
                                     ),
@@ -905,45 +992,56 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                             color: Colors.white.withOpacity(0.24),
                                           ),
 
-                                          // 2. Date + Live Time
-                                          FittedBox(
-                                            fit: BoxFit.scaleDown,
-                                            child: Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Row(
+                                          // 2. Date + Live Time (Tap to open Study Calendar)
+                                          InkWell(
+                                            onTap: _showStudyCalendarSheet,
+                                            borderRadius: BorderRadius.circular(10),
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+                                              decoration: BoxDecoration(
+                                                color: Colors.white.withOpacity(0.10),
+                                                borderRadius: BorderRadius.circular(10),
+                                              ),
+                                              child: FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                                child: Column(
+                                                  crossAxisAlignment: CrossAxisAlignment.start,
                                                   mainAxisSize: MainAxisSize.min,
                                                   children: [
-                                                    const Icon(Icons.calendar_today_rounded, size: 10.5, color: Colors.white70),
-                                                    const SizedBox(width: 4),
-                                                    Text(
-                                                      DateFormat('MMM d, yyyy').format(DateTime.now()),
-                                                      style: const TextStyle(
-                                                        color: Colors.white,
-                                                        fontSize: 9.5,
-                                                        fontWeight: FontWeight.w600,
-                                                      ),
+                                                    Row(
+                                                      mainAxisSize: MainAxisSize.min,
+                                                      children: [
+                                                        const Icon(Icons.calendar_today_rounded, size: 10.5, color: Colors.white70),
+                                                        const SizedBox(width: 4),
+                                                        Text(
+                                                          DateFormat('MMM d, yyyy').format(DateTime.now()),
+                                                          style: const TextStyle(
+                                                            color: Colors.white,
+                                                            fontSize: 9.5,
+                                                            fontWeight: FontWeight.w600,
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                    const SizedBox(height: 4),
+                                                    Row(
+                                                      mainAxisSize: MainAxisSize.min,
+                                                      children: [
+                                                        const Icon(Icons.access_time_rounded, size: 10.5, color: Colors.white70),
+                                                        const SizedBox(width: 4),
+                                                        Text(
+                                                          DateFormat('hh:mm a').format(DateTime.now()),
+                                                          style: const TextStyle(
+                                                            color: Colors.white,
+                                                            fontSize: 10.5,
+                                                            fontWeight: FontWeight.w700,
+                                                          ),
+                                                        ),
+                                                      ],
                                                     ),
                                                   ],
                                                 ),
-                                                const SizedBox(height: 4),
-                                                Row(
-                                                  mainAxisSize: MainAxisSize.min,
-                                                  children: [
-                                                    const Icon(Icons.access_time_rounded, size: 10.5, color: Colors.white70),
-                                                    const SizedBox(width: 4),
-                                                    Text(
-                                                      DateFormat('hh:mm a').format(DateTime.now()),
-                                                      style: const TextStyle(
-                                                        color: Colors.white,
-                                                        fontSize: 10.5,
-                                                        fontWeight: FontWeight.w700,
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ],
+                                              ),
                                             ),
                                           ),
 
@@ -1428,8 +1526,9 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                         bgColor: AppDesign.orangeBg,
                                         iconColor: AppDesign.orangeAccent,
                                         title: 'File Viewer',
-                                        subtitle: 'PDF, PPT, XLS',
+                                        subtitle: 'PDF, XLS, PPT, DOC',
                                         isDark: isDark,
+                                        customIconWidget: _buildFourFileFormatIcons(),
                                         onTap: () {
                                           Navigator.push(
                                             context,
@@ -1548,6 +1647,215 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
     );
   }
 
+  Widget _buildFourFileFormatIcons() {
+    Widget miniBadge(String label, Color color) {
+      return Container(
+        width: 12,
+        height: 12,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(3.5),
+        ),
+        child: Text(
+          label,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 6.2,
+            fontWeight: FontWeight.w900,
+            height: 1.0,
+          ),
+        ),
+      );
+    }
+
+    return SizedBox(
+      width: 26,
+      height: 25,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              miniBadge('P', const Color(0xFFEF4444)), // PDF
+              const SizedBox(width: 2),
+              miniBadge('X', const Color(0xFF10B981)), // Excel
+            ],
+          ),
+          const SizedBox(height: 1.5),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              miniBadge('S', const Color(0xFFF97316)), // PPT / Slides
+              const SizedBox(width: 2),
+              miniBadge('W', const Color(0xFF2563EB)), // Word / DOC
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showStudyCalendarSheet() async {
+    final exams = await _examReminderRepo.getAllReminders();
+    if (!mounted) return;
+    DateTime selectedDay = DateTime.now();
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final isDark = Theme.of(ctx).brightness == Brightness.dark;
+          final reminders = TaskReminderService.instance.reminders;
+          final selectedKey = DateFormat('yyyy-MM-dd').format(selectedDay);
+
+          final dayReminders = reminders.where((r) {
+            return DateFormat('yyyy-MM-dd').format(r.scheduledAt) == selectedKey;
+          }).toList();
+          final dayExams = exams.where((e) => e.examDate.trim() == selectedKey).toList();
+
+          return Container(
+            constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.85),
+            decoration: BoxDecoration(
+              color: isDark ? AppDesign.cardDark : Colors.white,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade400,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppDesign.primary.withOpacity(0.12),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(Icons.calendar_month_rounded, color: AppDesign.primary, size: 20),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Study Calendar',
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                          ),
+                          Text(
+                            DateFormat('EEEE, dd MMM yyyy').format(selectedDay),
+                            style: const TextStyle(fontSize: 11.5, color: AppDesign.textSecondary),
+                          ),
+                        ],
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => setSheetState(() => selectedDay = DateTime.now()),
+                      child: const Text('Today', style: TextStyle(fontWeight: FontWeight.w700)),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: () => Navigator.pop(ctx),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          decoration: BoxDecoration(
+                            color: isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: isDark ? Colors.white10 : AppDesign.borderLight),
+                          ),
+                          child: CalendarDatePicker(
+                            initialDate: selectedDay,
+                            firstDate: DateTime(2020),
+                            lastDate: DateTime(2035),
+                            onDateChanged: (d) => setSheetState(() => selectedDay = d),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Schedule on ${DateFormat('dd MMM').format(selectedDay)}',
+                              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+                            ),
+                            TextButton.icon(
+                              onPressed: () {
+                                Navigator.pop(ctx);
+                                showTaskReminderSheet(context);
+                              },
+                              icon: const Icon(Icons.add_alarm_rounded, size: 16),
+                              label: const Text('Manage Reminders', style: TextStyle(fontSize: 12)),
+                            ),
+                          ],
+                        ),
+                        if (dayExams.isEmpty && dayReminders.isEmpty)
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(14),
+                            decoration: AppDesign.innerBoxDecoration(isDark),
+                            child: const Text(
+                              'No exams or reminders scheduled on this date.',
+                              style: TextStyle(fontSize: 12, color: AppDesign.textSecondary),
+                            ),
+                          )
+                        else ...[
+                          ...dayExams.map((e) => ListTile(
+                                dense: true,
+                                leading: const CircleAvatar(
+                                  radius: 15,
+                                  backgroundColor: Color(0xFFEDE9FE),
+                                  child: Icon(Icons.track_changes_rounded, size: 16, color: AppDesign.primary),
+                                ),
+                                title: Text(e.title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                                subtitle: Text('Target Exam • ${e.category}', style: const TextStyle(fontSize: 11)),
+                              )),
+                          ...dayReminders.map((r) => ListTile(
+                                dense: true,
+                                leading: const CircleAvatar(
+                                  radius: 15,
+                                  backgroundColor: Color(0xFFFFEDD5),
+                                  child: Icon(Icons.alarm_rounded, size: 16, color: Color(0xFFEA580C)),
+                                ),
+                                title: Text(r.title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                                subtitle: Text(
+                                  DateFormat('hh:mm a').format(r.scheduledAt),
+                                  style: const TextStyle(fontSize: 11),
+                                ),
+                              )),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   Widget _buildHomeActionSquare({
     required IconData icon,
     required Color bgColor,
@@ -1556,6 +1864,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
     required String subtitle,
     required bool isDark,
     bool isLocked = false,
+    Widget? customIconWidget,
     VoidCallback? onTap,
   }) {
     return InkWell(
@@ -1578,11 +1887,12 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
             Stack(
               clipBehavior: Clip.none,
               children: [
-                CircleAvatar(
-                  radius: 12.5,
-                  backgroundColor: iconColor.withOpacity(0.15),
-                  child: Icon(icon, color: iconColor, size: 14),
-                ),
+                customIconWidget ??
+                    CircleAvatar(
+                      radius: 12.5,
+                      backgroundColor: iconColor.withOpacity(0.15),
+                      child: Icon(icon, color: iconColor, size: 14),
+                    ),
                 if (isLocked)
                   Positioned(
                     right: -3,

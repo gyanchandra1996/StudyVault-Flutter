@@ -1,7 +1,7 @@
 name: study_vault_flutter
-description: "GyanSetu (ज्ञानसेतु) - Offline Indic Exam & Study Companion with AI Quiz, PDF Tools & Safe Mode"
+description: "SmartDesk - Offline Exam & Study Companion with AI Quiz, PDF Tools & Smart Workspace"
 publish_to: "none"
-version: 3.0.1+31
+version: 3.0.3+33
 
 environment:
   sdk: ">=3.0.0 <4.0.0"
@@ -26,6 +26,7 @@ dependencies:
   url_launcher: ^6.3.0
   image_picker: ^1.1.2
   flutter_local_notifications: ^17.2.3
+  timezone: ^0.9.4
   flutter_tts: 3.8.5
   local_auth: ^2.3.0
 

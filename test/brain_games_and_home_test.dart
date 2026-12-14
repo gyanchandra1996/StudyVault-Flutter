@@ -234,7 +234,7 @@ void main() {
       expect(decoded.feelsLikeC, 18.0);
     });
 
-    testWidgets('AppLogo renders GyanSetu branding cleanly', (tester) async {
+    testWidgets('AppLogo renders SmartDesk branding cleanly', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
@@ -243,8 +243,8 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(find.text('GyanSetu'), findsOneWidget);
-      expect(find.textContaining('Smart Exam Vault'), findsOneWidget);
+      expect(find.text('SmartDesk'), findsOneWidget);
+      expect(find.textContaining('Smart Study & Exam Vault'), findsOneWidget);
     });
   });
 }

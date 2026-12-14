@@ -510,6 +510,114 @@ class _DailyBriefingDialogState extends State<_DailyBriefingDialog> {
               );
             }).toList(),
           ),
+          const Divider(height: 20),
+          SwitchListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            title: const Text(
+              'Show Quote / GK in App Notifications',
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+            ),
+            subtitle: Text(
+              _service.notifyQuotesEnabled
+                  ? 'Delivers motivational quotes & GK in notification bar'
+                  : 'System quote notifications turned off',
+              style: const TextStyle(fontSize: 10.5),
+            ),
+            value: _service.notifyQuotesEnabled,
+            onChanged: (v) => _service.setNotifyQuotesEnabled(v),
+          ),
+          if (_service.notifyQuotesEnabled) ...[
+            const SizedBox(height: 4),
+            const Text('Notification Content:', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              children: [
+                ChoiceChip(
+                  label: const Text('Quotes Only', style: TextStyle(fontSize: 11)),
+                  selected: _service.notifyContentMode == 'quote',
+                  onSelected: (_) => _service.setNotifyContentMode('quote'),
+                ),
+                ChoiceChip(
+                  label: const Text('GK Only', style: TextStyle(fontSize: 11)),
+                  selected: _service.notifyContentMode == 'gk',
+                  onSelected: (_) => _service.setNotifyContentMode('gk'),
+                ),
+                ChoiceChip(
+                  label: const Text('Both', style: TextStyle(fontSize: 11)),
+                  selected: _service.notifyContentMode == 'both',
+                  onSelected: (_) => _service.setNotifyContentMode('both'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            const Text('When to Notify:', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              children: [
+                ChoiceChip(
+                  label: const Text('App Start', style: TextStyle(fontSize: 11)),
+                  selected: _service.notifyScheduleMode == 'on_open',
+                  onSelected: (_) => _service.setNotifyScheduleMode('on_open'),
+                ),
+                ChoiceChip(
+                  label: const Text('Daily Time', style: TextStyle(fontSize: 11)),
+                  selected: _service.notifyScheduleMode == 'daily',
+                  onSelected: (_) => _service.setNotifyScheduleMode('daily'),
+                ),
+                ChoiceChip(
+                  label: const Text('Both', style: TextStyle(fontSize: 11)),
+                  selected: _service.notifyScheduleMode == 'both',
+                  onSelected: (_) => _service.setNotifyScheduleMode('both'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                if (_service.notifyScheduleMode == 'daily' || _service.notifyScheduleMode == 'both')
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    ),
+                    icon: const Icon(Icons.schedule_rounded, size: 15),
+                    label: Text(
+                      'Time: ${TimeOfDay(hour: _service.notifyHour, minute: _service.notifyMinute).format(context)}',
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                    ),
+                    onPressed: () async {
+                      final picked = await showTimePicker(
+                        context: context,
+                        initialTime: TimeOfDay(hour: _service.notifyHour, minute: _service.notifyMinute),
+                      );
+                      if (picked != null) {
+                        await _service.setNotifyTime(picked.hour, picked.minute);
+                      }
+                    },
+                  ),
+                const Spacer(),
+                TextButton.icon(
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    foregroundColor: _purple,
+                  ),
+                  icon: const Icon(Icons.notifications_active_outlined, size: 16),
+                  label: const Text('Send Now', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                  onPressed: () async {
+                    await _service.sendQuoteNotificationNow();
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Quote notification sent! Check your notification bar.')),
+                      );
+                    }
+                  },
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );

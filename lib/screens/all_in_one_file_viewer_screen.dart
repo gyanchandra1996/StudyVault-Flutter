@@ -53,13 +53,14 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
   // Search & Library Index for Document Viewer Landing
   final TextEditingController _searchCtrl = TextEditingController();
   String _searchQuery = '';
+  String _formatFilter = 'all'; // 'all' | 'pdf' | 'excel' | 'ppt' | 'word' | 'txt'
   List<String> _recentPaths = [];
   List<String> _favoritePaths = [];
   List<String> _knownAppFilePaths = [];
 
   // Parsed content states
   List<PptxSlideData> _pptxSlides = [];
-  bool _pptxPageMode = false; // Default Vertical scroll mode (matching mobile slide viewer)
+  bool _pptxPageMode = true; // Slide Mode matching modern PPTX presentation viewer
   int _currentSlideIndex = 0;
   final PageController _pptxPageController = PageController();
   final ScrollController _pptxVerticalScrollController = ScrollController();
@@ -647,7 +648,19 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
         backgroundColor: isDark ? const Color(0xFF1B1E23) : Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: isDark ? Colors.white : const Color(0xFF1E293B)),
+          icon: Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: isDark ? Colors.white10 : const Color(0xFFEDE9FE),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.arrow_back_rounded,
+              size: 19,
+              color: isDark ? Colors.white : _purple,
+            ),
+          ),
           onPressed: () {
             if (_currentPath != null && !_isMinimized) {
               setState(() {
@@ -751,7 +764,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                 _buildViewerBottomActionBar(isDark),
             ],
           ),
-          if (viewingActive && !_isLoading && _error == null && _pptxSlides.isNotEmpty)
+          if (viewingActive && !_isLoading && _error == null && _pptxSlides.isNotEmpty && !_pptxPageMode)
             Positioned(
               left: 14,
               bottom: 74,
@@ -994,9 +1007,21 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     final txtFiles = _filesForExtensions(['txt', 'md', 'json', 'xml', 'log', 'yaml', 'yml']);
 
     final query = _searchQuery.trim().toLowerCase();
+    final baseFiltered = switch (_formatFilter) {
+      'pdf' => pdfFiles,
+      'excel' => excelFiles,
+      'ppt' => pptFiles,
+      'word' => wordFiles,
+      'txt' => txtFiles,
+      _ => allFiles,
+    };
     final searchMatches = query.isEmpty
         ? const <String>[]
-        : allFiles.where((path) => p.basename(path).toLowerCase().contains(query)).toList();
+        : baseFiltered.where((path) => p.basename(path).toLowerCase().contains(query)).toList();
+    final filteredRecent = _recentPaths.where((path) {
+      if (_formatFilter == 'all') return true;
+      return baseFiltered.contains(path);
+    }).toList();
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
@@ -1030,6 +1055,37 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                 border: InputBorder.none,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
               ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final item in [
+                  ('all', 'All (${allFiles.length})', _purple),
+                  ('pdf', 'PDF (${pdfFiles.length})', const Color(0xFFEF4444)),
+                  ('excel', 'Excel (${excelFiles.length})', const Color(0xFF10B981)),
+                  ('ppt', 'PPT (${pptFiles.length})', const Color(0xFFF97316)),
+                  ('word', 'DOC (${wordFiles.length})', const Color(0xFF2563EB)),
+                  ('txt', 'TXT (${txtFiles.length})', const Color(0xFF64748B)),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
+                      label: Text(item.$2, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                      selected: _formatFilter == item.$1,
+                      selectedColor: item.$3,
+                      labelStyle: TextStyle(
+                        color: _formatFilter == item.$1 ? Colors.white : titleColor,
+                      ),
+                      backgroundColor: cardBg,
+                      side: BorderSide(color: borderCol),
+                      visualDensity: VisualDensity.compact,
+                      onSelected: (_) => setState(() => _formatFilter = item.$1),
+                    ),
+                  ),
+              ],
             ),
           ),
 
@@ -1303,26 +1359,26 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
               ],
             ),
 
-            if (_recentPaths.isNotEmpty) ...[
+            if (filteredRecent.isNotEmpty) ...[
               const SizedBox(height: 22),
               Row(
                 children: [
                   Text(
-                    'Quick Recent',
+                    _formatFilter == 'all' ? 'Quick Recent' : 'Filtered Recent',
                     style: TextStyle(fontSize: 13.2, fontWeight: FontWeight.bold, color: titleColor),
                   ),
                   const Spacer(),
                   TextButton(
                     onPressed: () => _openCustomListSheet(
                       title: 'Recent files',
-                      paths: _recentPaths,
+                      paths: filteredRecent,
                       emptyText: 'No recent files.',
                     ),
                     child: const Text('See All', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold)),
                   ),
                 ],
               ),
-              ..._recentPaths.take(4).map((path) => _buildFileItemTile(path, isDark)),
+              ...filteredRecent.take(4).map((path) => _buildFileItemTile(path, isDark)),
             ],
           ],
         ],
@@ -1603,18 +1659,32 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
             tooltip: 'Zoom Out',
             onPressed: () => _updateZoom(_zoomScale - 0.15),
           ),
-          InkWell(
-            onTap: () => _updateZoom(1.0),
-            borderRadius: BorderRadius.circular(10),
+          PopupMenuButton<double>(
+            tooltip: 'Zoom Level',
+            onSelected: _updateZoom,
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 0.75, child: Text('75%')),
+              PopupMenuItem(value: 1.0, child: Text('100%')),
+              PopupMenuItem(value: 1.25, child: Text('125%')),
+              PopupMenuItem(value: 1.5, child: Text('150%')),
+              PopupMenuItem(value: 2.0, child: Text('200%')),
+            ],
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
                 color: _purple.withOpacity(0.12),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(12),
               ),
-              child: Text(
-                '${(_zoomScale * 100).round()}%',
-                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: _purple),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '${(_zoomScale * 100).round()}%',
+                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: _purple),
+                  ),
+                  const SizedBox(width: 2),
+                  const Icon(Icons.arrow_drop_down_rounded, size: 16, color: _purple),
+                ],
               ),
             ),
           ),
@@ -1626,13 +1696,33 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
           ),
           const Spacer(),
           if (_pptxSlides.isNotEmpty) ...[
-            ChoiceChip(
-              label: Text(_pptxPageMode ? 'Slide Mode' : 'List Mode', style: const TextStyle(fontSize: 11)),
-              selected: _pptxPageMode,
-              selectedColor: _purple,
-              labelStyle: TextStyle(color: _pptxPageMode ? Colors.white : null, fontWeight: FontWeight.bold),
-              visualDensity: VisualDensity.compact,
-              onSelected: (v) => setState(() => _pptxPageMode = v),
+            InkWell(
+              onTap: () => setState(() => _pptxPageMode = !_pptxPageMode),
+              borderRadius: BorderRadius.circular(14),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                decoration: BoxDecoration(
+                  color: _pptxPageMode ? _purple : (isDark ? Colors.white10 : Colors.grey.shade200),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_pptxPageMode) ...[
+                      const Icon(Icons.check_rounded, size: 14, color: Colors.white),
+                      const SizedBox(width: 4),
+                    ],
+                    Text(
+                      _pptxPageMode ? 'Slide Mode' : 'List Mode',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: _pptxPageMode ? Colors.white : (isDark ? Colors.white70 : const Color(0xFF334155)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
             const SizedBox(width: 4),
           ],
@@ -2098,27 +2188,113 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
             ),
           ),
         ),
-        // Bottom Slide Strip (LibreOffice / PowerPoint style quick slide selector)
+        // Bottom Slide Number Pills + Miniature Thumbnail Strip (matching modern presentation viewer)
         Container(
-          height: 70,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
           decoration: BoxDecoration(
             color: isDark ? const Color(0xFF1B1E23) : Colors.white,
-            border: Border(top: BorderSide(color: isDark ? Colors.white10 : Colors.grey.shade200)),
+            border: Border(top: BorderSide(color: isDark ? Colors.white10 : const Color(0xFFE2E8F0))),
           ),
-          child: Row(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.chevron_left_rounded),
-                onPressed: _currentSlideIndex > 0
-                    ? () => _pptxPageController.previousPage(
-                          duration: const Duration(milliseconds: 220),
-                          curve: Curves.easeOut,
-                        )
-                    : null,
+              // Row 1: "1 / 17" purple pill + 1, 2, 3, 4 number pills + ">" arrow
+              SizedBox(
+                height: 32,
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: _purple,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Text(
+                        '${_currentSlideIndex + 1} / ${_pptxSlides.length}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: _pptxSlides.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 6),
+                        itemBuilder: (ctx, idx) {
+                          final sel = idx == _currentSlideIndex;
+                          return InkWell(
+                            onTap: () => _pptxPageController.animateToPage(
+                              idx,
+                              duration: const Duration(milliseconds: 220),
+                              curve: Curves.easeOut,
+                            ),
+                            borderRadius: BorderRadius.circular(10),
+                            child: Container(
+                              constraints: const BoxConstraints(minWidth: 42),
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: sel
+                                    ? _purple.withOpacity(0.12)
+                                    : (isDark ? const Color(0xFF262B33) : const Color(0xFFF8FAFC)),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: sel ? _purple : (isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
+                                  width: sel ? 1.4 : 1.0,
+                                ),
+                              ),
+                              child: Text(
+                                '${idx + 1}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: sel ? _purple : (isDark ? Colors.white70 : const Color(0xFF1E293B)),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    InkWell(
+                      onTap: _currentSlideIndex < _pptxSlides.length - 1
+                          ? () => _pptxPageController.nextPage(
+                                duration: const Duration(milliseconds: 220),
+                                curve: Curves.easeOut,
+                              )
+                          : null,
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        width: 34,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF262B33) : const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
+                          ),
+                        ),
+                        child: Icon(
+                          Icons.chevron_right_rounded,
+                          size: 19,
+                          color: _currentSlideIndex < _pptxSlides.length - 1
+                              ? (isDark ? Colors.white : const Color(0xFF1E293B))
+                              : Colors.grey,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              Expanded(
+              const SizedBox(height: 8),
+              // Row 2: Miniature Slide Thumbnails with corner slide badge
+              SizedBox(
+                height: 54,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   itemCount: _pptxSlides.length,
@@ -2126,8 +2302,6 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                   itemBuilder: (ctx, idx) {
                     final s = _pptxSlides[idx];
                     final sel = idx == _currentSlideIndex;
-                    final bg = s.backgroundColor ?? Colors.white;
-                    final darkBg = bg.computeLuminance() < 0.4;
                     return InkWell(
                       onTap: () => _pptxPageController.animateToPage(
                         idx,
@@ -2136,41 +2310,51 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                       ),
                       borderRadius: BorderRadius.circular(8),
                       child: Container(
-                        width: 68,
+                        width: 86,
+                        height: 54,
                         decoration: BoxDecoration(
-                          color: bg,
-                          gradient: s.backgroundGradient != null && s.backgroundGradient!.length >= 2
-                              ? LinearGradient(colors: s.backgroundGradient!)
-                              : null,
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
-                            color: sel ? _purple : Colors.grey.shade400,
-                            width: sel ? 2.4 : 1.0,
+                            color: sel ? _purple : (isDark ? Colors.white12 : Colors.grey.shade300),
+                            width: sel ? 2.2 : 1.0,
                           ),
                         ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          '${s.slideNumber}',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: darkBg ? Colors.white : const Color(0xFF1E293B),
-                          ),
+                        clipBehavior: Clip.antiAlias,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            FittedBox(
+                              fit: BoxFit.cover,
+                              child: SizedBox(
+                                width: 320,
+                                child: _buildSlideCanvas(s, isThumbnail: true),
+                              ),
+                            ),
+                            Positioned(
+                              left: 4,
+                              bottom: 4,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                                decoration: BoxDecoration(
+                                  color: sel ? _purple : Colors.black.withOpacity(0.68),
+                                  borderRadius: BorderRadius.circular(5),
+                                ),
+                                child: Text(
+                                  '${s.slideNumber}',
+                                  style: const TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     );
                   },
                 ),
-              ),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.chevron_right_rounded),
-                onPressed: _currentSlideIndex < _pptxSlides.length - 1
-                    ? () => _pptxPageController.nextPage(
-                          duration: const Duration(milliseconds: 220),
-                          curve: Curves.easeOut,
-                        )
-                    : null,
               ),
             ],
           ),
@@ -2190,12 +2374,19 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.deepOrange.withOpacity(0.14),
-                  borderRadius: BorderRadius.circular(10),
+                  color: _purple.withOpacity(0.11),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                child: Text(
-                  'Slide ${slide.slideNumber} of ${_pptxSlides.length}',
-                  style: const TextStyle(color: Colors.deepOrange, fontWeight: FontWeight.bold, fontSize: 12),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.layers_rounded, size: 13, color: _purple),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Slide ${slide.slideNumber} of ${_pptxSlides.length}',
+                      style: const TextStyle(color: _purple, fontWeight: FontWeight.w700, fontSize: 11.5),
+                    ),
+                  ],
                 ),
               ),
               if (slide.totalImageCount > 0) ...[
@@ -2274,7 +2465,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     );
   }
 
-  Widget _buildSlideCanvas(PptxSlideData slide) {
+  Widget _buildSlideCanvas(PptxSlideData slide, {bool isThumbnail = false}) {
     final aspectRatio = (slide.widthEmu / slide.heightEmu).clamp(1.1, 2.2);
     final slideBg = slide.backgroundColor ?? Colors.white;
     final darkSlideBg = slideBg.computeLuminance() < 0.4;
@@ -2286,12 +2477,9 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
         builder: (context, constraints) {
           final boxW = constraints.maxWidth;
           final boxH = constraints.maxHeight;
-          final ptScale = (boxW / slideWidthPt) * _zoomScale;
+          final ptScale = (boxW / slideWidthPt) * (isThumbnail ? 1.0 : _zoomScale);
 
-          return InteractiveViewer(
-            minScale: 1.0,
-            maxScale: 4.0,
-            child: Container(
+          final canvasContainer = Container(
               width: boxW,
               height: boxH,
               decoration: BoxDecoration(
@@ -2328,10 +2516,12 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                         width: width,
                         height: height,
                         child: GestureDetector(
-                          onTap: () => _showFullScreenImage(
-                            el.imageBytes!,
-                            title: 'Slide ${slide.slideNumber} Image',
-                          ),
+                          onTap: isThumbnail
+                              ? null
+                              : () => _showFullScreenImage(
+                                    el.imageBytes!,
+                                    title: 'Slide ${slide.slideNumber} Image',
+                                  ),
                           child: Image.memory(
                             el.imageBytes!,
                             fit: BoxFit.contain,
@@ -2476,7 +2666,15 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                   }),
                 ],
               ),
-            ),
+            );
+
+          if (isThumbnail) {
+            return IgnorePointer(child: canvasContainer);
+          }
+          return InteractiveViewer(
+            minScale: 1.0,
+            maxScale: 4.0,
+            child: canvasContainer,
           );
         },
       ),

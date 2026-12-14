@@ -1,28 +1,66 @@
+import 'dart:ui';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
 import '../models/target_exam_reminder.dart';
 
 class NotificationService {
   static final NotificationService instance = NotificationService._init();
+  static const int dailyQuoteNotifId = 77777;
+  static const String dailyQuotePayload = 'daily_quote';
+
   final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
   bool _isInitialized = false;
+  bool _tzInitialized = false;
+  VoidCallback? onDailyQuoteNotificationTap;
 
   NotificationService._init();
+
+  void _ensureTimezoneInitialized() {
+    if (_tzInitialized) return;
+    _tzInitialized = true;
+    try {
+      tzdata.initializeTimeZones();
+      final offsetMs = DateTime.now().timeZoneOffset.inMilliseconds;
+      for (final loc in tz.timeZoneDatabase.locations.values) {
+        if (loc.currentTimeZone.offset == offsetMs) {
+          tz.setLocalLocation(loc);
+          return;
+        }
+      }
+      tz.setLocalLocation(tz.getLocation('Asia/Kolkata'));
+    } catch (_) {}
+  }
 
   Future<void> initialize() async {
     if (_isInitialized) return;
     try {
+      _ensureTimezoneInitialized();
       const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
       const initSettings = InitializationSettings(android: androidSettings);
 
       await _plugin.initialize(
         initSettings,
         onDidReceiveNotificationResponse: (response) {
-          // Handle notification tapped
+          if (response.payload == dailyQuotePayload) {
+            onDailyQuoteNotificationTap?.call();
+          }
         },
       );
       _isInitialized = true;
     } catch (_) {
       // Graceful fallback for environments where notifications are unavailable
+    }
+  }
+
+  Future<bool> launchedFromDailyQuoteNotification() async {
+    try {
+      await initialize();
+      final details = await _plugin.getNotificationAppLaunchDetails();
+      return details?.didNotificationLaunchApp == true &&
+          details?.notificationResponse?.payload == dailyQuotePayload;
+    } catch (_) {
+      return false;
     }
   }
 
@@ -158,6 +196,82 @@ class NotificationService {
           ? 'Great job! Take a $nextMinutes min break to recharge.'
           : 'Break finished! Ready for your next $nextMinutes min study session?';
       await _plugin.show(88888, title, body, notificationDetails);
+    } catch (_) {}
+  }
+
+  NotificationDetails _buildQuoteNotificationDetails({
+    required String title,
+    required String body,
+  }) {
+    final androidDetails = AndroidNotificationDetails(
+      'daily_quotes_gk_channel',
+      'Daily Quotes & Study GK',
+      channelDescription: 'Daily motivational quotes and high-yield GK notifications',
+      importance: Importance.high,
+      priority: Priority.high,
+      styleInformation: BigTextStyleInformation(
+        body,
+        contentTitle: title,
+        summaryText: 'SmartDesk Daily Quote & GK',
+      ),
+      icon: '@mipmap/ic_launcher',
+    );
+    return NotificationDetails(android: androidDetails);
+  }
+
+  Future<void> showQuoteOrGkNotification({
+    required String title,
+    required String body,
+  }) async {
+    try {
+      await initialize();
+      await requestPermission();
+      await _plugin.show(
+        dailyQuoteNotifId,
+        title,
+        body,
+        _buildQuoteNotificationDetails(title: title, body: body),
+        payload: dailyQuotePayload,
+      );
+    } catch (_) {}
+  }
+
+  Future<void> scheduleDailyQuoteNotification({
+    required String title,
+    required String body,
+    required int hour,
+    required int minute,
+  }) async {
+    try {
+      await initialize();
+      await requestPermission();
+      _ensureTimezoneInitialized();
+
+      final now = tz.TZDateTime.now(tz.local);
+      var scheduled = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
+      if (!scheduled.isAfter(now)) {
+        scheduled = scheduled.add(const Duration(days: 1));
+      }
+
+      await _plugin.zonedSchedule(
+        dailyQuoteNotifId + 1,
+        title,
+        body,
+        scheduled,
+        _buildQuoteNotificationDetails(title: title, body: body),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+        matchDateTimeComponents: DateTimeComponents.time,
+        payload: dailyQuotePayload,
+      );
+    } catch (_) {}
+  }
+
+  Future<void> cancelDailyQuoteNotification() async {
+    try {
+      await initialize();
+      await _plugin.cancel(dailyQuoteNotifId);
+      await _plugin.cancel(dailyQuoteNotifId + 1);
     } catch (_) {}
   }
 }

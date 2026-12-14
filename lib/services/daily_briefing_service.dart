@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'notification_service.dart';
 
 class DailyBriefingEntry {
   final String id;
@@ -85,6 +86,12 @@ class DailyBriefingService extends ChangeNotifier {
   static const String _customItemsKey = 'daily_briefing_custom_items_v1';
   static const String _goalsKey = 'daily_briefing_goals_v1';
   static const String _bookmarksKey = 'daily_briefing_bookmarks_v1';
+  static const String _notifyEnabledKey = 'daily_quote_notify_enabled_v1';
+  static const String _notifyContentModeKey = 'daily_quote_notify_content_v1'; // 'quote' | 'gk' | 'both'
+  static const String _notifyScheduleModeKey = 'daily_quote_notify_schedule_v1'; // 'on_open' | 'daily' | 'both'
+  static const String _notifyHourKey = 'daily_quote_notify_hour_v1';
+  static const String _notifyMinuteKey = 'daily_quote_notify_minute_v1';
+  static const String _lastNotifyDateKey = 'daily_quote_last_notify_date_v1';
 
   static const List<String> allTopics = [
     'Motivation',
@@ -218,6 +225,12 @@ class DailyBriefingService extends ChangeNotifier {
   List<DailyBriefingEntry> _customItems = [];
   List<DailyGoalItem> _goals = [];
   Set<String> _bookmarkedIds = {};
+  bool _notifyQuotesEnabled = true;
+  String _notifyContentMode = 'both';
+  String _notifyScheduleMode = 'both';
+  int _notifyHour = 8;
+  int _notifyMinute = 0;
+  String _lastNotifyDate = '';
 
   bool get enabled => _enabled;
   String get frequency => _frequency;
@@ -225,6 +238,11 @@ class DailyBriefingService extends ChangeNotifier {
   List<DailyBriefingEntry> get customItems => List.unmodifiable(_customItems);
   List<DailyGoalItem> get goals => List.unmodifiable(_goals);
   Set<String> get bookmarkedIds => Set.unmodifiable(_bookmarkedIds);
+  bool get notifyQuotesEnabled => _notifyQuotesEnabled;
+  String get notifyContentMode => _notifyContentMode;
+  String get notifyScheduleMode => _notifyScheduleMode;
+  int get notifyHour => _notifyHour;
+  int get notifyMinute => _notifyMinute;
 
   static String get todayKey => DateFormat('yyyy-MM-dd').format(DateTime.now());
 
@@ -239,6 +257,12 @@ class DailyBriefingService extends ChangeNotifier {
       _selectedTopics = ['Motivation', 'Indian Polity'];
     }
     _bookmarkedIds = (prefs.getStringList(_bookmarksKey) ?? []).toSet();
+    _notifyQuotesEnabled = prefs.getBool(_notifyEnabledKey) ?? true;
+    _notifyContentMode = prefs.getString(_notifyContentModeKey) ?? 'both';
+    _notifyScheduleMode = prefs.getString(_notifyScheduleModeKey) ?? 'both';
+    _notifyHour = prefs.getInt(_notifyHourKey) ?? 8;
+    _notifyMinute = prefs.getInt(_notifyMinuteKey) ?? 0;
+    _lastNotifyDate = prefs.getString(_lastNotifyDateKey) ?? '';
 
     try {
       final rawCustom = prefs.getString(_customItemsKey);
@@ -403,5 +427,112 @@ class DailyBriefingService extends ChangeNotifier {
   Future<void> _persistGoals() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_goalsKey, jsonEncode(_goals.map((g) => g.toJson()).toList()));
+  }
+
+  DailyBriefingEntry pickEntryForNotification() {
+    final feed = getFilteredFeed();
+    List<DailyBriefingEntry> pool = feed;
+    if (_notifyContentMode == 'quote') {
+      final quotes = feed.where((e) => e.type == 'quote').toList();
+      if (quotes.isNotEmpty) {
+        pool = quotes;
+      } else {
+        pool = builtInBank.where((e) => e.type == 'quote').toList();
+      }
+    } else if (_notifyContentMode == 'gk') {
+      final gks = feed.where((e) => e.type == 'gk').toList();
+      if (gks.isNotEmpty) {
+        pool = gks;
+      } else {
+        pool = builtInBank.where((e) => e.type == 'gk').toList();
+      }
+    }
+    if (pool.isEmpty) pool = builtInBank;
+    final daySeed = DateTime.now().difference(DateTime(2025, 1, 1)).inDays.abs();
+    return pool[daySeed % pool.length];
+  }
+
+  ({String title, String body}) formatEntryNotification(DailyBriefingEntry entry) {
+    final prefix = entry.type == 'quote' ? '✨ Daily Quote' : '📚 Daily GK';
+    final title = '$prefix • ${entry.topic}';
+    final body = entry.subtitle.isNotEmpty
+        ? '"${entry.text}"\n— ${entry.subtitle}'
+        : entry.text;
+    return (title: title, body: body);
+  }
+
+  Future<void> sendQuoteNotificationNow({DailyBriefingEntry? entry}) async {
+    await initialize();
+    final target = entry ?? pickEntryForNotification();
+    final formatted = formatEntryNotification(target);
+    await NotificationService.instance.showQuoteOrGkNotification(
+      title: formatted.title,
+      body: formatted.body,
+    );
+  }
+
+  Future<void> syncQuoteNotificationSchedule() async {
+    await initialize();
+    if (!_notifyQuotesEnabled) {
+      await NotificationService.instance.cancelDailyQuoteNotification();
+      return;
+    }
+    if (_notifyScheduleMode == 'daily' || _notifyScheduleMode == 'both') {
+      final formatted = formatEntryNotification(pickEntryForNotification());
+      await NotificationService.instance.scheduleDailyQuoteNotification(
+        title: formatted.title,
+        body: formatted.body,
+        hour: _notifyHour,
+        minute: _notifyMinute,
+      );
+    } else {
+      await NotificationService.instance.cancelDailyQuoteNotification();
+    }
+  }
+
+  Future<void> triggerStartupQuoteNotificationIfNeeded() async {
+    await initialize();
+    await syncQuoteNotificationSchedule();
+    if (!_notifyQuotesEnabled) return;
+    if (_notifyScheduleMode != 'on_open' && _notifyScheduleMode != 'both') return;
+    if (_lastNotifyDate == todayKey && _notifyScheduleMode == 'daily') return;
+    await sendQuoteNotificationNow();
+    _lastNotifyDate = todayKey;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_lastNotifyDateKey, _lastNotifyDate);
+  }
+
+  Future<void> setNotifyQuotesEnabled(bool val) async {
+    _notifyQuotesEnabled = val;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_notifyEnabledKey, val);
+    await syncQuoteNotificationSchedule();
+    notifyListeners();
+  }
+
+  Future<void> setNotifyContentMode(String mode) async {
+    _notifyContentMode = mode;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_notifyContentModeKey, mode);
+    await syncQuoteNotificationSchedule();
+    notifyListeners();
+  }
+
+  Future<void> setNotifyScheduleMode(String mode) async {
+    _notifyScheduleMode = mode;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_notifyScheduleModeKey, mode);
+    await syncQuoteNotificationSchedule();
+    notifyListeners();
+  }
+
+  Future<void> setNotifyTime(int hour, int minute) async {
+    _notifyHour = hour.clamp(0, 23);
+    _notifyMinute = minute.clamp(0, 59);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_notifyHourKey, _notifyHour);
+    await prefs.setInt(_notifyMinuteKey, _notifyMinute);
+    await syncQuoteNotificationSchedule();
+    notifyListeners();
   }
 }

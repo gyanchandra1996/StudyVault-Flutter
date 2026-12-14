@@ -37,11 +37,13 @@ void main() {
       fetchedAtMs: 1700000000,
       aqi: 188,
       aqiStandard: 'India NAQI',
+      aqiSource: 'WAQI • Sector 62',
     );
     expect(snap.aqiLabel, 'Moderate');
     final decoded = WeatherSnapshot.fromJson(snap.toJson());
     expect(decoded.city, 'Noida');
     expect(decoded.aqiStandard, 'India NAQI');
+    expect(decoded.aqiSource, 'WAQI • Sector 62');
     expect(decoded.aqi, 188);
   });
 
@@ -62,6 +64,14 @@ void main() {
     expect(added.isCompleted, isFalse);
     await service.toggleGoal(added.id);
     expect(service.goals.firstWhere((g) => g.id == added.id).isCompleted, isTrue);
+
+    await service.setNotifyContentMode('quote');
+    expect(service.notifyContentMode, 'quote');
+    final picked = service.pickEntryForNotification();
+    expect(picked.type, 'quote');
+    await service.setNotifyTime(9, 30);
+    expect(service.notifyHour, 9);
+    expect(service.notifyMinute, 30);
   });
 
   test('AudioRecorderService formats duration cleanly', () {
@@ -78,7 +88,13 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('Next'), findsOneWidget);
-    expect(find.text('All-in-one\nDocument Reader'), findsOneWidget);
+    expect(find.text('Your Smart\nStudy Desk'), findsOneWidget);
+    expect(find.text('SmartDesk'), findsOneWidget);
+
+    await tester.tap(find.text('Next'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Organized Notes,\nTopics & PDFs'), findsOneWidget);
 
     await tester.tap(find.text('Skip'));
     await tester.pump(const Duration(milliseconds: 300));

@@ -20,7 +20,7 @@ class BiometricService {
   }
 
   static Future<bool> authenticate({
-    String reason = 'Verify your identity to unlock GyanSetu',
+    String reason = 'Verify your identity to unlock SmartDesk',
   }) async {
     if (kIsWeb) return false;
     try {

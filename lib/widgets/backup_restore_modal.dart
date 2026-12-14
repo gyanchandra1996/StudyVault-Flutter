@@ -233,7 +233,7 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
                                   label: const Text('Share Backup', style: TextStyle(fontSize: 12)),
                                   onPressed: () => ShareService.shareFile(
                                     _lastExportedPath!,
-                                    title: 'GyanSetu StudyVault Backup',
+                                    title: 'SmartDesk StudyVault Backup',
                                     mimeType: 'application/json',
                                   ),
                                 ),

@@ -106,7 +106,7 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: StudyVault-Release-APK
+          name: SmartDesk-Release-APK
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 30
@@ -115,15 +115,15 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: github.ref == 'refs/heads/main'
         with:
-          tag_name: v3.0.2
-          name: "SmartDesk / GyanSetu v3.0.2 - New Logo, Font Slider, India NAQI, PPT Viewer, Voice Notes & Startup GK"
+          tag_name: v3.0.3
+          name: "SmartDesk v3.0.3 - Study Redesign, PPTX Slide Viewer, Quote Notifications & WAQI AQI"
           body: |
-            ### 📱 SmartDesk / GyanSetu Flutter v3.0.2 Official Release APK
-            - **1. New App Logo & Launcher Icons**: Updated in-app logo and Android launcher icons (`mdpi`–`xxxhdpi`).
-            - **2. Font Size Slider (UI-Safe)**: Global font scale (`85%–130%`) with preserved 4-column top card & 4px top margin.
-            - **3. Accurate India NAQI & Location Refresh**: CPCB NAQI calculation + auto-refresh on resume & coordinate change.
-            - **4. Upgraded PPT & File Viewer + Open With**: Vertical/Slide toggle, Rotate, Search, Invert, Share, slide animations, and Android "Open With GyanSetu" intent support.
-            - **5. Audio Recorder & Voice Memos**: Pause/resume recording, live waveform, playback & sharing.
-            - **6. Startup Quotes, GK & Daily Goals + Modern Onboarding**: Customizable daily briefing popup and dark-hero onboarding registration.
+            ### 📱 SmartDesk Flutter v3.0.3 Official Release APK
+            - **1. SmartDesk & Study Rebrand**: Renamed app to SmartDesk and EduSpace tab to Study across the app.
+            - **2. Study Notes & Quiz Tab Redesign**: Pastel category cards, segmented pill tabs, quick actions, and upgraded Quiz Hub without losing any feature.
+            - **3. Modern PPTX Presentation Viewer**: Slide Mode with zoom presets, slide number bar (`1 / N`), miniature slide thumbnail strip, Rotate, Search, Invert, and Share.
+            - **4. Startup Quote & GK Notifications**: System notification support (`Quotes / GK / Both`), daily scheduled time, and tap-to-open briefing.
+            - **5. Home Screen Upgrades**: Clickable Date → Interactive Study Calendar, 4-format icon File Viewer (`PDF, XLS, PPT, DOC`), live clock, and accurate notification badge.
+            - **6. Improved AQI API & Multi-Screen Onboarding**: WAQI ground-station AQI + 24h-averaged Open-Meteo fallback, plus 5-screen Get Started previews.
           files: build/app/outputs/flutter-apk/app-release.apk
           overwrite: true

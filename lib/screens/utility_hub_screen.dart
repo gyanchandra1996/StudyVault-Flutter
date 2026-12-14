@@ -130,7 +130,7 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                               overflow: TextOverflow.ellipsis,
                             ),
                             const Text(
-                              'SMART EXAM VAULT',
+                              'SMARTDESK WORKSPACE',
                               style: TextStyle(
                                 fontSize: 8.2,
                                 fontWeight: FontWeight.w700,
@@ -174,25 +174,26 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                                     color: isDark ? Colors.white : AppDesign.textPrimaryLight,
                                     size: 19,
                                   ),
-                                  Positioned(
-                                    top: -4,
-                                    right: -4,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0.5),
-                                      decoration: const BoxDecoration(
-                                        color: Color(0xFFEF4444),
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: Text(
-                                        '${count > 0 ? count : 1}',
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 8.5,
-                                          fontWeight: FontWeight.bold,
+                                  if (count > 0)
+                                    Positioned(
+                                      top: -4,
+                                      right: -4,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0.5),
+                                        decoration: const BoxDecoration(
+                                          color: Color(0xFFEF4444),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: Text(
+                                          '$count',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 8.5,
+                                            fontWeight: FontWeight.bold,
+                                          ),
                                         ),
                                       ),
                                     ),
-                                  ),
                                 ],
                               ),
                             ),

@@ -36,6 +36,7 @@ import '../widgets/app_logo.dart';
 import '../widgets/audio_recorder_sheet.dart';
 import '../widgets/daily_briefing_dialog.dart';
 import '../services/daily_briefing_service.dart';
+import '../services/notification_service.dart';
 import '../services/task_reminder_service.dart';
 import '../models/task_reminder.dart';
 import 'all_in_one_file_viewer_screen.dart';
@@ -65,6 +66,10 @@ class _MainScreenState extends State<MainScreen> {
     TaskReminderService.instance.initialize();
     TaskReminderService.instance.addListener(_onTaskReminderChanged);
     DailyBriefingService.instance.initialize();
+    NotificationService.instance.onDailyQuoteNotificationTap = () {
+      if (!mounted) return;
+      showDailyBriefingDialog(context);
+    };
     _initFileIntentChannel();
   }
 
@@ -114,7 +119,9 @@ class _MainScreenState extends State<MainScreen> {
     _hasHandledStartupBriefing = true;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-      final shouldShow = await DailyBriefingService.instance.shouldShowOnOpen();
+      await DailyBriefingService.instance.triggerStartupQuoteNotificationIfNeeded();
+      final launchedFromQuote = await NotificationService.instance.launchedFromDailyQuoteNotification();
+      final shouldShow = launchedFromQuote || await DailyBriefingService.instance.shouldShowOnOpen();
       if (shouldShow && mounted) {
         await showDailyBriefingDialog(context);
       }
@@ -304,7 +311,7 @@ class _MainScreenState extends State<MainScreen> {
               child: const Icon(Icons.exit_to_app, color: Colors.red, size: 22),
             ),
             const SizedBox(width: 12),
-            const Text('Exit GyanSetu?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Text('Exit SmartDesk?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           ],
         ),
         content: const Text(
@@ -463,7 +470,7 @@ class _MainScreenState extends State<MainScreen> {
               AppLogo(size: 74),
               SizedBox(height: 16),
               Text(
-                'GyanSetu',
+                'SmartDesk',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 24,
@@ -566,7 +573,7 @@ class _MainScreenState extends State<MainScreen> {
                   return FloatingPipOverlay(
                     onClose: () => setState(() => _showPipOverlay = false),
                     onReturnFullScreen: () => setState(() => _showPipOverlay = false),
-                    currentSubject: 'GyanSetu • ${pomodoro.isWorkMode ? "Focus Mode" : "Break Mode"}',
+                    currentSubject: 'SmartDesk • ${pomodoro.isWorkMode ? "Focus Mode" : "Break Mode"}',
                   );
                 },
               ),
@@ -610,11 +617,11 @@ class _MainScreenState extends State<MainScreen> {
               inactiveColor: inactiveColor,
             ),
 
-            // 1: EduSpace
+            // 1: Study
             _buildNavItem(
               index: 1,
               icon: Icons.school_rounded,
-              label: 'EduSpace',
+              label: 'Study',
               isActive: _currentIndex == 1,
               activeColor: activeColor,
               inactiveColor: inactiveColor,
@@ -896,7 +903,7 @@ class _MainScreenState extends State<MainScreen> {
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: const Text(
-                            'GyanSetu • View Profile',
+                            'SmartDesk • View Profile',
                             style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w600),
                           ),
                         ),
@@ -925,7 +932,7 @@ class _MainScreenState extends State<MainScreen> {
                 buildNavTile(
                   icon: Icons.school_rounded,
                   color: const Color(0xFF2563EB),
-                  title: 'EduSpace (Notes, Quiz & Mistakes)',
+                  title: 'Study (Notes, Quiz & Mistakes)',
                   selected: _currentIndex == 1,
                   onTap: () => _selectTab(1),
                 ),

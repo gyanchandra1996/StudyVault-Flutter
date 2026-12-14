@@ -21,7 +21,7 @@
     </queries>
 
     <application
-        android:label="GyanSetu"
+        android:label="SmartDesk"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:enableOnBackInvokedCallback="false">

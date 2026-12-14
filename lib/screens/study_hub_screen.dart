@@ -2,7 +2,6 @@
 import 'package:provider/provider.dart';
 import '../models/category.dart';
 import '../models/question.dart';
-import '../models/quiz_result.dart';
 import '../providers/study_provider.dart';
 import '../providers/settings_provider.dart';
 import '../database/quiz_repo.dart';
@@ -24,7 +23,6 @@ import 'document_vault_screen.dart';
 import 'ebook_library_screen.dart';
 import 'quiz_hub_screen.dart';
 import 'quiz_runner_screen.dart';
-import 'quiz_scorecard_screen.dart';
 
 class StudyHubScreen extends StatefulWidget {
   final VoidCallback? onOpenDrawer;
@@ -45,7 +43,6 @@ class _StudyHubScreenState extends State<StudyHubScreen>
 
   List<QuizQuestion> _allQuestions = [];
   List<QuizQuestion> _mistakeQuestions = [];
-  List<QuizResult> _pastResults = [];
   Map<int, List<Category>> _subcategoriesMap = {};
   Map<int, List<Category>> _nestedSubcategoriesMap = {};
   Map<int, CategoryStats> _categoryStats = {};
@@ -58,7 +55,17 @@ class _StudyHubScreenState extends State<StudyHubScreen>
   int _lastDataVersion = -1;
   int? _lastExamId;
   String _searchQuery = '';
-  int _selectedFilterTab = 0; // 0: All Subjects, 1: Quizzes & Tests, 2: Mistake Bank
+  String _categoryFilterMode = 'all'; // 'all' | 'has_pdfs' | 'has_quizzes' | 'az'
+
+  static const List<({Color bg, Color iconBg, Color accent})> _categoryPastelThemes = [
+    (bg: Color(0xFFF3EFFE), iconBg: Color(0xFFE7DFFE), accent: Color(0xFF5B3DF5)),
+    (bg: Color(0xFFEAF3FF), iconBg: Color(0xFFD9E9FF), accent: Color(0xFF2563EB)),
+    (bg: Color(0xFFEEF1FF), iconBg: Color(0xFFDEE4FF), accent: Color(0xFF4F46E5)),
+    (bg: Color(0xFFE8FAF0), iconBg: Color(0xFFD2F4E1), accent: Color(0xFF059669)),
+    (bg: Color(0xFFF6EDFF), iconBg: Color(0xFFEBD9FE), accent: Color(0xFF7C3AED)),
+    (bg: Color(0xFFFFF1E8), iconBg: Color(0xFFFFE2CF), accent: Color(0xFFEA580C)),
+    (bg: Color(0xFFFFF5E4), iconBg: Color(0xFFFFE9C7), accent: Color(0xFFD97706)),
+  ];
 
   @override
   bool get wantKeepAlive => true;
@@ -67,6 +74,11 @@ class _StudyHubScreenState extends State<StudyHubScreen>
   void initState() {
     super.initState();
     _eduTabController = TabController(length: 3, vsync: this);
+    _eduTabController.addListener(() {
+      if (mounted && !_eduTabController.indexIsChanging) {
+        setState(() {});
+      }
+    });
     _studyProviderRef = Provider.of<StudyProvider>(context, listen: false);
     _studyProviderRef!.eduSpaceTabNotifier.addListener(_onEduSpaceTabRequested);
     _loadAllStudyData(showLoading: true);
@@ -109,7 +121,6 @@ class _StudyHubScreenState extends State<StudyHubScreen>
         setState(() => _isLoading = true);
       }
     final questions = await _quizRepo.getAllQuestions();
-    final results = await _quizRepo.getAllResults();
     final mistakes = await _quizRepo.getMistakeQuestions();
 
     final study = Provider.of<StudyProvider>(context, listen: false);
@@ -162,7 +173,6 @@ class _StudyHubScreenState extends State<StudyHubScreen>
     if (mounted) {
       setState(() {
         _allQuestions = questions;
-        _pastResults = results;
         _mistakeQuestions = mistakes;
         _subcategoriesMap = subMap;
         _nestedSubcategoriesMap = nestedMap;
@@ -440,7 +450,7 @@ class _StudyHubScreenState extends State<StudyHubScreen>
 
     // Deduplicate categories by normalized lowercase title
     final seenTitles = <String>{};
-    final filteredCategories = <Category>[];
+    var filteredCategories = <Category>[];
     for (final cat in rawCategories) {
       final key = cat.title.trim().toLowerCase();
       if (!seenTitles.contains(key)) {
@@ -449,911 +459,1243 @@ class _StudyHubScreenState extends State<StudyHubScreen>
       }
     }
 
+    if (_categoryFilterMode == 'has_pdfs') {
+      filteredCategories = filteredCategories.where((c) {
+        final ids = _catIdsByTitle[c.title.trim().toLowerCase()] ?? (c.id != null ? [c.id!] : <int>[]);
+        return ids.any((id) => (_categoryStats[id]?.pdfCount ?? 0) > 0);
+      }).toList();
+    } else if (_categoryFilterMode == 'has_quizzes') {
+      filteredCategories = filteredCategories.where((c) {
+        final ids = _catIdsByTitle[c.title.trim().toLowerCase()] ?? (c.id != null ? [c.id!] : <int>[]);
+        return ids.any((id) => (_categoryStats[id]?.questionCount ?? 0) > 0);
+      }).toList();
+    } else if (_categoryFilterMode == 'az') {
+      filteredCategories.sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+    }
+
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF3F4FA),
-      appBar: AppBar(
-        backgroundColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF3F4FA),
-        leading: widget.onOpenDrawer != null
-            ? IconButton(
-                icon: const Icon(Icons.menu_rounded),
-                tooltip: 'Open Navigation Menu',
-                onPressed: widget.onOpenDrawer,
-              )
-            : null,
-        titleSpacing: widget.onOpenDrawer != null ? 0 : null,
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: const Color(0xFF4F46E5).withOpacity(0.12),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(Icons.school_rounded, color: Color(0xFF4F46E5), size: 22),
-            ),
-            const SizedBox(width: 8),
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'EduSpace',
-                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16.5),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Text(
-                    'Notes • Quiz • Mistake',
-                    style: TextStyle(fontSize: 9.5, color: Colors.grey, fontWeight: FontWeight.w600),
-                  ),
-                ],
-              ),
-            ),
-          ],
+      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF3F1FF),
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: isDark
+                ? const [Color(0xFF0F172A), Color(0xFF141D33)]
+                : const [Color(0xFFEAE7FF), Color(0xFFF5F3FF), Color(0xFFFAF9FF)],
+          ),
         ),
-        elevation: 0,
-        actions: [
-          // Notification Bell with Reminder Badge
-          AnimatedBuilder(
-            animation: TaskReminderService.instance,
-            builder: (context, _) {
-              final count = TaskReminderService.instance.activeCount;
-              return IconButton(
-                tooltip: 'Task Reminders & Alarms',
-                onPressed: () => showTaskReminderSheet(context),
-                icon: Stack(
-                  clipBehavior: Clip.none,
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              // ==================== 1. CUSTOM STUDY HEADER BAR ====================
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 6, 14, 8),
+                child: Row(
                   children: [
-                    Icon(
-                      Icons.notifications_none_rounded,
-                      color: isDark ? Colors.white : const Color(0xFF1E293B),
-                    ),
-                    Positioned(
-                      top: -2,
-                      right: -2,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFEF4444),
-                          shape: BoxShape.circle,
+                    if (widget.onOpenDrawer != null) ...[
+                      InkWell(
+                        onTap: widget.onOpenDrawer,
+                        borderRadius: BorderRadius.circular(10),
+                        child: Padding(
+                          padding: const EdgeInsets.all(4),
+                          child: Icon(
+                            Icons.menu_rounded,
+                            color: isDark ? Colors.white : AppDesign.textPrimaryLight,
+                            size: 22,
+                          ),
                         ),
-                        child: Text(
-                          '${count > 0 ? count : 1}',
-                          style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF312E81) : const Color(0xFFE7E2FF),
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: const Icon(Icons.school_rounded, color: primaryBlue, size: 20),
+                    ),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Study',
+                            style: AppDesign.appTitle(isDark).copyWith(fontSize: 17.5, height: 1.1),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const Text(
+                            'Notes • Quiz • Study',
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: AppDesign.textSecondary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    // Notification Bell with Reminder Badge
+                    AnimatedBuilder(
+                      animation: TaskReminderService.instance,
+                      builder: (context, _) {
+                        final count = TaskReminderService.instance.activeCount;
+                        return InkWell(
+                          onTap: () => showTaskReminderSheet(context),
+                          borderRadius: BorderRadius.circular(16),
+                          child: Container(
+                            padding: const EdgeInsets.all(7),
+                            decoration: BoxDecoration(
+                              color: isDark ? AppDesign.cardDark : Colors.white,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: isDark ? Colors.white10 : AppDesign.borderLight,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.04),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Icon(
+                                  Icons.notifications_none_rounded,
+                                  color: isDark ? Colors.white : AppDesign.textPrimaryLight,
+                                  size: 20,
+                                ),
+                                if (count > 0)
+                                  Positioned(
+                                    top: -4,
+                                    right: -4,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0.5),
+                                      decoration: const BoxDecoration(
+                                        color: Color(0xFFEF4444),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: Text(
+                                        '$count',
+                                        style: const TextStyle(color: Colors.white, fontSize: 8.5, fontWeight: FontWeight.bold),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                    // Aarna AI Suite Pill Button
+                    InkWell(
+                      onTap: () {
+                        showDialog(
+                          context: context,
+                          builder: (_) => const AiAssistantModal(),
+                        );
+                      },
+                      borderRadius: BorderRadius.circular(20),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF5B3DF5), Color(0xFF8B5CF6)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF7C3AED).withOpacity(0.32),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.person_rounded, size: 15, color: Colors.white),
+                            SizedBox(width: 4),
+                            Text(
+                              'Aarna',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
+                            SizedBox(width: 2),
+                            Icon(Icons.keyboard_arrow_down_rounded, size: 15, color: Colors.white),
+                          ],
                         ),
                       ),
                     ),
                   ],
                 ),
-              );
-            },
-          ),
-          // Aarna AI Suite Button
-          InkWell(
-            onTap: () {
-              showDialog(
-                context: context,
-                builder: (_) => const AiAssistantModal(),
-              );
-            },
-            borderRadius: BorderRadius.circular(20),
-            child: Container(
-              margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF5B3DF5), Color(0xFF8B5CF6)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF8B5CF6).withOpacity(0.35),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
               ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.person_rounded, size: 15, color: Colors.white),
-                  SizedBox(width: 4),
-                  Text(
-                    'Aarna',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
-                      letterSpacing: 0.3,
-                    ),
-                  ),
-                  SizedBox(width: 2),
-                  Icon(Icons.keyboard_arrow_down_rounded, size: 14, color: Colors.white),
-                ],
-              ),
-            ),
-          ),
-          if (settings.canManageFolders)
-            IconButton(
-              icon: const Icon(Icons.add_circle_outline, color: Color(0xFF4F46E5)),
-              tooltip: 'Add Category',
-              onPressed: _showAddCategoryDialog,
-            ),
-        ],
-        bottom: TabBar(
-          controller: _eduTabController,
-          indicatorColor: const Color(0xFF4F46E5),
-          labelColor: const Color(0xFF4F46E5),
-          unselectedLabelColor: isDark ? Colors.white60 : Colors.black54,
-          indicatorWeight: 3,
-          tabs: [
-            Tab(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.menu_book_rounded, size: 17),
-                  const SizedBox(width: 5),
-                  Flexible(
-                    child: Text(
-                      'Notes (${filteredCategories.length})',
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Tab(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.quiz_rounded, size: 17),
-                  SizedBox(width: 5),
-                  Text('Quiz'),
-                ],
-              ),
-            ),
-            Tab(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.error_outline_rounded, size: 17),
-                  const SizedBox(width: 5),
-                  Flexible(
-                    child: Text(
-                      'Mistake (${_mistakeQuestions.length})',
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : TabBarView(
-              controller: _eduTabController,
-              children: [
-                // ==================== TOP TAB 1: NOTES (Categories, Subcategories & PDFs) ====================
-                RefreshIndicator(
-                  onRefresh: _loadAllStudyData,
-                  child: SingleChildScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+
+              // ==================== 2. SEGMENTED PILL TABS (Notes / Quiz / Mistake) ====================
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+                child: AnimatedBuilder(
+                  animation: _eduTabController,
+                  builder: (context, _) {
+                    final activeIdx = _eduTabController.index;
+                    return Row(
                       children: [
-                    // Hero Banner matching Panel 1: "Learn Smarter, Grow Better"
-                    Container(
-                      margin: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-                      padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [AppDesign.primary, AppDesign.primaryLight],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
+                        Expanded(
+                          child: _buildSegmentedPillTab(
+                            index: 0,
+                            activeIndex: activeIdx,
+                            icon: Icons.menu_book_rounded,
+                            label: 'Notes (${filteredCategories.length})',
+                            isDark: isDark,
+                          ),
                         ),
-                        borderRadius: BorderRadius.circular(AppDesign.cardRadius),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppDesign.primary.withOpacity(0.24),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _buildSegmentedPillTab(
+                            index: 1,
+                            activeIndex: activeIdx,
+                            icon: Icons.quiz_rounded,
+                            label: 'Quiz',
+                            isDark: isDark,
                           ),
-                        ],
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'Learn Smarter,\nGrow Better',
-                                  style: TextStyle(
-                                    fontSize: 15.0,
-                                    fontWeight: FontWeight.w800,
-                                    height: 1.2,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'Your smart study companion',
-                                  style: TextStyle(
-                                    fontSize: 10.0,
-                                    color: Colors.white.withOpacity(0.9),
-                                  ),
-                                ),
-                                const SizedBox(height: 10),
-                                ElevatedButton.icon(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.white,
-                                    foregroundColor: AppDesign.primary,
-                                    elevation: 0,
-                                    visualDensity: VisualDensity.compact,
-                                    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(18),
-                                    ),
-                                  ),
-                                  onPressed: () => _eduTabController.animateTo(1),
-                                  icon: const Text(
-                                    'Explore',
-                                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
-                                  ),
-                                  label: const Icon(Icons.arrow_forward_rounded, size: 14),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Container(
-                            width: 72,
-                            height: 72,
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.18),
-                              borderRadius: BorderRadius.circular(18),
-                            ),
-                            child: const Stack(
-                              alignment: Alignment.center,
-                              children: [
-                                Positioned(
-                                  bottom: 10,
-                                  child: Icon(Icons.menu_book_rounded, color: Colors.amberAccent, size: 32),
-                                ),
-                                Positioned(
-                                  top: 10,
-                                  child: Icon(Icons.school_rounded, color: Colors.white, size: 32),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    // Search Bar
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                      child: TextField(
-                        onChanged: (val) => setState(() => _searchQuery = val),
-                        decoration: InputDecoration(
-                          hintText: 'Search subjects, topics (e.g. Data Structures...)',
-                          prefixIcon: const Icon(Icons.search, size: 20),
-                          filled: true,
-                          fillColor: isDark ? const Color(0xFF1E293B) : Colors.white,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(16),
-                            borderSide: BorderSide.none,
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                         ),
-                      ),
-                    ),
-
-                    // Track Your Progress Card (Matches Image 1)
-                    Container(
-                      margin: const EdgeInsets.fromLTRB(16, 2, 16, 8),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                        borderRadius: BorderRadius.circular(18),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.04),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _buildSegmentedPillTab(
+                            index: 2,
+                            activeIndex: activeIdx,
+                            icon: Icons.error_outline_rounded,
+                            label: 'Mistake (${_mistakeQuestions.length})',
+                            isDark: isDark,
                           ),
-                        ],
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF5B3DF5).withOpacity(0.12),
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: const Icon(Icons.trending_up_rounded, color: Color(0xFF5B3DF5), size: 22),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Track Your Progress',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12.5,
-                                    color: isDark ? Colors.white : const Color(0xFF1E293B),
-                                  ),
-                                ),
-                                const Text(
-                                  'View insights, improve performance',
-                                  style: TextStyle(fontSize: 9.8, color: Color(0xFF64748B)),
-                                ),
-                              ],
-                            ),
-                          ),
-                          ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF5B3DF5),
-                              foregroundColor: Colors.white,
-                              elevation: 0,
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                            ),
-                            onPressed: () {
-                              showDialog(
-                                context: context,
-                                builder: (_) => ExamAnalyticsModal(onRefresh: _loadAllStudyData),
-                              );
-                            },
-                            icon: const Text('View Stats', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                            label: const Icon(Icons.arrow_forward_rounded, size: 14),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    // Quick Creator Bar (CSV Import, AI Quiz, Practice Test)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            if (settings.canManageFiles) ...[
-                              _buildActionPill(
-                                icon: Icons.table_chart,
-                                label: 'Import CSV Quiz',
-                                color: Colors.teal,
-                                onTap: () {
-                                  showDialog(
-                                    context: context,
-                                    builder: (_) => ImportQuestionsDialog(
-                                      examId: study.selectedExam?.id,
-                                      onImported: _loadAllStudyData,
-                                    ),
-                                  );
-                                },
-                              ),
-                              const SizedBox(width: 8),
-                            ],
-                            if (settings.isAiEnabled && settings.isAiQuizEnabled && settings.canEdit) ...[
-                              _buildActionPill(
-                                icon: Icons.auto_awesome,
-                                label: 'AI Create Quiz',
-                                color: Colors.purple,
-                                onTap: () {
-                                  showDialog(
-                                    context: context,
-                                    builder: (_) => AiQuizModal(
-                                      examId: study.selectedExam?.id,
-                                      onGenerated: _loadAllStudyData,
-                                    ),
-                                  );
-                                },
-                              ),
-                              const SizedBox(width: 8),
-                            ],
-                            _buildActionPill(
-                              icon: Icons.play_arrow,
-                              label: 'Practice Test',
-                              color: Colors.green,
-                              onTap: () => _showStartPracticeQuiz(),
-                            ),
-                            if (settings.canEdit) ...[
-                              const SizedBox(width: 8),
-                              _buildActionPill(
-                                icon: Icons.add_circle_outline,
-                                label: '+ Question',
-                                color: primaryBlue,
-                                onTap: () {
-                                  showDialog(
-                                    context: context,
-                                    builder: (_) => QuestionModal(
-                                      examId: study.selectedExam?.id,
-                                      onSaved: _loadAllStudyData,
-                                    ),
-                                  );
-                                },
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    // ==================== CATEGORIES GRID & SELECTED SUBCATEGORY PANEL ====================
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.layers_rounded, color: AppDesign.primary, size: 18),
-                            const SizedBox(width: 7),
-                            Text(
-                              'Categories',
-                              style: AppDesign.sectionTitle(isDark),
-                            ),
-                            const Spacer(),
-                            if (settings.canManageFolders)
-                              InkWell(
-                                onTap: _showAddCategoryDialog,
-                                borderRadius: BorderRadius.circular(14),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                  decoration: BoxDecoration(
-                                    color: AppDesign.primary.withOpacity(0.10),
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                  child: const Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(Icons.add, size: 14, color: AppDesign.primary),
-                                      SizedBox(width: 3),
-                                      Text(
-                                        'Add',
-                                        style: TextStyle(
-                                          fontSize: 11.5,
-                                          fontWeight: FontWeight.w700,
-                                          color: AppDesign.primary,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            const SizedBox(width: 6),
-                            TextButton(
-                              style: TextButton.styleFrom(
-                                visualDensity: VisualDensity.compact,
-                                foregroundColor: AppDesign.primary,
-                              ),
-                              onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(builder: (_) => const CategoriesScreen()),
-                                ).then((_) => _loadAllStudyData());
-                              },
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text('View All', style: AppDesign.seeAllStyle),
-                                  SizedBox(width: 2),
-                                  Icon(Icons.arrow_forward_rounded, size: 14),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-
-                      if (filteredCategories.isEmpty)
-                        Container(
-                          margin: const EdgeInsets.symmetric(horizontal: 16),
-                          padding: const EdgeInsets.all(24),
-                          decoration: BoxDecoration(
-                            color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                          child: Center(
-                            child: Column(
-                              children: [
-                                const Icon(Icons.category_outlined, size: 42, color: Colors.grey),
-                                const SizedBox(height: 8),
-                                const Text('No categories found.'),
-                                if (settings.canManageFolders) ...[
-                                  const SizedBox(height: 8),
-                                  ElevatedButton.icon(
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: const Color(0xFF4F46E5),
-                                      foregroundColor: Colors.white,
-                                    ),
-                                    icon: const Icon(Icons.add, size: 16),
-                                    label: const Text('Add Category'),
-                                    onPressed: _showAddCategoryDialog,
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        )
-                      else ...[
-                        // Resolve active category once so grid highlight and subcategory panel always match
-                        Builder(
-                          builder: (ctx) {
-                            final selectedCat = filteredCategories.firstWhere(
-                              (c) => c.id == _selectedCategoryId,
-                              orElse: () => filteredCategories.first,
-                            );
-                            final subs = _subcategoriesMap[selectedCat.id] ?? [];
-                            return Column(
-                              children: [
-                                // 3-Column Category Cards Grid
-                                GridView.builder(
-                                  shrinkWrap: true,
-                                  physics: const NeverScrollableScrollPhysics(),
-                                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount: 3,
-                                    crossAxisSpacing: 10,
-                                    mainAxisSpacing: 10,
-                                    childAspectRatio: 0.84,
-                                  ),
-                                  itemCount: filteredCategories.length,
-                                  itemBuilder: (ctx, idx) {
-                                    final cat = filteredCategories[idx];
-                                    final catSubs = _subcategoriesMap[cat.id] ?? [];
-                                    final isSelected = cat.id == selectedCat.id;
-                                    return _buildGridCategoryTile(
-                                      cat: cat,
-                                      subs: catSubs,
-                                      isSelected: isSelected,
-                                      settings: settings,
-                                      isDark: isDark,
-                                    );
-                                  },
-                                ),
-                                const SizedBox(height: 16),
-                                // Selected Category Panel (Subcategories List + Start Quiz Button)
-                                _buildSelectedCategoryPanel(
-                                  cat: selectedCat,
-                                  subcategories: subs,
-                                  settings: settings,
-                                  isDark: isDark,
-                                ),
-                              ],
-                            );
-                          },
                         ),
                       ],
-                      const SizedBox(height: 14),
-
-                      // ==================== YOUR STUDY TOOLS (2x2 Pastel Grid matching Panel 1) ====================
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.star_rounded, color: AppDesign.primary, size: 18),
-                            const SizedBox(width: 7),
-                            Text('Your Study Tools', style: AppDesign.sectionTitle(isDark)),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Column(
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _buildEduToolTile(
-                                    icon: Icons.folder_copy_rounded,
-                                    title: 'Subcategory',
-                                    subtitle: 'Browse Topics',
-                                    bgColor: AppDesign.purpleBg,
-                                    iconColor: AppDesign.primary,
-                                    isDark: isDark,
-                                    onTap: () {
-                                      if (filteredCategories.isNotEmpty) {
-                                        final cat = filteredCategories.firstWhere(
-                                          (c) => c.id == _selectedCategoryId,
-                                          orElse: () => filteredCategories.first,
-                                        );
-                                        Navigator.push(
-                                          context,
-                                          MaterialPageRoute(builder: (_) => CategoryDetailScreen(category: cat)),
-                                        ).then((_) => _loadAllStudyData());
-                                      }
-                                    },
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: _buildEduToolTile(
-                                    icon: Icons.picture_as_pdf_rounded,
-                                    title: 'Import PDFs',
-                                    subtitle: 'Add Your Files',
-                                    bgColor: AppDesign.greenBg,
-                                    iconColor: AppDesign.greenAccent,
-                                    isDark: isDark,
-                                    onTap: () {
-                                      if (filteredCategories.isNotEmpty) {
-                                        final cat = filteredCategories.firstWhere(
-                                          (c) => c.id == _selectedCategoryId,
-                                          orElse: () => filteredCategories.first,
-                                        );
-                                        _importPdfIntoCategory(cat);
-                                      }
-                                    },
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _buildEduToolTile(
-                                    icon: Icons.psychology_rounded,
-                                    title: 'AI Quiz',
-                                    subtitle: 'Test Your Knowledge',
-                                    bgColor: const Color(0xFFFDF2F8),
-                                    iconColor: const Color(0xFFDB2777),
-                                    isDark: isDark,
-                                    onTap: () => _eduTabController.animateTo(1),
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: _buildEduToolTile(
-                                    icon: Icons.bar_chart_rounded,
-                                    title: 'Study Analytics',
-                                    subtitle: 'Track Your Progress',
-                                    bgColor: AppDesign.orangeBg,
-                                    iconColor: AppDesign.orangeAccent,
-                                    isDark: isDark,
-                                    onTap: () {
-                                      showDialog(
-                                        context: context,
-                                        builder: (_) => ExamAnalyticsModal(onRefresh: _loadAllStudyData),
-                                      );
-                                    },
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-
-                      // ==================== MORE FEATURES (Vault & E Book) ====================
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Row(
-                          children: [
-                            Text('More Features', style: AppDesign.sectionTitle(isDark)),
-                            const Spacer(),
-                            InkWell(
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(builder: (_) => const CategoriesScreen()),
-                                );
-                              },
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text('See All', style: AppDesign.seeAllStyle),
-                                  SizedBox(width: 2),
-                                  Icon(Icons.arrow_forward_rounded, size: 13, color: AppDesign.primary),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: _buildEduToolTile(
-                                icon: Icons.lock_rounded,
-                                title: 'Vault',
-                                subtitle: 'Study Locker',
-                                bgColor: Colors.white,
-                                iconColor: AppDesign.primary,
-                                isDark: isDark,
-                                onTap: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(builder: (_) => const DocumentVaultScreen()),
-                                  );
-                                },
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: _buildEduToolTile(
-                                icon: Icons.menu_book_rounded,
-                                title: 'E Book',
-                                subtitle: 'Read Anytime',
-                                bgColor: Colors.white,
-                                iconColor: AppDesign.greenAccent,
-                                isDark: isDark,
-                                onTap: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(builder: (_) => const EbookLibraryScreen()),
-                                  );
-                                },
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 36),
-                    ],
-                  ),
+                    );
+                  },
                 ),
               ),
 
-              // ==================== TOP TAB 2: QUIZ (Full QuizHub merged into EduSpace) ====================
-              const QuizHubScreen(embeddedInEduSpace: true),
-
-              // ==================== TOP TAB 3: MISTAKE BANK ====================
-              RefreshIndicator(
-                onRefresh: _loadAllStudyData,
-                child: SingleChildScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.only(top: 14, bottom: 40),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Weak Areas & Mistakes (${_mistakeQuestions.length})',
-                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                            ),
-                            if (_mistakeQuestions.isNotEmpty)
-                              ElevatedButton.icon(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.deepOrange,
-                                  foregroundColor: Colors.white,
-                                  visualDensity: VisualDensity.compact,
-                                ),
-                                icon: const Icon(Icons.refresh, size: 16),
-                                label: const Text('Revise All'),
-                                onPressed: () {
-                                  _showStartPracticeQuiz(
-                                    customQuestions: _mistakeQuestions,
-                                    titlePrefix: 'Mistakes Revision',
-                                  );
-                                },
-                              ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      if (_mistakeQuestions.isEmpty)
-                        Container(
-                          margin: const EdgeInsets.all(16),
-                          padding: const EdgeInsets.all(24),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Center(
-                            child: Column(
-                              children: const [
-                                Icon(Icons.check_circle_outline, size: 48, color: Colors.green),
-                                SizedBox(height: 8),
-                                Text('Great job! No mistakes recorded.', style: TextStyle(fontWeight: FontWeight.bold)),
-                                SizedBox(height: 4),
-                                Text('Questions you answer incorrectly will appear here for targeted revision.'),
-                              ],
-                            ),
-                          ),
-                        )
-                      else
-                        ListView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          itemCount: _mistakeQuestions.length,
-                          itemBuilder: (ctx, idx) {
-                            final q = _mistakeQuestions[idx];
-                            return Card(
-                              elevation: 1,
-                              margin: const EdgeInsets.only(bottom: 10),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                              child: ExpansionTile(
-                                leading: CircleAvatar(
-                                  backgroundColor: Colors.red.withOpacity(0.12),
-                                  child: Text('${idx + 1}', style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
-                                ),
-                                title: Text(q.questionText, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                                subtitle: Text('Subject: ${q.subject}', style: const TextStyle(fontSize: 11, color: Colors.grey)),
+              // ==================== 3. TAB BODY ====================
+              Expanded(
+                child: _isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : TabBarView(
+                        controller: _eduTabController,
+                        children: [
+                          // ==================== TOP TAB 1: NOTES (Matching Screenshot Design) ====================
+                          RefreshIndicator(
+                            onRefresh: _loadAllStudyData,
+                            child: SingleChildScrollView(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              padding: const EdgeInsets.only(bottom: 24),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Padding(
-                                    padding: const EdgeInsets.all(12),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                  // Hero Banner: "Learn Smarter, Grow Better"
+                                  Container(
+                                    margin: const EdgeInsets.fromLTRB(14, 2, 14, 10),
+                                    padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+                                    decoration: BoxDecoration(
+                                      gradient: const LinearGradient(
+                                        colors: [Color(0xFF4F46E5), Color(0xFF6D48F5), Color(0xFF8B5CF6)],
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                      ),
+                                      borderRadius: BorderRadius.circular(20),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: AppDesign.primary.withOpacity(0.28),
+                                          blurRadius: 14,
+                                          offset: const Offset(0, 5),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Row(
                                       children: [
-                                        ...q.options.asMap().entries.map((e) {
-                                          final isCorrect = e.key == q.correctOptionIndex;
-                                          return Padding(
-                                            padding: const EdgeInsets.symmetric(vertical: 2),
-                                            child: Row(
-                                              children: [
-                                                Icon(
-                                                  isCorrect ? Icons.check_circle : Icons.radio_button_unchecked,
-                                                  size: 16,
-                                                  color: isCorrect ? Colors.green : Colors.grey,
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              const Text(
+                                                'Learn Smarter,\nGrow Better',
+                                                style: TextStyle(
+                                                  fontSize: 18.5,
+                                                  fontWeight: FontWeight.w800,
+                                                  height: 1.15,
+                                                  color: Colors.white,
                                                 ),
-                                                const SizedBox(width: 6),
-                                                Expanded(
-                                                  child: Text(
-                                                    e.value,
-                                                    style: TextStyle(
-                                                      fontWeight: isCorrect ? FontWeight.bold : FontWeight.normal,
-                                                      color: isCorrect ? Colors.green.shade800 : null,
-                                                      fontSize: 12,
-                                                    ),
+                                              ),
+                                              const SizedBox(height: 5),
+                                              Text(
+                                                'Your smart study companion',
+                                                style: TextStyle(
+                                                  fontSize: 11.5,
+                                                  color: Colors.white.withOpacity(0.9),
+                                                  fontWeight: FontWeight.w500,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 12),
+                                              ElevatedButton(
+                                                style: ElevatedButton.styleFrom(
+                                                  backgroundColor: Colors.white,
+                                                  foregroundColor: AppDesign.primary,
+                                                  elevation: 0,
+                                                  visualDensity: VisualDensity.compact,
+                                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                                                  shape: RoundedRectangleBorder(
+                                                    borderRadius: BorderRadius.circular(20),
                                                   ),
+                                                ),
+                                                onPressed: () => _eduTabController.animateTo(1),
+                                                child: const Row(
+                                                  mainAxisSize: MainAxisSize.min,
+                                                  children: [
+                                                    Text(
+                                                      'Explore',
+                                                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+                                                    ),
+                                                    SizedBox(width: 5),
+                                                    Icon(Icons.arrow_forward_rounded, size: 15),
+                                                  ],
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        _buildHeroIllustration(),
+                                      ],
+                                    ),
+                                  ),
+
+                                  // Search Bar + Filter Button Row
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Container(
+                                            decoration: BoxDecoration(
+                                              color: isDark ? AppDesign.cardDark : Colors.white,
+                                              borderRadius: BorderRadius.circular(16),
+                                              border: Border.all(
+                                                color: isDark ? Colors.white10 : AppDesign.borderLight,
+                                              ),
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: Colors.black.withOpacity(0.03),
+                                                  blurRadius: 8,
+                                                  offset: const Offset(0, 2),
                                                 ),
                                               ],
                                             ),
-                                          );
-                                        }),
-                                        if (q.explanation.isNotEmpty) ...[
-                                          const SizedBox(height: 8),
-                                          Container(
-                                            padding: const EdgeInsets.all(8),
-                                            decoration: BoxDecoration(
-                                              color: Colors.blue.withOpacity(0.08),
-                                              borderRadius: BorderRadius.circular(8),
-                                            ),
-                                            child: Text(
-                                              '💡 Explanation: ${q.explanation}',
-                                              style: const TextStyle(fontSize: 11, color: Color(0xFF5B3DF5)),
+                                            child: TextField(
+                                              onChanged: (val) => setState(() => _searchQuery = val),
+                                              style: const TextStyle(fontSize: 12.5),
+                                              decoration: const InputDecoration(
+                                                hintText: 'Search subjects, topics (e.g. Data Structures...)',
+                                                hintStyle: TextStyle(fontSize: 12, color: AppDesign.textSecondary),
+                                                prefixIcon: Icon(Icons.search_rounded, size: 20, color: AppDesign.textSecondary),
+                                                border: InputBorder.none,
+                                                contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                              ),
                                             ),
                                           ),
-                                        ],
+                                        ),
+                                        const SizedBox(width: 8),
+                                        InkWell(
+                                          onTap: _showCategoryFilterSheet,
+                                          borderRadius: BorderRadius.circular(14),
+                                          child: Container(
+                                            width: 44,
+                                            height: 44,
+                                            decoration: BoxDecoration(
+                                              color: _categoryFilterMode != 'all'
+                                                  ? AppDesign.primary
+                                                  : (isDark ? AppDesign.cardDark : Colors.white),
+                                              borderRadius: BorderRadius.circular(14),
+                                              border: Border.all(
+                                                color: isDark ? Colors.white10 : AppDesign.borderLight,
+                                              ),
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: Colors.black.withOpacity(0.04),
+                                                  blurRadius: 8,
+                                                  offset: const Offset(0, 2),
+                                                ),
+                                              ],
+                                            ),
+                                            child: Icon(
+                                              Icons.tune_rounded,
+                                              size: 20,
+                                              color: _categoryFilterMode != 'all'
+                                                  ? Colors.white
+                                                  : (isDark ? Colors.white : AppDesign.primary),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+
+                                  // ==================== CATEGORIES HEADER + PASTEL GRID ====================
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                                    child: Row(
+                                      children: [
+                                        const Icon(Icons.layers_rounded, color: AppDesign.primary, size: 20),
+                                        const SizedBox(width: 7),
+                                        Text(
+                                          'Categories',
+                                          style: AppDesign.sectionTitle(isDark).copyWith(fontSize: 15),
+                                        ),
+                                        const Spacer(),
+                                        if (settings.canManageFolders)
+                                          InkWell(
+                                            onTap: _showAddCategoryDialog,
+                                            borderRadius: BorderRadius.circular(18),
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                              decoration: BoxDecoration(
+                                                color: isDark ? AppDesign.cardDark : Colors.white,
+                                                borderRadius: BorderRadius.circular(18),
+                                                border: Border.all(
+                                                  color: isDark ? Colors.white12 : AppDesign.primary.withOpacity(0.25),
+                                                ),
+                                              ),
+                                              child: const Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Icon(Icons.add_rounded, size: 15, color: AppDesign.primary),
+                                                  SizedBox(width: 3),
+                                                  Text(
+                                                    'Add Category',
+                                                    style: TextStyle(
+                                                      fontSize: 11.5,
+                                                      fontWeight: FontWeight.w700,
+                                                      color: AppDesign.primary,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+
+                                  if (filteredCategories.isEmpty)
+                                    Container(
+                                      margin: const EdgeInsets.symmetric(horizontal: 14),
+                                      padding: const EdgeInsets.all(24),
+                                      decoration: AppDesign.cardDecoration(isDark),
+                                      child: Center(
+                                        child: Column(
+                                          children: [
+                                            const Icon(Icons.category_outlined, size: 42, color: Colors.grey),
+                                            const SizedBox(height: 8),
+                                            const Text('No categories found.'),
+                                            if (settings.canManageFolders) ...[
+                                              const SizedBox(height: 8),
+                                              ElevatedButton.icon(
+                                                style: ElevatedButton.styleFrom(
+                                                  backgroundColor: AppDesign.primary,
+                                                  foregroundColor: Colors.white,
+                                                ),
+                                                icon: const Icon(Icons.add, size: 16),
+                                                label: const Text('Add Category'),
+                                                onPressed: _showAddCategoryDialog,
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                      ),
+                                    )
+                                  else ...[
+                                    Builder(
+                                      builder: (ctx) {
+                                        final selectedCat = filteredCategories.firstWhere(
+                                          (c) => c.id == _selectedCategoryId,
+                                          orElse: () => filteredCategories.first,
+                                        );
+                                        final subs = _subcategoriesMap[selectedCat.id] ?? [];
+                                        final visibleCats = filteredCategories.length > 7
+                                            ? filteredCategories.take(7).toList()
+                                            : filteredCategories;
+                                        final totalGridItems = visibleCats.length + 1; // +1 for "More Categories"
+
+                                        return Column(
+                                          children: [
+                                            GridView.builder(
+                                              shrinkWrap: true,
+                                              physics: const NeverScrollableScrollPhysics(),
+                                              padding: const EdgeInsets.symmetric(horizontal: 14),
+                                              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                                                crossAxisCount: 4,
+                                                crossAxisSpacing: 8,
+                                                mainAxisSpacing: 8,
+                                                childAspectRatio: 0.78,
+                                              ),
+                                              itemCount: totalGridItems,
+                                              itemBuilder: (ctx, idx) {
+                                                if (idx == visibleCats.length) {
+                                                  return _buildMoreCategoriesTile(isDark);
+                                                }
+                                                final cat = visibleCats[idx];
+                                                final catSubs = _subcategoriesMap[cat.id] ?? [];
+                                                final isSelected = cat.id == selectedCat.id;
+                                                return _buildGridCategoryTile(
+                                                  cat: cat,
+                                                  subs: catSubs,
+                                                  colorIndex: idx,
+                                                  isSelected: isSelected,
+                                                  settings: settings,
+                                                  isDark: isDark,
+                                                );
+                                              },
+                                            ),
+                                            const SizedBox(height: 12),
+                                            // Selected Category Panel (Subcategories List + Actions + Start Quiz)
+                                            _buildSelectedCategoryPanel(
+                                              cat: selectedCat,
+                                              subcategories: subs,
+                                              settings: settings,
+                                              isDark: isDark,
+                                            ),
+                                          ],
+                                        );
+                                      },
+                                    ),
+                                  ],
+                                  const SizedBox(height: 14),
+
+                                  // ==================== QUICK ACTIONS SECTION (Matches Screenshot) ====================
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                                    child: Row(
+                                      children: [
+                                        const Icon(Icons.bolt_rounded, color: AppDesign.primary, size: 20),
+                                        const SizedBox(width: 5),
+                                        Text('Quick Actions', style: AppDesign.sectionTitle(isDark).copyWith(fontSize: 15)),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  SizedBox(
+                                    height: 86,
+                                    child: ListView(
+                                      scrollDirection: Axis.horizontal,
+                                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                                      children: [
+                                        if (settings.canManageFolders)
+                                          _buildQuickActionSquare(
+                                            icon: Icons.folder_outlined,
+                                            label: '+ Subcategory',
+                                            bgColor: const Color(0xFFF3EFFE),
+                                            iconColor: AppDesign.primary,
+                                            isDark: isDark,
+                                            onTap: () {
+                                              if (filteredCategories.isNotEmpty) {
+                                                final cat = filteredCategories.firstWhere(
+                                                  (c) => c.id == _selectedCategoryId,
+                                                  orElse: () => filteredCategories.first,
+                                                );
+                                                _showAddSubcategoryDialog(cat);
+                                              }
+                                            },
+                                          ),
+                                        if (settings.canManageFiles)
+                                          _buildQuickActionSquare(
+                                            icon: Icons.upload_file_rounded,
+                                            label: 'Import PDFs',
+                                            bgColor: const Color(0xFFEAF3FF),
+                                            iconColor: const Color(0xFF0284C7),
+                                            isDark: isDark,
+                                            onTap: () {
+                                              if (filteredCategories.isNotEmpty) {
+                                                final cat = filteredCategories.firstWhere(
+                                                  (c) => c.id == _selectedCategoryId,
+                                                  orElse: () => filteredCategories.first,
+                                                );
+                                                _importPdfIntoCategory(cat);
+                                              }
+                                            },
+                                          ),
+                                        if (settings.isAiEnabled && settings.isAiQuizEnabled && settings.canEdit)
+                                          _buildQuickActionSquare(
+                                            icon: Icons.auto_awesome_rounded,
+                                            label: 'AI Quiz',
+                                            bgColor: const Color(0xFFFDF2F8),
+                                            iconColor: const Color(0xFFDB2777),
+                                            isDark: isDark,
+                                            onTap: () {
+                                              showDialog(
+                                                context: context,
+                                                builder: (_) => AiQuizModal(
+                                                  examId: study.selectedExam?.id,
+                                                  onGenerated: _loadAllStudyData,
+                                                ),
+                                              );
+                                            },
+                                          ),
+                                        if (settings.canManageFiles)
+                                          _buildQuickActionSquare(
+                                            icon: Icons.table_chart_rounded,
+                                            label: 'Import CSV Quiz',
+                                            bgColor: const Color(0xFFE8FAF0),
+                                            iconColor: const Color(0xFF059669),
+                                            isDark: isDark,
+                                            onTap: () {
+                                              showDialog(
+                                                context: context,
+                                                builder: (_) => ImportQuestionsDialog(
+                                                  examId: study.selectedExam?.id,
+                                                  onImported: _loadAllStudyData,
+                                                ),
+                                              );
+                                            },
+                                          ),
+                                        _buildQuickActionSquare(
+                                          icon: Icons.bar_chart_rounded,
+                                          label: 'Study Analytics',
+                                          bgColor: const Color(0xFFFFF3E6),
+                                          iconColor: const Color(0xFFEA580C),
+                                          isDark: isDark,
+                                          onTap: () {
+                                            showDialog(
+                                              context: context,
+                                              builder: (_) => ExamAnalyticsModal(onRefresh: _loadAllStudyData),
+                                            );
+                                          },
+                                        ),
+                                        _buildQuickActionSquare(
+                                          icon: Icons.play_arrow_rounded,
+                                          label: 'Practice Test',
+                                          bgColor: const Color(0xFFEEF2FF),
+                                          iconColor: const Color(0xFF4F46E5),
+                                          isDark: isDark,
+                                          onTap: () => _showStartPracticeQuiz(),
+                                        ),
+                                        if (settings.canEdit)
+                                          _buildQuickActionSquare(
+                                            icon: Icons.add_circle_outline_rounded,
+                                            label: '+ Question',
+                                            bgColor: const Color(0xFFF0FDF4),
+                                            iconColor: const Color(0xFF16A34A),
+                                            isDark: isDark,
+                                            onTap: () {
+                                              showDialog(
+                                                context: context,
+                                                builder: (_) => QuestionModal(
+                                                  examId: study.selectedExam?.id,
+                                                  onSaved: _loadAllStudyData,
+                                                ),
+                                              );
+                                            },
+                                          ),
+                                        _buildQuickActionSquare(
+                                          icon: Icons.lock_rounded,
+                                          label: 'Vault',
+                                          bgColor: const Color(0xFFF3EFFE),
+                                          iconColor: AppDesign.primary,
+                                          isDark: isDark,
+                                          onTap: () {
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(builder: (_) => const DocumentVaultScreen()),
+                                            );
+                                          },
+                                        ),
+                                        _buildQuickActionSquare(
+                                          icon: Icons.menu_book_rounded,
+                                          label: 'E Book',
+                                          bgColor: const Color(0xFFE8FAF0),
+                                          iconColor: AppDesign.greenAccent,
+                                          isDark: isDark,
+                                          onTap: () {
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(builder: (_) => const EbookLibraryScreen()),
+                                            );
+                                          },
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+
+                                  // ==================== TRACK YOUR PROGRESS CARD (Bottom Banner matching Screenshot) ====================
+                                  Container(
+                                    margin: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                                    decoration: AppDesign.cardDecoration(isDark, radius: 18),
+                                    child: Row(
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.all(10),
+                                          decoration: BoxDecoration(
+                                            color: AppDesign.primary.withOpacity(0.12),
+                                            borderRadius: BorderRadius.circular(14),
+                                          ),
+                                          child: const Icon(Icons.track_changes_rounded, color: AppDesign.primary, size: 22),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                'Track Your Progress',
+                                                style: AppDesign.cardTitle(isDark).copyWith(fontSize: 13.5),
+                                              ),
+                                              const SizedBox(height: 2),
+                                              const Text(
+                                                'View performance & improve learning',
+                                                style: TextStyle(fontSize: 10.5, color: AppDesign.textSecondary),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        ElevatedButton(
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: AppDesign.primary,
+                                            foregroundColor: Colors.white,
+                                            elevation: 0,
+                                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                                          ),
+                                          onPressed: () {
+                                            showDialog(
+                                              context: context,
+                                              builder: (_) => ExamAnalyticsModal(onRefresh: _loadAllStudyData),
+                                            );
+                                          },
+                                          child: const Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text('View Stats', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                              SizedBox(width: 4),
+                                              Icon(Icons.arrow_forward_rounded, size: 14),
+                                            ],
+                                          ),
+                                        ),
                                       ],
                                     ),
                                   ),
                                 ],
                               ),
-                            );
-                          },
-                        ),
-                      const SizedBox(height: 40),
-                    ],
+                            ),
+                          ),
+
+                          // ==================== TOP TAB 2: QUIZ (Full QuizHub merged into Study) ====================
+                          const QuizHubScreen(embeddedInEduSpace: true),
+
+                          // ==================== TOP TAB 3: MISTAKE BANK ====================
+                          RefreshIndicator(
+                            onRefresh: _loadAllStudyData,
+                            child: SingleChildScrollView(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              padding: const EdgeInsets.only(top: 10, bottom: 40),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                                    child: Container(
+                                      padding: const EdgeInsets.all(14),
+                                      decoration: AppDesign.cardDecoration(isDark),
+                                      child: Row(
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.all(9),
+                                            decoration: BoxDecoration(
+                                              color: Colors.deepOrange.withOpacity(0.12),
+                                              borderRadius: BorderRadius.circular(12),
+                                            ),
+                                            child: const Icon(Icons.error_outline_rounded, color: Colors.deepOrange, size: 22),
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  'Mistake Bank (${_mistakeQuestions.length})',
+                                                  style: AppDesign.sectionTitle(isDark).copyWith(fontSize: 14.5),
+                                                ),
+                                                const Text(
+                                                  'Review and master your weak questions',
+                                                  style: TextStyle(fontSize: 11, color: AppDesign.textSecondary),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          if (_mistakeQuestions.isNotEmpty)
+                                            ElevatedButton.icon(
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor: Colors.deepOrange,
+                                                foregroundColor: Colors.white,
+                                                visualDensity: VisualDensity.compact,
+                                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                              ),
+                                              icon: const Icon(Icons.refresh_rounded, size: 16),
+                                              label: const Text('Revise All', style: TextStyle(fontWeight: FontWeight.bold)),
+                                              onPressed: () {
+                                                _showStartPracticeQuiz(
+                                                  customQuestions: _mistakeQuestions,
+                                                  titlePrefix: 'Mistakes Revision',
+                                                );
+                                              },
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  if (_mistakeQuestions.isEmpty)
+                                    Container(
+                                      margin: const EdgeInsets.symmetric(horizontal: 14),
+                                      padding: const EdgeInsets.all(24),
+                                      decoration: AppDesign.cardDecoration(isDark),
+                                      child: const Center(
+                                        child: Column(
+                                          children: [
+                                            Icon(Icons.check_circle_outline_rounded, size: 48, color: Color(0xFF10B981)),
+                                            SizedBox(height: 8),
+                                            Text('Great job! No mistakes recorded.', style: TextStyle(fontWeight: FontWeight.bold)),
+                                            SizedBox(height: 4),
+                                            Text(
+                                              'Questions you answer incorrectly will appear here for targeted revision.',
+                                              textAlign: TextAlign.center,
+                                              style: TextStyle(fontSize: 12, color: AppDesign.textSecondary),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    )
+                                  else
+                                    ListView.builder(
+                                      shrinkWrap: true,
+                                      physics: const NeverScrollableScrollPhysics(),
+                                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                                      itemCount: _mistakeQuestions.length,
+                                      itemBuilder: (ctx, idx) {
+                                        final q = _mistakeQuestions[idx];
+                                        return Container(
+                                          margin: const EdgeInsets.only(bottom: 10),
+                                          decoration: AppDesign.cardDecoration(isDark, radius: 16),
+                                          child: Theme(
+                                            data: Theme.of(ctx).copyWith(dividerColor: Colors.transparent),
+                                            child: ExpansionTile(
+                                              leading: CircleAvatar(
+                                                backgroundColor: Colors.red.withOpacity(0.12),
+                                                child: Text('${idx + 1}', style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+                                              ),
+                                              title: Text(q.questionText, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                                              subtitle: Text('Subject: ${q.subject}', style: const TextStyle(fontSize: 11, color: AppDesign.textSecondary)),
+                                              children: [
+                                                Padding(
+                                                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+                                                  child: Column(
+                                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                                    children: [
+                                                      ...q.options.asMap().entries.map((e) {
+                                                        final isCorrect = e.key == q.correctOptionIndex;
+                                                        return Padding(
+                                                          padding: const EdgeInsets.symmetric(vertical: 2),
+                                                          child: Row(
+                                                            children: [
+                                                              Icon(
+                                                                isCorrect ? Icons.check_circle : Icons.radio_button_unchecked,
+                                                                size: 16,
+                                                                color: isCorrect ? Colors.green : Colors.grey,
+                                                              ),
+                                                              const SizedBox(width: 6),
+                                                              Expanded(
+                                                                child: Text(
+                                                                  e.value,
+                                                                  style: TextStyle(
+                                                                    fontWeight: isCorrect ? FontWeight.bold : FontWeight.normal,
+                                                                    color: isCorrect ? (isDark ? Colors.greenAccent : Colors.green.shade800) : null,
+                                                                    fontSize: 12,
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                            ],
+                                                          ),
+                                                        );
+                                                      }),
+                                                      if (q.explanation.isNotEmpty) ...[
+                                                        const SizedBox(height: 8),
+                                                        Container(
+                                                          width: double.infinity,
+                                                          padding: const EdgeInsets.all(10),
+                                                          decoration: BoxDecoration(
+                                                            color: AppDesign.primary.withOpacity(0.08),
+                                                            borderRadius: BorderRadius.circular(10),
+                                                          ),
+                                                          child: Text(
+                                                            '💡 Explanation: ${q.explanation}',
+                                                            style: TextStyle(
+                                                              fontSize: 11.5,
+                                                              color: isDark ? const Color(0xFFC4B5FD) : AppDesign.primary,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ],
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSegmentedPillTab({
+    required int index,
+    required int activeIndex,
+    required IconData icon,
+    required String label,
+    required bool isDark,
+  }) {
+    final isSelected = activeIndex == index;
+    return InkWell(
+      onTap: () => _eduTabController.animateTo(index),
+      borderRadius: BorderRadius.circular(22),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+        decoration: BoxDecoration(
+          gradient: isSelected
+              ? const LinearGradient(
+                  colors: [Color(0xFF5B3DF5), Color(0xFF7C3AED)],
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                )
+              : null,
+          color: isSelected ? null : (isDark ? AppDesign.cardDark : Colors.white),
+          borderRadius: BorderRadius.circular(22),
+          border: isSelected
+              ? null
+              : Border.all(color: isDark ? Colors.white10 : AppDesign.borderLight),
+          boxShadow: [
+            BoxShadow(
+              color: isSelected
+                  ? AppDesign.primary.withOpacity(0.28)
+                  : Colors.black.withOpacity(0.04),
+              blurRadius: isSelected ? 8 : 5,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 16,
+              color: isSelected ? Colors.white : (isDark ? Colors.white70 : const Color(0xFF334155)),
+            ),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: isSelected ? Colors.white : (isDark ? Colors.white70 : const Color(0xFF334155)),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeroIllustration() {
+    return SizedBox(
+      width: 102,
+      height: 92,
+      child: Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            right: 6,
+            bottom: 4,
+            child: Container(
+              width: 78,
+              height: 54,
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.14),
+                borderRadius: BorderRadius.circular(18),
+              ),
+            ),
+          ),
+          // Lightbulb glow
+          Positioned(
+            left: 2,
+            top: 4,
+            child: Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFDE047).withOpacity(0.25),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.lightbulb_rounded, color: Color(0xFFFDE047), size: 22),
+            ),
+          ),
+          // Bottom orange book
+          Positioned(
+            right: 6,
+            bottom: 4,
+            child: Container(
+              width: 68,
+              height: 18,
+              decoration: BoxDecoration(
+                color: const Color(0xFFF97316),
+                borderRadius: BorderRadius.circular(5),
+                border: Border.all(color: Colors.white.withOpacity(0.4), width: 1),
+              ),
+            ),
+          ),
+          // Middle blue book
+          Positioned(
+            right: 10,
+            bottom: 20,
+            child: Container(
+              width: 64,
+              height: 16,
+              decoration: BoxDecoration(
+                color: const Color(0xFF38BDF8),
+                borderRadius: BorderRadius.circular(5),
+                border: Border.all(color: Colors.white.withOpacity(0.45), width: 1),
+              ),
+            ),
+          ),
+          // Graduation cap on top
+          const Positioned(
+            right: 14,
+            top: 4,
+            child: Icon(Icons.school_rounded, color: Colors.white, size: 48),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showCategoryFilterSheet() {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Filter & Sort Categories', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ChoiceChip(
+                    label: const Text('All Categories'),
+                    selected: _categoryFilterMode == 'all',
+                    onSelected: (_) {
+                      setState(() => _categoryFilterMode = 'all');
+                      Navigator.pop(ctx);
+                    },
                   ),
+                  ChoiceChip(
+                    label: const Text('Has PDFs / Files'),
+                    selected: _categoryFilterMode == 'has_pdfs',
+                    onSelected: (_) {
+                      setState(() => _categoryFilterMode = 'has_pdfs');
+                      Navigator.pop(ctx);
+                    },
+                  ),
+                  ChoiceChip(
+                    label: const Text('Has Quizzes'),
+                    selected: _categoryFilterMode == 'has_quizzes',
+                    onSelected: (_) {
+                      setState(() => _categoryFilterMode = 'has_quizzes');
+                      Navigator.pop(ctx);
+                    },
+                  ),
+                  ChoiceChip(
+                    label: const Text('Sort A → Z'),
+                    selected: _categoryFilterMode == 'az',
+                    onSelected: (_) {
+                      setState(() => _categoryFilterMode = 'az');
+                      Navigator.pop(ctx);
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              ListTile(
+                dense: true,
+                leading: const Icon(Icons.grid_view_rounded, color: AppDesign.primary),
+                title: const Text('Manage All Categories & Subcategories', style: TextStyle(fontWeight: FontWeight.w600)),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const CategoriesScreen()),
+                  ).then((_) => _loadAllStudyData());
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMoreCategoriesTile(bool isDark) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const CategoriesScreen()),
+        ).then((_) => _loadAllStudyData());
+      },
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(9, 9, 7, 8),
+        decoration: BoxDecoration(
+          color: isDark ? AppDesign.cardDark : Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isDark ? Colors.white12 : AppDesign.borderLight,
+            width: 0.9,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.03),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                color: AppDesign.primary.withOpacity(0.12),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(Icons.grid_view_rounded, size: 17, color: AppDesign.primary),
+            ),
+            Text(
+              'More\nCategories',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppDesign.cardTitle(isDark).copyWith(fontSize: 10.5, height: 1.15),
+            ),
+            const Align(
+              alignment: Alignment.centerRight,
+              child: Icon(Icons.chevron_right_rounded, size: 14, color: AppDesign.primary),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQuickActionSquare({
+    required IconData icon,
+    required String label,
+    required Color bgColor,
+    required Color iconColor,
+    required bool isDark,
+    required VoidCallback onTap,
+  }) {
+    return Container(
+      width: 78,
+      margin: const EdgeInsets.only(right: 8),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+          decoration: BoxDecoration(
+            color: isDark ? AppDesign.cardDark : bgColor,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: isDark ? iconColor.withOpacity(0.28) : iconColor.withOpacity(0.14),
+            ),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: iconColor.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, size: 18, color: iconColor),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 9.8,
+                  height: 1.1,
+                  fontWeight: FontWeight.w700,
+                  color: isDark ? Colors.white : const Color(0xFF1E293B),
                 ),
               ),
             ],
           ),
+        ),
+      ),
     );
   }
 
@@ -1369,15 +1711,16 @@ class _StudyHubScreenState extends State<StudyHubScreen>
   Widget _buildGridCategoryTile({
     required Category cat,
     required List<Category> subs,
+    required int colorIndex,
     required bool isSelected,
     required SettingsProvider settings,
     required bool isDark,
   }) {
-    final catColor = parseCategoryColor(cat.color);
+    final pastel = _categoryPastelThemes[colorIndex % _categoryPastelThemes.length];
     final topicCount = subs.length;
 
     return InkWell(
-      borderRadius: BorderRadius.circular(AppDesign.tileRadius),
+      borderRadius: BorderRadius.circular(14),
       onTap: () {
         if (isSelected) {
           Navigator.push(
@@ -1391,90 +1734,78 @@ class _StudyHubScreenState extends State<StudyHubScreen>
       onLongPress: settings.canEdit ? () => _showRenameCategoryDialog(cat) : null,
       child: Container(
         key: ValueKey(cat.id ?? cat.title),
-        padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
+        padding: const EdgeInsets.fromLTRB(8, 8, 6, 7),
         decoration: BoxDecoration(
-          color: isSelected
-              ? (isDark ? catColor.withOpacity(0.18) : AppDesign.purpleBg)
-              : (isDark ? AppDesign.cardDark : Colors.white),
-          borderRadius: BorderRadius.circular(AppDesign.tileRadius),
+          color: isDark
+              ? (isSelected ? pastel.accent.withOpacity(0.22) : AppDesign.cardDark)
+              : pastel.bg,
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: isSelected
-                ? AppDesign.primary
-                : (isDark ? Colors.white.withOpacity(0.08) : AppDesign.borderLight),
-            width: isSelected ? 1.5 : 0.9,
+                ? pastel.accent
+                : (isDark ? Colors.white10 : Colors.white),
+            width: isSelected ? 1.5 : 1.0,
           ),
           boxShadow: [
             BoxShadow(
               color: isSelected
-                  ? AppDesign.primary.withOpacity(0.10)
-                  : (isDark ? Colors.black.withOpacity(0.18) : AppDesign.primary.withOpacity(0.04)),
-              blurRadius: isSelected ? 10 : 8,
+                  ? pastel.accent.withOpacity(0.16)
+                  : Colors.black.withOpacity(0.03),
+              blurRadius: isSelected ? 8 : 5,
               offset: const Offset(0, 2),
             ),
           ],
         ),
         child: Stack(
+          clipBehavior: Clip.none,
           children: [
             Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                const SizedBox(height: 1),
                 CategoryVisualBadge(
                   category: cat,
-                  size: 40,
-                  borderRadius: 12,
+                  size: 30,
+                  borderRadius: 9,
                 ),
                 Text(
                   cat.title,
                   maxLines: 2,
-                  textAlign: TextAlign.center,
                   overflow: TextOverflow.ellipsis,
                   style: AppDesign.cardTitle(isDark).copyWith(
-                    fontSize: 11.5,
+                    fontSize: 10.4,
                     height: 1.15,
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? Colors.white.withOpacity(0.08)
-                        : AppDesign.purpleBg,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          '$topicCount Topics',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w700,
-                            color: isDark ? Colors.white70 : AppDesign.primary,
-                          ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '$topicCount Subcategories',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 8.2,
+                          fontWeight: FontWeight.w600,
+                          color: isDark ? Colors.white60 : AppDesign.textSecondary,
                         ),
                       ),
-                      const SizedBox(width: 2),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        size: 12,
-                        color: isDark ? Colors.white70 : AppDesign.primary,
-                      ),
-                    ],
-                  ),
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 13,
+                      color: pastel.accent,
+                    ),
+                  ],
                 ),
               ],
             ),
             if (settings.canEdit)
               Positioned(
-                top: -6,
-                right: -6,
+                top: -8,
+                right: -8,
                 child: PopupMenuButton<String>(
-                  icon: Icon(Icons.more_vert, size: 15, color: Colors.grey.shade500),
+                  icon: Icon(Icons.more_horiz, size: 14, color: Colors.grey.shade500),
                   padding: EdgeInsets.zero,
                   onSelected: (val) {
                     if (val == 'edit') {
@@ -2022,143 +2353,6 @@ class _StudyHubScreenState extends State<StudyHubScreen>
             Text(
               label,
               style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: color),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFilterTab(int index, String label) {
-    final isSelected = _selectedFilterTab == index;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Expanded(
-      child: InkWell(
-        onTap: () => setState(() => _selectedFilterTab = index),
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: isSelected
-                ? const Color(0xFF5B3DF5)
-                : (isDark ? const Color(0xFF1E293B) : Colors.white),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: isSelected
-                  ? const Color(0xFF5B3DF5)
-                  : (isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
-            ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
-              color: isSelected
-                  ? Colors.white
-                  : (isDark ? Colors.white70 : const Color(0xFF475569)),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildEduToolTile({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required Color bgColor,
-    required Color iconColor,
-    required bool isDark,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppDesign.tileRadius),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
-        decoration: BoxDecoration(
-          color: isDark ? AppDesign.cardDark : bgColor,
-          borderRadius: BorderRadius.circular(AppDesign.tileRadius),
-          border: Border.all(
-            color: isDark ? iconColor.withOpacity(0.25) : AppDesign.borderLight,
-            width: 0.9,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: isDark ? Colors.black.withOpacity(0.18) : AppDesign.primary.withOpacity(0.04),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(7),
-              decoration: BoxDecoration(
-                color: iconColor.withOpacity(0.15),
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: Icon(icon, color: iconColor, size: 18),
-            ),
-            const SizedBox(width: 9),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppDesign.cardTitle(isDark).copyWith(fontSize: 12.2),
-                  ),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppDesign.cardSubtitle.copyWith(fontSize: 9.8),
-                  ),
-                ],
-              ),
-            ),
-            Icon(Icons.chevron_right_rounded, size: 17, color: iconColor),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildActionPill({
-    required IconData icon,
-    required String label,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: color.withOpacity(0.1),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: color.withOpacity(0.35), width: 1),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 15, color: color),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                color: color,
-              ),
             ),
           ],
         ),

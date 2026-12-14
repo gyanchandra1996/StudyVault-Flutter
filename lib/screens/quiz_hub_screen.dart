@@ -58,6 +58,11 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
       length: widget.embeddedInEduSpace ? 2 : 3,
       vsync: this,
     );
+    _tabController.addListener(() {
+      if (mounted && !_tabController.indexIsChanging) {
+        setState(() {});
+      }
+    });
     _loadQuizData(showLoading: true);
   }
 
@@ -256,7 +261,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
       );
       final file = await MasterExcelService.exportCurrentMasterWorkbook();
       if (!mounted) return;
-      await ShareService.shareFile(file.path, title: 'GyanSetu_Master_Data_Export.xlsx');
+      await ShareService.shareFile(file.path, title: 'SmartDesk_Master_Data_Export.xlsx');
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -617,12 +622,6 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
     final filteredMistakes = _filteredMistakes;
     final filteredQuestions = _filteredQuestions;
 
-    final quizTabs = <Tab>[
-      Tab(text: 'Quizzes & Tests (${_selectedCategory == null ? _categories.where((c) => _questionCountForCategory(c) > 0).length : _filteredSavedItems.length + (filteredQuestions.isNotEmpty ? 2 : 0)})'),
-      if (!widget.embeddedInEduSpace) Tab(text: 'Mistake Bank (${filteredMistakes.length})'),
-      Tab(text: 'Question Bank (${filteredQuestions.length})'),
-    ];
-
     final List<Widget> actionWidgets = [
       if (settings.canEdit)
         IconButton(
@@ -713,26 +712,20 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
         ),
     ];
 
+    final quizTabItems = <(IconData, String)>[
+      (
+        Icons.quiz_rounded,
+        'Quizzes & Tests (${_selectedCategory == null ? _categories.where((c) => _questionCountForCategory(c) > 0).length : _filteredSavedItems.length + (filteredQuestions.isNotEmpty ? 2 : 0)})',
+      ),
+      if (!widget.embeddedInEduSpace)
+        (Icons.error_outline_rounded, 'Mistake Bank (${filteredMistakes.length})'),
+      (Icons.library_books_rounded, 'Question Bank (${filteredQuestions.length})'),
+    ];
+
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F5FF),
+      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF5F3FF),
       appBar: widget.embeddedInEduSpace
-          ? AppBar(
-              backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
-              automaticallyImplyLeading: false,
-              toolbarHeight: 46,
-              elevation: 0.5,
-              title: TabBar(
-                controller: _tabController,
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
-                indicatorColor: primaryBlue,
-                labelColor: primaryBlue,
-                unselectedLabelColor: isDark ? Colors.white60 : Colors.black54,
-                indicatorWeight: 2.5,
-                tabs: quizTabs,
-              ),
-              actions: actionWidgets,
-            )
+          ? null
           : AppBar(
               backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
               leading: widget.onOpenDrawer != null
@@ -743,26 +736,233 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                     )
                   : null,
               title: const Text('Assessments & Quizzes', style: TextStyle(fontWeight: FontWeight.bold)),
-              elevation: 0.5,
+              elevation: 0,
               actions: actionWidgets,
-              bottom: TabBar(
-                controller: _tabController,
-                indicatorColor: primaryBlue,
-                labelColor: primaryBlue,
-                unselectedLabelColor: isDark ? Colors.white60 : Colors.black54,
-                indicatorWeight: 3,
-                tabs: quizTabs,
-              ),
             ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : Column(
               children: [
+                // Modern Segmented Sub-Tab Pill Strip + Tools Row
+                Container(
+                  padding: const EdgeInsets.fromLTRB(14, 6, 10, 8),
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF1E293B) : Colors.white.withOpacity(0.85),
+                    border: Border(
+                      bottom: BorderSide(
+                        color: isDark ? Colors.white10 : AppDesign.borderLight,
+                      ),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: AnimatedBuilder(
+                          animation: _tabController,
+                          builder: (context, _) {
+                            return SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                children: List.generate(quizTabItems.length, (i) {
+                                  final item = quizTabItems[i];
+                                  final isSel = _tabController.index == i;
+                                  return Padding(
+                                    padding: const EdgeInsets.only(right: 6),
+                                    child: InkWell(
+                                      onTap: () => _tabController.animateTo(i),
+                                      borderRadius: BorderRadius.circular(18),
+                                      child: AnimatedContainer(
+                                        duration: const Duration(milliseconds: 180),
+                                        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                                        decoration: BoxDecoration(
+                                          gradient: isSel
+                                              ? const LinearGradient(
+                                                  colors: [Color(0xFF5B3DF5), Color(0xFF7C3AED)],
+                                                )
+                                              : null,
+                                          color: isSel
+                                              ? null
+                                              : (isDark ? AppDesign.scaffoldDark : const Color(0xFFF3F1FF)),
+                                          borderRadius: BorderRadius.circular(18),
+                                          border: isSel
+                                              ? null
+                                              : Border.all(
+                                                  color: isDark ? Colors.white10 : AppDesign.borderLight,
+                                                ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              item.$1,
+                                              size: 14,
+                                              color: isSel ? Colors.white : (isDark ? Colors.white70 : primaryBlue),
+                                            ),
+                                            const SizedBox(width: 5),
+                                            Text(
+                                              item.$2,
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: isSel ? Colors.white : (isDark ? Colors.white70 : const Color(0xFF334155)),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                }),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      if (widget.embeddedInEduSpace) ...actionWidgets,
+                    ],
+                  ),
+                ),
+
+                // Quiz Summary & Quick Launch Banner
+                Container(
+                  margin: const EdgeInsets.fromLTRB(14, 8, 14, 6),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: isDark
+                          ? const [Color(0xFF2E225D), Color(0xFF1E1B4B)]
+                          : const [Color(0xFF5B3DF5), Color(0xFF7C3AED)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: [
+                      BoxShadow(
+                        color: primaryBlue.withOpacity(0.22),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.16),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Icon(Icons.emoji_events_rounded, color: Colors.amberAccent, size: 20),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _selectedCategory != null
+                                      ? '${_selectedCategory!.title} Quiz Hub'
+                                      : 'Practice & Mock Assessments',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 13.8,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                Text(
+                                  '${filteredQuestions.length} Questions • ${filteredResults.length} Completed • ${filteredMistakes.length} Mistakes',
+                                  style: TextStyle(
+                                    color: Colors.white.withOpacity(0.85),
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.white,
+                                foregroundColor: primaryBlue,
+                                elevation: 0,
+                                visualDensity: VisualDensity.compact,
+                                padding: const EdgeInsets.symmetric(vertical: 9),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              ),
+                              icon: const Icon(Icons.quiz_outlined, size: 16),
+                              label: const Text('Start Quiz', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                              onPressed: () => _showStartPracticeQuiz(defaultUntimed: true),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF10B981),
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                visualDensity: VisualDensity.compact,
+                                padding: const EdgeInsets.symmetric(vertical: 9),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              ),
+                              icon: const Icon(Icons.timer_outlined, size: 16),
+                              label: const Text('Timed Test', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                              onPressed: () => _showStartPracticeQuiz(defaultUntimed: false),
+                            ),
+                          ),
+                          if (settings.isAiEnabled && settings.isAiQuizEnabled && settings.canEdit) ...[
+                            const SizedBox(width: 8),
+                            InkWell(
+                              onTap: () {
+                                showDialog(
+                                  context: context,
+                                  builder: (_) => AiQuizModal(
+                                    examId: study.selectedExam?.id,
+                                    initialCategory: _selectedCategory?.title,
+                                    initialCategoryId: _selectedCategory?.id,
+                                    onGenerated: _loadQuizData,
+                                  ),
+                                );
+                              },
+                              borderRadius: BorderRadius.circular(12),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.18),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: Colors.white.withOpacity(0.28)),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.auto_awesome, size: 16, color: Colors.amberAccent),
+                                    SizedBox(width: 4),
+                                    Text('AI', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+
                 // Category Selector Strip
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
-                  color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                  padding: const EdgeInsets.fromLTRB(14, 2, 14, 6),
                   child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(
@@ -770,11 +970,13 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                         Padding(
                           padding: const EdgeInsets.only(right: 8),
                           child: ChoiceChip(
-                            label: Text('All Categories (${_allQuestions.length})'),
+                            label: Text('All (${_allQuestions.length})'),
                             selected: _selectedCategory == null,
                             selectedColor: primaryBlue,
+                            backgroundColor: isDark ? AppDesign.cardDark : Colors.white,
+                            side: BorderSide(color: isDark ? Colors.white10 : AppDesign.borderLight),
                             labelStyle: TextStyle(
-                              fontSize: 12,
+                              fontSize: 11.5,
                               fontWeight: FontWeight.w600,
                               color: _selectedCategory == null
                                   ? Colors.white
@@ -793,8 +995,10 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                               label: Text('$labelPrefix${cat.title} ($qCount)'),
                               selected: isSel,
                               selectedColor: primaryBlue,
+                              backgroundColor: isDark ? AppDesign.cardDark : Colors.white,
+                              side: BorderSide(color: isDark ? Colors.white10 : AppDesign.borderLight),
                               labelStyle: TextStyle(
-                                fontSize: 12,
+                                fontSize: 11.5,
                                 fontWeight: FontWeight.w600,
                                 color: isSel
                                     ? Colors.white
@@ -813,8 +1017,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                 if (_selectedCategory != null)
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.fromLTRB(14, 4, 14, 6),
-                    color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                    padding: const EdgeInsets.fromLTRB(14, 2, 14, 6),
                     child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
@@ -855,63 +1058,6 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                       ),
                     ),
                   ),
-
-                // Top Quick Action Strip
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            side: const BorderSide(color: primaryBlue),
-                            foregroundColor: primaryBlue,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                          ),
-                          icon: const Icon(Icons.quiz_outlined, size: 17),
-                          label: const Text('Start Quiz', style: TextStyle(fontWeight: FontWeight.bold)),
-                          onPressed: () => _showStartPracticeQuiz(defaultUntimed: true),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: primaryBlue,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                          ),
-                          icon: const Icon(Icons.timer_outlined, size: 17),
-                          label: const Text('Start Assessment', style: TextStyle(fontWeight: FontWeight.bold)),
-                          onPressed: () => _showStartPracticeQuiz(defaultUntimed: false),
-                        ),
-                      ),
-                      if (settings.isAiEnabled && settings.isAiQuizEnabled && settings.canEdit) ...[
-                        const SizedBox(width: 8),
-                        IconButton.outlined(
-                          style: IconButton.styleFrom(
-                            side: const BorderSide(color: Colors.purple),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                          ),
-                          icon: const Icon(Icons.auto_awesome, size: 18, color: Colors.purple),
-                          tooltip: 'AI Quiz',
-                          onPressed: () {
-                            showDialog(
-                              context: context,
-                              builder: (_) => AiQuizModal(
-                                examId: study.selectedExam?.id,
-                                initialCategory: _selectedCategory?.title,
-                                initialCategoryId: _selectedCategory?.id,
-                                onGenerated: _loadQuizData,
-                              ),
-                            );
-                          },
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
 
                 Expanded(
                   child: TabBarView(

@@ -69,7 +69,7 @@ class AppLogo extends StatelessWidget {
             Row(
               children: [
                 Text(
-                  'GyanSetu',
+                  'SmartDesk',
                   style: TextStyle(
                     fontSize: size * 0.48,
                     fontWeight: FontWeight.w800,
@@ -96,7 +96,7 @@ class AppLogo extends StatelessWidget {
               ],
             ),
             Text(
-              'ज्ञानसेतु • Smart Exam Vault',
+              'SmartDesk • Smart Study & Exam Vault',
               style: TextStyle(
                 fontSize: size * 0.24,
                 fontWeight: FontWeight.w500,

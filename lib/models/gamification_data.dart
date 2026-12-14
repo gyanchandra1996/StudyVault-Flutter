@@ -32,7 +32,7 @@ class GamificationData {
     if (level < 3) return 'Novice Aspirant (आरंभिक)';
     if (level < 6) return 'Diligent Scholar (ज्ञान साधक)';
     if (level < 10) return 'Exam Strategist (परीक्षा रणनीतिकार)';
-    return 'GyanSetu Grandmaster (ज्ञानसेतु)';
+    return 'SmartDesk Grandmaster';
   }
 
   Map<String, dynamic> toMap() {

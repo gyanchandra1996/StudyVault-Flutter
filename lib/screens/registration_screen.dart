@@ -189,6 +189,16 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
   Widget _buildOnboardingShowcase(BuildContext context) {
     const slides = [
       (
+        title: 'Your Smart\nStudy Desk',
+        subtitle: 'Live Weather & AQI, interactive study calendar, exam countdowns, and 1-tap reading tracker.',
+        header: 'SmartDesk Home',
+      ),
+      (
+        title: 'Organized Notes,\nTopics & PDFs',
+        subtitle: 'Subject workspaces with pastel categories, nested topics, PDF imports, and mistake revision.',
+        header: 'Study • Notes',
+      ),
+      (
         title: 'All-in-one\nDocument Reader',
         subtitle: 'Open PDF, PPT, Word, Excel & TXT files seamlessly — even directly from your phone file manager.',
         header: 'All Document Reader',
@@ -196,12 +206,12 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
       (
         title: 'AI Quiz, Voice\nNotes & Flashcards',
         subtitle: 'Record lecture audio notes, generate smart quizzes, and revise anywhere completely offline.',
-        header: 'Study & Voice Hub',
+        header: 'Quiz & AI Tutor',
       ),
       (
-        title: 'Daily Quotes, GK\n& Exam Goals',
-        subtitle: 'Start every session with your selected GK topics, motivational quotes, and daily checklist reminders.',
-        header: 'Today’s Focus',
+        title: 'Daily Quotes, GK\n& Notifications',
+        subtitle: 'Start every morning with motivational quote notifications, GK facts, and daily checklist reminders.',
+        header: 'Quotes & Calendar',
       ),
     ];
 
@@ -230,7 +240,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                     const AppLogo(size: 30),
                     const SizedBox(width: 8),
                     const Text(
-                      'GyanSetu',
+                      'SmartDesk',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 16,
@@ -409,52 +419,53 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                       children: [
                         Row(
                           children: [
-                            const Icon(Icons.menu_rounded, size: 14, color: Color(0xFF1E293B)),
-                            const SizedBox(width: 6),
+                            const Icon(Icons.menu_rounded, size: 13, color: Color(0xFF1E293B)),
+                            const SizedBox(width: 5),
                             Expanded(
                               child: Text(
                                 headerTitle,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                  fontSize: 11,
+                                  fontSize: 10.5,
                                   fontWeight: FontWeight.w800,
                                   color: Color(0xFF0F172A),
                                 ),
                               ),
                             ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF5B3DF5).withOpacity(0.12),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: const Text(
+                                'AI',
+                                style: TextStyle(fontSize: 7.5, fontWeight: FontWeight.w800, color: Color(0xFF5B3DF5)),
+                              ),
+                            ),
                           ],
                         ),
-                        const SizedBox(height: 8),
-                        Container(
-                          height: 24,
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          decoration: BoxDecoration(
-                            color: Colors.grey.shade200,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Row(
-                            children: [
-                              Icon(Icons.search_rounded, size: 12, color: Colors.grey),
-                              SizedBox(width: 4),
-                              Text('Search...', style: TextStyle(fontSize: 9.5, color: Colors.grey)),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        ..._mockPhoneRows(slideIndex),
+                        const SizedBox(height: 7),
+                        Expanded(child: _buildPhoneScreenContent(slideIndex)),
                       ],
                     ),
                   ),
                 ),
               ),
 
-              // Floating 3D-style Badges matching Reference Screenshot
+              // Floating 3D-style Badges matching each screen
               Positioned(
                 left: 6,
                 top: 84 + bob,
                 child: _buildFloatingAppBadge(
-                  label: slideIndex == 0 ? 'W' : (slideIndex == 1 ? 'AI' : 'GK'),
+                  label: switch (slideIndex) {
+                    0 => 'AQI',
+                    1 => 'CS',
+                    2 => 'W',
+                    3 => 'AI',
+                    _ => 'GK',
+                  },
                   color: const Color(0xFF2563EB),
                   tilt: -0.14,
                 ),
@@ -463,7 +474,13 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                 right: 4,
                 top: 48 - bob,
                 child: _buildFloatingAppBadge(
-                  label: slideIndex == 0 ? 'PDF' : (slideIndex == 1 ? 'MIC' : 'Q'),
+                  label: switch (slideIndex) {
+                    0 => '28°',
+                    1 => 'NOTE',
+                    2 => 'PDF',
+                    3 => 'MIC',
+                    _ => '🔔',
+                  },
                   color: const Color(0xFFEF4444),
                   tilt: 0.12,
                   isLarge: true,
@@ -473,7 +490,13 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                 left: 16,
                 bottom: 54 - bob * 0.7,
                 child: _buildFloatingAppBadge(
-                  label: slideIndex == 0 ? 'P' : (slideIndex == 1 ? 'QZ' : '✓'),
+                  label: switch (slideIndex) {
+                    0 => 'CAL',
+                    1 => 'DB',
+                    2 => 'P',
+                    3 => 'QZ',
+                    _ => '✓',
+                  },
                   color: const Color(0xFFF97316),
                   tilt: 0.10,
                 ),
@@ -482,7 +505,13 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                 right: 10,
                 bottom: 84 + bob * 0.8,
                 child: _buildFloatingAppBadge(
-                  label: slideIndex == 0 ? 'X' : (slideIndex == 1 ? 'FC' : '★'),
+                  label: switch (slideIndex) {
+                    0 => '★',
+                    1 => 'OS',
+                    2 => 'X',
+                    3 => 'FC',
+                    _ => 'Q',
+                  },
                   color: const Color(0xFF10B981),
                   tilt: -0.10,
                 ),
@@ -494,75 +523,327 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
     );
   }
 
-  List<Widget> _mockPhoneRows(int slideIndex) {
-    final rows = slideIndex == 0
-        ? [
-            ('W', Color(0xFF2563EB), 'Project Proposal_2026.docx', '3.2 MB'),
-            ('PDF', Color(0xFFEF4444), 'Polity Revision Notes.pdf', '1.8 MB'),
-            ('X', Color(0xFF10B981), 'Exam Timetable.xlsx', '420 KB'),
-            ('P', Color(0xFFF97316), 'IndiTalk Series-33.pptx', '2.5 MB'),
-            ('TXT', Color(0xFF64748B), 'Quick Formulas.txt', '48 KB'),
-          ]
-        : slideIndex == 1
-            ? [
-                ('MIC', Color(0xFF5B3DF5), 'Lecture Voice Memo #1', '04:32'),
-                ('QZ', Color(0xFF10B981), '100 MCQ Practice Mock', '88%'),
-                ('AI', Color(0xFF7C3AED), 'Aarna Doubt Solver', 'Ready'),
-                ('FC', Color(0xFF2563EB), 'Spaced Flashcards', '24 Cards'),
-                ('PDF', Color(0xFFEF4444), 'AI Compiled Notes.pdf', '1.2 MB'),
-              ]
-            : [
-                ('GK', Color(0xFF5B3DF5), 'Article 21A • Polity Fact', 'Today'),
-                ('Q', Color(0xFFF59E0B), 'Daily Motivation Quote', 'Pinned'),
-                ('✓', Color(0xFF10B981), 'Revise 1 Chapter Notes', 'Done'),
-                ('✓', Color(0xFF10B981), 'Complete 1 Mock Test', 'Pending'),
-                ('★', Color(0xFFEF4444), 'Target Exam Countdown', 'Active'),
-              ];
-
-    return rows.map((r) {
-      return Container(
-        margin: const EdgeInsets.only(bottom: 6),
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: Colors.grey.shade200),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 20,
-              height: 20,
-              decoration: BoxDecoration(
-                color: r.$2,
-                borderRadius: BorderRadius.circular(5),
-              ),
-              alignment: Alignment.center,
+  Widget _buildPhoneScreenContent(int slideIndex) {
+    // 0: SmartDesk Home Dashboard Preview
+    if (slideIndex == 0) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [Color(0xFF4F46E5), Color(0xFF8B5CF6)]),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('26°C • Delhi', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white, fontSize: 8.5, fontWeight: FontWeight.w800)),
+                      Text('Dec 14 • 09:30 AM', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white70, fontSize: 6.8)),
+                    ],
+                  ),
+                ),
+                SizedBox(width: 4),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text('AQI 94', style: TextStyle(color: Colors.white, fontSize: 8.5, fontWeight: FontWeight.w800)),
+                    Text('Satisfactory', style: TextStyle(color: Color(0xFFA7F3D0), fontSize: 6.8, fontWeight: FontWeight.w700)),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          Container(
+            padding: const EdgeInsets.all(7),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.grey.shade200),
+            ),
+            child: const Row(
+              children: [
+                Icon(Icons.track_changes_rounded, size: 14, color: Color(0xFF5B3DF5)),
+                SizedBox(width: 5),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Target Exam Countdown', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
+                      Text('42 Days Left • Stay Focused', style: TextStyle(fontSize: 6.8, color: Colors.grey)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Row(
+            children: [
+              Expanded(child: _MiniFeatureCard(label: 'Vault', color: Color(0xFFF3EFFE), accent: Color(0xFF5B3DF5), icon: Icons.lock_rounded)),
+              SizedBox(width: 5),
+              Expanded(child: _MiniFeatureCard(label: 'E Book', color: Color(0xFFE8FBF0), accent: Color(0xFF059669), icon: Icons.menu_book_rounded)),
+            ],
+          ),
+          const SizedBox(height: 5),
+          const Row(
+            children: [
+              Expanded(child: _MiniFeatureCard(label: 'Games', color: Color(0xFFFFF2E6), accent: Color(0xFFEA580C), icon: Icons.sports_esports_rounded)),
+              SizedBox(width: 5),
+              Expanded(child: _MiniFeatureCard(label: 'Cards', color: Color(0xFFEAF2FF), accent: Color(0xFF2563EB), icon: Icons.style_rounded)),
+            ],
+          ),
+          const Spacer(),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 6),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF2E6),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const FittedBox(
+              fit: BoxFit.scaleDown,
               child: Text(
-                r.$1,
-                style: const TextStyle(color: Colors.white, fontSize: 7.5, fontWeight: FontWeight.w800),
+                'PDF • XLS • PPT • DOC Viewer',
+                style: TextStyle(fontSize: 7.5, fontWeight: FontWeight.w800, color: Color(0xFFEA580C)),
               ),
             ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    r.$3,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+          ),
+        ],
+      );
+    }
+
+    // 1: Study Hub (Notes & Pastel Categories) Preview
+    if (slideIndex == 1) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF5B3DF5),
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  Text(r.$4, style: const TextStyle(fontSize: 7, color: Colors.grey)),
+                  alignment: Alignment.center,
+                  child: const Text('Notes', style: TextStyle(color: Colors.white, fontSize: 7.5, fontWeight: FontWeight.w700)),
+                ),
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
+                  alignment: Alignment.center,
+                  child: const Text('Quiz', style: TextStyle(color: Color(0xFF334155), fontSize: 7.5, fontWeight: FontWeight.w700)),
+                ),
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
+                  alignment: Alignment.center,
+                  child: const Text('Mistake', style: TextStyle(color: Color(0xFF334155), fontSize: 7.5, fontWeight: FontWeight.w700)),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [Color(0xFF4F46E5), Color(0xFF8B5CF6)]),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Learn Smarter,\nGrow Better', style: TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w800, height: 1.1)),
+                SizedBox(height: 2),
+                Text('Your smart study companion', style: TextStyle(color: Colors.white70, fontSize: 7)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 7),
+          const Text('Categories', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
+          const SizedBox(height: 5),
+          const Row(
+            children: [
+              Expanded(child: _MiniFeatureCard(label: 'CS & IT', color: Color(0xFFF3EFFE), accent: Color(0xFF5B3DF5), icon: Icons.laptop_rounded)),
+              SizedBox(width: 5),
+              Expanded(child: _MiniFeatureCard(label: 'Coding', color: Color(0xFFEAF3FF), accent: Color(0xFF2563EB), icon: Icons.code_rounded)),
+            ],
+          ),
+          const SizedBox(height: 5),
+          const Row(
+            children: [
+              Expanded(child: _MiniFeatureCard(label: 'DBMS', color: Color(0xFFEEF1FF), accent: Color(0xFF4F46E5), icon: Icons.storage_rounded)),
+              SizedBox(width: 5),
+              Expanded(child: _MiniFeatureCard(label: 'OS', color: Color(0xFFE8FAF0), accent: Color(0xFF059669), icon: Icons.settings_suggest_rounded)),
+            ],
+          ),
+        ],
+      );
+    }
+
+    // 2: All-in-One Document Reader Preview
+    if (slideIndex == 2) {
+      final docs = [
+        ('W', const Color(0xFF2563EB), 'Project Proposal_2026.docx', '3.2 MB'),
+        ('PDF', const Color(0xFFEF4444), 'Polity Revision Notes.pdf', '1.8 MB'),
+        ('X', const Color(0xFF10B981), 'Exam Timetable.xlsx', '420 KB'),
+        ('P', const Color(0xFFF97316), 'IndiTalk Series-33.pptx', '2.5 MB'),
+        ('TXT', const Color(0xFF64748B), 'Quick Formulas.txt', '48 KB'),
+      ];
+      return Column(
+        children: [
+          Container(
+            height: 22,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: BoxDecoration(
+              color: Colors.grey.shade200,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Row(
+              children: [
+                Icon(Icons.search_rounded, size: 11, color: Colors.grey),
+                SizedBox(width: 4),
+                Text('Search PDF, DOCX, XLSX...', style: TextStyle(fontSize: 8.5, color: Colors.grey)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 7),
+          ...docs.map((r) => _buildMiniListRow(r.$1, r.$2, r.$3, r.$4)),
+        ],
+      );
+    }
+
+    // 3: AI Quiz, Voice Notes & Flashcards Preview
+    if (slideIndex == 3) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [Color(0xFF5B3DF5), Color(0xFF7C3AED)]),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Row(
+              children: [
+                Icon(Icons.timer_rounded, color: Colors.amberAccent, size: 16),
+                SizedBox(width: 6),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Timed Mock Assessment', style: TextStyle(color: Colors.white, fontSize: 8.5, fontWeight: FontWeight.w800)),
+                      Text('Q 14/25 • 08:42 remaining', style: TextStyle(color: Colors.white70, fontSize: 7)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 7),
+          _buildMiniListRow('AI', const Color(0xFF7C3AED), 'Aarna AI Doubt Solver', 'Instant Answers'),
+          _buildMiniListRow('MIC', const Color(0xFF5B3DF5), 'Lecture Voice Memo #1', '04:32 recorded'),
+          _buildMiniListRow('FC', const Color(0xFF2563EB), 'Spaced Flashcards', '24 Due Cards'),
+          _buildMiniListRow('88%', const Color(0xFF10B981), 'Last Scorecard Accuracy', 'Excellent'),
+        ],
+      );
+    }
+
+    // 4: Daily Quotes Notifications & Calendar Preview
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: const Color(0xFFEDE9FE),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFF5B3DF5).withOpacity(0.28)),
+          ),
+          child: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.notifications_active_rounded, size: 11, color: Color(0xFF5B3DF5)),
+                  SizedBox(width: 4),
+                  Text('DAILY QUOTE • 08:00 AM', style: TextStyle(fontSize: 7.2, fontWeight: FontWeight.w800, color: Color(0xFF5B3DF5))),
                 ],
               ),
-            ),
-            const Icon(Icons.bookmark_rounded, size: 11, color: Color(0xFFFBBF24)),
-          ],
+              SizedBox(height: 3),
+              Text(
+                '"Small daily improvements lead to extraordinary exam results."',
+                style: TextStyle(fontSize: 8, fontWeight: FontWeight.w700, color: Color(0xFF1E1B4B)),
+              ),
+            ],
+          ),
         ),
-      );
-    }).toList();
+        const SizedBox(height: 7),
+        _buildMiniListRow('GK', const Color(0xFF5B3DF5), 'Article 21A • Polity Fact', 'Today'),
+        _buildMiniListRow('CAL', const Color(0xFF0284C7), 'Interactive Study Calendar', 'Dec 2026'),
+        _buildMiniListRow('✓', const Color(0xFF10B981), 'Revise 1 Chapter Notes', 'Completed'),
+        _buildMiniListRow('✓', const Color(0xFFF59E0B), 'Complete 1 Mock Test', 'Pending'),
+      ],
+    );
+  }
+
+  Widget _buildMiniListRow(String badge, Color color, String title, String sub) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 21,
+            height: 21,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(5),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              badge,
+              style: const TextStyle(color: Colors.white, fontSize: 7, fontWeight: FontWeight.w800),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 8.2, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                ),
+                Text(sub, style: const TextStyle(fontSize: 6.8, color: Colors.grey)),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right_rounded, size: 12, color: Colors.grey),
+        ],
+      ),
+    );
   }
 
   Widget _buildFloatingAppBadge({
@@ -656,7 +937,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                             const AppLogo(size: 36),
                             const SizedBox(width: 8),
                             Text(
-                              'GyanSetu',
+                              'SmartDesk',
                               style: TextStyle(
                                 color: isDark ? Colors.white : const Color(0xFF1E1B4B),
                                 fontSize: 18,
@@ -842,7 +1123,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                                             child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.2),
                                           )
                                         : const Text(
-                                            'Register & Access GyanSetu',
+                                            'Register & Access SmartDesk',
                                             style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
                                           ),
                                   ),
@@ -856,6 +1137,45 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                   ),
                 );
               },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MiniFeatureCard extends StatelessWidget {
+  final String label;
+  final Color color;
+  final Color accent;
+  final IconData icon;
+
+  const _MiniFeatureCard({
+    required this.label,
+    required this.color,
+    required this.accent,
+    required this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 12, color: accent),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 7.5, fontWeight: FontWeight.w800, color: accent),
             ),
           ),
         ],

@@ -285,7 +285,7 @@ class StudyVaultApp extends StatelessWidget {
         builder: (context, themeState, _) {
           final accent = Provider.of<SettingsProvider>(context, listen: false).activeAccentColor;
           return MaterialApp(
-            title: 'GyanSetu',
+            title: 'SmartDesk',
             debugShowCheckedModeBanner: false,
             scrollBehavior: const _SmoothScrollBehavior(),
             theme: _buildTheme(themeState.themeStyle, themeState.accentName, accent),

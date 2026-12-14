@@ -1300,6 +1300,82 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onChanged: (v) => db.setEnabled(v),
                     ),
                     const Divider(height: 1),
+                    SwitchListTile(
+                      dense: true,
+                      secondary: const Icon(Icons.notifications_active_rounded, color: Color(0xFF5B3DF5)),
+                      title: const Text(
+                        'Quote & GK App Notifications',
+                        style: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: Text(
+                        db.notifyQuotesEnabled
+                            ? '${db.notifyContentMode == 'quote' ? 'Quotes' : (db.notifyContentMode == 'gk' ? 'GK' : 'Quotes & GK')} • ${TimeOfDay(hour: db.notifyHour, minute: db.notifyMinute).format(context)}'
+                            : 'Tap to receive quote messages as phone notifications',
+                        style: const TextStyle(fontSize: 10.5),
+                      ),
+                      value: db.notifyQuotesEnabled,
+                      onChanged: (v) => db.setNotifyQuotesEnabled(v),
+                    ),
+                    if (db.notifyQuotesEnabled) ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                ChoiceChip(
+                                  label: const Text('Quotes', style: TextStyle(fontSize: 11)),
+                                  selected: db.notifyContentMode == 'quote',
+                                  onSelected: (_) => db.setNotifyContentMode('quote'),
+                                ),
+                                ChoiceChip(
+                                  label: const Text('GK', style: TextStyle(fontSize: 11)),
+                                  selected: db.notifyContentMode == 'gk',
+                                  onSelected: (_) => db.setNotifyContentMode('gk'),
+                                ),
+                                ChoiceChip(
+                                  label: const Text('Both', style: TextStyle(fontSize: 11)),
+                                  selected: db.notifyContentMode == 'both',
+                                  onSelected: (_) => db.setNotifyContentMode('both'),
+                                ),
+                                ActionChip(
+                                  avatar: const Icon(Icons.schedule_rounded, size: 15),
+                                  label: Text(
+                                    TimeOfDay(hour: db.notifyHour, minute: db.notifyMinute).format(context),
+                                    style: const TextStyle(fontSize: 11),
+                                  ),
+                                  onPressed: () async {
+                                    final picked = await showTimePicker(
+                                      context: context,
+                                      initialTime: TimeOfDay(hour: db.notifyHour, minute: db.notifyMinute),
+                                    );
+                                    if (picked != null) {
+                                      await db.setNotifyTime(picked.hour, picked.minute);
+                                    }
+                                  },
+                                ),
+                                ActionChip(
+                                  avatar: const Icon(Icons.send_rounded, size: 15, color: Color(0xFF5B3DF5)),
+                                  label: const Text('Test Quote', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                                  onPressed: () async {
+                                    await db.sendQuoteNotificationNow();
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(content: Text('Quote notification sent!')),
+                                      );
+                                    }
+                                  },
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    const Divider(height: 1),
                     ListTile(
                       dense: true,
                       leading: const Icon(Icons.tune_rounded, color: Color(0xFF5B3DF5)),
@@ -1375,12 +1451,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   const AppLogo(size: 62),
                   const SizedBox(height: 10),
                   const Text(
-                    'GyanSetu (ज्ञानसेतु)',
+                    'SmartDesk',
                     style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 4),
                   const Text(
-                    'Version 2.9.2 • AI Exam & Study Vault',
+                    'Version 3.0.1 • Smart Study & Exam Workspace',
                     style: TextStyle(fontSize: 12, color: Colors.grey),
                   ),
                   const SizedBox(height: 14),
