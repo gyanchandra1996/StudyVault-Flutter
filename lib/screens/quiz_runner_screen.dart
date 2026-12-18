@@ -5,6 +5,7 @@ import '../models/question.dart';
 import '../models/quiz_result.dart';
 import '../database/quiz_repo.dart';
 import '../services/gamification_service.dart';
+import '../theme/app_design.dart';
 import 'quiz_scorecard_screen.dart';
 
 class QuizRunnerScreen extends StatefulWidget {
@@ -220,7 +221,7 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
     final q = widget.questions[_currentIndex];
     final selectedOption = _selectedAnswers[_currentIndex];
     final isLowTime = _isTimed && _secondsRemaining <= 60;
-    final timerColor = _isTimed ? (isLowTime ? Colors.red : Colors.indigo) : Colors.indigo;
+    final timerColor = _isTimed ? (isLowTime ? Colors.red : AppDesign.primary) : AppDesign.primary;
     final timeStr = _isTimed ? _formatDuration(_secondsRemaining) : _formatDuration(_secondsElapsed);
 
     return PopScope(
@@ -292,7 +293,7 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
                 child: LinearProgressIndicator(
                   value: (_currentIndex + 1) / widget.questions.length,
                   backgroundColor: Colors.grey.withOpacity(0.2),
-                  color: Colors.indigo,
+                  color: AppDesign.primary,
                   minHeight: 6,
                 ),
               ),
@@ -312,7 +313,7 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
                     Color bg = Colors.grey.shade200;
                     Color text = Colors.grey.shade700;
                     if (isCurrent) {
-                      bg = Colors.indigo;
+                      bg = AppDesign.primary;
                       text = Colors.white;
                     } else if (isAnswered) {
                       bg = Colors.green.shade100;
@@ -328,7 +329,7 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
                         decoration: BoxDecoration(
                           color: bg,
                           shape: BoxShape.circle,
-                          border: isCurrent ? Border.all(color: Colors.indigo, width: 2) : null,
+                          border: isCurrent ? Border.all(color: AppDesign.primary, width: 2) : null,
                         ),
                         child: Text(
                           '${idx + 1}',
@@ -348,10 +349,10 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
               // Question Text Card
               Card(
                 elevation: 0,
-                color: Colors.indigo.withOpacity(0.04),
+                color: AppDesign.primary.withOpacity(0.04),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
-                  side: BorderSide(color: Colors.indigo.withOpacity(0.15)),
+                  side: BorderSide(color: AppDesign.primary.withOpacity(0.15)),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -364,7 +365,7 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(
-                              color: Colors.indigo,
+                              color: AppDesign.primary,
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
@@ -399,21 +400,21 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
                     return Container(
                       margin: const EdgeInsets.only(bottom: 10),
                       decoration: BoxDecoration(
-                        color: isSelected ? Colors.indigo.withOpacity(0.08) : Colors.white,
+                        color: isSelected ? AppDesign.primary.withOpacity(0.08) : Colors.white,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: isSelected ? Colors.indigo : Colors.grey.withOpacity(0.3),
+                          color: isSelected ? AppDesign.primary : Colors.grey.withOpacity(0.3),
                           width: isSelected ? 2 : 1,
                         ),
                         boxShadow: isSelected
-                            ? [BoxShadow(color: Colors.indigo.withOpacity(0.1), blurRadius: 4, offset: const Offset(0, 2))]
+                            ? [BoxShadow(color: AppDesign.primary.withOpacity(0.1), blurRadius: 4, offset: const Offset(0, 2))]
                             : null,
                       ),
                       child: ListTile(
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         leading: CircleAvatar(
                           radius: 14,
-                          backgroundColor: isSelected ? Colors.indigo : Colors.grey.withOpacity(0.15),
+                          backgroundColor: isSelected ? AppDesign.primary : Colors.grey.withOpacity(0.15),
                           child: Text(
                             String.fromCharCode(65 + idx),
                             style: TextStyle(
@@ -431,7 +432,7 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
                           ),
                         ),
                         trailing: isSelected
-                            ? const Icon(Icons.check_circle, color: Colors.indigo, size: 20)
+                            ? const Icon(Icons.check_circle, color: AppDesign.primary, size: 20)
                             : null,
                         onTap: () {
                           setState(() {
@@ -459,7 +460,7 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
                   if (_currentIndex < widget.questions.length - 1)
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.indigo,
+                        backgroundColor: AppDesign.primary,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                       ),
@@ -470,7 +471,7 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
                   else
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.green,
+                        backgroundColor: AppDesign.greenAccent,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                       ),

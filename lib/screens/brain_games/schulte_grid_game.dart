@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../theme/app_design.dart';
 
 class SchulteGridGame extends StatefulWidget {
   const SchulteGridGame({Key? key}) : super(key: key);
@@ -112,9 +113,9 @@ class _SchulteGridGameState extends State<SchulteGridGame> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(
-                  color: Colors.indigo.withOpacity(0.08),
+                  color: AppDesign.primary.withOpacity(0.08),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.indigo.withOpacity(0.2)),
+                  border: Border.all(color: AppDesign.primary.withOpacity(0.2)),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -125,7 +126,7 @@ class _SchulteGridGameState extends State<SchulteGridGame> {
                         const Text('Next Number:', style: TextStyle(fontSize: 11, color: Colors.grey)),
                         Text(
                           _isPlaying ? 'Tap: $_currentTarget' : (_isFinished ? 'Completed!' : 'Ready'),
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.indigo),
+                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppDesign.primary),
                         ),
                       ],
                     ),
@@ -215,7 +216,7 @@ class _SchulteGridGameState extends State<SchulteGridGame> {
                   height: 48,
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.indigo,
+                      backgroundColor: AppDesign.primary,
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),

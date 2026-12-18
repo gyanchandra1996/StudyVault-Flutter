@@ -611,10 +611,12 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
         _hasLoadedOnce &&
         (study.selectedExam?.id != _lastLoadedExamId ||
             study.dataVersion != _lastDataVersion)) {
-      _lastLoadedExamId = study.selectedExam?.id;
-      _lastDataVersion = study.dataVersion;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _loadQuizData();
+        if (mounted && !_isFetching) {
+          _lastLoadedExamId = study.selectedExam?.id;
+          _lastDataVersion = study.dataVersion;
+          _loadQuizData();
+        }
       });
     }
 
@@ -625,13 +627,13 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
     final List<Widget> actionWidgets = [
       if (settings.canEdit)
         IconButton(
-          icon: const Icon(Icons.add_circle_outline, color: primaryBlue),
+          icon: const Icon(Icons.add_circle_outline, color: AppDesign.primary),
           tooltip: 'Create Category Quiz / Assessment',
           onPressed: () => _showCreateCategoryQuizDialog(),
         ),
       if (settings.canManageFiles)
         IconButton(
-          icon: const Icon(Icons.table_chart, color: Colors.teal),
+          icon: const Icon(Icons.table_chart, color: AppDesign.greenAccent),
           tooltip: 'Import Excel / CSV Questions',
           onPressed: () {
             showDialog(
@@ -647,7 +649,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
         ),
       if (settings.isAiEnabled && settings.isAiQuizEnabled && settings.canEdit)
         IconButton(
-          icon: const Icon(Icons.auto_awesome, color: Colors.purple),
+          icon: const Icon(Icons.auto_awesome, color: AppDesign.primaryLight),
           tooltip: 'AI Create Quiz',
           onPressed: () {
             showDialog(
@@ -661,7 +663,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
             );
           },
         ),
-      if (settings.canEdit || settings.canManageFiles)
+      if (settings.canManageFolders || settings.canManageFiles)
         PopupMenuButton<String>(
           icon: const Icon(Icons.more_vert),
           tooltip: 'Category & Master Excel/CSV Tools',
@@ -675,12 +677,12 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
             }
           },
           itemBuilder: (_) => [
-            if (settings.canEdit)
+            if (settings.canManageFolders)
               PopupMenuItem(
                 value: 'new_cat',
                 child: Row(
                   children: [
-                    const Icon(Icons.create_new_folder_outlined, size: 18, color: primaryBlue),
+                    const Icon(Icons.create_new_folder_outlined, size: 18, color: AppDesign.primary),
                     const SizedBox(width: 8),
                     Text(_selectedCategory == null ? 'New Category' : 'New Subcategory'),
                   ],
@@ -691,7 +693,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                 value: 'master_import',
                 child: Row(
                   children: [
-                    Icon(Icons.upload_file_rounded, size: 18, color: Colors.teal),
+                    Icon(Icons.upload_file_rounded, size: 18, color: AppDesign.greenAccent),
                     SizedBox(width: 8),
                     Text('Master Excel / CSV Import'),
                   ],
@@ -702,7 +704,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                 value: 'master_export',
                 child: Row(
                   children: [
-                    Icon(Icons.download_for_offline_outlined, size: 18, color: Colors.indigo),
+                    Icon(Icons.download_for_offline_outlined, size: 18, color: AppDesign.blueAccent),
                     SizedBox(width: 8),
                     Text('Master Excel Export'),
                   ],
@@ -1688,13 +1690,13 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                               selectedCat.description.trim(),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 11, color: Colors.blueGrey),
+                              style: const TextStyle(fontSize: 11, color: AppDesign.textSecondary),
                             ),
                           ),
                       ],
                     ),
                   ),
-                  if (settings.canEdit)
+                  if (settings.canEdit || settings.canDelete)
                     PopupMenuButton<String>(
                       icon: const Icon(Icons.more_vert, size: 20),
                       onSelected: (val) {
@@ -1704,23 +1706,25 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                           _confirmDeleteCategory(selectedCat);
                         }
                       },
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(value: 'edit', child: Text('Rename / Edit Category')),
-                        PopupMenuItem(
-                          value: 'delete',
-                          child: Text('Delete Category', style: TextStyle(color: Colors.red)),
-                        ),
+                      itemBuilder: (_) => [
+                        if (settings.canEdit)
+                          const PopupMenuItem(value: 'edit', child: Text('Rename / Edit Category')),
+                        if (settings.canDelete)
+                          const PopupMenuItem(
+                            value: 'delete',
+                            child: Text('Delete Category', style: TextStyle(color: Colors.red)),
+                          ),
                       ],
                     ),
                 ],
               ),
-              if (settings.canEdit || settings.canManageFiles) ...[
+              if (settings.canManageFolders || settings.canEdit || settings.canManageFiles) ...[
                 const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,
                   runSpacing: 6,
                   children: [
-                    if (settings.canEdit)
+                    if (settings.canManageFolders)
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
                           visualDensity: VisualDensity.compact,
@@ -1734,7 +1738,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
                           visualDensity: VisualDensity.compact,
-                          foregroundColor: Colors.teal,
+                          foregroundColor: AppDesign.greenAccent,
                         ),
                         icon: const Icon(Icons.upload_file, size: 15),
                         label: const Text('Import Excel/CSV', style: TextStyle(fontSize: 11.5)),
@@ -1755,7 +1759,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
                           visualDensity: VisualDensity.compact,
-                          foregroundColor: Colors.indigo,
+                          foregroundColor: AppDesign.primary,
                         ),
                         icon: const Icon(Icons.add_circle_outline, size: 15),
                         label: const Text('Create Quiz/Test', style: TextStyle(fontSize: 11.5)),
@@ -1802,7 +1806,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (settings.canEdit)
+                    if (settings.canEdit || settings.canManageFolders || settings.canDelete)
                       PopupMenuButton<String>(
                         icon: const Icon(Icons.more_vert, size: 18),
                         onSelected: (val) {
@@ -1814,10 +1818,13 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                             _confirmDeleteCategory(sub);
                           }
                         },
-                        itemBuilder: (_) => const [
-                          PopupMenuItem(value: 'sub', child: Text('+ Add Subcategory')),
-                          PopupMenuItem(value: 'edit', child: Text('Rename / Edit')),
-                          PopupMenuItem(value: 'delete', child: Text('Delete', style: TextStyle(color: Colors.red))),
+                        itemBuilder: (_) => [
+                          if (settings.canManageFolders)
+                            const PopupMenuItem(value: 'sub', child: Text('+ Add Subcategory')),
+                          if (settings.canEdit)
+                            const PopupMenuItem(value: 'edit', child: Text('Rename / Edit')),
+                          if (settings.canDelete)
+                            const PopupMenuItem(value: 'delete', child: Text('Delete', style: TextStyle(color: Colors.red))),
                         ],
                       ),
                     const Icon(Icons.chevron_right, size: 18, color: Color(0xFF5B3DF5)),
@@ -2032,7 +2039,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
           const SizedBox(height: 18),
           Row(
             children: [
-              const Icon(Icons.history_edu, color: Colors.indigo, size: 19),
+              const Icon(Icons.history_edu, color: AppDesign.primary, size: 19),
               const SizedBox(width: 6),
               Text(
                 'Completed Results (${results.length})',
@@ -2077,7 +2084,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                 runSpacing: 8,
                 alignment: WrapAlignment.center,
                 children: [
-                  if (settings.canEdit)
+                  if (settings.canManageFolders)
                     OutlinedButton.icon(
                       icon: const Icon(Icons.create_new_folder_outlined),
                       label: const Text('New Category'),
@@ -2086,7 +2093,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                   if (settings.canManageFiles)
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.teal,
+                        backgroundColor: AppDesign.greenAccent,
                         foregroundColor: Colors.white,
                       ),
                       icon: const Icon(Icons.upload_file),
@@ -2364,8 +2371,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
           if (settings.canManageFiles)
             _buildQuizActionRowCard(
               icon: Icons.upload_file_rounded,
-              title: 'Master Import Notes',
-              subtitle: 'Import notes with Category & Subcategory',
+              title: 'Master Excel / CSV Import',
+              subtitle: 'Import Quiz, Handbook, Flashcards & Categories',
               color: AppDesign.blueAccent,
               isDark: isDark,
               onTap: _openMasterImport,
@@ -3124,7 +3131,7 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                           children: [
                             if (settings.canEdit)
                               IconButton(
-                                icon: const Icon(Icons.edit_outlined, size: 18, color: Colors.blueGrey),
+                                icon: const Icon(Icons.edit_outlined, size: 18, color: AppDesign.textSecondary),
                                 tooltip: 'Edit Question',
                                 onPressed: () {
                                   showDialog(

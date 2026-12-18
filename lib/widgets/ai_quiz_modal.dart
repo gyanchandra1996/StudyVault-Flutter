@@ -9,6 +9,7 @@ import '../database/quiz_repo.dart';
 import '../models/category.dart';
 import '../models/question.dart';
 import '../screens/quiz_runner_screen.dart';
+import '../theme/app_design.dart';
 
 class AiQuizModal extends StatefulWidget {
   final int? examId;
@@ -100,6 +101,12 @@ class _AiQuizModalState extends State<AiQuizModal> {
           _selectedCategoryId = match.first.id;
           _selectedCategory = match.first.title;
         }
+      } else if (cats.isNotEmpty && !_isCustomCategory) {
+        _selectedCategory = cats.first.title;
+        _selectedCategoryId = cats.first.id;
+        if (_titleController.text.isEmpty) {
+          _titleController.text = '${cats.first.title} 1';
+        }
       }
     });
   }
@@ -172,12 +179,16 @@ class _AiQuizModalState extends State<AiQuizModal> {
         ? _promptController.text.trim()
         : '$categoryName exam preparation multiple choice questions';
 
-    if (!settings.isAiEnabled) {
-      _generateOffline();
+    if (!settings.isAiEnabled || !settings.isAiQuizEnabled) {
+      setState(() {
+        _errorMessage = 'AI Quiz Generator is disabled in Settings. Enable it or tap "Use Offline Generator" below.';
+      });
       return;
     }
     if (settings.activeApiKey.trim().isEmpty) {
-      _generateOffline();
+      setState(() {
+        _errorMessage = 'No API key configured for ${settings.activeProviderDisplayName}. Add your key or tap "Use Offline Generator" below.';
+      });
       return;
     }
 
@@ -236,8 +247,12 @@ class _AiQuizModalState extends State<AiQuizModal> {
         ),
       ).then((_) => widget.onGenerated());
     } catch (e) {
-      // Seamlessly generate offline questions so user quiz generation never fails
-      _generateOffline();
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _errorMessage = 'AI Quiz generation failed (${e.toString().replaceFirst('Exception: ', '')}). You can fix your key or tap "Use Offline Generator" below.';
+        });
+      }
     }
   }
 
@@ -303,7 +318,7 @@ class _AiQuizModalState extends State<AiQuizModal> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
           children: [
-            const Icon(Icons.key, color: Colors.indigo),
+            const Icon(Icons.key, color: AppDesign.primary),
             const SizedBox(width: 8),
             Text('Set ${settings.activeProviderDisplayName} Key', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           ],
@@ -335,7 +350,7 @@ class _AiQuizModalState extends State<AiQuizModal> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.indigo,
+              backgroundColor: AppDesign.primary,
               foregroundColor: Colors.white,
             ),
             onPressed: () {
@@ -377,36 +392,26 @@ class _AiQuizModalState extends State<AiQuizModal> {
       return c.parentId != null ? '↳ ${c.title}' : c.title;
     }
 
-    if (_selectedCategory == null && !_isCustomCategory) {
-      if (widget.initialCategory != null && widget.initialCategory!.isNotEmpty) {
-        _selectedCategory = widget.initialCategory;
-        _selectedCategoryId = widget.initialCategoryId;
-      } else if (availableCategories.isNotEmpty) {
-        _selectedCategory = availableCategories.first.title;
-        _selectedCategoryId = availableCategories.first.id;
-      } else {
-        _selectedCategory = 'General';
-        _selectedCategoryId = null;
-      }
-      if (_titleController.text.isEmpty) {
-        _titleController.text = '$_selectedCategory 1';
-      }
-    }
+    // Do not mutate state inside build(); fall back cleanly via local variables
+    final effectiveCategory = _selectedCategory ??
+        (availableCategories.isNotEmpty ? availableCategories.first.title : 'General');
+    final effectiveCategoryId = _selectedCategoryId ??
+        (availableCategories.isNotEmpty ? availableCategories.first.id : null);
 
     String? dropdownVal;
     if (_isCustomCategory) {
       dropdownVal = '__custom__';
-    } else if (_selectedCategoryId != null &&
-        availableCategories.any((c) => c.id == _selectedCategoryId)) {
-      dropdownVal = 'id_$_selectedCategoryId';
-    } else if (_selectedCategory != null) {
+    } else if (effectiveCategoryId != null &&
+        availableCategories.any((c) => c.id == effectiveCategoryId)) {
+      dropdownVal = 'id_$effectiveCategoryId';
+    } else {
       final match = availableCategories
-          .where((c) => c.title.toLowerCase() == _selectedCategory!.toLowerCase())
+          .where((c) => c.title.toLowerCase() == effectiveCategory.toLowerCase())
           .toList();
       if (match.isNotEmpty && match.first.id != null) {
         dropdownVal = 'id_${match.first.id}';
       } else {
-        dropdownVal = 'title_$_selectedCategory';
+        dropdownVal = 'title_$effectiveCategory';
       }
     }
 
@@ -431,7 +436,7 @@ class _AiQuizModalState extends State<AiQuizModal> {
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        colors: [accent, Colors.purple.shade600],
+                        colors: [accent, AppDesign.primaryLight],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
@@ -491,7 +496,6 @@ class _AiQuizModalState extends State<AiQuizModal> {
                           value: dropdownVal,
                           items: [
                             if (!_isCustomCategory &&
-                                dropdownVal != null &&
                                 dropdownVal.startsWith('title_') &&
                                 _selectedCategory != null)
                               DropdownMenuItem(

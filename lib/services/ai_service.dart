@@ -38,11 +38,12 @@ class AiService {
       case providerGemini:
       default:
         return [
-          {'id': 'gemini-3.5-flash', 'name': 'Gemini 3.5 Flash (Recommended • 100% Free)'},
-          {'id': 'gemini-3.5-flash-lite', 'name': 'Gemini 3.5 Flash Lite (Ultra Fast • Free)'},
+          {'id': 'gemini-2.5-flash', 'name': 'Gemini 2.5 Flash (Recommended • Free)'},
+          {'id': 'gemini-2.5-flash-lite', 'name': 'Gemini 2.5 Flash Lite (Ultra Fast • Free)'},
+          {'id': 'gemini-2.0-flash', 'name': 'Gemini 2.0 Flash (Stable • Free)'},
           {'id': 'gemini-flash-lite-latest', 'name': 'Gemini Flash Lite Latest (Free)'},
-          {'id': 'gemini-3.1-flash-lite', 'name': 'Gemini 3.1 Flash Lite'},
-          {'id': 'gemini-3.8-flash', 'name': 'Gemini 3.8 Flash (Next-Gen Preview)'},
+          {'id': 'gemini-3.5-flash', 'name': 'Gemini 3.5 Flash'},
+          {'id': 'gemini-3.5-flash-lite', 'name': 'Gemini 3.5 Flash Lite'},
         ];
     }
   }
@@ -57,7 +58,7 @@ class AiService {
         return 'deepseek-chat';
       case providerGemini:
       default:
-        return 'gemini-3.5-flash-lite';
+        return 'gemini-2.5-flash';
     }
   }
 
@@ -65,16 +66,16 @@ class AiService {
     final key = apiKey.trim();
     final candidateModels = <String>[];
     final clean = model.trim();
-    if (clean.isNotEmpty && !clean.contains('1.5') && !clean.contains('2.0') && !clean.contains('2.5')) {
+    if (clean.isNotEmpty) {
       candidateModels.add(clean);
     }
     candidateModels.addAll([
+      'gemini-2.5-flash',
+      'gemini-2.5-flash-lite',
+      'gemini-2.0-flash',
+      'gemini-flash-lite-latest',
       'gemini-3.5-flash',
       'gemini-3.5-flash-lite',
-      'gemini-flash-lite-latest',
-      'gemini-3.1-flash-lite',
-      'gemma-4-31b-it',
-      'gemini-3.8-flash',
     ]);
     final seen = <String>{};
     return candidateModels.where((m) => seen.add(m)).map((m) =>
@@ -104,7 +105,7 @@ class AiService {
               ],
               'max_tokens': 10,
             }),
-          );
+          ).timeout(const Duration(seconds: 15));
           return response.statusCode == 200;
 
         case providerClaude:
@@ -122,7 +123,7 @@ class AiService {
                 {'role': 'user', 'content': 'Ping test. Reply with OK.'}
               ],
             }),
-          );
+          ).timeout(const Duration(seconds: 15));
           return response.statusCode == 200;
 
         case providerDeepSeek:
@@ -139,7 +140,7 @@ class AiService {
               ],
               'max_tokens': 10,
             }),
-          );
+          ).timeout(const Duration(seconds: 15));
           return response.statusCode == 200;
 
         case providerGemini:
@@ -159,9 +160,11 @@ class AiService {
                     }
                   ]
                 }),
-              );
+              ).timeout(const Duration(seconds: 15));
               if (response.statusCode == 200) return true;
-              if (response.statusCode != 404 && response.statusCode != 503) return false;
+              if (response.statusCode == 400 || response.statusCode == 401 || response.statusCode == 403) {
+                return false;
+              }
             } catch (_) {}
           }
           return false;
@@ -227,15 +230,15 @@ Do not wrap with commentary. Return raw valid JSON.
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ${apiKey.trim()}',
           },
-          body: jsonEncode({
-            'model': model.isNotEmpty ? model : 'gpt-4o-mini',
-            'messages': [
-              {'role': 'system', 'content': systemInstruction},
-              {'role': 'user', 'content': 'Generate quiz for topic / text:\n$prompt'}
-            ],
-            'temperature': 0.4,
-          }),
-        );
+            body: jsonEncode({
+              'model': model.isNotEmpty ? model : 'gpt-4o-mini',
+              'messages': [
+                {'role': 'system', 'content': systemInstruction},
+                {'role': 'user', 'content': 'Generate quiz for topic / text:\n$prompt'}
+              ],
+              'temperature': 0.4,
+            }),
+          ).timeout(const Duration(seconds: 25));
         if (response.statusCode != 200) {
           throw Exception('OpenAI API error (${response.statusCode}): ${response.body}');
         }
@@ -264,7 +267,7 @@ Do not wrap with commentary. Return raw valid JSON.
               {'role': 'user', 'content': 'Generate quiz for topic / text:\n$prompt'}
             ],
           }),
-        );
+        ).timeout(const Duration(seconds: 25));
         if (response.statusCode != 200) {
           throw Exception('Claude API error (${response.statusCode}): ${response.body}');
         }
@@ -291,7 +294,7 @@ Do not wrap with commentary. Return raw valid JSON.
             ],
             'temperature': 0.4,
           }),
-        );
+        ).timeout(const Duration(seconds: 25));
         if (response.statusCode != 200) {
           throw Exception('DeepSeek API error (${response.statusCode}): ${response.body}');
         }
@@ -332,19 +335,16 @@ Do not wrap with commentary. Return raw valid JSON.
             if (response.statusCode == 200) {
               break;
             }
+            if (response.statusCode == 400 || response.statusCode == 401 || response.statusCode == 403) {
+              break;
+            }
           } catch (_) {
             // Timeout or error, try next candidate model
           }
         }
 
         if (lastResponse == null || lastResponse.statusCode != 200) {
-          return OfflineQuizGenerator.generateOfflineQuestions(
-            topic: prompt,
-            category: cleanCat,
-            count: count,
-            examId: examId,
-            categoryId: categoryId,
-          );
+          throw Exception('Gemini API error (${lastResponse?.statusCode ?? "Timeout"}): ${lastResponse?.body ?? "No response"}');
         }
 
         final Map<String, dynamic> data = jsonDecode(lastResponse.body);
@@ -364,12 +364,7 @@ Do not wrap with commentary. Return raw valid JSON.
     final cleanedJson = responseText.replaceAll(RegExp(r'```json|```'), '').trim();
     final firstBracket = cleanedJson.indexOf('[');
     if (firstBracket == -1) {
-      return OfflineQuizGenerator.generateOfflineQuestions(
-        topic: prompt,
-        count: count,
-        examId: examId,
-        categoryId: categoryId,
-      );
+      throw Exception('AI did not return a valid quiz JSON array.');
     }
 
     String candidateJson = cleanedJson.substring(firstBracket);
@@ -397,12 +392,7 @@ Do not wrap with commentary. Return raw valid JSON.
     }
 
     if (parsedList.isEmpty) {
-      return OfflineQuizGenerator.generateOfflineQuestions(
-        topic: prompt,
-        count: count,
-        examId: examId,
-        categoryId: categoryId,
-      );
+      throw Exception('AI returned empty or unparseable quiz questions.');
     }
 
     final result = parsedList.map((item) {
@@ -415,24 +405,11 @@ Do not wrap with commentary. Return raw valid JSON.
         optionD: map['optionD']?.toString() ?? 'Option D',
         correctOptionIndex: map['correctIndex'] is int ? map['correctIndex'] as int : 0,
         explanation: map['explanation']?.toString() ?? '',
-        subject: map['subject']?.toString() ?? 'AI Quiz',
+        subject: map['subject']?.toString() ?? cleanCat,
         examId: examId,
         categoryId: categoryId,
       );
     }).toList();
-
-    // Guarantee exact count requested (e.g. 20, 25, 30 questions)
-    if (result.length < count) {
-      final needed = count - result.length;
-      final padQuestions = OfflineQuizGenerator.generateOfflineQuestions(
-        topic: prompt,
-        category: cleanCat,
-        count: needed,
-        examId: examId,
-        categoryId: categoryId,
-      );
-      result.addAll(padQuestions);
-    }
 
     return result.take(count).toList();
   }
@@ -475,7 +452,7 @@ Do not wrap with commentary. Return raw valid JSON.
             'temperature': 0.5,
             'max_tokens': maxTokens,
           }),
-        );
+        ).timeout(const Duration(seconds: 25));
         if (response.statusCode != 200) {
           throw Exception('OpenAI error (${response.statusCode}): ${response.body}');
         }
@@ -510,7 +487,7 @@ Do not wrap with commentary. Return raw valid JSON.
             'system': systemPrompt,
             'messages': messages,
           }),
-        );
+        ).timeout(const Duration(seconds: 25));
         if (response.statusCode != 200) {
           throw Exception('Claude error (${response.statusCode}): ${response.body}');
         }
@@ -545,7 +522,7 @@ Do not wrap with commentary. Return raw valid JSON.
             'temperature': 0.5,
             'max_tokens': maxTokens,
           }),
-        );
+        ).timeout(const Duration(seconds: 25));
         if (response.statusCode != 200) {
           throw Exception('DeepSeek error (${response.statusCode}): ${response.body}');
         }
@@ -712,13 +689,58 @@ Format cleanly with clear bold headers, bullet points, and readable Unicode math
           'temperature': 0.4,
           'max_tokens': 4096,
         }),
-      );
+      ).timeout(const Duration(seconds: 30));
       if (response.statusCode != 200) {
         throw Exception('OpenAI error: ${response.body}');
       }
       final Map<String, dynamic> data = jsonDecode(response.body);
       final choices = data['choices'] as List<dynamic>?;
       return choices?.first?['message']?['content']?.toString() ?? '';
+    }
+
+    if (provider == providerClaude) {
+      final response = await http.post(
+        Uri.parse('https://api.anthropic.com/v1/messages'),
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey.trim(),
+          'anthropic-version': '2023-06-01',
+        },
+        body: jsonEncode({
+          'model': model.isNotEmpty ? model : 'claude-3-5-haiku-20241022',
+          'max_tokens': 4096,
+          'system': systemPrompt,
+          'messages': [
+            {
+              'role': 'user',
+              'content': [
+                {
+                  'type': 'image',
+                  'source': {
+                    'type': 'base64',
+                    'media_type': 'image/jpeg',
+                    'data': base64Image,
+                  }
+                },
+                {'type': 'text', 'text': userText},
+              ]
+            }
+          ],
+        }),
+      ).timeout(const Duration(seconds: 30));
+      if (response.statusCode != 200) {
+        throw Exception('Claude Vision error (${response.statusCode}): ${response.body}');
+      }
+      final Map<String, dynamic> data = jsonDecode(response.body);
+      final contentList = data['content'] as List<dynamic>?;
+      if (contentList != null && contentList.isNotEmpty) {
+        return contentList[0]?['text']?.toString() ?? '';
+      }
+      return '';
+    }
+
+    if (provider == providerDeepSeek) {
+      throw Exception('DeepSeek API does not support image Vision doubts. Switch to Google Gemini, OpenAI, or Claude in Settings for photo doubt solving.');
     }
 
     // Default to Gemini Multimodal

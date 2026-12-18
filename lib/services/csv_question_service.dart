@@ -163,19 +163,47 @@ class CsvQuestionService {
     int catCol = -1;
     int subCol = -1;
 
-    for (int i = 0; i < rawRows.length && i < 5; i++) {
+    for (int i = 0; i < rawRows.length && i < 15; i++) {
       final row = rawRows[i].map((c) => c.toLowerCase().trim()).toList();
       int qIdx = row.indexWhere((c) => c.contains('question') || c == 'q' || c.contains('stem'));
-      int aIdx = row.indexWhere((c) => c.contains('option a') || c == 'optiona' || c == 'a' || c == 'opt1' || c == 'option 1');
-      int bIdx = row.indexWhere((c) => c.contains('option b') || c == 'optionb' || c == 'b' || c == 'opt2' || c == 'option 2');
+      int aIdx = row.indexWhere((c) =>
+          c.contains('option a') ||
+          c.contains('opt a') ||
+          c == 'optiona' ||
+          c == 'option_a' ||
+          c == 'a' ||
+          c == 'opt1' ||
+          c == 'option 1');
+      int bIdx = row.indexWhere((c) =>
+          c.contains('option b') ||
+          c.contains('opt b') ||
+          c == 'optionb' ||
+          c == 'option_b' ||
+          c == 'b' ||
+          c == 'opt2' ||
+          c == 'option 2');
 
       if (qIdx != -1 && aIdx != -1 && bIdx != -1) {
         headerIndex = i;
         qCol = qIdx;
         optACol = aIdx;
         optBCol = bIdx;
-        optCCol = row.indexWhere((c) => c.contains('option c') || c == 'optionc' || c == 'c' || c == 'opt3' || c == 'option 3');
-        optDCol = row.indexWhere((c) => c.contains('option d') || c == 'optiond' || c == 'd' || c == 'opt4' || c == 'option 4');
+        optCCol = row.indexWhere((c) =>
+            c.contains('option c') ||
+            c.contains('opt c') ||
+            c == 'optionc' ||
+            c == 'option_c' ||
+            c == 'c' ||
+            c == 'opt3' ||
+            c == 'option 3');
+        optDCol = row.indexWhere((c) =>
+            c.contains('option d') ||
+            c.contains('opt d') ||
+            c == 'optiond' ||
+            c == 'option_d' ||
+            c == 'd' ||
+            c == 'opt4' ||
+            c == 'option 4');
         correctCol = row.indexWhere((c) => c.contains('correct') || c.contains('answer') || c == 'ans' || c == 'key');
         expCol = row.indexWhere((c) => c.contains('explanation') || c.contains('solution') || c == 'exp' || c == 'reason');
         subCol = row.indexWhere((c) => c.contains('subcategory') || c.contains('sub_category') || c.contains('sub category'));
@@ -255,9 +283,9 @@ class CsvQuestionService {
         }
       }
 
-      if (qText.isEmpty || (optA.isEmpty && optB.isEmpty)) {
+      if (qText.isEmpty || optA.isEmpty || optB.isEmpty) {
         skippedCount++;
-        errors.add('Row ${i + 1}: Missing question text or options.');
+        errors.add('Row ${i + 1}: Missing question text or required Option A/B.');
         continue;
       }
 
@@ -268,17 +296,20 @@ class CsvQuestionService {
         detectedCats.add(displayCat);
       }
 
-      final correctIndex = _parseCorrectOptionIndex(correctStr);
+      final correctIndex = _parseCorrectOptionIndex(
+        correctStr,
+        options: [optA, optB, optC, optD],
+      );
       final effectiveSubject = subcategory.isNotEmpty ? subcategory : category;
       categoryPaths.add((category: category, subcategory: subcategory));
 
       questions.add(
         QuizQuestion(
           questionText: qText,
-          optionA: optA.isNotEmpty ? optA : 'Option A',
-          optionB: optB.isNotEmpty ? optB : 'Option B',
-          optionC: optC.isNotEmpty ? optC : 'Option C',
-          optionD: optD.isNotEmpty ? optD : 'Option D',
+          optionA: optA,
+          optionB: optB,
+          optionC: optC,
+          optionD: optD,
           correctOptionIndex: correctIndex,
           explanation: explanation,
           subject: effectiveSubject,
@@ -300,34 +331,42 @@ class CsvQuestionService {
     );
   }
 
-  /// Converts 'A', 'B', 'C', 'D' or '1', '2', '3', '4' or '0', '1', '2', '3' into 0-indexed int
-  static int _parseCorrectOptionIndex(String val) {
+  /// Converts 'A'..'D', 'OPT A'..'OPT D', '1'..'4', '0', or matching option text into 0-indexed int.
+  static int _parseCorrectOptionIndex(String val, {List<String> options = const []}) {
     final clean = val.trim().toUpperCase();
-    if (clean == 'A' || clean == '1') return 0;
-    if (clean == 'B' || clean == '2') return 1;
-    if (clean == 'C' || clean == '3') return 2;
-    if (clean == 'D' || clean == '4') return 3;
-    final parsed = int.tryParse(clean);
-    if (parsed != null && parsed >= 0 && parsed <= 3) {
-      return parsed;
+    if (clean == 'A' || clean == '1' || clean == 'OPT A' || clean == 'OPTION A' || clean == '0') return 0;
+    if (clean == 'B' || clean == '2' || clean == 'OPT B' || clean == 'OPTION B') return 1;
+    if (clean == 'C' || clean == '3' || clean == 'OPT C' || clean == 'OPTION C') return 2;
+    if (clean == 'D' || clean == '4' || clean == 'OPT D' || clean == 'OPTION D') return 3;
+    for (int i = 0; i < options.length && i < 4; i++) {
+      if (options[i].trim().isNotEmpty && options[i].trim().toUpperCase() == clean) {
+        return i;
+      }
     }
     return 0; // Default to Option A
   }
 
   /// Internal RFC-4180 CSV / TSV parser
   static List<List<String>> _parseCsvRows(String text) {
+    final normalized = text.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
     final rows = <List<String>>[];
     var currentRow = <String>[];
     final currentCell = StringBuffer();
     bool insideQuote = false;
 
-    // Detect delimiter: if tab count is prominent and comma count is zero, treat as TSV
-    final firstLine = text.split('\n').first;
-    final delimiter = (!firstLine.contains(',') && firstLine.contains('\t')) ? '\t' : ',';
+    // Detect delimiter across first 5 non-empty lines
+    final sampleLines = normalized
+        .split('\n')
+        .where((l) => l.trim().isNotEmpty)
+        .take(5)
+        .join('\n');
+    final tabCount = '\t'.allMatches(sampleLines).length;
+    final commaCount = ','.allMatches(sampleLines).length;
+    final delimiter = (tabCount > 0 && tabCount > commaCount) ? '\t' : ',';
 
-    for (int i = 0; i < text.length; i++) {
-      final ch = text[i];
-      final nextCh = i + 1 < text.length ? text[i + 1] : '';
+    for (int i = 0; i < normalized.length; i++) {
+      final ch = normalized[i];
+      final nextCh = i + 1 < normalized.length ? normalized[i + 1] : '';
 
       if (insideQuote) {
         if (ch == '"') {
@@ -341,13 +380,12 @@ class CsvQuestionService {
           currentCell.write(ch);
         }
       } else {
-        if (ch == '"') {
+        if (ch == '"' && currentCell.toString().trim().isEmpty) {
+          currentCell.clear();
           insideQuote = true;
         } else if (ch == delimiter) {
           currentRow.add(currentCell.toString().trim());
           currentCell.clear();
-        } else if (ch == '\r') {
-          // ignore carriage return
         } else if (ch == '\n') {
           currentRow.add(currentCell.toString().trim());
           if (currentRow.any((c) => c.isNotEmpty)) {

@@ -1,6 +1,7 @@
 import 'dart:io';
 import '../models/ebook_item.dart';
 import 'app_database.dart';
+import 'recent_files_repo.dart';
 
 class EbookRepo {
   final AppDatabase dbProvider = AppDatabase.instance;
@@ -8,6 +9,16 @@ class EbookRepo {
   Future<List<EbookItem>> getAllEbooks() async {
     final db = await dbProvider.database;
     final res = await db.query('ebooks', orderBy: 'created_at DESC');
+    return res.map((m) => EbookItem.fromMap(m)).toList();
+  }
+
+  Future<List<EbookItem>> getRecentEbooks({int limit = 15}) async {
+    final db = await dbProvider.database;
+    final res = await db.query(
+      'ebooks',
+      orderBy: 'CASE WHEN last_opened_at > 0 THEN last_opened_at ELSE created_at END DESC',
+      limit: limit,
+    );
     return res.map((m) => EbookItem.fromMap(m)).toList();
   }
 
@@ -29,11 +40,15 @@ class EbookRepo {
 
   Future<void> updateProgress(int id, int lastPage, int totalPages) async {
     final db = await dbProvider.database;
+    final safeTotal = totalPages > 0 ? totalPages : 1;
+    final safePage = lastPage.clamp(1, safeTotal);
     await db.update(
       'ebooks',
       {
-        'last_page': lastPage,
-        'total_pages': totalPages > 0 ? totalPages : 1,
+        'last_page': safePage,
+        'total_pages': safeTotal,
+        'last_opened_at': DateTime.now().millisecondsSinceEpoch,
+        'last_position': 'Page $safePage / $safeTotal',
       },
       where: 'id = ?',
       whereArgs: [id],
@@ -55,6 +70,9 @@ class EbookRepo {
     final db = await dbProvider.database;
     final deleted = await db.delete('ebooks', where: 'id = ?', whereArgs: [ebook.id]);
 
+    if (ebook.filePath.isNotEmpty) {
+      await RecentFilesRepo.instance.removeAfterFileDeleted(ebook.filePath);
+    }
     // Clean up local copied files
     try {
       final pathsToRemove = <String>{

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/question.dart';
+import '../theme/app_design.dart';
 import 'quiz_runner_screen.dart';
 
 class QuizScorecardScreen extends StatelessWidget {
@@ -54,7 +55,7 @@ class QuizScorecardScreen extends StatelessWidget {
     Color themeColor = isMastery
         ? Colors.green
         : isPassed
-            ? Colors.indigo
+            ? AppDesign.primary
             : Colors.orange;
 
     return Scaffold(
@@ -138,7 +139,7 @@ class QuizScorecardScreen extends StatelessWidget {
                       label: 'Time Taken',
                       value: _formatDuration(durationSeconds),
                       icon: Icons.timer_outlined,
-                      color: Colors.indigo,
+                      color: AppDesign.primary,
                     ),
                     const SizedBox(width: 8),
                     _buildMetricCard(
@@ -199,7 +200,7 @@ class QuizScorecardScreen extends StatelessWidget {
                     children: [
                       const Text('Net Score', style: TextStyle(fontSize: 11, color: Colors.grey)),
                       const SizedBox(height: 2),
-                      Text('${netMarks.toStringAsFixed(2)} / ${totalMarks.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.indigo)),
+                      Text('${netMarks.toStringAsFixed(2)} / ${totalMarks.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppDesign.primary)),
                     ],
                   ),
                 ],
@@ -214,7 +215,7 @@ class QuizScorecardScreen extends StatelessWidget {
               Expanded(
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.indigo,
+                    backgroundColor: AppDesign.primary,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -303,7 +304,7 @@ class QuizScorecardScreen extends StatelessWidget {
           // Section Title
           Row(
             children: [
-              const Icon(Icons.analytics_outlined, color: Colors.indigo, size: 20),
+              const Icon(Icons.analytics_outlined, color: AppDesign.primary, size: 20),
               const SizedBox(width: 8),
               const Text(
                 'Question by Question Review',
@@ -493,7 +494,7 @@ class QuizScorecardScreen extends StatelessWidget {
             height: 48,
             child: ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.indigo,
+                backgroundColor: AppDesign.primary,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),

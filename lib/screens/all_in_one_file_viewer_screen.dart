@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:open_file/open_file.dart';
@@ -11,9 +11,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../database/document_repo.dart';
 import '../database/ebook_repo.dart';
 import '../database/pdf_repo.dart';
+import '../database/recent_files_repo.dart';
 import '../models/pdf_document.dart';
+import '../services/continue_reading_service.dart';
 import '../services/office_document_parser.dart';
 import '../services/share_service.dart';
+import '../widgets/markdown_viewer_widget.dart';
 import '../widgets/pdf_tools_modal.dart';
 import 'camera_to_pdf_screen.dart';
 import 'document_vault_screen.dart';
@@ -23,8 +26,15 @@ import 'pdf_reader_screen.dart';
 /// All-in-One Document Viewer supporting PDF, PPTX, PPT, DOCX, DOC, XLSX, XLS, CSV, TXT, Images & Any File.
 class AllInOneFileViewerScreen extends StatefulWidget {
   final String? initialFilePath;
+  final int? initialPage;
+  final double? initialScrollOffset;
 
-  const AllInOneFileViewerScreen({Key? key, this.initialFilePath}) : super(key: key);
+  const AllInOneFileViewerScreen({
+    Key? key,
+    this.initialFilePath,
+    this.initialPage,
+    this.initialScrollOffset,
+  }) : super(key: key);
 
   @override
   State<AllInOneFileViewerScreen> createState() => _AllInOneFileViewerScreenState();
@@ -77,14 +87,19 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
   String? _plainText;
   bool _isImage = false;
   bool _isUnsupportedBinary = false;
+  bool _showRawMarkdown = false;
 
   @override
   void initState() {
     super.initState();
-    _loadViewerIndex();
     _pptxVerticalScrollController.addListener(_onVerticalSlidesScroll);
-    if (widget.initialFilePath != null && widget.initialFilePath!.isNotEmpty) {
-      _openFilePath(widget.initialFilePath!);
+    _initViewerAsync();
+  }
+
+  Future<void> _initViewerAsync() async {
+    await _loadViewerIndex();
+    if (mounted && widget.initialFilePath != null && widget.initialFilePath!.isNotEmpty) {
+      await _openFilePath(widget.initialFilePath!);
     }
   }
 
@@ -196,6 +211,14 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     if (_pptxSlides.isEmpty) return;
     final clamped = index.clamp(0, _pptxSlides.length - 1);
     setState(() => _currentSlideIndex = clamped);
+    if (_currentPath != null) {
+      RecentFilesRepo.instance.updateProgress(
+        path: _currentPath!,
+        lastPage: clamped + 1,
+        totalPages: _pptxSlides.length,
+        lastPositionLabel: 'Slide ${clamped + 1} / ${_pptxSlides.length}',
+      );
+    }
     if (_pptxPageMode && _pptxPageController.hasClients) {
       _pptxPageController.animateToPage(
         clamped,
@@ -216,33 +239,61 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
   }
 
   Future<void> _loadViewerIndex() async {
+    await RecentFilesRepo.instance.migrateLegacyIfNeeded();
     final prefs = await SharedPreferences.getInstance();
-    final recents = prefs.getStringList(_recentPrefsKey) ?? [];
-    final favs = prefs.getStringList(_favPrefsKey) ?? [];
+    final removedSet = await RecentFilesRepo.instance.getRemovedPaths();
+    final activeDbRecents = await RecentFilesRepo.instance.getActiveRecentFiles(limit: 40, checkFileExists: true);
+    final rawRecents = prefs.getStringList(_recentPrefsKey) ?? [];
 
-    final indexed = <String>{...recents};
+    final mergedRecents = <String>[];
+    for (final r in activeDbRecents) {
+      if (!mergedRecents.contains(r.path)) mergedRecents.add(r.path);
+    }
+    for (final r in rawRecents) {
+      if (!removedSet.contains(r) && !mergedRecents.contains(r) && File(r).existsSync()) {
+        mergedRecents.add(r);
+      }
+    }
+    if (mergedRecents.length != rawRecents.length) {
+      await prefs.setStringList(_recentPrefsKey, mergedRecents.take(30).toList());
+    }
+
+    final favs = (prefs.getStringList(_favPrefsKey) ?? []).where((f) => File(f).existsSync()).toList();
+    final indexed = <String>{...mergedRecents};
     try {
       final pdfs = await _pdfRepo.getAllPdfs();
       for (final item in pdfs) {
-        if (item.localPath.isNotEmpty) indexed.add(item.localPath);
+        if (item.localPath.isNotEmpty &&
+            !removedSet.contains(item.localPath) &&
+            File(item.localPath).existsSync()) {
+          indexed.add(item.localPath);
+        }
       }
     } catch (_) {}
     try {
       final ebooks = await _ebookRepo.getAllEbooks();
       for (final eb in ebooks) {
-        if (eb.filePath.isNotEmpty) indexed.add(eb.filePath);
+        if (eb.filePath.isNotEmpty &&
+            !removedSet.contains(eb.filePath) &&
+            File(eb.filePath).existsSync()) {
+          indexed.add(eb.filePath);
+        }
       }
     } catch (_) {}
     try {
       final docs = await _docRepo.getAllDocuments();
       for (final d in docs) {
-        if (d.filePath.isNotEmpty) indexed.add(d.filePath);
+        if (d.filePath.isNotEmpty &&
+            !removedSet.contains(d.filePath) &&
+            File(d.filePath).existsSync()) {
+          indexed.add(d.filePath);
+        }
       }
     } catch (_) {}
 
     if (mounted) {
       setState(() {
-        _recentPaths = recents;
+        _recentPaths = mergedRecents.take(30).toList();
         _favoritePaths = favs;
         _knownAppFilePaths = indexed.toList();
       });
@@ -257,10 +308,21 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     });
   }
 
-  Future<void> _saveRecentPath(String path) async {
+  Future<void> _saveRecentPath(String path, {int totalPages = 1, String? positionLabel}) async {
     final prefs = await SharedPreferences.getInstance();
     final updated = [path, ..._recentPaths.where((e) => e != path)].take(30).toList();
     await prefs.setStringList(_recentPrefsKey, updated);
+    final ext = p.extension(path).replaceFirst('.', '').toLowerCase();
+    await RecentFilesRepo.instance.upsertOpenedFile(
+      path: path,
+      title: p.basename(path),
+      fileType: ext.isEmpty ? 'file' : ext,
+      lastPage: widget.initialPage ?? 1,
+      totalPages: totalPages,
+      lastPositionLabel: positionLabel ?? 'Opened',
+      sourceType: 'viewer',
+    );
+    await ContinueReadingService.instance.refresh(checkFileExists: false);
     if (mounted) {
       setState(() {
         _recentPaths = updated;
@@ -271,11 +333,60 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     }
   }
 
+  /// Removes a file from Recent Files immediately without deleting the original file on disk.
   Future<void> _removeRecentPath(String path) async {
     final prefs = await SharedPreferences.getInstance();
     final updated = _recentPaths.where((e) => e != path).toList();
     await prefs.setStringList(_recentPrefsKey, updated);
-    if (mounted) setState(() => _recentPaths = updated);
+    await RecentFilesRepo.instance.removeFromRecentOnly(path);
+    await ContinueReadingService.instance.refresh(checkFileExists: false);
+    if (mounted) {
+      setState(() {
+        _recentPaths = updated;
+        _knownAppFilePaths = _knownAppFilePaths.where((e) => e != path).toList();
+      });
+    }
+  }
+
+  Future<void> _deleteOriginalFile(String path) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete Original File?'),
+        content: Text('Permanently delete "${p.basename(path)}" from device storage? This cannot be undone.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete File'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      final f = File(path);
+      if (await f.exists()) await f.delete();
+    } catch (_) {}
+    final prefs = await SharedPreferences.getInstance();
+    final updated = _recentPaths.where((e) => e != path).toList();
+    final updatedFavs = _favoritePaths.where((e) => e != path).toList();
+    await prefs.setStringList(_recentPrefsKey, updated);
+    await prefs.setStringList(_favPrefsKey, updatedFavs);
+    await RecentFilesRepo.instance.removeAfterFileDeleted(path);
+    await ContinueReadingService.instance.refresh(checkFileExists: false);
+    if (mounted) {
+      setState(() {
+        _recentPaths = updated;
+        _favoritePaths = updatedFavs;
+        _knownAppFilePaths = _knownAppFilePaths.where((e) => e != path).toList();
+        if (_currentPath == path) {
+          _currentPath = null;
+          _currentName = null;
+        }
+      });
+    }
   }
 
   Future<void> _toggleFavoritePath(String path) async {
@@ -374,16 +485,32 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
 
       if (ext == '.pptx') {
         final slides = PptxParser.parse(bytes);
+        final initialSlide = ((widget.initialPage ?? 1) - 1).clamp(0, slides.isEmpty ? 0 : slides.length - 1);
+        await _saveRecentPath(
+          filePath,
+          totalPages: slides.isEmpty ? 1 : slides.length,
+          positionLabel: slides.isEmpty ? 'Opened' : 'Slide ${initialSlide + 1} / ${slides.length}',
+        );
+        if (!mounted) return;
         setState(() {
           _pptxSlides = slides;
+          _currentSlideIndex = initialSlide;
           _isLoading = false;
           if (slides.isEmpty) _isUnsupportedBinary = true;
         });
+        if (slides.isNotEmpty && initialSlide > 0) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (_pptxPageController.hasClients) {
+              _pptxPageController.jumpToPage(initialSlide);
+            }
+          });
+        }
         return;
       }
 
       if (ext == '.docx') {
-        final blocks = DocxParser.parse(bytes);
+        final blocks = await compute(DocxParser.parse, bytes);
+        if (!mounted) return;
         setState(() {
           _docBlocks = blocks;
           _isLoading = false;
@@ -424,11 +551,12 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
         return;
       }
 
-      if (['.txt', '.md', '.json', '.xml', '.yaml', '.yml', '.log', '.html', '.htm', '.dart', '.py', '.js']
+      if (['.txt', '.md', '.markdown', '.json', '.xml', '.yaml', '.yml', '.log', '.html', '.htm', '.dart', '.py', '.js']
           .contains(ext)) {
         final text = utf8.decode(bytes, allowMalformed: true);
         setState(() {
           _plainText = text;
+          _showRawMarkdown = false;
           _isLoading = false;
         });
         return;
@@ -1506,6 +1634,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     required String emptyText,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final sheetPaths = List<String>.from(paths);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -1513,54 +1642,67 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (ctx) => DraggableScrollableSheet(
-        initialChildSize: 0.65,
-        minChildSize: 0.4,
-        maxChildSize: 0.9,
-        expand: false,
-        builder: (ctx, scrollCtrl) => Column(
-          children: [
-            const SizedBox(height: 10),
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(color: Colors.grey.shade400, borderRadius: BorderRadius.circular(2)),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-              child: Row(
-                children: [
-                  Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-                  const Spacer(),
-                  Text('${paths.length} files', style: const TextStyle(fontSize: 12, color: Colors.grey)),
-                ],
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => DraggableScrollableSheet(
+          initialChildSize: 0.65,
+          minChildSize: 0.4,
+          maxChildSize: 0.9,
+          expand: false,
+          builder: (ctx, scrollCtrl) => Column(
+            children: [
+              const SizedBox(height: 10),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(color: Colors.grey.shade400, borderRadius: BorderRadius.circular(2)),
               ),
-            ),
-            const Divider(height: 1),
-            Expanded(
-              child: paths.isEmpty
-                  ? Center(child: Text(emptyText, style: const TextStyle(color: Colors.grey)))
-                  : ListView.builder(
-                      controller: scrollCtrl,
-                      padding: const EdgeInsets.all(14),
-                      itemCount: paths.length,
-                      itemBuilder: (_, i) => _buildFileItemTile(
-                        paths[i],
-                        isDark,
-                        onOpen: () {
-                          Navigator.pop(ctx);
-                          _openFilePath(paths[i]);
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+                child: Row(
+                  children: [
+                    Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                    const Spacer(),
+                    Text('${sheetPaths.length} files', style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
+              Expanded(
+                child: sheetPaths.isEmpty
+                    ? Center(child: Text(emptyText, style: const TextStyle(color: Colors.grey)))
+                    : ListView.builder(
+                        controller: scrollCtrl,
+                        padding: const EdgeInsets.all(14),
+                        itemCount: sheetPaths.length,
+                        itemBuilder: (_, i) {
+                          final itemPath = sheetPaths[i];
+                          return _buildFileItemTile(
+                            itemPath,
+                            isDark,
+                            onOpen: () {
+                              Navigator.pop(ctx);
+                              _openFilePath(itemPath);
+                            },
+                            onAfterRemove: () {
+                              setSheetState(() => sheetPaths.remove(itemPath));
+                            },
+                          );
                         },
                       ),
-                    ),
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildFileItemTile(String path, bool isDark, {VoidCallback? onOpen}) {
+  Widget _buildFileItemTile(
+    String path,
+    bool isDark, {
+    VoidCallback? onOpen,
+    VoidCallback? onAfterRemove,
+  }) {
     final ext = p.extension(path).toLowerCase().replaceFirst('.', '').toUpperCase();
     final Color badgeColor;
     switch (ext) {
@@ -1617,12 +1759,21 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
         ),
         trailing: PopupMenuButton<String>(
           icon: const Icon(Icons.more_vert_rounded, size: 18, color: Colors.grey),
-          onSelected: (val) {
+          onSelected: (val) async {
             if (val == 'open') (onOpen ?? () => _openFilePath(path))();
             if (val == 'share') _shareCurrentFile(path);
             if (val == 'fav') _toggleFavoritePath(path);
             if (val == 'ext') _openExternal(path);
-            if (val == 'remove') _removeRecentPath(path);
+            if (val == 'remove') {
+              await _removeRecentPath(path);
+              onAfterRemove?.call();
+            }
+            if (val == 'delete_disk') {
+              await _deleteOriginalFile(path);
+              if (!File(path).existsSync()) {
+                onAfterRemove?.call();
+              }
+            }
           },
           itemBuilder: (_) => [
             const PopupMenuItem(value: 'open', child: Text('Open in Viewer')),
@@ -1633,6 +1784,10 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
             ),
             const PopupMenuItem(value: 'ext', child: Text('Open Externally')),
             const PopupMenuItem(value: 'remove', child: Text('Remove from Recent')),
+            const PopupMenuItem(
+              value: 'delete_disk',
+              child: Text('Delete Original File', style: TextStyle(color: Colors.red)),
+            ),
           ],
         ),
         onTap: onOpen ?? () => _openFilePath(path),
@@ -1838,6 +1993,47 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     }
 
     if (_plainText != null && !_isUnsupportedBinary) {
+      if (_currentExt == '.md' || _currentExt == '.markdown') {
+        return Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              color: isDark ? const Color(0xFF1E2229) : const Color(0xFFF3EFFF),
+              child: Row(
+                children: [
+                  Text(
+                    _showRawMarkdown ? 'Raw Markdown' : 'Formatted Markdown',
+                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: _purple),
+                  ),
+                  const Spacer(),
+                  TextButton.icon(
+                    onPressed: () => setState(() => _showRawMarkdown = !_showRawMarkdown),
+                    icon: Icon(_showRawMarkdown ? Icons.preview_rounded : Icons.code_rounded, size: 16),
+                    label: Text(_showRawMarkdown ? 'Preview' : 'Raw Source', style: const TextStyle(fontSize: 11.5)),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: _showRawMarkdown
+                  ? SingleChildScrollView(
+                      padding: const EdgeInsets.all(16),
+                      child: SelectableText(
+                        _plainText!,
+                        style: TextStyle(fontFamily: 'monospace', fontSize: 12.5 * _zoomScale, height: 1.45),
+                      ),
+                    )
+                  : MarkdownViewerWidget(
+                      markdown: _plainText!,
+                      baseDirectory: _currentPath != null ? p.dirname(_currentPath!) : null,
+                      zoomScale: _zoomScale,
+                      forceDark: isDark,
+                    ),
+            ),
+          ],
+        );
+      }
+
       return SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Container(
@@ -2686,160 +2882,225 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
   Widget _buildDocxDocumentView(bool isDark) {
     final paperColor = isDark ? const Color(0xFF1E2229) : Colors.white;
     final defaultTextColor = isDark ? const Color(0xFFF1F5F9) : const Color(0xFF0F172A);
+    final query = _inDocSearchQuery.trim().toLowerCase();
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
-        decoration: BoxDecoration(
-          color: paperColor,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: isDark ? Colors.white10 : Colors.grey.shade300),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(isDark ? 0.25 : 0.06),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: _docBlocks.map((block) {
-            if (block.type == DocxBlockType.image && block.imageBytes != null) {
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                child: GestureDetector(
-                  onTap: () => _showFullScreenImage(block.imageBytes!, title: _currentName ?? 'Document Image'),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 340),
-                      child: Image.memory(
-                        block.imageBytes!,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                      ),
-                    ),
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 16),
+      decoration: BoxDecoration(
+        color: paperColor,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: isDark ? Colors.white10 : Colors.grey.shade300),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(isDark ? 0.25 : 0.06),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: ListView.builder(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+        itemCount: _docBlocks.length,
+        itemBuilder: (ctx, idx) {
+          final block = _docBlocks[idx];
+
+          if (block.type == DocxBlockType.pageBreak) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Row(
+                children: [
+                  Expanded(child: Divider(color: Colors.grey.withOpacity(0.35))),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 10),
+                    child: Text('Page Break', style: TextStyle(fontSize: 10, color: Colors.grey, fontWeight: FontWeight.w600)),
                   ),
-                ),
-              );
-            }
-
-            if (block.type == DocxBlockType.table && block.tableRows != null) {
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Table(
-                    defaultColumnWidth: const IntrinsicColumnWidth(),
-                    border: TableBorder.all(
-                      color: isDark ? Colors.white24 : Colors.grey.shade400,
-                      width: 0.9,
-                    ),
-                    children: block.tableRows!.asMap().entries.map((entry) {
-                      final isHeader = entry.key == 0;
-                      return TableRow(
-                        decoration: BoxDecoration(
-                          color: isHeader ? _purple.withOpacity(0.12) : null,
-                        ),
-                        children: entry.value.map((cell) {
-                          final bg = cell.shadingColor;
-                          return Container(
-                            color: bg,
-                            constraints: const BoxConstraints(minWidth: 72, maxWidth: 240),
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                            child: SelectableText(
-                              cell.text,
-                              style: TextStyle(
-                                fontSize: 13 * _zoomScale,
-                                fontWeight: (cell.isBold || isHeader) ? FontWeight.bold : FontWeight.normal,
-                                color: (bg != null && bg.computeLuminance() < 0.45)
-                                    ? Colors.white
-                                    : defaultTextColor,
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                      );
-                    }).toList(),
-                  ),
-                ),
-              );
-            }
-
-            double baseSize = 14.0;
-            FontWeight defaultWeight = FontWeight.normal;
-            double topPad = 0;
-            double bottomPad = 8;
-            if (block.headingLevel == 1) {
-              baseSize = 20.0;
-              defaultWeight = FontWeight.bold;
-              topPad = 10;
-              bottomPad = 8;
-            } else if (block.headingLevel == 2) {
-              baseSize = 17.5;
-              defaultWeight = FontWeight.bold;
-              topPad = 8;
-              bottomPad = 6;
-            } else if (block.headingLevel == 3) {
-              baseSize = 15.5;
-              defaultWeight = FontWeight.w700;
-              topPad = 6;
-              bottomPad = 5;
-            } else if (block.headingLevel == 4) {
-              baseSize = 14.5;
-              defaultWeight = FontWeight.w600;
-              topPad = 4;
-            }
-
-            final paraTextColor = (block.shadingColor != null && block.shadingColor!.computeLuminance() < 0.45)
-                ? Colors.white
-                : defaultTextColor;
-
-            return Container(
-              margin: EdgeInsets.only(top: topPad, bottom: bottomPad),
-              padding: (block.shadingColor != null || block.leftBorderColor != null)
-                  ? const EdgeInsets.symmetric(horizontal: 10, vertical: 8)
-                  : EdgeInsets.only(left: block.isBullet ? 12 : 0),
-              decoration: BoxDecoration(
-                color: block.shadingColor,
-                border: block.leftBorderColor != null
-                    ? Border(left: BorderSide(color: block.leftBorderColor!, width: 3.5))
-                    : null,
-                borderRadius: block.shadingColor != null ? BorderRadius.circular(8) : null,
-              ),
-              child: SelectableText.rich(
-                TextSpan(
-                  children: [
-                    if (block.isBullet)
-                      TextSpan(
-                        text: '•  ',
-                        style: TextStyle(
-                          fontSize: baseSize * _zoomScale,
-                          fontWeight: FontWeight.bold,
-                          color: _purple,
-                        ),
-                      ),
-                    ...block.runs.map((r) => TextSpan(
-                          text: r.text,
-                          style: TextStyle(
-                            fontSize: (r.fontSizePt ?? baseSize) * _zoomScale,
-                            fontWeight: (r.bold || block.headingLevel > 0) ? FontWeight.bold : defaultWeight,
-                            fontStyle: r.italic ? FontStyle.italic : FontStyle.normal,
-                            decoration: r.underline ? TextDecoration.underline : null,
-                            color: r.color ?? paraTextColor,
-                            height: 1.5,
-                          ),
-                        )),
-                  ],
-                ),
-                textAlign: block.align,
+                  Expanded(child: Divider(color: Colors.grey.withOpacity(0.35))),
+                ],
               ),
             );
-          }).toList(),
-        ),
+          }
+
+          if (block.type == DocxBlockType.header || block.type == DocxBlockType.footer) {
+            return Container(
+              margin: const EdgeInsets.symmetric(vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: isDark ? Colors.white.withOpacity(0.05) : const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.grey.withOpacity(0.2)),
+              ),
+              child: Text(
+                block.plainText,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 11 * _zoomScale,
+                  fontStyle: FontStyle.italic,
+                  color: isDark ? Colors.white60 : Colors.grey.shade600,
+                ),
+              ),
+            );
+          }
+
+          if (block.type == DocxBlockType.image && block.imageBytes != null) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: GestureDetector(
+                onTap: () => _showFullScreenImage(block.imageBytes!, title: _currentName ?? 'Document Image'),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 340),
+                    child: Image.memory(
+                      block.imageBytes!,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
+
+          if (block.type == DocxBlockType.table && block.tableRows != null) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Table(
+                  defaultColumnWidth: const IntrinsicColumnWidth(),
+                  border: TableBorder.all(
+                    color: isDark ? Colors.white24 : Colors.grey.shade400,
+                    width: 0.9,
+                  ),
+                  children: block.tableRows!.asMap().entries.map((entry) {
+                    final isHeader = entry.key == 0;
+                    return TableRow(
+                      decoration: BoxDecoration(
+                        color: isHeader ? _purple.withOpacity(0.12) : null,
+                      ),
+                      children: entry.value.map((cell) {
+                        final bg = cell.shadingColor;
+                        final cellFg = (bg != null && bg.computeLuminance() < 0.45)
+                            ? Colors.white
+                            : (bg != null && isDark ? const Color(0xFF0F172A) : defaultTextColor);
+                        return Container(
+                          color: bg,
+                          constraints: const BoxConstraints(minWidth: 72, maxWidth: 250),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              for (final img in cell.images)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 4),
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(maxHeight: 120),
+                                    child: Image.memory(img, fit: BoxFit.contain),
+                                  ),
+                                ),
+                              if (cell.text.isNotEmpty)
+                                SelectableText(
+                                  cell.text,
+                                  style: TextStyle(
+                                    fontSize: 13 * _zoomScale,
+                                    fontWeight: (cell.isBold || isHeader) ? FontWeight.bold : FontWeight.normal,
+                                    color: cellFg,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        );
+                      }).toList(),
+                    );
+                  }).toList(),
+                ),
+              ),
+            );
+          }
+
+          double baseSize = 14.0;
+          FontWeight defaultWeight = FontWeight.normal;
+          double topPad = 0;
+          double bottomPad = 8;
+          if (block.headingLevel == 1) {
+            baseSize = 20.0;
+            defaultWeight = FontWeight.bold;
+            topPad = 10;
+            bottomPad = 8;
+          } else if (block.headingLevel == 2) {
+            baseSize = 17.5;
+            defaultWeight = FontWeight.bold;
+            topPad = 8;
+            bottomPad = 6;
+          } else if (block.headingLevel == 3) {
+            baseSize = 15.5;
+            defaultWeight = FontWeight.w700;
+            topPad = 6;
+            bottomPad = 5;
+          } else if (block.headingLevel == 4) {
+            baseSize = 14.5;
+            defaultWeight = FontWeight.w600;
+            topPad = 4;
+          }
+
+          final paraTextColor = (block.shadingColor != null && block.shadingColor!.computeLuminance() < 0.45)
+              ? Colors.white
+              : (block.shadingColor != null && isDark ? const Color(0xFF0F172A) : defaultTextColor);
+          final bool isSearchHit = query.isNotEmpty && block.plainText.toLowerCase().contains(query);
+
+          return Container(
+            margin: EdgeInsets.only(top: topPad, bottom: bottomPad),
+            padding: (block.shadingColor != null || block.leftBorderColor != null || isSearchHit)
+                ? const EdgeInsets.symmetric(horizontal: 10, vertical: 8)
+                : EdgeInsets.only(left: block.isBullet ? (12.0 + block.listIndentLevel * 12.0) : 0),
+            decoration: BoxDecoration(
+              color: isSearchHit ? Colors.amber.withOpacity(0.22) : block.shadingColor,
+              border: block.leftBorderColor != null
+                  ? Border(left: BorderSide(color: block.leftBorderColor!, width: 3.5))
+                  : null,
+              borderRadius: (block.shadingColor != null || isSearchHit) ? BorderRadius.circular(8) : null,
+            ),
+            child: SelectableText.rich(
+              TextSpan(
+                children: [
+                  if (block.isBullet)
+                    TextSpan(
+                      text: block.listMarker.isNotEmpty ? '${block.listMarker} ' : '•  ',
+                      style: TextStyle(
+                        fontSize: baseSize * _zoomScale,
+                        fontWeight: FontWeight.bold,
+                        color: _purple,
+                      ),
+                    ),
+                  ...block.runs.map((r) {
+                    Color? runColor = r.color;
+                    if (isDark && runColor != null && runColor.computeLuminance() < 0.12 && block.shadingColor == null) {
+                      runColor = defaultTextColor;
+                    }
+                    final decos = <TextDecoration>[
+                      if (r.underline) TextDecoration.underline,
+                      if (r.strike) TextDecoration.lineThrough,
+                    ];
+                    return TextSpan(
+                      text: r.text,
+                      style: TextStyle(
+                        fontFamily: r.fontFamily,
+                        fontSize: (r.fontSizePt ?? baseSize) * _zoomScale,
+                        fontWeight: (r.bold || block.headingLevel > 0) ? FontWeight.bold : defaultWeight,
+                        fontStyle: r.italic ? FontStyle.italic : FontStyle.normal,
+                        decoration: decos.isEmpty ? null : TextDecoration.combine(decos),
+                        backgroundColor: r.highlightColor,
+                        color: runColor ?? paraTextColor,
+                        height: 1.5,
+                      ),
+                    );
+                  }),
+                ],
+              ),
+              textAlign: block.align,
+            ),
+          );
+        },
       ),
     );
   }

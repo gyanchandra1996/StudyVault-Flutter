@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
+import '../l10n/l10n_ext.dart';
 import '../providers/settings_provider.dart';
 import '../services/ai_service.dart';
 import '../services/biometric_service.dart';
@@ -16,6 +17,7 @@ import 'recycle_bin_screen.dart';
 import 'document_vault_screen.dart';
 import 'tools_hub_screen.dart';
 import 'brain_games/brain_games_hub_screen.dart';
+import 'user_manual_screen.dart';
 import 'pin_login_screen.dart';
 import '../widgets/ai_assistant_modal.dart';
 import '../widgets/aarna_profile_dialog.dart';
@@ -30,6 +32,7 @@ import '../widgets/voice_settings_sheet.dart';
 import '../widgets/audio_recorder_sheet.dart';
 import '../widgets/daily_briefing_dialog.dart';
 import '../services/daily_briefing_service.dart';
+import '../theme/app_design.dart';
 import '../widgets/app_logo.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -204,8 +207,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final settings = Provider.of<SettingsProvider>(context);
+    final l10n = context.l10n;
+    final isHi = settings.appLocaleCode == 'hi';
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const primaryBlue = Color(0xFF5B3DF5);
     final userProfile = settings.userProfile;
     final hasProfilePic = userProfile.profilePicturePath.isNotEmpty &&
         !kIsWeb &&
@@ -220,23 +224,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onPressed: widget.onOpenDrawer,
               )
             : null,
-        title: const Text('Settings'),
+        title: Text(l10n.navSettings),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
+      body: SmartDeskBackdrop(
+        forceDark: isDark,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
           // Candidate Profile Card (Upload Photo, Rename, Logout)
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFF5B3DF5), Color(0xFF8B5CF6)],
+                colors: AppDesign.heroGradient,
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(20),
               boxShadow: [
-                BoxShadow(color: const Color(0xFF5B3DF5).withOpacity(0.28), blurRadius: 12, offset: const Offset(0, 4)),
+                BoxShadow(color: AppDesign.primary.withOpacity(0.28), blurRadius: 12, offset: const Offset(0, 4)),
               ],
             ),
             child: Column(
@@ -336,6 +342,47 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 16),
 
           // Quick Access to ID Vault & Exam Tools
+          Card(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  const CircleAvatar(
+                    backgroundColor: AppDesign.purpleBg,
+                    child: Icon(Icons.translate_rounded, color: AppDesign.primary),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.chooseLanguage,
+                          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
+                        ),
+                        Text(
+                          isHi ? 'हिन्दी सक्रिय • डेटा सुरक्षित रहता है' : 'English active • Preserves all data',
+                          style: const TextStyle(fontSize: 11, color: Colors.grey),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment(value: 'en', label: Text('EN', style: TextStyle(fontSize: 11))),
+                      ButtonSegment(value: 'hi', label: Text('हिन्दी', style: TextStyle(fontSize: 11))),
+                    ],
+                    selected: {settings.appLocaleCode},
+                    onSelectionChanged: (sel) => settings.setAppLocale(sel.first),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          // Quick Access to ID Vault & Exam Tools
           Row(
             children: [
               Expanded(
@@ -349,14 +396,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   borderRadius: BorderRadius.circular(14),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: Colors.deepOrange.withOpacity(0.3)),
+                    decoration: AppDesign.pastelGradientDecoration(
+                      isDark: isDark,
+                      startColor: AppDesign.purpleBg,
+                      endColor: AppDesign.purpleBgEnd,
+                      accentColor: AppDesign.primary,
+                      radius: 14,
                     ),
                     child: const Row(
                       children: [
-                        Icon(Icons.shield, color: Colors.deepOrange, size: 22),
+                        Icon(Icons.shield_rounded, color: AppDesign.primary, size: 22),
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -381,14 +430,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   borderRadius: BorderRadius.circular(14),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: Colors.teal.withOpacity(0.3)),
+                    decoration: AppDesign.pastelGradientDecoration(
+                      isDark: isDark,
+                      startColor: AppDesign.greenBg,
+                      endColor: AppDesign.greenBgEnd,
+                      accentColor: AppDesign.greenAccent,
+                      radius: 14,
                     ),
                     child: const Row(
                       children: [
-                        Icon(Icons.handyman_outlined, color: Colors.teal, size: 22),
+                        Icon(Icons.handyman_rounded, color: AppDesign.greenAccent, size: 22),
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -513,7 +564,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 children: [
                   Row(
                     children: const [
-                      Icon(Icons.auto_awesome, color: Colors.indigo),
+                      Icon(Icons.auto_awesome, color: AppDesign.primary),
                       SizedBox(width: 8),
                       Text(
                         'AI Study Agents & Quiz Master',
@@ -688,7 +739,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     const Divider(height: 24),
                     const Row(
                       children: [
-                        Icon(Icons.style_outlined, size: 18, color: Colors.indigo),
+                        Icon(Icons.style_outlined, size: 18, color: AppDesign.primary),
                         SizedBox(width: 8),
                         Text(
                           'AI Flashcard Generator',
@@ -710,10 +761,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         children: [
                           const Text('Cards Generated per Batch:'),
                           DropdownButton<int>(
-                            value: [3, 5, 10, 15, 20].contains(settings.aiFlashcardCount)
+                            value: [3, 5, 8, 10, 15, 20].contains(settings.aiFlashcardCount)
                                 ? settings.aiFlashcardCount
                                 : 5,
-                            items: [3, 5, 10, 15, 20].map((count) {
+                            items: [3, 5, 8, 10, 15, 20].map((count) {
                               return DropdownMenuItem<int>(
                                 value: count,
                                 child: Text('$count Flashcards'),
@@ -729,7 +780,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     const Divider(height: 24),
                     const Row(
                       children: [
-                        Icon(Icons.quiz_outlined, size: 18, color: Colors.indigo),
+                        Icon(Icons.quiz_outlined, size: 18, color: AppDesign.primary),
                         SizedBox(width: 8),
                         Text(
                           'AI Quiz & Mock Test Generator',
@@ -748,26 +799,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     const Divider(height: 24),
                     const Row(
                       children: [
-                        Icon(Icons.style_outlined, size: 18, color: Colors.deepPurple),
-                        SizedBox(width: 8),
-                        Text(
-                          'AI Flashcards Generator',
-                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Enable AI Flashcards'),
-                      subtitle: const Text('Generate concept cards and term definitions with AI'),
-                      value: settings.isAiFlashcardsEnabled,
-                      onChanged: (val) => settings.setAiFlashcardsEnabled(val),
-                    ),
-                    const Divider(height: 24),
-                    const Row(
-                      children: [
-                        Icon(Icons.question_answer_outlined, size: 18, color: Colors.blue),
+                        Icon(Icons.question_answer_outlined, size: 18, color: AppDesign.blueAccent),
                         SizedBox(width: 8),
                         Text(
                           'AI Tutor / Doubt Solver',
@@ -786,7 +818,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     const Divider(height: 24),
                     const Row(
                       children: [
-                        Icon(Icons.auto_stories_outlined, size: 18, color: Colors.teal),
+                        Icon(Icons.auto_stories_outlined, size: 18, color: AppDesign.greenAccent),
                         SizedBox(width: 8),
                         Text(
                           'AI PDF Notes Generator',
@@ -819,7 +851,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 children: [
                   Row(
                     children: const [
-                      Icon(Icons.palette_outlined, color: Colors.purple),
+                      Icon(Icons.palette_outlined, color: AppDesign.primary),
                       SizedBox(width: 8),
                       Text(
                         'Appearance & Theme Center',
@@ -892,7 +924,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     spacing: 12,
                     runSpacing: 10,
                     children: [
-                      _buildAccentCircle(context, settings, 'indigo', const Color(0xFF6366F1), 'Indigo'),
+                      _buildAccentCircle(context, settings, 'indigo', AppDesign.primary, 'Indigo'),
                       _buildAccentCircle(context, settings, 'emerald', const Color(0xFF10B981), 'Emerald'),
                       _buildAccentCircle(context, settings, 'amethyst', const Color(0xFF8B5CF6), 'Amethyst'),
                       _buildAccentCircle(context, settings, 'amber', const Color(0xFFF59E0B), 'Amber'),
@@ -907,7 +939,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   const SizedBox(height: 14),
                   Row(
                     children: [
-                      const Icon(Icons.text_fields_rounded, size: 18, color: Colors.purple),
+                      const Icon(Icons.text_fields_rounded, size: 18, color: AppDesign.primary),
                       const SizedBox(width: 6),
                       const Expanded(
                         child: Text(
@@ -1093,7 +1125,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ListTile(
                   leading: const CircleAvatar(
                     backgroundColor: Color(0xFFEFF6FF),
-                    child: Icon(Icons.pie_chart_outline, color: Color(0xFF6366F1)),
+                    child: Icon(Icons.pie_chart_outline, color: AppDesign.primary),
                   ),
                   title: const Text('Storage Usage', style: TextStyle(fontWeight: FontWeight.bold)),
                   subtitle: const Text('View and clean offline storage'),
@@ -1398,6 +1430,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 16),
 
+          // User Manual (Hindi & English) & Guided Tour
+          Card(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            child: ListTile(
+              leading: const CircleAvatar(
+                backgroundColor: AppDesign.purpleBg,
+                child: Icon(Icons.menu_book_rounded, color: AppDesign.primary),
+              ),
+              title: Text(
+                l10n.menuUserManual,
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+              ),
+              subtitle: Text(
+                isHi ? '27 विषयों का हिन्दी व English ऑफ़लाइन गाइड' : '27 illustrated step-by-step offline guides (EN / HI)',
+                style: const TextStyle(fontSize: 10.5),
+              ),
+              trailing: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppDesign.primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                ),
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const UserManualScreen()),
+                ),
+                child: Text(isHi ? 'खोलें' : 'Open', style: const TextStyle(fontSize: 12)),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+
           // App Guided Tour & Walkthrough
           Card(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -1496,7 +1560,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 24),
-        ],
+          ],
+        ),
       ),
     );
   }

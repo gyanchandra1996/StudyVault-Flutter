@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'l10n/app_localizations.dart';
 import 'providers/settings_provider.dart';
 import 'providers/study_provider.dart';
 import 'providers/pomodoro_provider.dart';
 import 'screens/main_screen.dart';
+import 'theme/app_design.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -96,13 +99,27 @@ class StudyVaultApp extends StatelessWidget {
       required Color cardBg,
       required Color borderColor,
       required Color textColor,
-      double appBarElevation = 0.5,
+      double appBarElevation = 0.0,
       double navOpacity = 0.2,
     }) {
+      final isDark = brightness == Brightness.dark;
+      final baseScheme = ColorScheme.fromSeed(
+        seedColor: accent,
+        brightness: brightness,
+      );
+      final colorScheme = baseScheme.copyWith(
+        primary: accent,
+        secondary: AppDesign.primaryLight,
+        surface: cardBg,
+        onPrimary: Colors.white,
+        outline: borderColor,
+        outlineVariant: borderColor,
+      );
+
       return ThemeData(
         useMaterial3: true,
         brightness: brightness,
-        colorSchemeSeed: accent,
+        colorScheme: colorScheme,
         scaffoldBackgroundColor: scaffoldBg,
         pageTransitionsTheme: _smoothPageTransitionsTheme,
         textTheme: textTheme.apply(
@@ -114,6 +131,7 @@ class StudyVaultApp extends StatelessWidget {
           foregroundColor: textColor,
           elevation: appBarElevation,
           surfaceTintColor: Colors.transparent,
+          iconTheme: IconThemeData(color: isDark ? textColor : AppDesign.textPrimaryLight),
           titleTextStyle: (textTheme.titleLarge ?? const TextStyle()).copyWith(
             fontSize: 16.5,
             fontWeight: FontWeight.w800,
@@ -121,6 +139,7 @@ class StudyVaultApp extends StatelessWidget {
           ),
         ),
         listTileTheme: ListTileThemeData(
+          iconColor: accent,
           titleTextStyle: (textTheme.titleSmall ?? const TextStyle()).copyWith(
             fontSize: 12.2,
             fontWeight: FontWeight.w600,
@@ -132,6 +151,9 @@ class StudyVaultApp extends StatelessWidget {
           ),
         ),
         tabBarTheme: TabBarTheme(
+          indicatorColor: accent,
+          labelColor: accent,
+          unselectedLabelColor: textColor.withOpacity(0.62),
           labelStyle: (textTheme.titleSmall ?? const TextStyle()).copyWith(
             fontSize: 12.0,
             fontWeight: FontWeight.w700,
@@ -143,28 +165,96 @@ class StudyVaultApp extends StatelessWidget {
         ),
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
+            backgroundColor: accent,
+            foregroundColor: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             textStyle: const TextStyle(fontSize: 11.8, fontWeight: FontWeight.w700),
           ),
         ),
         textButtonTheme: TextButtonThemeData(
           style: TextButton.styleFrom(
+            foregroundColor: accent,
             textStyle: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
           ),
         ),
         outlinedButtonTheme: OutlinedButtonThemeData(
           style: OutlinedButton.styleFrom(
+            foregroundColor: accent,
+            side: BorderSide(color: accent.withOpacity(0.38)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             textStyle: const TextStyle(fontSize: 11.8, fontWeight: FontWeight.w600),
           ),
         ),
+        floatingActionButtonTheme: FloatingActionButtonThemeData(
+          backgroundColor: accent,
+          foregroundColor: Colors.white,
+          elevation: 4,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        ),
+        switchTheme: SwitchThemeData(
+          thumbColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected) ? Colors.white : null,
+          ),
+          trackColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected) ? accent : null,
+          ),
+        ),
+        checkboxTheme: CheckboxThemeData(
+          fillColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected) ? accent : null,
+          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+        ),
+        chipTheme: ChipThemeData(
+          backgroundColor: isDark ? cardBg : Colors.white,
+          selectedColor: accent,
+          secondarySelectedColor: accent,
+          checkmarkColor: Colors.white,
+          side: BorderSide(color: borderColor),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          labelStyle: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: textColor),
+          secondaryLabelStyle: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.white),
+        ),
+        progressIndicatorTheme: ProgressIndicatorThemeData(
+          color: accent,
+          linearTrackColor: accent.withOpacity(0.14),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: isDark ? scaffoldBg : Colors.white,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide(color: borderColor),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide(color: borderColor),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide(color: accent, width: 1.5),
+          ),
+        ),
         dialogTheme: DialogTheme(
+          backgroundColor: cardBg,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
           titleTextStyle: (textTheme.titleMedium ?? const TextStyle()).copyWith(
-            fontSize: 15.0,
-            fontWeight: FontWeight.w700,
+            fontSize: 15.5,
+            fontWeight: FontWeight.w800,
             color: textColor,
           ),
           contentTextStyle: (textTheme.bodyMedium ?? const TextStyle()).copyWith(
             fontSize: 12.0,
             color: textColor,
+          ),
+        ),
+        bottomSheetTheme: BottomSheetThemeData(
+          backgroundColor: cardBg,
+          surfaceTintColor: Colors.transparent,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
         ),
         cardTheme: CardTheme(
@@ -276,17 +366,26 @@ class StudyVaultApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => StudyProvider()),
         ChangeNotifierProvider(create: (_) => PomodoroProvider()),
       ],
-      child: Selector<SettingsProvider, ({String themeStyle, String accentName, double fontScale})>(
+      child: Selector<SettingsProvider, ({String themeStyle, String accentName, double fontScale, String appLocaleCode})>(
         selector: (_, settings) => (
           themeStyle: settings.themeStyle,
           accentName: settings.accentName,
           fontScale: settings.fontScale,
+          appLocaleCode: settings.appLocaleCode,
         ),
         builder: (context, themeState, _) {
           final accent = Provider.of<SettingsProvider>(context, listen: false).activeAccentColor;
           return MaterialApp(
             title: 'SmartDesk',
             debugShowCheckedModeBanner: false,
+            locale: Locale(themeState.appLocaleCode),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
             scrollBehavior: const _SmoothScrollBehavior(),
             theme: _buildTheme(themeState.themeStyle, themeState.accentName, accent),
             builder: (context, child) {

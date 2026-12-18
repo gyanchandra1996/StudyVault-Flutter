@@ -234,6 +234,26 @@ class MasterExcelService {
     return await file.writeAsBytes(bytes, flush: true);
   }
 
+  static ({String category, String subcategory}) _exportCategoryPair(
+    Category c,
+    Map<int, Category> catById,
+  ) {
+    final chain = <String>[];
+    Category? curr = c;
+    final visited = <int>{};
+    while (curr != null) {
+      if (curr.id != null && !visited.add(curr.id!)) break;
+      chain.insert(0, curr.title);
+      curr = (curr.parentId != null) ? catById[curr.parentId] : null;
+    }
+    if (chain.length <= 1) {
+      return (category: c.title, subcategory: '');
+    }
+    final leaf = chain.last;
+    final parentPath = chain.sublist(0, chain.length - 1).join(' › ');
+    return (category: parentPath, subcategory: leaf);
+  }
+
   /// Exports current database Quiz Questions, Flashcards, Categories, Notes,
   /// and Custom Handbook Formulas into one `.xlsx` workbook.
   static Future<File> exportCurrentMasterWorkbook() async {
@@ -280,13 +300,9 @@ class MasterExcelService {
       String catName = q.subject;
       String subName = '';
       if (q.categoryId != null && catById.containsKey(q.categoryId)) {
-        final c = catById[q.categoryId]!;
-        if (c.parentId != null && catById.containsKey(c.parentId)) {
-          catName = catById[c.parentId]!.title;
-          subName = c.title;
-        } else {
-          catName = c.title;
-        }
+        final pair = _exportCategoryPair(catById[q.categoryId]!, catById);
+        catName = pair.category;
+        subName = pair.subcategory;
       }
       quizRows.add([
         q.questionText,
@@ -321,7 +337,8 @@ class MasterExcelService {
           exportedIds.add(c.id!);
           addedInPass = true;
         } else if (exportedIds.contains(c.parentId) && catById.containsKey(c.parentId)) {
-          catRows.add([catById[c.parentId]!.title, c.title, c.description]);
+          final pair = _exportCategoryPair(c, catById);
+          catRows.add([pair.category, pair.subcategory, c.description]);
           exportedIds.add(c.id!);
           addedInPass = true;
         }
@@ -330,7 +347,7 @@ class MasterExcelService {
 
     final noteRows = <List<String>>[
       ['Title / Topic', 'Note Content'],
-      ...notes.map((n) => [n.pdfTitle ?? 'Study Note', n.noteText]),
+      ...notes.map((n) => [n.pdfTitle ?? '', n.noteText]),
     ];
 
     final bytes = encodeXlsxSheets({
@@ -490,7 +507,8 @@ class MasterExcelService {
           exportedIds.add(c.id!);
           added = true;
         } else if (exportedIds.contains(c.parentId) && catById.containsKey(c.parentId)) {
-          rows.add(['Category', catById[c.parentId]!.title, c.title, '', c.description, '', '', '', '', '', '']);
+          final pair = _exportCategoryPair(c, catById);
+          rows.add(['Category', pair.category, pair.subcategory, '', c.description, '', '', '', '', '', '']);
           exportedIds.add(c.id!);
           added = true;
         }
@@ -533,13 +551,9 @@ class MasterExcelService {
       String catName = q.subject;
       String subName = '';
       if (q.categoryId != null && catById.containsKey(q.categoryId)) {
-        final c = catById[q.categoryId]!;
-        if (c.parentId != null && catById.containsKey(c.parentId)) {
-          catName = catById[c.parentId]!.title;
-          subName = c.title;
-        } else {
-          catName = c.title;
-        }
+        final pair = _exportCategoryPair(catById[q.categoryId]!, catById);
+        catName = pair.category;
+        subName = pair.subcategory;
       }
       rows.add([
         'Quiz',
@@ -563,7 +577,7 @@ class MasterExcelService {
 
     // Notes
     for (final n in notes) {
-      rows.add(['Note', 'General', '', n.pdfTitle ?? 'Study Note', n.noteText, '', '', '', '', '', '']);
+      rows.add(['Note', 'General', '', n.pdfTitle ?? '', n.noteText, '', '', '', '', '', '']);
     }
 
     final dir = await getApplicationDocumentsDirectory();
@@ -583,7 +597,8 @@ class MasterExcelService {
       throw Exception('Legacy binary .xls is not supported. Please save as .xlsx (Excel Workbook) or .csv.');
     }
     if (lower.endsWith('.csv') || lower.endsWith('.tsv') || lower.endsWith('.txt')) {
-      final text = await file.readAsString();
+      final bytes = await file.readAsBytes();
+      final text = utf8.decode(bytes, allowMalformed: true);
       return parseCsvContent(text);
     }
 
@@ -617,6 +632,16 @@ class MasterExcelService {
     return classifySheets(sections);
   }
 
+  static Uint8List? _findZipEntry(Map<String, Uint8List> entries, String path) {
+    final direct = entries[path];
+    if (direct != null) return direct;
+    final lower = path.toLowerCase();
+    for (final e in entries.entries) {
+      if (e.key.toLowerCase() == lower) return e.value;
+    }
+    return null;
+  }
+
   static MasterExcelParseResult parseXlsxBytes(Uint8List bytes) {
     final entries = _readZipEntries(bytes);
     if (entries.isEmpty) {
@@ -625,7 +650,7 @@ class MasterExcelService {
 
     // 1. Parse Shared Strings if present
     final sharedStrings = <String>[];
-    final sstBytes = entries['xl/sharedStrings.xml'];
+    final sstBytes = _findZipEntry(entries, 'xl/sharedStrings.xml');
     if (sstBytes != null) {
       sharedStrings.addAll(_parseSharedStrings(utf8.decode(sstBytes, allowMalformed: true)));
     }
@@ -638,7 +663,7 @@ class MasterExcelService {
 
     final sheets = <String, List<List<String>>>{};
     for (final spec in sheetSpecs) {
-      final xmlBytes = entries[spec.path];
+      final xmlBytes = _findZipEntry(entries, spec.path);
       if (xmlBytes == null) continue;
       final xmlStr = utf8.decode(xmlBytes, allowMalformed: true);
       sheets[spec.name] = _parseWorksheetRows(xmlStr, sharedStrings);
@@ -665,8 +690,24 @@ class MasterExcelService {
           .toList();
       if (rows.isEmpty) continue;
 
-      final header = rows.first.map((h) => h.trim().toLowerCase()).toList();
-      final dataRows = rows.length > 1 ? rows.sublist(1) : const <List<String>>[];
+      // Locate header row within top 10 rows (supports banner/title rows above headers)
+      int headerIdx = 0;
+      const headerHints = [
+        'question', 'option a', 'opt a', 'option_a', 'formula', 'title',
+        'category', 'subcategory', 'record type', 'data type', 'type',
+        'answer', 'note content', 'description',
+      ];
+      for (int i = 0; i < rows.length && i < 10; i++) {
+        final candidate = rows[i].map((h) => h.trim().toLowerCase()).toList();
+        final score = candidate.where((c) => headerHints.any((hint) => c == hint || c.contains(hint))).length;
+        if (score >= 2) {
+          headerIdx = i;
+          break;
+        }
+      }
+
+      final header = rows[headerIdx].map((h) => h.trim().toLowerCase()).toList();
+      final dataRows = rows.length > headerIdx + 1 ? rows.sublist(headerIdx + 1) : const <List<String>>[];
 
       int findCol(
         List<String> candidates, {
@@ -694,8 +735,8 @@ class MasterExcelService {
       String cellAt(List<String> row, int idx) =>
           (idx >= 0 && idx < row.length) ? row[idx].trim() : '';
 
-      // Mode 1: Unified Sheet with a "Type" / "Kind" column
-      final typeCol = findCol(['record type', 'data type', 'type', 'kind', 'section']);
+      // Mode 1: Unified Sheet with a "Type" / "Kind" column (never match 'section' as type)
+      final typeCol = findCol(['record type', 'data type', 'type', 'kind']);
       final isUnifiedTypeSheet = typeCol != -1 &&
           dataRows.any((r) {
             final kind = cellAt(r, typeCol).toLowerCase();
@@ -704,13 +745,11 @@ class MasterExcelService {
                 kind.contains('revision') ||
                 kind.contains('quiz') ||
                 kind.contains('mcq') ||
-                kind.contains('question') ||
                 kind.contains('flash') ||
                 kind.contains('card') ||
                 kind.contains('note') ||
                 kind.contains('categor') ||
-                kind.contains('folder') ||
-                kind.contains('subject');
+                kind.contains('folder');
           });
       if (isUnifiedTypeSheet) {
         final catCol = findCol(
@@ -757,8 +796,8 @@ class MasterExcelService {
                 questionText: q,
                 optionA: oA,
                 optionB: oB,
-                optionC: oC.isNotEmpty ? oC : 'None of these',
-                optionD: oD.isNotEmpty ? oD : 'All of these',
+                optionC: oC,
+                optionD: oD,
                 correctOptionIndex: _parseCorrectIndex(cellAt(r, ansCol), [oA, oB, oC, oD]),
                 explanation: cellAt(r, expCol),
                 category: effectiveCat,
@@ -780,7 +819,8 @@ class MasterExcelService {
           } else if (kind.contains('note')) {
             final t = cellAt(r, titleCol);
             final c = cellAt(r, contentCol);
-            final merged = t.isNotEmpty && c.isNotEmpty ? '$t\n\n$c' : (c.isNotEmpty ? c : t);
+            final skipTitle = t.isEmpty || t.toLowerCase() == 'study note' || c.startsWith(t);
+            final merged = (!skipTitle && c.isNotEmpty) ? '$t\n\n$c' : (c.isNotEmpty ? c : t);
             if (merged.isNotEmpty) {
               notes.add(ExcelNoteEntry(title: t, content: merged));
             }
@@ -844,8 +884,8 @@ class MasterExcelService {
             questionText: qText,
             optionA: oA,
             optionB: oB,
-            optionC: oC.isNotEmpty ? oC : 'None of these',
-            optionD: oD.isNotEmpty ? oD : 'All of these',
+            optionC: oC,
+            optionD: oD,
             correctOptionIndex: _parseCorrectIndex(
               cellAt(r, corrCol != -1 ? corrCol : 5),
               [oA, oB, oC, oD],
@@ -897,7 +937,8 @@ class MasterExcelService {
         for (final r in dataRows) {
           final t = cellAt(r, titleCol != -1 ? titleCol : 0);
           final c = cellAt(r, contentCol != -1 ? contentCol : 1);
-          final full = t.isNotEmpty && c.isNotEmpty ? '$t\n\n$c' : (c.isNotEmpty ? c : t);
+          final skipTitle = t.isEmpty || t.toLowerCase() == 'study note' || c.startsWith(t);
+          final full = (!skipTitle && c.isNotEmpty) ? '$t\n\n$c' : (c.isNotEmpty ? c : t);
           if (full.isNotEmpty) {
             notes.add(ExcelNoteEntry(title: t, content: full));
           }
@@ -1278,7 +1319,11 @@ class MasterExcelService {
       if (method == 0) {
         result[name] = compressed;
       } else if (method == 8) {
-        result[name] = Uint8List.fromList(ZLibDecoder(raw: true).convert(compressed));
+        try {
+          result[name] = Uint8List.fromList(ZLibDecoder(raw: true).convert(compressed));
+        } catch (_) {
+          // Skip malformed compressed entry rather than crashing entire workbook
+        }
       }
     }
     return result;
@@ -1446,11 +1491,11 @@ class MasterExcelService {
   }
 
   static List<_SheetSpec> _resolveWorkbookSheets(Map<String, Uint8List> entries) {
-    final wbBytes = entries['xl/workbook.xml'];
+    final wbBytes = _findZipEntry(entries, 'xl/workbook.xml');
     if (wbBytes == null) {
       // Fallback: discover xl/worksheets/sheet*.xml directly
       final fallback = entries.keys
-          .where((k) => k.startsWith('xl/worksheets/') && k.endsWith('.xml'))
+          .where((k) => k.toLowerCase().startsWith('xl/worksheets/') && k.toLowerCase().endsWith('.xml'))
           .toList()
         ..sort();
       return [
@@ -1459,7 +1504,7 @@ class MasterExcelService {
     }
 
     final relMap = <String, String>{};
-    final relsBytes = entries['xl/_rels/workbook.xml.rels'];
+    final relsBytes = _findZipEntry(entries, 'xl/_rels/workbook.xml.rels');
     if (relsBytes != null) {
       final relsXml = utf8.decode(relsBytes, allowMalformed: true);
       final relRegex = RegExp(r'<Relationship\b([^>]+)/?>');
@@ -1610,7 +1655,11 @@ class MasterExcelService {
   }
 
   static String _xmlUnescape(String text) {
-    return text
+    final withoutCdata = text.replaceAllMapped(
+      RegExp(r'<!\[CDATA\[([\s\S]*?)\]\]>'),
+      (m) => m.group(1) ?? '',
+    );
+    return withoutCdata
         .replaceAllMapped(RegExp(r'&#x([0-9a-fA-F]+);'), (m) {
           final cp = int.tryParse(m.group(1) ?? '', radix: 16);
           return cp != null ? String.fromCharCode(cp) : m.group(0)!;

@@ -81,7 +81,7 @@ class AppLogo extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF6366F1).withOpacity(0.15),
+                    color: const Color(0xFF5B3DF5).withOpacity(0.15),
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(
@@ -89,7 +89,7 @@ class AppLogo extends StatelessWidget {
                     style: TextStyle(
                       fontSize: size * 0.24,
                       fontWeight: FontWeight.bold,
-                      color: const Color(0xFF6366F1),
+                      color: const Color(0xFF5B3DF5),
                     ),
                   ),
                 ),

@@ -51,4 +51,18 @@ class UserProfileRepo {
   void clearCache() {
     _cachedProfile = null;
   }
+
+  Future<UserProfile> reloadProfileCache() async {
+    _cachedProfile = null;
+    return getProfile();
+  }
+
+  Future<void> clearProfile() async {
+    _cachedProfile = null;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_key);
+    await prefs.setBool(_registeredKey, false);
+    await prefs.remove('user_profile_data');
+    await prefs.setBool('isRegistered', false);
+  }
 }

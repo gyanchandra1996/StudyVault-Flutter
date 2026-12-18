@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../models/reasoning_models.dart';
+import '../../providers/settings_provider.dart';
 import '../../services/reasoning_progress_service.dart';
 import '../../services/reasoning_question_bank.dart';
 import '../../theme/app_design.dart';
@@ -11,6 +13,7 @@ class ReasoningGamePlayScreen extends StatefulWidget {
   final ReasoningDifficulty initialDifficulty;
   final ReasoningExamType examType;
   final bool isDailyChallenge;
+  final bool? useHindi;
 
   const ReasoningGamePlayScreen({
     Key? key,
@@ -18,14 +21,22 @@ class ReasoningGamePlayScreen extends StatefulWidget {
     this.initialDifficulty = ReasoningDifficulty.easy,
     this.examType = ReasoningExamType.all,
     this.isDailyChallenge = false,
+    this.useHindi,
   }) : super(key: key);
 
   @override
   State<ReasoningGamePlayScreen> createState() => _ReasoningGamePlayScreenState();
 }
 
+class _ReasoningAttemptLog {
+  final ReasoningQuestion question;
+  final int? selectedOption;
+  const _ReasoningAttemptLog({required this.question, required this.selectedOption});
+}
+
 class _ReasoningGamePlayScreenState extends State<ReasoningGamePlayScreen> {
   late ReasoningDifficulty _difficulty;
+  late bool _useHindi;
   List<ReasoningQuestion> _questions = [];
   bool _isLoading = true;
 
@@ -44,11 +55,14 @@ class _ReasoningGamePlayScreenState extends State<ReasoningGamePlayScreen> {
   Timer? _timer;
   late String _sessionId;
   List<String> _newBadges = [];
+  final List<_ReasoningAttemptLog> _attempts = [];
 
   @override
   void initState() {
     super.initState();
     _difficulty = widget.initialDifficulty;
+    _useHindi = widget.useHindi ??
+        (Provider.of<SettingsProvider>(context, listen: false).appLocaleCode == 'hi');
     _startSession();
   }
 
@@ -73,6 +87,7 @@ class _ReasoningGamePlayScreenState extends State<ReasoningGamePlayScreen> {
       _skippedCount = 0;
       _totalElapsedSeconds = 0;
       _newBadges = [];
+      _attempts.clear();
       _sessionId = '${widget.category.name}_${_difficulty.name}_${DateTime.now().microsecondsSinceEpoch}';
     });
 
@@ -101,6 +116,7 @@ class _ReasoningGamePlayScreenState extends State<ReasoningGamePlayScreen> {
       if (!mounted || _isPaused || _answered || _isCompleted) return;
       _totalElapsedSeconds += 1;
       if (_remainingSeconds <= 1) {
+        _attempts.add(_ReasoningAttemptLog(question: _questions[_currentIndex], selectedOption: null));
         setState(() {
           _remainingSeconds = 0;
           _answered = true;
@@ -115,6 +131,7 @@ class _ReasoningGamePlayScreenState extends State<ReasoningGamePlayScreen> {
     if (_answered || _isPaused) return;
     final q = _questions[_currentIndex];
     final isCorrect = index == q.correctIndex;
+    _attempts.add(_ReasoningAttemptLog(question: q, selectedOption: index));
     setState(() {
       _selectedOption = index;
       _answered = true;
@@ -125,6 +142,7 @@ class _ReasoningGamePlayScreenState extends State<ReasoningGamePlayScreen> {
   void _skipQuestion() {
     if (_answered || _isPaused) return;
     _skippedCount++;
+    _attempts.add(_ReasoningAttemptLog(question: _questions[_currentIndex], selectedOption: null));
     _nextQuestion();
   }
 
@@ -169,12 +187,20 @@ class _ReasoningGamePlayScreenState extends State<ReasoningGamePlayScreen> {
     return Scaffold(
       backgroundColor: isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
       appBar: AppBar(
-        title: Text(meta.title, style: AppDesign.appTitle(isDark)),
+        title: Text(meta.localizedTitle(_useHindi), style: AppDesign.appTitle(isDark)),
         actions: [
+          TextButton.icon(
+            onPressed: () => setState(() => _useHindi = !_useHindi),
+            icon: const Icon(Icons.translate_rounded, size: 17, color: AppDesign.primary),
+            label: Text(
+              _useHindi ? 'हिंदी' : 'EN',
+              style: const TextStyle(fontWeight: FontWeight.w800, color: AppDesign.primary),
+            ),
+          ),
           if (!_isCompleted && !_isLoading && _questions.isNotEmpty)
             IconButton(
               icon: Icon(_isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded),
-              tooltip: _isPaused ? 'Resume' : 'Pause',
+              tooltip: _isPaused ? (_useHindi ? 'जारी रखें' : 'Resume') : (_useHindi ? 'रोकें' : 'Pause'),
               onPressed: () => setState(() => _isPaused = !_isPaused),
             ),
         ],
@@ -232,7 +258,7 @@ class _ReasoningGamePlayScreenState extends State<ReasoningGamePlayScreen> {
                                                   const SizedBox(width: 2),
                                                 ],
                                                 Text(
-                                                  d.label,
+                                                  d.localizedLabel(_useHindi),
                                                   style: TextStyle(
                                                     fontSize: 10.5,
                                                     fontWeight: FontWeight.w700,
@@ -270,7 +296,7 @@ class _ReasoningGamePlayScreenState extends State<ReasoningGamePlayScreen> {
                                           borderRadius: BorderRadius.circular(12),
                                         ),
                                         child: Text(
-                                          widget.examType.label,
+                                          widget.examType.localizedLabel(_useHindi),
                                           style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: meta.color),
                                         ),
                                       ),
@@ -357,6 +383,11 @@ class _ReasoningGamePlayScreenState extends State<ReasoningGamePlayScreen> {
 
   Widget _buildQuestionBody(bool isDark) {
     final q = _questions[_currentIndex];
+    final promptText = q.localizedQuestion(_useHindi);
+    final optsText = q.localizedOptions(_useHindi);
+    final hintText = q.localizedHint(_useHindi);
+    final trickText = q.localizedTrick(_useHindi);
+    final expText = q.localizedExplanation(_useHindi);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -374,7 +405,7 @@ class _ReasoningGamePlayScreenState extends State<ReasoningGamePlayScreen> {
                 showSolutionOverlay: _answered,
               ),
               Text(
-                q.question,
+                promptText,
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
@@ -397,7 +428,7 @@ class _ReasoningGamePlayScreenState extends State<ReasoningGamePlayScreen> {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          'Hint: ${q.hint}',
+                          '${_useHindi ? "संकेत:" : "Hint:"} $hintText',
                           style: const TextStyle(fontSize: 11.5, color: AppDesign.orangeAccent, fontWeight: FontWeight.w600),
                         ),
                       ),
@@ -420,7 +451,7 @@ class _ReasoningGamePlayScreenState extends State<ReasoningGamePlayScreen> {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          q.trick,
+                          trickText,
                           style: const TextStyle(fontSize: 11.5, color: AppDesign.primary, fontWeight: FontWeight.w700),
                         ),
                       ),
@@ -434,7 +465,7 @@ class _ReasoningGamePlayScreenState extends State<ReasoningGamePlayScreen> {
         const SizedBox(height: 12),
 
         // Options A, B, C, D
-        ...List.generate(q.options.length, (i) {
+        ...List.generate(optsText.length, (i) {
           final isSelected = _selectedOption == i;
           final isCorrect = i == q.correctIndex;
           Color bg = isDark ? AppDesign.cardDark : Colors.white;
@@ -486,7 +517,7 @@ class _ReasoningGamePlayScreenState extends State<ReasoningGamePlayScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        q.options[i],
+                        optsText[i],
                         style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: textCol),
                       ),
                     ),
@@ -513,7 +544,7 @@ class _ReasoningGamePlayScreenState extends State<ReasoningGamePlayScreen> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
                 icon: const Icon(Icons.lightbulb_outline_rounded, size: 16),
-                label: const Text('Hint', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                label: Text(_useHindi ? 'संकेत' : 'Hint', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                 onPressed: () => setState(() => _showHint = true),
               ),
               const SizedBox(width: 8),
@@ -524,14 +555,14 @@ class _ReasoningGamePlayScreenState extends State<ReasoningGamePlayScreen> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
                 icon: const Icon(Icons.bolt_rounded, size: 16),
-                label: const Text('Trick', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                label: Text(_useHindi ? 'ट्रिक' : 'Trick', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                 onPressed: () => setState(() => _showTrick = true),
               ),
               const Spacer(),
               TextButton.icon(
                 onPressed: _skipQuestion,
                 icon: const Icon(Icons.skip_next_rounded, size: 18),
-                label: const Text('Skip', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                label: Text(_useHindi ? 'छोड़ें' : 'Skip', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
               ),
             ],
           ),
@@ -551,18 +582,18 @@ class _ReasoningGamePlayScreenState extends State<ReasoningGamePlayScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Solution & Shortcut Trick',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppDesign.primary),
+                Text(
+                  _useHindi ? 'हल एवं शॉर्टकट ट्रिक' : 'Solution & Shortcut Trick',
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppDesign.primary),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  q.explanation,
+                  expText,
                   style: TextStyle(fontSize: 12, height: 1.35, color: isDark ? Colors.white70 : AppDesign.textPrimaryLight),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  q.trick,
+                  trickText,
                   style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppDesign.orangeAccent),
                 ),
               ],
@@ -580,7 +611,9 @@ class _ReasoningGamePlayScreenState extends State<ReasoningGamePlayScreen> {
               ),
               icon: Icon(_currentIndex + 1 < _questions.length ? Icons.arrow_forward_rounded : Icons.flag_rounded),
               label: Text(
-                _currentIndex + 1 < _questions.length ? 'Next Question' : 'Finish & View Rewards',
+                _currentIndex + 1 < _questions.length
+                    ? (_useHindi ? 'अगला प्रश्न' : 'Next Question')
+                    : (_useHindi ? 'समाप्त करें व उत्तर समीक्षा देखें' : 'Finish & Review Answers'),
                 style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
               ),
               onPressed: _nextQuestion,
@@ -598,106 +631,174 @@ class _ReasoningGamePlayScreenState extends State<ReasoningGamePlayScreen> {
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
-      child: Container(
-        padding: const EdgeInsets.all(18),
-        decoration: AppDesign.cardDecoration(isDark),
-        child: Column(
-          children: [
-            CircleAvatar(
-              radius: 32,
-              backgroundColor: accuracy >= 60 ? AppDesign.greenBg : AppDesign.orangeBg,
-              child: Icon(
-                accuracy >= 60 ? Icons.emoji_events_rounded : Icons.psychology_rounded,
-                size: 34,
-                color: accuracy >= 60 ? AppDesign.greenAccent : AppDesign.orangeAccent,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              accuracy >= 80
-                  ? 'Outstanding Logic!'
-                  : accuracy >= 60
-                      ? 'Great Effort!'
-                      : 'Keep Practicing!',
-              style: AppDesign.sectionTitle(isDark).copyWith(fontSize: 18),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '${meta.title} • ${_difficulty.label}',
-              style: AppDesign.cardSubtitle.copyWith(fontSize: 12),
-            ),
-            const SizedBox(height: 16),
-            Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: AppDesign.cardDecoration(isDark),
+            child: Column(
               children: [
-                _statBox('Score', '$_correctCount/$total', AppDesign.purpleBg, AppDesign.primary),
-                const SizedBox(width: 8),
-                _statBox('Accuracy', '$accuracy%', AppDesign.greenBg, AppDesign.greenAccent),
-                const SizedBox(width: 8),
-                _statBox('Avg Time', '${avgSec.toStringAsFixed(1)}s', AppDesign.orangeBg, AppDesign.orangeAccent),
-              ],
-            ),
-            if (_skippedCount > 0) ...[
-              const SizedBox(height: 8),
-              Text('Skipped: $_skippedCount', style: AppDesign.cardSubtitle),
-            ],
-            if (_newBadges.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppDesign.orangeBg,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(Icons.workspace_premium_rounded, color: AppDesign.orangeAccent, size: 18),
-                    const SizedBox(width: 6),
-                    Text(
-                      'New Badge Unlocked: ${_newBadges.length}!',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppDesign.orangeAccent),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 11),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    ),
-                    icon: const Icon(Icons.replay_rounded, size: 18),
-                    label: const Text('Retry'),
-                    onPressed: _startSession,
+                CircleAvatar(
+                  radius: 32,
+                  backgroundColor: accuracy >= 60 ? AppDesign.greenBg : AppDesign.orangeBg,
+                  child: Icon(
+                    accuracy >= 60 ? Icons.emoji_events_rounded : Icons.psychology_rounded,
+                    size: 34,
+                    color: accuracy >= 60 ? AppDesign.greenAccent : AppDesign.orangeAccent,
                   ),
                 ),
-                if (_difficulty.index < 3 && accuracy >= 60) ...[
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppDesign.primary,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 11),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      ),
-                      icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                      label: Text('Next: ${ReasoningDifficulty.values[_difficulty.index + 1].label}'),
-                      onPressed: () {
-                        setState(() => _difficulty = ReasoningDifficulty.values[_difficulty.index + 1]);
-                        _startSession();
-                      },
+                const SizedBox(height: 12),
+                Text(
+                  _useHindi
+                      ? (accuracy >= 80
+                          ? 'उत्कृष्ट तर्कशक्ति!'
+                          : accuracy >= 60
+                              ? 'बहुत बढ़िया प्रयास!'
+                              : 'अभ्यास जारी रखें!')
+                      : (accuracy >= 80
+                          ? 'Outstanding Logic!'
+                          : accuracy >= 60
+                              ? 'Great Effort!'
+                              : 'Keep Practicing!'),
+                  style: AppDesign.sectionTitle(isDark).copyWith(fontSize: 18),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${meta.localizedTitle(_useHindi)} • ${_difficulty.localizedLabel(_useHindi)}',
+                  style: AppDesign.cardSubtitle.copyWith(fontSize: 12),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    _statBox(_useHindi ? 'स्कोर' : 'Score', '$_correctCount/$total', AppDesign.purpleBg, AppDesign.primary),
+                    const SizedBox(width: 8),
+                    _statBox(_useHindi ? 'सटीकता' : 'Accuracy', '$accuracy%', AppDesign.greenBg, AppDesign.greenAccent),
+                    const SizedBox(width: 8),
+                    _statBox(_useHindi ? 'औसत समय' : 'Avg Time', '${avgSec.toStringAsFixed(1)}s', AppDesign.orangeBg, AppDesign.orangeAccent),
+                  ],
+                ),
+                if (_skippedCount > 0) ...[
+                  const SizedBox(height: 8),
+                  Text('${_useHindi ? "छोड़े गए" : "Skipped"}: $_skippedCount', style: AppDesign.cardSubtitle),
+                ],
+                if (_newBadges.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppDesign.orangeBg,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.workspace_premium_rounded, color: AppDesign.orangeAccent, size: 18),
+                        const SizedBox(width: 6),
+                        Text(
+                          '${_useHindi ? "नए बैज मिले" : "New Badge Unlocked"}: ${_newBadges.length}!',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppDesign.orangeAccent),
+                        ),
+                      ],
                     ),
                   ),
                 ],
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 11),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                        icon: const Icon(Icons.replay_rounded, size: 18),
+                        label: Text(_useHindi ? 'पुनः खेलें' : 'Retry'),
+                        onPressed: _startSession,
+                      ),
+                    ),
+                    if (_difficulty.index < 3 && accuracy >= 60) ...[
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppDesign.primary,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 11),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          ),
+                          icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                          label: Text('${_useHindi ? "अगला:" : "Next:"} ${ReasoningDifficulty.values[_difficulty.index + 1].localizedLabel(_useHindi)}'),
+                          onPressed: () {
+                            setState(() => _difficulty = ReasoningDifficulty.values[_difficulty.index + 1]);
+                            _startSession();
+                          },
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ],
             ),
+          ),
+          if (_attempts.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            Text(
+              _useHindi ? 'उत्तर समीक्षा व व्याख्या' : 'Answer Review & Explanations',
+              style: AppDesign.sectionTitle(isDark),
+            ),
+            const SizedBox(height: 8),
+            ...List.generate(_attempts.length, (idx) {
+              final log = _attempts[idx];
+              final opts = log.question.localizedOptions(_useHindi);
+              final ok = log.selectedOption == log.question.correctIndex;
+              return Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(12),
+                decoration: AppDesign.cardDecoration(isDark, radius: 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          ok ? Icons.check_circle_rounded : Icons.cancel_rounded,
+                          size: 18,
+                          color: ok ? AppDesign.greenAccent : AppDesign.roseAccent,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            '${idx + 1}. ${log.question.localizedQuestion(_useHindi)}',
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '${_useHindi ? "सही उत्तर:" : "Correct:"} ${opts[log.question.correctIndex]}',
+                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppDesign.greenAccent),
+                    ),
+                    if (!ok && log.selectedOption != null)
+                      Text(
+                        '${_useHindi ? "आपका उत्तर:" : "Your pick:"} ${opts[log.selectedOption!]}',
+                        style: const TextStyle(fontSize: 11.5, color: AppDesign.roseAccent),
+                      ),
+                    if (log.question.localizedExplanation(_useHindi).isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        log.question.localizedExplanation(_useHindi),
+                        style: const TextStyle(fontSize: 11, color: Colors.grey),
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            }),
           ],
-        ),
+        ],
       ),
     );
   }

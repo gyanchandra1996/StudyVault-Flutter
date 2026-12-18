@@ -495,7 +495,7 @@ class DailyBriefingService extends ChangeNotifier {
     await syncQuoteNotificationSchedule();
     if (!_notifyQuotesEnabled) return;
     if (_notifyScheduleMode != 'on_open' && _notifyScheduleMode != 'both') return;
-    if (_lastNotifyDate == todayKey && _notifyScheduleMode == 'daily') return;
+    if (_lastNotifyDate == todayKey && _notifyScheduleMode == 'both') return;
     await sendQuoteNotificationNow();
     _lastNotifyDate = todayKey;
     final prefs = await SharedPreferences.getInstance();

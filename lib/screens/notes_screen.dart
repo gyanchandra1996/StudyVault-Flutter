@@ -606,7 +606,7 @@ class _NotesScreenState extends State<NotesScreen> {
                             margin: const EdgeInsets.only(bottom: 10),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),
-                              side: BorderSide(color: Colors.indigo.withOpacity(0.15)),
+                              side: BorderSide(color: AppDesign.primary.withOpacity(0.15)),
                             ),
                             child: InkWell(
                               borderRadius: BorderRadius.circular(16),
@@ -621,7 +621,7 @@ class _NotesScreenState extends State<NotesScreen> {
                                         Icon(
                                           note.pdfId != null ? Icons.picture_as_pdf : Icons.note_alt_outlined,
                                           size: 15,
-                                          color: const Color(0xFF6366F1),
+                                          color: AppDesign.primary,
                                         ),
                                         const SizedBox(width: 6),
                                         Expanded(

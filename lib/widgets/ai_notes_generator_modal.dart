@@ -6,12 +6,18 @@ import '../services/ai_service.dart';
 import '../services/pdf_tools_service.dart';
 import '../models/pdf_document.dart';
 import '../screens/pdf_reader_screen.dart';
+import '../theme/app_design.dart';
 import 'formatted_ai_text.dart';
 
 class AiNotesGeneratorModal extends StatefulWidget {
+  final String? initialTopic;
   final VoidCallback onGenerated;
 
-  const AiNotesGeneratorModal({Key? key, required this.onGenerated}) : super(key: key);
+  const AiNotesGeneratorModal({
+    Key? key,
+    this.initialTopic,
+    required this.onGenerated,
+  }) : super(key: key);
 
   @override
   State<AiNotesGeneratorModal> createState() => _AiNotesGeneratorModalState();
@@ -36,6 +42,14 @@ class _AiNotesGeneratorModalState extends State<AiNotesGeneratorModal> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.initialTopic != null && widget.initialTopic!.trim().isNotEmpty) {
+      _topicController.text = widget.initialTopic!.trim();
+    }
+  }
+
+  @override
   void dispose() {
     _topicController.dispose();
     _titleController.dispose();
@@ -51,8 +65,8 @@ class _AiNotesGeneratorModalState extends State<AiNotesGeneratorModal> {
     }
 
     final settings = Provider.of<SettingsProvider>(context, listen: false);
-    if (!settings.isAiEnabled) {
-      setState(() => _errorMessage = 'Please enable AI in Settings first.');
+    if (!settings.isAiEnabled || !settings.isAiPdfNotesEnabled) {
+      setState(() => _errorMessage = 'Please enable AI & AI PDF Notes in Settings first.');
       return;
     }
     if (settings.activeApiKey.trim().isEmpty) {
@@ -140,7 +154,7 @@ class _AiNotesGeneratorModalState extends State<AiNotesGeneratorModal> {
               ),
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.indigo,
+                  backgroundColor: AppDesign.primary,
                   foregroundColor: Colors.white,
                 ),
                 icon: const Icon(Icons.menu_book),
@@ -398,7 +412,10 @@ class _AiNotesGeneratorModalState extends State<AiNotesGeneratorModal> {
                         children: [
                           Expanded(
                             child: OutlinedButton(
-                              onPressed: () => setState(() => _notesData = null),
+                              onPressed: () => setState(() {
+                                _notesData = null;
+                                _titleController.clear();
+                              }),
                               child: const Text('Back / Re-generate'),
                             ),
                           ),

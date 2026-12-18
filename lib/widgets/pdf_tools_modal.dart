@@ -9,6 +9,7 @@ import '../services/pdf_tools_service.dart';
 import '../database/pdf_repo.dart';
 import '../models/pdf_document.dart';
 import '../screens/pdf_reader_screen.dart';
+import '../theme/app_design.dart';
 
 class PdfToolsModal extends StatefulWidget {
   final VoidCallback onUpdated;
@@ -299,7 +300,7 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
             child: const Text('Done'),
           ),
           ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.indigo, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: AppDesign.primary, foregroundColor: Colors.white),
             icon: const Icon(Icons.menu_book),
             label: const Text('Open PDF'),
             onPressed: () {
@@ -462,7 +463,7 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                                 ),
                                 child: Row(
                                   children: [
-                                    const Icon(Icons.image, color: Colors.indigo, size: 20),
+                                    const Icon(Icons.image, color: AppDesign.primary, size: 20),
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: Text(
@@ -499,7 +500,7 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                             height: 46,
                             child: ElevatedButton.icon(
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.indigo,
+                                backgroundColor: AppDesign.primary,
                                 foregroundColor: Colors.white,
                               ),
                               icon: _isConvertingImages
@@ -545,7 +546,7 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                               final isSelected = _selectedMergePdfIds.contains(pdf.id);
                               return CheckboxListTile(
                                 value: isSelected,
-                                activeColor: Colors.indigo,
+                                activeColor: AppDesign.primary,
                                 onChanged: (val) {
                                   setState(() {
                                     if (val == true && pdf.id != null) {
@@ -839,7 +840,7 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                               return Card(
                                 margin: const EdgeInsets.only(bottom: 8),
                                 child: ListTile(
-                                  leading: const Icon(Icons.image, color: Colors.purple),
+                                  leading: const Icon(Icons.image, color: AppDesign.primaryLight),
                                   title: Text(pdf.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                                   subtitle: Text('${pdf.totalPages} pages • Tap to view captures'),
                                   trailing: const Icon(Icons.arrow_forward_ios, size: 14),

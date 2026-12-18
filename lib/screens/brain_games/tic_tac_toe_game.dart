@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../theme/app_design.dart';
 
 class TicTacToeGame extends StatefulWidget {
   const TicTacToeGame({Key? key}) : super(key: key);
@@ -174,12 +175,12 @@ class _TicTacToeGameState extends State<TicTacToeGame> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const primaryBlue = Color(0xFF1E3A8A);
+    const primaryBlue = AppDesign.primary;
     const colorX = Color(0xFF2563EB); // Royal Blue
     const colorO = Color(0xFFEC4899); // Vibrant Rose
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+      backgroundColor: isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
       appBar: AppBar(
         title: const Text('Tic-Tac-Toe Brain Blitz', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
         backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
@@ -431,7 +432,7 @@ class _TicTacToeGameState extends State<TicTacToeGame> {
                           decoration: BoxDecoration(
                             color: isWinningCell
                                 ? (_winner == 'X' ? colorX.withOpacity(0.2) : colorO.withOpacity(0.2))
-                                : (isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC)),
+                                : (isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight),
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
                               color: isWinningCell

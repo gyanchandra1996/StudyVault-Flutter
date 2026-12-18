@@ -47,6 +47,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
   List<QuizResult> _quizzes = [];
   bool _isLoading = true;
   bool _hasLoadedOnce = false;
+  bool _showAllQuestions = false;
 
   @override
   void initState() {
@@ -141,8 +142,8 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
               if (settings.canManageFolders)
                 ListTile(
                   leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFEEF2FF),
-                    child: Icon(Icons.create_new_folder, color: Colors.indigo),
+                    backgroundColor: AppDesign.purpleBg,
+                    child: Icon(Icons.create_new_folder, color: AppDesign.primary),
                   ),
                   title: const Text('New Subcategory / Topic', style: TextStyle(fontWeight: FontWeight.bold)),
                   subtitle: const Text('Create a nested topic (e.g. Stack, Queue, Linked List)'),
@@ -155,7 +156,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                 ListTile(
                   leading: const CircleAvatar(
                     backgroundColor: Color(0xFFF0FDF4),
-                    child: Icon(Icons.table_chart, color: Colors.teal),
+                    child: Icon(Icons.table_chart, color: AppDesign.greenAccent),
                   ),
                   title: const Text('Import CSV Quiz / Questions', style: TextStyle(fontWeight: FontWeight.bold)),
                   subtitle: const Text('Import questions from CSV file directly into this category'),
@@ -189,7 +190,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                 ListTile(
                   leading: const CircleAvatar(
                     backgroundColor: Color(0xFFEFF6FF),
-                    child: Icon(Icons.add_task, color: Colors.indigo),
+                    child: Icon(Icons.add_task, color: AppDesign.primary),
                   ),
                   title: const Text('Add Question to Bank', style: TextStyle(fontWeight: FontWeight.bold)),
                   subtitle: const Text('Create a manual question for this category'),
@@ -210,7 +211,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                 ListTile(
                   leading: const CircleAvatar(
                     backgroundColor: Color(0xFFF3E8FF),
-                    child: Icon(Icons.auto_awesome, color: Colors.purple),
+                    child: Icon(Icons.auto_awesome, color: AppDesign.primaryLight),
                   ),
                   title: const Text('Generate AI PDF Notes', style: TextStyle(fontWeight: FontWeight.bold)),
                   subtitle: const Text('AI writes structured notes and saves directly as PDF'),
@@ -218,7 +219,10 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                     Navigator.pop(ctx);
                     showDialog(
                       context: context,
-                      builder: (_) => AiNotesGeneratorModal(onGenerated: _loadData),
+                      builder: (_) => AiNotesGeneratorModal(
+                        initialTopic: widget.category.title,
+                        onGenerated: _loadData,
+                      ),
                     );
                   },
                 ),
@@ -265,7 +269,28 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
   }
 
   void _deletePdf(PdfDocument pdf) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Move PDF to Recycle Bin?'),
+        content: Text('Move "${pdf.title}" to Recycle Bin? You can restore it later.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Move to Bin'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true) return;
     await _pdfRepo.deletePdf(pdf.id!);
+    if (mounted) {
+      final study = Provider.of<StudyProvider>(context, listen: false);
+      study.refreshRecentPdfs();
+      study.notifyDataChanged();
+    }
     _loadData();
   }
 
@@ -274,7 +299,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete Subfolder?'),
-        content: Text('Delete "${sub.title}" and its nested folders?'),
+        content: Text('Delete "${sub.title}" and its nested folders? Any PDFs inside will move safely to Recycle Bin.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           ElevatedButton(
@@ -287,6 +312,12 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
     );
     if (confirm == true && sub.id != null) {
       await _catRepo.deleteCategory(sub.id!);
+      if (mounted) {
+        final study = Provider.of<StudyProvider>(context, listen: false);
+        await study.loadCategoriesForSelectedExam();
+        study.refreshRecentPdfs();
+        study.notifyDataChanged();
+      }
       _loadData();
     }
   }
@@ -333,14 +364,16 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade100,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? AppDesign.cardDark
+                            : Colors.grey.shade100,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         child: Row(
                           children: [
-                            const Icon(Icons.home, size: 16, color: Colors.indigo),
+                            const Icon(Icons.home, size: 16, color: AppDesign.primary),
                             const SizedBox(width: 4),
                             ...fullBreadcrumb.asMap().entries.map((entry) {
                               final idx = entry.key;
@@ -355,12 +388,27 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                                       padding: EdgeInsets.symmetric(horizontal: 4),
                                       child: Icon(Icons.chevron_right, size: 14, color: Colors.grey),
                                     ),
-                                  Text(
-                                    cat.title,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: isLast ? FontWeight.bold : FontWeight.normal,
-                                      color: isLast ? Colors.indigo : Colors.grey.shade700,
+                                  InkWell(
+                                    onTap: isLast
+                                        ? null
+                                        : () {
+                                            final stepsBack = (fullBreadcrumb.length - 1) - idx;
+                                            for (int i = 0; i < stepsBack && Navigator.canPop(context); i++) {
+                                              Navigator.pop(context);
+                                            }
+                                          },
+                                    child: Text(
+                                      cat.title,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: isLast ? FontWeight.bold : FontWeight.w500,
+                                        decoration: isLast ? null : TextDecoration.underline,
+                                        color: isLast
+                                            ? AppDesign.primary
+                                            : (Theme.of(context).brightness == Brightness.dark
+                                                ? Colors.white70
+                                                : Colors.grey.shade700),
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -379,7 +427,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.folder_copy_outlined, color: Colors.indigo, size: 18),
+                          const Icon(Icons.folder_copy_outlined, color: AppDesign.primary, size: 18),
                           const SizedBox(width: 6),
                           Text(
                             'Subtopics / Folders (${_subcategories.length})',
@@ -399,18 +447,14 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                   if (_subcategories.isEmpty)
                     Container(
                       padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade50,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.grey.shade200),
-                      ),
+                      decoration: AppDesign.innerBoxDecoration(Theme.of(context).brightness == Brightness.dark),
                       child: Row(
                         children: const [
                           Icon(Icons.info_outline, size: 18, color: Colors.grey),
                           SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'No subfolders here. Tap "+ New Folder" to organize by topic (e.g. Data Structures).',
+                              'No subfolders here. Tap "+ New Topic" to organize by topic (e.g. Data Structures).',
                               style: TextStyle(fontSize: 12, color: Colors.grey),
                             ),
                           ),
@@ -468,11 +512,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                     Container(
                       padding: const EdgeInsets.all(28),
                       alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade50,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.grey.shade200),
-                      ),
+                      decoration: AppDesign.innerBoxDecoration(Theme.of(context).brightness == Brightness.dark),
                       child: Column(
                         children: const [
                           Icon(Icons.picture_as_pdf, size: 40, color: Colors.grey),
@@ -588,7 +628,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                             ),
                           if (settings.canEdit)
                             IconButton(
-                              icon: const Icon(Icons.add_circle_outline, size: 20, color: Colors.indigo),
+                              icon: const Icon(Icons.add_circle_outline, size: 20, color: AppDesign.primary),
                               tooltip: 'Add Question',
                               onPressed: () {
                                 showDialog(
@@ -628,8 +668,11 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                         ],
                       ),
                     )
-                  else
-                    ..._questions.take(10).toList().asMap().entries.map((entry) {
+                  else ...[
+                    ...(_showAllQuestions ? _questions : _questions.take(10).toList())
+                        .asMap()
+                        .entries
+                        .map((entry) {
                       final idx = entry.key;
                       final q = entry.value;
                       return Card(
@@ -665,7 +708,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                             children: [
                               if (settings.canEdit)
                                 IconButton(
-                                  icon: const Icon(Icons.edit_outlined, size: 18, color: Colors.blueGrey),
+                                  icon: const Icon(Icons.edit_outlined, size: 18, color: AppDesign.textSecondary),
                                   tooltip: 'Edit Question',
                                   onPressed: () {
                                     showDialog(
@@ -680,13 +723,33 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                                     );
                                   },
                                 ),
-                              if (settings.canDelete && q.id != null)
+                                if (settings.canDelete && q.id != null)
                                 IconButton(
                                   icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
                                   tooltip: 'Delete Question',
                                   onPressed: () async {
-                                    await _quizRepo.deleteQuestion(q.id!);
-                                    _loadData();
+                                    final confirm = await showDialog<bool>(
+                                      context: context,
+                                      builder: (dCtx) => AlertDialog(
+                                        title: const Text('Delete Question?'),
+                                        content: const Text('Remove this question from the question bank?'),
+                                        actions: [
+                                          TextButton(onPressed: () => Navigator.pop(dCtx, false), child: const Text('Cancel')),
+                                          ElevatedButton(
+                                            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+                                            onPressed: () => Navigator.pop(dCtx, true),
+                                            child: const Text('Delete'),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                    if (confirm == true) {
+                                      await _quizRepo.deleteQuestion(q.id!);
+                                      if (mounted) {
+                                        Provider.of<StudyProvider>(context, listen: false).notifyDataChanged();
+                                      }
+                                      _loadData();
+                                    }
                                   },
                                 ),
                             ],
@@ -738,13 +801,20 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                       );
                     }),
                   if (_questions.length > 10)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(
-                        'Showing 10 of ${_questions.length} questions. Start Quiz or open Assessments & Quizzes to practice all.',
-                        style: const TextStyle(fontSize: 11.5, color: Colors.grey),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        icon: Icon(_showAllQuestions ? Icons.expand_less : Icons.expand_more, size: 18),
+                        label: Text(
+                          _showAllQuestions
+                              ? 'Show Less'
+                              : 'View All ${_questions.length} Questions',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                        ),
+                        onPressed: () => setState(() => _showAllQuestions = !_showAllQuestions),
                       ),
                     ),
+                  ],
                   const SizedBox(height: 24),
 
                   // Category Quizzes Section
@@ -753,7 +823,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.quiz_outlined, color: Colors.purple, size: 18),
+                          const Icon(Icons.quiz_outlined, color: AppDesign.primaryLight, size: 18),
                           const SizedBox(width: 6),
                           Text(
                             'Quizzes (${_quizzes.length})',
@@ -766,8 +836,8 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                           children: [
                             if (settings.canManageFiles)
                               TextButton.icon(
-                                icon: const Icon(Icons.table_chart, size: 15, color: Colors.teal),
-                                label: const Text('CSV Quiz', style: TextStyle(fontSize: 12, color: Colors.teal)),
+                                icon: const Icon(Icons.table_chart, size: 15, color: AppDesign.greenAccent),
+                                label: const Text('CSV Quiz', style: TextStyle(fontSize: 12, color: AppDesign.greenAccent)),
                                 onPressed: () {
                                   showDialog(
                                     context: context,
@@ -782,8 +852,8 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                               ),
                             if (settings.isAiEnabled && settings.isAiQuizEnabled && settings.canEdit)
                               TextButton.icon(
-                                icon: const Icon(Icons.auto_awesome, size: 15, color: Colors.purple),
-                                label: const Text('AI Quiz', style: TextStyle(fontSize: 12, color: Colors.purple)),
+                                icon: const Icon(Icons.auto_awesome, size: 15, color: AppDesign.primaryLight),
+                                label: const Text('AI Quiz', style: TextStyle(fontSize: 12, color: AppDesign.primaryLight)),
                                 onPressed: () {
                                   showDialog(
                                     context: context,
@@ -805,13 +875,13 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
                       decoration: BoxDecoration(
-                        color: Colors.purple.withOpacity(0.04),
+                        color: AppDesign.primaryLight.withOpacity(0.06),
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.purple.withOpacity(0.15)),
+                        border: Border.all(color: AppDesign.primaryLight.withOpacity(0.18)),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.quiz, size: 18, color: Colors.purple),
+                          const Icon(Icons.quiz, size: 18, color: AppDesign.primaryLight),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -937,7 +1007,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
           children: [
             if (settings.canEdit)
               IconButton(
-                icon: const Icon(Icons.edit_outlined, size: 18, color: Colors.blueGrey),
+                icon: const Icon(Icons.edit_outlined, size: 18, color: AppDesign.textSecondary),
                 tooltip: 'Rename Folder',
                 onPressed: () => _showRenameCategoryDialog(sub),
               ),
@@ -1031,8 +1101,8 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 TextButton.icon(
-                  icon: const Icon(Icons.visibility_outlined, size: 16, color: Colors.indigo),
-                  label: const Text('Review', style: TextStyle(fontSize: 12, color: Colors.indigo)),
+                  icon: const Icon(Icons.visibility_outlined, size: 16, color: AppDesign.primary),
+                  label: const Text('Review', style: TextStyle(fontSize: 12, color: AppDesign.primary)),
                   onPressed: () {
                     Navigator.push(
                       context,
@@ -1053,7 +1123,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                 const SizedBox(width: 8),
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.indigo,
+                    backgroundColor: AppDesign.primary,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),

@@ -8,6 +8,7 @@ import '../providers/settings_provider.dart';
 import '../providers/study_provider.dart';
 import '../services/master_excel_service.dart';
 import '../services/share_service.dart';
+import '../theme/app_design.dart';
 
 class MasterExcelImportModal extends StatefulWidget {
   const MasterExcelImportModal({Key? key}) : super(key: key);
@@ -363,7 +364,7 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                           onPressed: _isBusy ? null : _downloadTemplate,
                         ),
                         OutlinedButton.icon(
-                          icon: const Icon(Icons.share_outlined, size: 16, color: Colors.indigo),
+                          icon: const Icon(Icons.share_outlined, size: 16, color: AppDesign.primary),
                           label: const Text('Share .xlsx', style: TextStyle(fontSize: 12)),
                           onPressed: _isBusy ? null : _shareTemplate,
                         ),
@@ -515,7 +516,7 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                             const Divider(height: 1),
                             _buildImportToggle(
                               icon: Icons.quiz_outlined,
-                              color: Colors.indigo,
+                              color: AppDesign.primary,
                               title: 'Quiz Questions (MCQs)',
                               count: parsed.quizItems.length,
                               value: _importQuizzes,
@@ -524,7 +525,7 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                             const Divider(height: 1),
                             _buildImportToggle(
                               icon: Icons.style_outlined,
-                              color: Colors.purple,
+                              color: AppDesign.primaryLight,
                               title: 'Flashcards',
                               count: parsed.flashcardItems.length,
                               value: _importFlashcards,
@@ -607,7 +608,7 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                                 if (catHierarchyRows.isNotEmpty) ...[
                                   const Text(
                                     'Category Hierarchy Preview (Existing vs New):',
-                                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.indigo),
+                                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppDesign.primary),
                                   ),
                                   const SizedBox(height: 6),
                                   Wrap(
@@ -645,9 +646,9 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                                   padding: const EdgeInsets.all(10),
                                   margin: const EdgeInsets.only(bottom: 8),
                                   decoration: BoxDecoration(
-                                    color: Colors.indigo.withOpacity(0.04),
+                                    color: AppDesign.primary.withOpacity(0.04),
                                     borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(color: Colors.indigo.withOpacity(0.15)),
+                                    border: Border.all(color: AppDesign.primary.withOpacity(0.15)),
                                   ),
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,

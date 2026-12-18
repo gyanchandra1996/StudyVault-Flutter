@@ -1,6 +1,7 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/settings_provider.dart';
+import '../theme/app_design.dart';
 
 /// Shared Master Edit & View Control card used in Settings and Profile screens
 /// to globally control View, Edit, Delete, File, and Folder permissions.
@@ -92,7 +93,7 @@ class MasterEditViewControlSection extends StatelessWidget {
                 ),
                 _buildStatusBadge(
                   label: 'Edit: ${settings.canEdit ? "ON" : "OFF"}',
-                  color: settings.canEdit ? Colors.indigo : Colors.grey,
+                  color: settings.canEdit ? AppDesign.primary : Colors.grey,
                   icon: Icons.drive_file_rename_outline,
                 ),
                 _buildStatusBadge(
@@ -107,7 +108,7 @@ class MasterEditViewControlSection extends StatelessWidget {
                 ),
                 _buildStatusBadge(
                   label: 'Folders: ${settings.canManageFolders ? "ON" : "OFF"}',
-                  color: settings.canManageFolders ? Colors.purple : Colors.grey,
+                  color: settings.canManageFolders ? AppDesign.primaryLight : Colors.grey,
                   icon: Icons.create_new_folder_outlined,
                 ),
               ],
@@ -208,7 +209,7 @@ class MasterEditViewControlSection extends StatelessWidget {
             _buildGranularSwitch(
               isMasterOn: settings.isEditMode,
               icon: Icons.drive_file_rename_outline,
-              iconColor: Colors.indigo,
+              iconColor: AppDesign.primary,
               title: 'Edit & Rename Controls',
               subtitle: 'Rename subjects/folders, edit notes, flashcards, questions & exam reminders',
               value: settings.allowEditActions,
@@ -235,11 +236,11 @@ class MasterEditViewControlSection extends StatelessWidget {
             _buildGranularSwitch(
               isMasterOn: settings.isEditMode,
               icon: Icons.upload_file_outlined,
-              iconColor: Colors.teal,
+              iconColor: AppDesign.greenAccent,
               title: 'File & Import Controls',
               subtitle: 'Import PDFs, add ID Vault docs, import CSV quizzes & save PDF notes',
               value: settings.allowFileControls,
-              activeColor: Colors.teal,
+              activeColor: AppDesign.greenAccent,
               onChanged: (val) => settings.setAllowFileControls(val),
             ),
             const Divider(height: 12),
@@ -248,11 +249,11 @@ class MasterEditViewControlSection extends StatelessWidget {
             _buildGranularSwitch(
               isMasterOn: settings.isEditMode,
               icon: Icons.create_new_folder_outlined,
-              iconColor: Colors.purple,
+              iconColor: AppDesign.primaryLight,
               title: 'Folder & Category Controls',
               subtitle: 'Create new subjects, categories, subfolders & nested topic folders',
               value: settings.allowFolderControls,
-              activeColor: Colors.purple,
+              activeColor: AppDesign.primaryLight,
               onChanged: (val) => settings.setAllowFolderControls(val),
             ),
           ],

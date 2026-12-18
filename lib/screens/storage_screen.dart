@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../database/pdf_repo.dart';
+import '../theme/app_design.dart';
 import 'recycle_bin_screen.dart';
 
 class StorageScreen extends StatefulWidget {
@@ -57,7 +58,7 @@ class _StorageScreenState extends State<StorageScreen> {
               children: [
                 // Total Storage Banner
                 Card(
-                  color: const Color(0xFF6366F1),
+                  color: AppDesign.primary,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   child: Padding(
                     padding: const EdgeInsets.all(20),

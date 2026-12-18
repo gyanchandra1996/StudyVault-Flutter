@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/category.dart';
 import 'app_database.dart';
@@ -29,14 +30,6 @@ class CategoryRepo {
       whereArgs: examId == null ? null : [examId],
       orderBy: 'id ASC',
     );
-    if (res.isEmpty && examId != null) {
-      final fallback = await db.query(
-        'categories',
-        where: 'parent_id IS NULL',
-        orderBy: 'id ASC',
-      );
-      return fallback.map((m) => Category.fromMap(m)).toList();
-    }
     return res.map((m) => Category.fromMap(m)).toList();
   }
 
@@ -192,12 +185,59 @@ class CategoryRepo {
 
   Future<int> updateCategory(Category category) async {
     final db = await dbProvider.database;
-    return await db.update(
-      'categories',
-      category.toMap(),
-      where: 'id = ?',
-      whereArgs: [category.id],
-    );
+    final previous = category.id != null ? await getCategoryById(category.id!) : null;
+    final updatedRows = await db.transaction((txn) async {
+      final count = await txn.update(
+        'categories',
+        category.toMap(),
+        where: 'id = ?',
+        whereArgs: [category.id],
+      );
+      if (category.id != null &&
+          previous != null &&
+          previous.title.trim() != category.title.trim()) {
+        await txn.update(
+          'quiz_questions',
+          {'subject': category.title.trim()},
+          where: 'category_id = ?',
+          whereArgs: [category.id],
+        );
+        await txn.update(
+          'quiz_results',
+          {'category_name': category.title.trim()},
+          where: 'category_id = ?',
+          whereArgs: [category.id],
+        );
+      }
+      return count;
+    });
+
+    if (category.id != null &&
+        previous != null &&
+        previous.title.trim() != category.title.trim()) {
+      await _syncSavedCategoryQuizName(category.id!, category.title.trim());
+    }
+    return updatedRows;
+  }
+
+  Future<void> _syncSavedCategoryQuizName(int categoryId, String newTitle) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString('category_quizzes_v1');
+      if (raw == null || raw.isEmpty) return;
+      final list = jsonDecode(raw) as List<dynamic>;
+      bool changed = false;
+      final updated = list.map((item) {
+        if (item is Map && item['categoryId'] == categoryId) {
+          changed = true;
+          return {...item, 'categoryName': newTitle};
+        }
+        return item;
+      }).toList();
+      if (changed) {
+        await prefs.setString('category_quizzes_v1', jsonEncode(updated));
+      }
+    } catch (_) {}
   }
 
   Future<Category?> getCategoryById(int id) async {
@@ -358,22 +398,59 @@ class CategoryRepo {
     return path;
   }
 
-  Future<int> deleteCategory(int id) async {
+  Future<int> deleteCategory(int id, {bool movePdfsToBin = true}) async {
     final db = await dbProvider.database;
-    // Recursively delete children and unlink any questions referencing deleted categories
     final descendants = await getAllDescendantIds(id);
     final placeholders = List.filled(descendants.length, '?').join(',');
-    await db.update(
-      'quiz_questions',
-      {'category_id': null},
-      where: 'category_id IN ($placeholders)',
-      whereArgs: descendants.toList(),
-    );
-    await db.delete(
-      'categories',
-      where: 'id IN ($placeholders)',
-      whereArgs: descendants.toList(),
-    );
+    final ids = descendants.toList();
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+
+    await db.transaction((txn) async {
+      await txn.update(
+        'quiz_questions',
+        {'category_id': null},
+        where: 'category_id IN ($placeholders)',
+        whereArgs: ids,
+      );
+      await txn.update(
+        'personal_notes',
+        {'category_id': null},
+        where: 'category_id IN ($placeholders)',
+        whereArgs: ids,
+      );
+      await txn.update(
+        'pdfs',
+        movePdfsToBin
+            ? {'category_id': null, 'is_deleted': 1, 'deleted_at': nowMs}
+            : {'category_id': null},
+        where: 'category_id IN ($placeholders)',
+        whereArgs: ids,
+      );
+      await txn.delete(
+        'categories',
+        where: 'id IN ($placeholders)',
+        whereArgs: ids,
+      );
+    });
+
+    // Clean up saved CategoryQuizItems linked to any deleted category
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString('category_quizzes_v1');
+      if (raw != null && raw.isNotEmpty) {
+        final list = jsonDecode(raw) as List<dynamic>;
+        final filtered = list.where((item) {
+          if (item is Map && item['categoryId'] is int) {
+            return !descendants.contains(item['categoryId'] as int);
+          }
+          return true;
+        }).toList();
+        if (filtered.length != list.length) {
+          await prefs.setString('category_quizzes_v1', jsonEncode(filtered));
+        }
+      }
+    } catch (_) {}
+
     return descendants.length;
   }
 

@@ -16,6 +16,21 @@ extension ReasoningDifficultyExt on ReasoningDifficulty {
     }
   }
 
+  String get labelHi {
+    switch (this) {
+      case ReasoningDifficulty.easy:
+        return 'आसान';
+      case ReasoningDifficulty.medium:
+        return 'मध्यम';
+      case ReasoningDifficulty.hard:
+        return 'कठिन';
+      case ReasoningDifficulty.expert:
+        return 'विशेषज्ञ';
+    }
+  }
+
+  String localizedLabel(bool isHindi) => isHindi ? labelHi : label;
+
   int get defaultSeconds {
     switch (this) {
       case ReasoningDifficulty.easy:
@@ -104,6 +119,31 @@ extension ReasoningExamTypeExt on ReasoningExamType {
     if (s.isEmpty || s == 'all') return ReasoningExamType.all;
     return ReasoningExamType.other;
   }
+
+  String get labelHi {
+    switch (this) {
+      case ReasoningExamType.all:
+        return 'सभी परीक्षाएँ';
+      case ReasoningExamType.ssc:
+        return 'SSC';
+      case ReasoningExamType.railway:
+        return 'रेलवे (RRB)';
+      case ReasoningExamType.banking:
+        return 'बैंकिंग';
+      case ReasoningExamType.upsc:
+        return 'UPSC / सिविल';
+      case ReasoningExamType.statePolice:
+        return 'राज्य पुलिस';
+      case ReasoningExamType.ctet:
+        return 'CTET';
+      case ReasoningExamType.stateTet:
+        return 'राज्य TET';
+      case ReasoningExamType.other:
+        return 'अन्य';
+    }
+  }
+
+  String localizedLabel(bool isHindi) => isHindi ? labelHi : label;
 }
 
 enum ReasoningCategory {
@@ -147,6 +187,99 @@ class ReasoningCategoryMeta {
     required this.bgColor,
     this.isInteractiveSpecial = false,
   });
+
+  String get titleHi {
+    switch (category) {
+      case ReasoningCategory.syllogism:
+        return 'न्याय निगमन (Syllogism)';
+      case ReasoningCategory.vennDiagram:
+        return 'वेन आरेख (Venn)';
+      case ReasoningCategory.numberSeries:
+        return 'संख्या श्रृंखला';
+      case ReasoningCategory.alphabetSeries:
+        return 'अक्षर श्रृंखला';
+      case ReasoningCategory.codingDecoding:
+        return 'कोडिंग-डिकोडिंग';
+      case ReasoningCategory.bloodRelations:
+        return 'रक्त संबंध';
+      case ReasoningCategory.directionSense:
+        return 'दिशा परीक्षण';
+      case ReasoningCategory.seatingArrangement:
+        return 'बैठने की व्यवस्था';
+      case ReasoningCategory.rankingOrder:
+        return 'क्रम व रैंकिंग';
+      case ReasoningCategory.analogy:
+        return 'सादृश्यता (Analogy)';
+      case ReasoningCategory.classification:
+        return 'वर्गीकरण (विषम चुनें)';
+      case ReasoningCategory.clockCalendar:
+        return 'घड़ी व कैलेंडर';
+      case ReasoningCategory.diceCube:
+        return 'पासा व घन';
+      case ReasoningCategory.mirrorImage:
+        return 'दर्पण प्रतिबिंब (Non-Verbal)';
+      case ReasoningCategory.waterImage:
+        return 'जल प्रतिबिंब (Non-Verbal)';
+      case ReasoningCategory.paperFolding:
+        return 'कागज मोड़ना व काटना';
+      case ReasoningCategory.figureCounting:
+        return 'आकृति गिनती';
+      case ReasoningCategory.mathOperations:
+        return 'गणितीय संक्रियाएँ';
+      case ReasoningCategory.missingNumber:
+        return 'लुप्त संख्या (पहेली)';
+      case ReasoningCategory.logicalPuzzles:
+        return 'तार्किक पहेलियाँ';
+    }
+  }
+
+  String get subtitleHi {
+    switch (category) {
+      case ReasoningCategory.syllogism:
+        return 'कथन, निष्कर्ष व संभावनाएँ';
+      case ReasoningCategory.vennDiagram:
+        return 'समुच्चय संबंध व आरेख';
+      case ReasoningCategory.numberSeries:
+        return 'लुप्त पद व संख्या पैटर्न';
+      case ReasoningCategory.alphabetSeries:
+        return 'वर्णमाला क्रम व स्थान अंतर';
+      case ReasoningCategory.codingDecoding:
+        return 'कूट भाषा व प्रतिस्थापन नियम';
+      case ReasoningCategory.bloodRelations:
+        return 'पारिवारिक वृक्ष व सांकेतिक संबंध';
+      case ReasoningCategory.directionSense:
+        return 'कोण, परछाई व न्यूनतम दूरी';
+      case ReasoningCategory.seatingArrangement:
+        return 'रेखीय, वृत्ताकार व चौकोर बैठक';
+      case ReasoningCategory.rankingOrder:
+        return 'पंक्ति में स्थान, ऊँचाई व तुलना';
+      case ReasoningCategory.analogy:
+        return 'शब्द, संख्या व अक्षर युग्म';
+      case ReasoningCategory.classification:
+        return 'चार में से भिन्न विकल्प चुनें';
+      case ReasoningCategory.clockCalendar:
+        return 'सुइयों का कोण व विषम दिन';
+      case ReasoningCategory.diceCube:
+        return 'विपरीत सतह व रंगे हुए घन';
+      case ReasoningCategory.mirrorImage:
+        return 'पार्श्व प्रतिबिंब (गैर-भाषिक)';
+      case ReasoningCategory.waterImage:
+        return 'ऊर्ध्वाधर प्रतिबिंब (गैर-भाषिक)';
+      case ReasoningCategory.paperFolding:
+        return 'मोड़ने, छेद करने व खोलने के पैटर्न';
+      case ReasoningCategory.figureCounting:
+        return 'त्रिभुज व वर्ग गिनती पहेलियाँ';
+      case ReasoningCategory.mathOperations:
+        return 'BODMAS व चिह्न प्रतिस्थापन';
+      case ReasoningCategory.missingNumber:
+        return 'मैट्रिक्स व ग्रिड संख्या पहेली';
+      case ReasoningCategory.logicalPuzzles:
+        return 'तार्किक विश्लेषण व पहेलियाँ';
+    }
+  }
+
+  String localizedTitle(bool isHindi) => isHindi ? titleHi : title;
+  String localizedSubtitle(bool isHindi) => isHindi ? subtitleHi : subtitle;
 }
 
 const List<ReasoningCategoryMeta> kReasoningCategories = [
@@ -328,41 +461,49 @@ ReasoningCategoryMeta getReasoningMeta(ReasoningCategory cat) {
 
 ReasoningCategory? parseReasoningCategory(String raw) {
   final s = raw.trim().toLowerCase();
-  if (s.contains('syllog')) return ReasoningCategory.syllogism;
-  if (s.contains('venn')) return ReasoningCategory.vennDiagram;
-  if (s.contains('number series') || s == 'number_series') return ReasoningCategory.numberSeries;
-  if (s.contains('alphabet')) return ReasoningCategory.alphabetSeries;
-  if (s.contains('coding') || s.contains('decoding')) return ReasoningCategory.codingDecoding;
-  if (s.contains('blood')) return ReasoningCategory.bloodRelations;
-  if (s.contains('direction')) return ReasoningCategory.directionSense;
-  if (s.contains('seating')) return ReasoningCategory.seatingArrangement;
-  if (s.contains('ranking') || s.contains('order')) return ReasoningCategory.rankingOrder;
-  if (s.contains('analogy')) return ReasoningCategory.analogy;
-  if (s.contains('classif') || s.contains('odd')) return ReasoningCategory.classification;
-  if (s.contains('clock') || s.contains('calendar')) return ReasoningCategory.clockCalendar;
-  if (s.contains('dice') || s.contains('cube')) return ReasoningCategory.diceCube;
-  if (s.contains('mirror')) return ReasoningCategory.mirrorImage;
-  if (s.contains('water')) return ReasoningCategory.waterImage;
-  if (s.contains('paper') || s.contains('fold')) return ReasoningCategory.paperFolding;
-  if (s.contains('figure') || s.contains('counting')) return ReasoningCategory.figureCounting;
-  if (s.contains('math') || s.contains('operation')) return ReasoningCategory.mathOperations;
-  if (s.contains('missing')) return ReasoningCategory.missingNumber;
-  if (s.contains('puzzle') || s.contains('logical')) return ReasoningCategory.logicalPuzzles;
+  if (s.contains('syllog') || s.contains('न्याय')) return ReasoningCategory.syllogism;
+  if (s.contains('venn') || s.contains('वेन')) return ReasoningCategory.vennDiagram;
+  if (s.contains('number series') || s == 'number_series' || s.contains('संख्या श्रृंखला')) return ReasoningCategory.numberSeries;
+  if (s.contains('alphabet') || s.contains('अक्षर')) return ReasoningCategory.alphabetSeries;
+  if (s.contains('coding') || s.contains('decoding') || s.contains('कोडिंग')) return ReasoningCategory.codingDecoding;
+  if (s.contains('blood') || s.contains('रक्त')) return ReasoningCategory.bloodRelations;
+  if (s.contains('direction') || s.contains('दिशा')) return ReasoningCategory.directionSense;
+  if (s.contains('seating') || s.contains('बैठक') || s.contains('बैठने')) return ReasoningCategory.seatingArrangement;
+  if (s.contains('ranking') || s.contains('order') || s.contains('क्रम')) return ReasoningCategory.rankingOrder;
+  if (s.contains('analogy') || s.contains('सादृश्य')) return ReasoningCategory.analogy;
+  if (s.contains('classif') || s.contains('odd') || s.contains('वर्गीकरण')) return ReasoningCategory.classification;
+  if (s.contains('clock') || s.contains('calendar') || s.contains('घड़ी') || s.contains('कैलेंडर')) return ReasoningCategory.clockCalendar;
+  if (s.contains('dice') || s.contains('cube') || s.contains('पासा') || s.contains('घन')) return ReasoningCategory.diceCube;
+  if (s.contains('mirror') || s.contains('दर्पण')) return ReasoningCategory.mirrorImage;
+  if (s.contains('water') || s.contains('जल')) return ReasoningCategory.waterImage;
+  if (s.contains('paper') || s.contains('fold') || s.contains('कागज')) return ReasoningCategory.paperFolding;
+  if (s.contains('figure') || s.contains('counting') || s.contains('non-verbal') || s.contains('गैर-भाषिक') || s.contains('आकृति')) return ReasoningCategory.figureCounting;
+  if (s.contains('math') || s.contains('operation') || s.contains('गणितीय')) return ReasoningCategory.mathOperations;
+  if (s.contains('missing') || s.contains('लुप्त')) return ReasoningCategory.missingNumber;
+  if (s.contains('puzzle') || s.contains('logical') || s.contains('तर्क') || s.contains('पहेली')) return ReasoningCategory.logicalPuzzles;
   return null;
 }
 
 class ReasoningQuestion {
   final String id;
   final String question;
+  final String questionHi;
   final List<String> options;
+  final List<String> optionsHi;
   final int correctIndex;
   final String explanation;
+  final String explanationHi;
   final String hint;
+  final String hintHi;
   final String trick;
+  final String trickHi;
   final ReasoningCategory category;
   final ReasoningDifficulty difficulty;
   final ReasoningExamType examType;
   final int timeLimitSeconds;
+  final String language; // 'both', 'en', 'hi'
+  final bool isImported;
+  final int createdAt;
 
   /// Optional visual type: 'syllogism', 'venn', 'seating', 'mirror', 'water', 'dice', 'paper', 'figure'
   final String? visualType;
@@ -371,19 +512,63 @@ class ReasoningQuestion {
   const ReasoningQuestion({
     required this.id,
     required this.question,
+    this.questionHi = '',
     required this.options,
+    this.optionsHi = const [],
     required this.correctIndex,
     required this.explanation,
+    this.explanationHi = '',
     required this.hint,
+    this.hintHi = '',
     String? trick,
+    this.trickHi = '',
     required this.category,
     this.difficulty = ReasoningDifficulty.easy,
     this.examType = ReasoningExamType.all,
     int? timeLimitSeconds,
+    this.language = 'both',
+    this.isImported = false,
+    this.createdAt = 0,
     this.visualType,
     this.visualData,
   })  : trick = trick ?? hint,
         timeLimitSeconds = timeLimitSeconds ?? 40;
+
+  String localizedQuestion(bool isHindi) {
+    if (isHindi && questionHi.trim().isNotEmpty) return questionHi;
+    if (question.trim().isNotEmpty) return question;
+    return questionHi;
+  }
+
+  List<String> localizedOptions(bool isHindi) {
+    if (isHindi &&
+        optionsHi.length == 4 &&
+        optionsHi.every((o) => o.trim().isNotEmpty)) {
+      return optionsHi;
+    }
+    if (options.length == 4 && options.every((o) => o.trim().isNotEmpty)) {
+      return options;
+    }
+    return optionsHi.length == 4 ? optionsHi : options;
+  }
+
+  String localizedExplanation(bool isHindi) {
+    if (isHindi && explanationHi.trim().isNotEmpty) return explanationHi;
+    if (explanation.trim().isNotEmpty) return explanation;
+    return explanationHi;
+  }
+
+  String localizedHint(bool isHindi) {
+    if (isHindi && hintHi.trim().isNotEmpty) return hintHi;
+    if (hint.trim().isNotEmpty) return hint;
+    return hintHi;
+  }
+
+  String localizedTrick(bool isHindi) {
+    if (isHindi && trickHi.trim().isNotEmpty) return trickHi;
+    if (trick.trim().isNotEmpty) return trick;
+    return localizedHint(isHindi);
+  }
 }
 
 class ReasoningBadge {

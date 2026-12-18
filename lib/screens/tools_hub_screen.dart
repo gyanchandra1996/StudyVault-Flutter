@@ -2,6 +2,7 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
@@ -12,6 +13,7 @@ import '../widgets/pdf_tools_modal.dart';
 import '../widgets/syllabus_tracker_modal.dart';
 import '../widgets/exam_analytics_modal.dart';
 import '../widgets/quick_revision_handbook_modal.dart';
+import '../widgets/study_utility_tools_dialogs.dart';
 import 'camera_to_pdf_screen.dart';
 import 'brain_games/brain_games_hub_screen.dart';
 import 'brain_games/tic_tac_toe_game.dart';
@@ -19,6 +21,21 @@ import 'brain_games/study_spinner_game.dart';
 import 'package:image_picker/image_picker.dart';
 import '../widgets/ai_assistant_modal.dart';
 import '../widgets/audio_recorder_sheet.dart';
+import '../theme/app_design.dart';
+
+void showPassportPhotoDialog(BuildContext context) {
+  showDialog(
+    context: context,
+    builder: (_) => const _PassportPhotoDialog(),
+  );
+}
+
+void showCustomImageResizerDialog(BuildContext context) {
+  showDialog(
+    context: context,
+    builder: (_) => const _CustomImageResizerDialog(),
+  );
+}
 
 class ToolsHubScreen extends StatefulWidget {
   final VoidCallback? onRefresh;
@@ -69,7 +86,7 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
       'hindi': 'कस्टम पीडीएफ जनरेटर',
       'category': 'pdf',
       'icon': Icons.picture_as_pdf,
-      'color': Colors.indigo,
+      'color': AppDesign.primary,
       'description': 'Create custom PDF notes with title, candidate details, watermarks, margins & page numbers.',
       'badge': 'STUDY TOOL',
     },
@@ -79,19 +96,49 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
       'hindi': 'फोटो से पीडीएफ',
       'category': 'pdf',
       'icon': Icons.collections,
-      'color': Colors.purple,
+      'color': AppDesign.primaryLight,
       'description': 'Combine multiple textbook photos, assignments, or handwritten notes into a clean PDF document.',
       'badge': 'HIGH SPEED',
     },
     {
       'id': 'pdf_to_image',
-      'title': 'PDF to Image Extractor',
-      'hindi': 'पीडीएफ से इमेज',
+      'title': 'PDF Text & Info Extractor',
+      'hindi': 'पीडीएफ टेक्स्ट एवं जानकारी',
       'category': 'pdf',
-      'icon': Icons.image,
+      'icon': Icons.text_snippet_rounded,
       'color': Colors.deepOrange,
-      'description': 'Extract pages and high-resolution images from any study PDF and save directly to device.',
-      'badge': 'CONVERTER',
+      'description': 'Extract readable text, check page count & file size from any study PDF and copy notes directly.',
+      'badge': 'EXTRACTOR',
+    },
+    {
+      'id': 'passport_photo',
+      'title': 'Passport Photo Studio',
+      'hindi': 'पासपोर्ट फोटो स्टूडियो',
+      'category': 'study',
+      'icon': Icons.portrait_rounded,
+      'color': const Color(0xFF0284C7),
+      'description': 'Create SSC/UPSC 3.5x4.5cm passport photos with DOP stamp, crop/zoom & printable A4 sheet.',
+      'badge': 'EXAM PHOTO',
+    },
+    {
+      'id': 'image_resizer',
+      'title': 'Image Resizer & KB Compressor',
+      'hindi': 'फोटो साइज कम्प्रेशर',
+      'category': 'study',
+      'icon': Icons.photo_size_select_large_rounded,
+      'color': Colors.teal,
+      'description': 'Resize photos & signatures to exact KB/pixel targets (20KB, 50KB, 100KB) for exam forms.',
+      'badge': 'FORM TOOL',
+    },
+    {
+      'id': 'stopwatch_log',
+      'title': 'Study Stopwatch & Laps',
+      'hindi': 'स्टडी स्टॉपवॉच व लैप टाइमर',
+      'category': 'study',
+      'icon': Icons.timer_rounded,
+      'color': const Color(0xFF7C3AED),
+      'description': 'Precision stopwatch with lap splits and saved mock-test timing sessions.',
+      'badge': 'TIME TRACKER',
     },
     {
       'id': 'pdf_merge_split',
@@ -119,7 +166,7 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
       'hindi': 'पाठ्यक्रम ट्रैकर',
       'category': 'study',
       'icon': Icons.checklist_rtl_rounded,
-      'color': Colors.blueGrey,
+      'color': AppDesign.textSecondary,
       'description': 'Track syllabus completion for UPSC CSE, SSC CGL, Banking/IBPS and custom topics with live percentage progress bar.',
       'badge': 'TRACKER',
     },
@@ -247,6 +294,15 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
       case 'audio_recorder':
         showAudioRecorderSheet(context);
         break;
+      case 'passport_photo':
+        _showPassportPhotoModal();
+        break;
+      case 'image_resizer':
+        _showCustomImageSizeModal();
+        break;
+      case 'stopwatch_log':
+        showStopwatchStudyLogDialog(context);
+        break;
     }
   }
 
@@ -282,7 +338,7 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
     ).then((_) => widget.onRefresh?.call());
   }
 
-  // ---------------- TOOL 5: PDF TO IMAGE EXTRACTOR ----------------
+  // ---------------- TOOL 5: PDF TEXT & INFO INSPECTOR ----------------
   Future<void> _showPdfToImageModal() async {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
@@ -296,7 +352,15 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
       final bytes = await file.readAsBytes();
       final document = PdfDocument(inputBytes: bytes);
       final pageCount = document.pages.count;
+      String extracted = '';
+      try {
+        extracted = PdfTextExtractor(document).extractText().trim();
+      } catch (_) {}
       document.dispose();
+
+      final previewText = extracted.length > 2500
+          ? '${extracted.substring(0, 2500)}...\n\n[Truncated preview — full text copied on Copy]'
+          : extracted;
 
       if (!mounted) return;
       showDialog(
@@ -305,29 +369,60 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: const Row(
             children: [
-              Icon(Icons.image, color: Colors.deepOrange),
+              Icon(Icons.text_snippet_rounded, color: Colors.deepOrange),
               SizedBox(width: 8),
-              Text('PDF Information'),
+              Expanded(child: Text('PDF Text & Info Extractor', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold))),
             ],
           ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('File: ${p.basename(pdfPath)}', style: const TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 6),
-              Text('Total Pages: $pageCount'),
-              const SizedBox(height: 6),
-              Text('File Size: ${(file.lengthSync() / 1024).toStringAsFixed(1)} KB'),
-              const SizedBox(height: 12),
-              const Text(
-                'Document verified. You can view or annotate this PDF directly in the built-in reader.',
-                style: TextStyle(fontSize: 12, color: Colors.grey),
+          content: SizedBox(
+            width: 340,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('File: ${p.basename(pdfPath)}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 4),
+                  Text('Pages: $pageCount • Size: ${(file.lengthSync() / 1024).toStringAsFixed(1)} KB',
+                      style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                  const SizedBox(height: 12),
+                  if (extracted.isEmpty)
+                    const Text(
+                      'This PDF appears to be scanned/image-only (no embedded text layer). Use the built-in PDF reader to view pages.',
+                      style: TextStyle(fontSize: 12, color: Colors.orange),
+                    )
+                  else
+                    Container(
+                      constraints: const BoxConstraints(maxHeight: 220),
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: SingleChildScrollView(
+                        child: SelectableText(
+                          previewText,
+                          style: const TextStyle(fontSize: 11.5, height: 1.4),
+                        ),
+                      ),
+                    ),
+                ],
               ),
-            ],
+            ),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+            if (extracted.isNotEmpty)
+              TextButton.icon(
+                icon: const Icon(Icons.copy, size: 16),
+                label: const Text('Copy Text'),
+                onPressed: () {
+                  Clipboard.setData(ClipboardData(text: extracted));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Extracted PDF text copied to clipboard!')),
+                  );
+                },
+              ),
             ElevatedButton.icon(
               icon: const Icon(Icons.open_in_new, size: 16),
               label: const Text('Open PDF'),
@@ -351,10 +446,10 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const primaryBlue = Color(0xFF5B3DF5);
+    const primaryBlue = AppDesign.primary;
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F5FF),
+      backgroundColor: isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
       appBar: AppBar(
         title: const Text(
           'Exam Utility Suite',
@@ -379,7 +474,7 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFF4F46E5), Color(0xFF7C3AED)],
+                  colors: [AppDesign.primaryDeep, AppDesign.primaryLight],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -526,10 +621,10 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
   Widget _buildFilterPill(String id, String label, IconData icon) {
     final isSel = _selectedFilter == id;
     return ChoiceChip(
-      avatar: Icon(icon, size: 16, color: isSel ? Colors.white : Colors.indigo),
+      avatar: Icon(icon, size: 16, color: isSel ? Colors.white : AppDesign.primary),
       label: Text(label),
       selected: isSel,
-      selectedColor: Colors.indigo,
+      selectedColor: AppDesign.primary,
       labelStyle: TextStyle(
         fontSize: 12,
         fontWeight: FontWeight.bold,
@@ -1558,12 +1653,12 @@ class _CustomPdfGeneratorDialogState extends State<_CustomPdfGeneratorDialog> {
             Container(
               padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
               decoration: BoxDecoration(
-                color: Colors.indigo.withOpacity(0.08),
+                color: AppDesign.primary.withOpacity(0.08),
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.picture_as_pdf, color: Colors.indigo),
+                  const Icon(Icons.picture_as_pdf, color: AppDesign.primary),
                   const SizedBox(width: 10),
                   const Expanded(
                     child: Column(
@@ -1636,7 +1731,7 @@ class _CustomPdfGeneratorDialogState extends State<_CustomPdfGeneratorDialog> {
                       width: double.infinity,
                       height: 46,
                       child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(backgroundColor: Colors.indigo, foregroundColor: Colors.white),
+                        style: ElevatedButton.styleFrom(backgroundColor: AppDesign.primary, foregroundColor: Colors.white),
                         icon: _isGenerating
                             ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                             : const Icon(Icons.picture_as_pdf),

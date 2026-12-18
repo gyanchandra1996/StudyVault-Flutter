@@ -192,7 +192,7 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Saved "$title" to Spaced Memory Flashcards!'),
-          backgroundColor: Colors.purple,
+          backgroundColor: AppDesign.primaryLight,
           duration: const Duration(seconds: 2),
         ),
       );
@@ -491,7 +491,7 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
     final topPad = MediaQuery.of(context).padding.top;
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F5FF),
+      backgroundColor: isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
       body: Column(
         children: [
           // Purple-Lavender Header matching Reference Image
@@ -944,7 +944,7 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                   border: Border.all(
                     color: _isAnswerRevealed
                         ? Colors.deepOrange.withOpacity(0.45)
-                        : Colors.indigo.withOpacity(0.3),
+                        : AppDesign.primary.withOpacity(0.3),
                     width: 1.5,
                   ),
                   boxShadow: [
@@ -1254,17 +1254,17 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
-                              color: Colors.purple.withOpacity(0.1),
+                              color: AppDesign.primaryLight.withOpacity(0.1),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: const Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.style_outlined, size: 14, color: Colors.purple),
+                                Icon(Icons.style_outlined, size: 14, color: AppDesign.primaryLight),
                                 SizedBox(width: 4),
                                 Text(
                                   '+ Flashcard',
-                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.purple),
+                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppDesign.primaryLight),
                                 ),
                               ],
                             ),
@@ -1281,15 +1281,15 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
-                              color: Colors.blueGrey.withOpacity(0.1),
+                              color: AppDesign.textSecondary.withOpacity(0.1),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: const Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.copy_rounded, size: 14, color: Colors.blueGrey),
+                                Icon(Icons.copy_rounded, size: 14, color: AppDesign.textSecondary),
                                 SizedBox(width: 4),
-                                Text('Copy', style: TextStyle(fontSize: 11, color: Colors.blueGrey)),
+                                Text('Copy', style: TextStyle(fontSize: 11, color: AppDesign.textSecondary)),
                               ],
                             ),
                           ),

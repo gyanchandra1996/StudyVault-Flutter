@@ -5,12 +5,15 @@ import 'package:provider/provider.dart';
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 import 'package:open_file/open_file.dart';
 import '../providers/settings_provider.dart';
+import '../theme/app_design.dart';
 import '../services/share_service.dart';
 import '../models/pdf_document.dart';
 import '../database/pdf_repo.dart';
 import '../database/flashcard_repo.dart';
 import '../database/note_repo.dart';
 import '../database/reading_repo.dart';
+import '../database/recent_files_repo.dart';
+import '../services/continue_reading_service.dart';
 import '../widgets/formatted_note_content.dart';
 
 class PdfReaderScreen extends StatefulWidget {
@@ -184,7 +187,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                       ),
                       const SizedBox(width: 8),
                       ElevatedButton(
-                        style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF6366F1), foregroundColor: Colors.white),
+                        style: ElevatedButton.styleFrom(backgroundColor: AppDesign.primary, foregroundColor: Colors.white),
                         onPressed: () async {
                           if (textCtrl.text.trim().isNotEmpty) {
                             await _noteRepo.addNote(
@@ -212,7 +215,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                     ),
                     child: const Text(
                       'View-Only Mode: Enable Master Edit Mode to add or edit notes.',
-                      style: TextStyle(fontSize: 11.5, color: Color(0xFF5B3DF5)),
+                      style: TextStyle(fontSize: 11.5, color: AppDesign.primary),
                     ),
                   ),
                 const SizedBox(height: 16),
@@ -234,14 +237,14 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                                   children: [
                                     CircleAvatar(
                                       radius: 16,
-                                      backgroundColor: const Color(0xFF6366F1).withOpacity(0.1),
-                                      child: Text('P${n.pageNumber}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                                      backgroundColor: AppDesign.primary.withOpacity(0.1),
+                                      child: Text('P${n.pageNumber}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppDesign.primary)),
                                     ),
                                     const SizedBox(width: 10),
                                     Expanded(
                                       child: FormattedNoteContent(
                                         data: n.noteText,
-                                        accentColor: const Color(0xFF6366F1),
+                                        accentColor: AppDesign.primary,
                                         fontSize: 13,
                                       ),
                                     ),
@@ -280,6 +283,18 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
     if (widget.pdf.lastPage > 1 && widget.pdf.lastPage <= _pageCount) {
       _pdfViewerController.jumpToPage(widget.pdf.lastPage);
     }
+    if (widget.pdf.localPath.isNotEmpty) {
+      RecentFilesRepo.instance.upsertOpenedFile(
+        path: widget.pdf.localPath,
+        title: widget.pdf.title,
+        fileType: 'pdf',
+        lastPage: _currentPage,
+        totalPages: _pageCount,
+        lastPositionLabel: 'Page $_currentPage / $_pageCount',
+        sourceType: widget.pdf.id != null ? 'pdf_repo' : 'viewer',
+        sourceId: widget.pdf.id,
+      ).then((_) => ContinueReadingService.instance.refresh(checkFileExists: false));
+    }
     widget.onProgressChanged?.call(_currentPage, _pageCount);
   }
 
@@ -292,6 +307,14 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
     _pagesTurned++;
     if (widget.pdf.id != null) {
       _pdfRepo.updateReadingProgress(widget.pdf.id!, details.newPageNumber, _pageCount);
+    }
+    if (widget.pdf.localPath.isNotEmpty) {
+      RecentFilesRepo.instance.updateProgress(
+        path: widget.pdf.localPath,
+        lastPage: details.newPageNumber,
+        totalPages: _pageCount,
+        lastPositionLabel: 'Page ${details.newPageNumber} / $_pageCount',
+      );
     }
     widget.onProgressChanged?.call(details.newPageNumber, _pageCount);
 

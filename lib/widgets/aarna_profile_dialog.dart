@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/settings_provider.dart';
 import '../models/user_profile.dart';
+import '../theme/app_design.dart';
 
 class AarnaProfileDialog extends StatefulWidget {
   const AarnaProfileDialog({Key? key}) : super(key: key);
@@ -76,7 +77,7 @@ class _AarnaProfileDialogState extends State<AarnaProfileDialog> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Aarna: "I updated your personal memory! 🧠✨"'),
-          backgroundColor: Colors.indigo,
+          backgroundColor: AppDesign.primary,
         ),
       );
     }

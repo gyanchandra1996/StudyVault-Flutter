@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import '../../theme/app_design.dart';
 
 class PatternMatrixGame extends StatefulWidget {
   const PatternMatrixGame({Key? key}) : super(key: key);
@@ -152,7 +153,7 @@ class _PatternMatrixGameState extends State<PatternMatrixGame> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const primaryColor = Color(0xFF6366F1);
+    const primaryColor = AppDesign.primary;
 
     return Scaffold(
       appBar: AppBar(
@@ -222,7 +223,7 @@ class _PatternMatrixGameState extends State<PatternMatrixGame> {
               decoration: BoxDecoration(
                 color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFF6366F1).withOpacity(0.3), width: 1.5),
+                border: Border.all(color: AppDesign.primary.withOpacity(0.3), width: 1.5),
               ),
               child: GridView.builder(
                 physics: const NeverScrollableScrollPhysics(),
@@ -240,11 +241,11 @@ class _PatternMatrixGameState extends State<PatternMatrixGame> {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: isTarget
-                          ? const Color(0xFF6366F1).withOpacity(0.18)
-                          : (isDark ? const Color(0xFF0F172A) : Colors.white),
+                          ? AppDesign.primary.withOpacity(0.18)
+                          : (isDark ? AppDesign.scaffoldDark : Colors.white),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: isTarget ? const Color(0xFF6366F1) : Colors.grey.withOpacity(0.25),
+                        color: isTarget ? AppDesign.primary : Colors.grey.withOpacity(0.25),
                         width: isTarget ? 2 : 1,
                       ),
                     ),
@@ -253,7 +254,7 @@ class _PatternMatrixGameState extends State<PatternMatrixGame> {
                       style: TextStyle(
                         fontSize: isTarget ? 28 : 22,
                         fontWeight: FontWeight.bold,
-                        color: isTarget ? const Color(0xFF6366F1) : null,
+                        color: isTarget ? AppDesign.primary : null,
                       ),
                     ),
                   );
@@ -331,13 +332,13 @@ class _PatternMatrixGameState extends State<PatternMatrixGame> {
             const SizedBox(height: 16),
             const Text('Puzzle Complete!', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            Text('Your Final Score: $_score Points', style: const TextStyle(fontSize: 18, color: Color(0xFF6366F1), fontWeight: FontWeight.bold)),
+            Text('Your Final Score: $_score Points', style: const TextStyle(fontSize: 18, color: AppDesign.primary, fontWeight: FontWeight.bold)),
             const SizedBox(height: 6),
             Text('Highest Streak: $_streak in a row', style: const TextStyle(color: Colors.grey)),
             const SizedBox(height: 24),
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF6366F1),
+                backgroundColor: AppDesign.primary,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

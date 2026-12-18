@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../theme/app_design.dart';
 
 class MemoryMatchGame extends StatefulWidget {
   const MemoryMatchGame({Key? key}) : super(key: key);
@@ -129,9 +130,9 @@ class _MemoryMatchGameState extends State<MemoryMatchGame> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(
-                  color: Colors.purple.withOpacity(0.08),
+                  color: AppDesign.primaryLight.withOpacity(0.08),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.purple.withOpacity(0.2)),
+                  border: Border.all(color: AppDesign.primaryLight.withOpacity(0.2)),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -139,7 +140,7 @@ class _MemoryMatchGameState extends State<MemoryMatchGame> {
                     Text('Moves: $_moves', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                     Text(
                       'Matches: $_matchesFound / ${_symbols.length}',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.purple),
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppDesign.primaryLight),
                     ),
                   ],
                 ),
@@ -169,13 +170,13 @@ class _MemoryMatchGameState extends State<MemoryMatchGame> {
                             duration: const Duration(milliseconds: 250),
                             decoration: BoxDecoration(
                               color: card.isMatched
-                                  ? Colors.green.withOpacity(0.15)
-                                  : (showFront ? Theme.of(context).cardColor : Colors.indigo),
+                                  ? AppDesign.greenAccent.withOpacity(0.15)
+                                  : (showFront ? Theme.of(context).cardColor : AppDesign.primary),
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
                                 color: card.isMatched
-                                    ? Colors.green
-                                    : (showFront ? Colors.indigo.withOpacity(0.3) : Colors.transparent),
+                                    ? AppDesign.greenAccent
+                                    : (showFront ? AppDesign.primary.withOpacity(0.3) : Colors.transparent),
                                 width: 1.5,
                               ),
                               boxShadow: [
@@ -194,7 +195,7 @@ class _MemoryMatchGameState extends State<MemoryMatchGame> {
                                         style: TextStyle(
                                           fontSize: 9,
                                           fontWeight: FontWeight.bold,
-                                          color: card.isMatched ? Colors.green.shade700 : Colors.indigo,
+                                          color: card.isMatched ? AppDesign.greenAccent : AppDesign.primary,
                                         ),
                                       ),
                                     ],
@@ -238,7 +239,7 @@ class _MemoryMatchGameState extends State<MemoryMatchGame> {
                 height: 48,
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.purple,
+                    backgroundColor: AppDesign.primary,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),

@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'app_database.dart';
+import 'recent_files_repo.dart';
 import '../models/pdf_document.dart';
 
 class PdfRepo {
@@ -100,8 +101,9 @@ class PdfRepo {
   }
 
   Future<int> moveToBin(int id) async {
+    final existing = await getPdfById(id);
     final db = await _db.database;
-    return await db.update(
+    final res = await db.update(
       'pdfs',
       {
         'is_deleted': 1,
@@ -110,6 +112,10 @@ class PdfRepo {
       where: 'id = ?',
       whereArgs: [id],
     );
+    if (existing != null && existing.localPath.isNotEmpty) {
+      await RecentFilesRepo.instance.removeFromRecentOnly(existing.localPath);
+    }
+    return res;
   }
 
   Future<int> restoreFromBin(int id) async {
@@ -128,6 +134,7 @@ class PdfRepo {
   Future<void> permanentlyDelete(int id, String localPath) async {
     final db = await _db.database;
     await db.delete('pdfs', where: 'id = ?', whereArgs: [id]);
+    await RecentFilesRepo.instance.removeAfterFileDeleted(localPath);
     try {
       final file = File(localPath);
       if (await file.exists()) {

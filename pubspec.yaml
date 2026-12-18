@@ -1,7 +1,7 @@
 name: study_vault_flutter
 description: "SmartDesk - Offline Exam & Study Companion with AI Quiz, PDF Tools & Smart Workspace"
 publish_to: "none"
-version: 3.0.3+33
+version: 3.1.0+34
 
 environment:
   sdk: ">=3.0.0 <4.0.0"
@@ -29,6 +29,9 @@ dependencies:
   timezone: ^0.9.4
   flutter_tts: 3.8.5
   local_auth: ^2.3.0
+  archive: ^3.6.1
+  xml: ^6.5.0
+  crypto: ^3.0.8
 
 dev_dependencies:
   flutter_test:
@@ -36,6 +39,7 @@ dev_dependencies:
   flutter_lints: ^3.0.0
 
 flutter:
+  generate: true
   uses-material-design: true
   assets:
     - assets/images/gyansetu_logo.png

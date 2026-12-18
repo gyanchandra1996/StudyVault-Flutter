@@ -1,10 +1,11 @@
 import 'dart:io';
-import 'package:flutter/material.dart' show Color, Rect, Offset, Size;
+import 'package:flutter/material.dart' show Rect, Offset;
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 import 'package:syncfusion_flutter_pdf/pdf.dart';
 import '../models/pdf_document.dart' as model;
 import '../database/pdf_repo.dart';
+import '../widgets/formatted_ai_text.dart';
 
 class PdfToolsService {
   static final PdfRepo _pdfRepo = PdfRepo();
@@ -196,10 +197,11 @@ class PdfToolsService {
     final document = PdfDocument();
     document.pageSettings.margins.all = 36; // 0.5 inch margins
 
-    final headerFont = PdfStandardFont(PdfFontFamily.helvetica, 18, style: PdfFontStyle.bold);
-    final subHeaderFont = PdfStandardFont(PdfFontFamily.helvetica, 12, style: PdfFontStyle.bold);
-    final sectionHeaderFont = PdfStandardFont(PdfFontFamily.helvetica, 13, style: PdfFontStyle.bold);
-    final bodyFont = PdfStandardFont(PdfFontFamily.helvetica, 10);
+    final headerFont = _loadPdfFont(18, bold: true);
+    final subHeaderFont = _loadPdfFont(12, bold: true);
+    final sectionHeaderFont = _loadPdfFont(13, bold: true);
+    final bodyFont = _loadPdfFont(10);
+    final usesTrueType = bodyFont is PdfTrueTypeFont;
 
     final primaryColor = PdfColor(99, 102, 241);
     final darkTextColor = PdfColor(30, 41, 59);
@@ -259,9 +261,11 @@ class PdfToolsService {
       y += 28;
     }
 
-    void drawTextBlock(String text) {
+    void drawTextBlock(String rawText) {
+      final plain = FormattedAiText.toPlainText(rawText);
+      final safeText = usesTrueType ? plain : _sanitizeWinAnsi(plain);
       final textElement = PdfTextElement(
-        text: text,
+        text: safeText,
         font: bodyFont,
         brush: textBrush,
         format: PdfStringFormat(lineSpacing: 3),
@@ -376,5 +380,55 @@ class PdfToolsService {
 
     final id = await _pdfRepo.insertPdf(pdfDoc);
     return pdfDoc.copyWith(id: id);
+  }
+
+  static PdfFont _loadPdfFont(double size, {bool bold = false}) {
+    if (Platform.isAndroid) {
+      const candidates = [
+        '/system/fonts/NotoSansDevanagari-Regular.ttf',
+        '/system/fonts/NotoSans-Regular.ttf',
+        '/system/fonts/Roboto-Regular.ttf',
+      ];
+      for (final fontPath in candidates) {
+        try {
+          final f = File(fontPath);
+          if (f.existsSync()) {
+            return PdfTrueTypeFont(
+              f.readAsBytesSync(),
+              size,
+              style: bold ? PdfFontStyle.bold : PdfFontStyle.regular,
+            );
+          }
+        } catch (_) {}
+      }
+    }
+    return PdfStandardFont(
+      PdfFontFamily.helvetica,
+      size,
+      style: bold ? PdfFontStyle.bold : PdfFontStyle.regular,
+    );
+  }
+
+  static String _sanitizeWinAnsi(String input) {
+    return input
+        .replaceAll('×', 'x')
+        .replaceAll('÷', '/')
+        .replaceAll('²', '^2')
+        .replaceAll('³', '^3')
+        .replaceAll('√', 'sqrt')
+        .replaceAll('π', 'pi')
+        .replaceAll('→', '->')
+        .replaceAll('←', '<-')
+        .replaceAll('≈', '~')
+        .replaceAll('≤', '<=')
+        .replaceAll('≥', '>=')
+        .replaceAll('≠', '!=')
+        .replaceAll('–', '-')
+        .replaceAll('—', '-')
+        .replaceAll('•', '-')
+        .replaceAll('’', "'")
+        .replaceAll('‘', "'")
+        .replaceAll('“', '"')
+        .replaceAll('”', '"');
   }
 }

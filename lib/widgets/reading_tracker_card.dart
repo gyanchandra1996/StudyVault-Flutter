@@ -250,7 +250,7 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard> with AutomaticK
                     Row(
                       children: [
                         if (widget.compact)
-                          const Icon(Icons.trending_up_rounded, size: 17, color: AppDesign.primary)
+                          const Icon(Icons.bar_chart_rounded, size: 17, color: AppDesign.primary)
                         else
                           Container(
                             padding: const EdgeInsets.all(6),
@@ -258,7 +258,7 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard> with AutomaticK
                               color: isDark ? const Color(0xFF312E81) : AppDesign.primarySoft,
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: const Icon(Icons.show_chart_rounded, size: 15, color: AppDesign.primary),
+                            child: const Icon(Icons.bar_chart_rounded, size: 15, color: AppDesign.primary),
                           ),
                         SizedBox(width: widget.compact ? 6 : 8),
                         Text(
@@ -300,7 +300,7 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard> with AutomaticK
                 ),
                 SizedBox(height: widget.compact ? 6 : 10),
 
-                // 3 Pastel Summary Metrics Pills (Today / Avg / Streak)
+                // 3 Pastel Summary Metrics Pills (Today: Purple, Avg: Blue, Streak: Orange + Star)
                 Row(
                   children: [
                     _buildMiniMetric(
@@ -308,6 +308,7 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard> with AutomaticK
                       label: 'Today',
                       value: _formatHours(_todayMinutes),
                       bgColor: AppDesign.purpleBg,
+                      bgEndColor: AppDesign.purpleBgEnd,
                       color: AppDesign.primary,
                       isDark: isDark,
                       compact: widget.compact,
@@ -317,18 +318,20 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard> with AutomaticK
                       icon: Icons.bar_chart_rounded,
                       label: 'Avg',
                       value: _formatHours(avgDailyMinutes),
-                      bgColor: AppDesign.greenBg,
-                      color: AppDesign.greenAccent,
+                      bgColor: AppDesign.blueBg,
+                      bgEndColor: AppDesign.blueBgEnd,
+                      color: AppDesign.blueAccent,
                       isDark: isDark,
                       compact: widget.compact,
                     ),
                     SizedBox(width: widget.compact ? 6 : 8),
                     _buildMiniMetric(
-                      icon: Icons.local_fire_department_rounded,
+                      icon: Icons.star_rounded,
                       label: 'Streak',
                       value: '${_streakDays}d',
                       bgColor: AppDesign.orangeBg,
-                      color: AppDesign.orangeAccent,
+                      bgEndColor: AppDesign.orangeBgEnd,
+                      color: AppDesign.amberAccent,
                       isDark: isDark,
                       compact: widget.compact,
                     ),
@@ -389,6 +392,7 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard> with AutomaticK
     required String label,
     required String value,
     required Color bgColor,
+    required Color bgEndColor,
     required Color color,
     required bool isDark,
     bool compact = false,
@@ -397,16 +401,23 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard> with AutomaticK
       child: Container(
         padding: EdgeInsets.symmetric(
           horizontal: compact ? 6 : 8,
-          vertical: compact ? 4.5 : 7,
+          vertical: compact ? 5 : 7,
         ),
         decoration: BoxDecoration(
-          color: isDark ? color.withOpacity(0.14) : bgColor,
-          borderRadius: BorderRadius.circular(compact ? 10 : 12),
+          gradient: isDark
+              ? null
+              : LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [bgColor, bgEndColor],
+                ),
+          color: isDark ? color.withOpacity(0.14) : null,
+          borderRadius: BorderRadius.circular(compact ? 11 : 12),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: compact ? 14 : 16, color: color),
+            Icon(icon, size: compact ? 15 : 17, color: color),
             SizedBox(width: compact ? 5 : 6),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,

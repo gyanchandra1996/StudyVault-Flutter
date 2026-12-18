@@ -12,6 +12,7 @@ import '../services/gamification_service.dart';
 import '../database/note_repo.dart';
 import '../database/flashcard_repo.dart';
 import '../database/exam_reminder_repo.dart';
+import '../theme/app_design.dart';
 import 'aarna_profile_dialog.dart';
 import 'formatted_ai_text.dart';
 import 'voice_settings_sheet.dart';
@@ -169,7 +170,7 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
               ),
               ListTile(
                 leading: const CircleAvatar(
-                  backgroundColor: Colors.indigo,
+                  backgroundColor: AppDesign.primary,
                   child: Icon(Icons.photo_library, color: Colors.white),
                 ),
                 title: const Text('Choose from Gallery (गैलरी से चुनें)', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -252,7 +253,7 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
           );
 
           final formattedOffline = '📸 **Aarna Doubt Solver (Offline Mode)**\n\n'
-              '> *Tip: Enable Gemini in Settings with a free key for automated multimodal image transcription and AI problem solving!*\n\n'
+              '> *Tip: Enable an AI provider (like free Google Gemini) in Settings with an API key for automated multimodal image transcription and AI problem solving!*\n\n'
               'Here is the structured conceptual breakdown for your target exams:\n\n'
               '$offlineReply';
 
@@ -274,9 +275,10 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
       } catch (e) {
         if (mounted) {
           setState(() {
+            _attachedImage = imageToSolve;
             _messages.add({
               'role': 'assistant',
-              'content': '⚠️ *Could not solve image doubt with API:*\n$e\n\nPlease ensure your Gemini API key is valid in Settings or write out the question in text.',
+              'content': '⚠️ *Could not solve image doubt with ${settings.activeProviderDisplayName}:*\n${e.toString().replaceFirst('Exception: ', '')}\n\nYour attached photo is kept below — you can retry or write out the question in text.',
             });
             _isLoading = false;
           });
@@ -315,6 +317,7 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
         GamificationService.recordActivity(
           xp: 10,
           reason: 'Aarna AI Mentor Session',
+          context: context,
         );
         return;
       } catch (e) {
@@ -329,11 +332,12 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
           contextNotes: widget.contextNotes,
         );
 
+        final errMsg = e.toString().replaceFirst('Exception: ', '');
         if (mounted) {
           setState(() {
             _messages.add({
               'role': 'assistant',
-              'content': '⚡ *(Aarna Offline Engine - Online link paused)*\n\n$offlineFallback',
+              'content': '⚡ *(Aarna Offline Engine — ${settings.activeProviderDisplayName} paused: $errMsg)*\n\n$offlineFallback',
             });
             _isLoading = false;
           });
@@ -365,6 +369,7 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
       GamificationService.recordActivity(
         xp: 10,
         reason: 'Aarna Built-in Study Session',
+        context: context,
       );
     }
   }
@@ -412,7 +417,7 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Saved as a Spaced Repetition Flashcard! 🗂️'),
-            backgroundColor: Colors.purple,
+            backgroundColor: AppDesign.primaryLight,
             duration: Duration(seconds: 2),
           ),
         );
@@ -495,7 +500,9 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
                                   ),
                                   const SizedBox(width: 3),
                                   Text(
-                                    isOnlineLinked ? 'Gemini Vision' : 'Built-in Offline',
+                                    isOnlineLinked
+                                        ? '${settings.activeProviderDisplayName.split('(').first.trim()} Online'
+                                        : 'Built-in Offline',
                                     style: TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.bold,
@@ -796,9 +803,9 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
                                                 child: Row(
                                                   mainAxisSize: MainAxisSize.min,
                                                   children: [
-                                                    Icon(Icons.note_add_outlined, size: 14, color: Colors.indigo),
+                                                    Icon(Icons.note_add_outlined, size: 14, color: AppDesign.primary),
                                                     SizedBox(width: 4),
-                                                    Text('Save Note', style: TextStyle(fontSize: 11, color: Colors.indigo)),
+                                                    Text('Save Note', style: TextStyle(fontSize: 11, color: AppDesign.primary)),
                                                   ],
                                                 ),
                                               ),
@@ -819,9 +826,9 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
                                                 child: Row(
                                                   mainAxisSize: MainAxisSize.min,
                                                   children: [
-                                                    Icon(Icons.style_outlined, size: 14, color: Colors.purple),
+                                                    Icon(Icons.style_outlined, size: 14, color: AppDesign.primaryLight),
                                                     SizedBox(width: 4),
-                                                    Text('+ Flashcard', style: TextStyle(fontSize: 11, color: Colors.purple)),
+                                                    Text('+ Flashcard', style: TextStyle(fontSize: 11, color: AppDesign.primaryLight)),
                                                   ],
                                                 ),
                                               ),

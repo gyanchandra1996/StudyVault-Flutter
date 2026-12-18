@@ -124,8 +124,16 @@ class QuizRepo {
     final validCatIds = validCatRows.map((r) => r['id'] as int?).whereType<int>().toSet();
 
     final Map<String, QuizQuestion> existingByText = {};
+    final Map<String, QuizQuestion> unlinkedByText = {};
     for (final q in existing) {
-      existingByText[q.questionText.trim().toLowerCase()] = q;
+      final stem = q.questionText.trim().toLowerCase();
+      final isUnlinked = q.categoryId == null || !validCatIds.contains(q.categoryId);
+      if (isUnlinked) {
+        unlinkedByText[stem] = q;
+      } else {
+        final scopedKey = '${q.examId ?? 0}::${q.categoryId ?? 0}::$stem';
+        existingByText[scopedKey] = q;
+      }
     }
 
     int inserted = 0;
@@ -134,12 +142,13 @@ class QuizRepo {
     final batch = db.batch();
 
     for (final q in questions) {
-      final key = q.questionText.trim().toLowerCase();
-      if (key.isEmpty || (requireCategoryId && q.categoryId == null)) {
+      final stem = q.questionText.trim().toLowerCase();
+      if (stem.isEmpty || (requireCategoryId && q.categoryId == null)) {
         skipped++;
         continue;
       }
-      final match = existingByText[key];
+      final scopedKey = '${q.examId ?? 0}::${q.categoryId ?? 0}::$stem';
+      final match = existingByText[scopedKey] ?? unlinkedByText[stem];
       if (match != null) {
         final isUnlinked = match.categoryId == null || !validCatIds.contains(match.categoryId);
         if (updateUnlinkedCategory &&
@@ -156,7 +165,8 @@ class QuizRepo {
             where: 'id = ?',
             whereArgs: [match.id],
           );
-          existingByText[key] = match.copyWith(
+          unlinkedByText.remove(stem);
+          existingByText[scopedKey] = match.copyWith(
             categoryId: q.categoryId,
             subject: q.subject,
             examId: q.examId ?? match.examId,
@@ -169,7 +179,7 @@ class QuizRepo {
       }
 
       batch.insert('quiz_questions', q.toMap());
-      existingByText[key] = q;
+      existingByText[scopedKey] = q;
       inserted++;
     }
 

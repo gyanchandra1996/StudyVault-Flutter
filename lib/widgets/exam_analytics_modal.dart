@@ -3,6 +3,7 @@ import '../models/quiz_result.dart';
 import '../models/question.dart';
 import '../database/quiz_repo.dart';
 import '../widgets/ai_quiz_modal.dart';
+import '../theme/app_design.dart';
 
 class ExamAnalyticsModal extends StatefulWidget {
   final List<QuizResult>? pastResults;
@@ -111,7 +112,7 @@ class _ExamAnalyticsModalState extends State<ExamAnalyticsModal> {
               padding: const EdgeInsets.fromLTRB(20, 16, 12, 16),
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [Color(0xFF4338CA), Color(0xFF6366F1)],
+                  colors: [AppDesign.primaryDeep, AppDesign.primary],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -171,7 +172,7 @@ class _ExamAnalyticsModalState extends State<ExamAnalyticsModal> {
                           title: 'Tests Taken',
                           value: '$totalTests',
                           icon: Icons.quiz,
-                          color: Colors.indigo,
+                          color: AppDesign.primary,
                         ),
                       ],
                     ),

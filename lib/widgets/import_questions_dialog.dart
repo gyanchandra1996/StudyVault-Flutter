@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,6 +13,7 @@ import '../providers/study_provider.dart';
 import '../providers/settings_provider.dart';
 import '../services/csv_question_service.dart';
 import '../services/master_excel_service.dart';
+import '../theme/app_design.dart';
 
 class ImportQuestionsDialog extends StatefulWidget {
   final VoidCallback onImported;
@@ -144,7 +146,7 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
         questions: questions,
         totalRows: questions.length,
         validCount: questions.length,
-        skippedCount: parsed.warnings.length,
+        skippedCount: 0,
         detectedCategories: detectedCats.toList(),
         errors: parsed.warnings,
         categoryPaths: categoryPaths,
@@ -152,7 +154,8 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
       );
     }
 
-    final rawContent = await file.readAsString();
+    final bytes = await file.readAsBytes();
+    final rawContent = utf8.decode(bytes, allowMalformed: true);
     return CsvQuestionService.parseCsvQuestions(
       rawContent,
       defaultCategory: defaultCat,
@@ -281,11 +284,26 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
           final cacheKey = '${rawCat.toLowerCase()}::${rawSub.toLowerCase()}';
           Category? resolved = resolvedCache[cacheKey];
           if (resolved == null) {
-            resolved = await _categoryRepo.resolveCategoryForImport(
-              categoryTitle: rawCat,
-              subcategoryTitle: rawSub,
+            final segments = MasterExcelService.splitCategorySegments(rawCat, rawSub);
+            if (segments.isEmpty) {
+              setState(() {
+                _isSaving = false;
+                _errorMessage = 'One or more questions are missing a category mapping.';
+              });
+              return;
+            }
+            Category current = await _categoryRepo.resolveCategoryForImport(
+              categoryTitle: segments.first,
               examId: widget.examId,
             );
+            for (int segIdx = 1; segIdx < segments.length; segIdx++) {
+              current = await _categoryRepo.ensureCategory(
+                title: segments[segIdx],
+                parentId: current.id,
+                examId: widget.examId ?? current.examId,
+              );
+            }
+            resolved = current;
             resolvedCache[cacheKey] = resolved;
           }
           if (resolved.id == null) {
@@ -345,7 +363,7 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('📋 Sample Excel/CSV template copied to clipboard! Paste into Excel or Notepad.'),
-        backgroundColor: Colors.indigo,
+        backgroundColor: AppDesign.primary,
       ),
     );
   }
@@ -358,7 +376,7 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('📁 Saved to ${file.path} (Open in Excel / Sheets)'),
-            backgroundColor: Colors.indigo,
+            backgroundColor: AppDesign.primary,
           ),
         );
       }
@@ -391,7 +409,7 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
               const Text(
                 'Columns in Excel/CSV:\n'
                 '1. Question | 2. Option A | 3. Option B | 4. Option C | 5. Option D | 6. Correct Option (A/B/C/D) | 7. Explanation | 8. Category',
-                style: TextStyle(fontSize: 12, color: Colors.blueGrey, height: 1.4),
+                style: TextStyle(fontSize: 12, color: AppDesign.textSecondary, height: 1.4),
               ),
               const SizedBox(height: 12),
               Flexible(
@@ -680,7 +698,7 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
                                     )),
                                     const DropdownMenuItem(
                                       value: '__custom__',
-                                      child: Text('+ Other Custom Category', style: TextStyle(fontSize: 13, color: Colors.indigo)),
+                                      child: Text('+ Other Custom Category', style: TextStyle(fontSize: 13, color: AppDesign.primary)),
                                     ),
                                   ],
                                   onChanged: (val) {
@@ -730,9 +748,9 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: Colors.indigo.shade50.withOpacity(0.4),
+                        color: AppDesign.purpleBg.withOpacity(0.6),
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: Colors.indigo.shade200),
+                        border: Border.all(color: AppDesign.primary.withOpacity(0.22)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -741,13 +759,13 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
                             children: [
                               CircleAvatar(
                                 radius: 14,
-                                backgroundColor: Colors.indigo.shade100,
-                                child: const Text('3', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.indigo)),
+                                backgroundColor: AppDesign.purpleBgEnd,
+                                child: const Text('3', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppDesign.primary)),
                               ),
                               const SizedBox(width: 8),
                               const Text(
-                                'Select Excel (.csv / .tsv) File',
-                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.indigo),
+                                'Select Excel (.xlsx / .csv / .tsv) File',
+                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppDesign.primary),
                               ),
                             ],
                           ),
@@ -757,7 +775,7 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
                               icon: const Icon(Icons.attach_file),
                               label: Text(_pickedFileName != null ? 'Change File ($_pickedFileName)' : 'Choose CSV / Excel File'),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.indigo,
+                                backgroundColor: AppDesign.primary,
                                 foregroundColor: Colors.white,
                                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -876,7 +894,13 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
       if (!mounted) return;
       setState(() {
         _importResult = result;
+        _errorMessage = null;
       });
-    } catch (_) {}
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = 'Error re-parsing file: $e';
+      });
+    }
   }
 }

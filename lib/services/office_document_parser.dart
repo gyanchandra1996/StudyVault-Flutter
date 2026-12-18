@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'package:archive/archive.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:xml/xml.dart';
 
 // ==================== SHARED ZIP, XML & THEME UTILITIES ====================
 
@@ -11,6 +13,19 @@ class OfficeZipReader {
 
   static Map<String, Uint8List> readEntries(Uint8List data) {
     final result = <String, Uint8List>{};
+    try {
+      final archive = ZipDecoder().decodeBytes(data);
+      for (final file in archive) {
+        if (!file.isFile) continue;
+        final name = file.name.replaceAll('\\', '/');
+        final content = file.content;
+        if (content is List<int>) {
+          result[name] = content is Uint8List ? content : Uint8List.fromList(content);
+        }
+      }
+      if (result.isNotEmpty) return result;
+    } catch (_) {}
+
     int eocdOffset = -1;
     final minOffset = data.length - 65557 < 0 ? 0 : data.length - 65557;
     for (int i = data.length - 22; i >= minOffset; i--) {
@@ -57,7 +72,7 @@ class OfficeZipReader {
         result[name] = compressed;
       } else if (method == 8) {
         try {
-          final inflated = ZLibDecoder(raw: true).convert(compressed);
+          final inflated = Inflate(compressed).getBytes();
           result[name] = Uint8List.fromList(inflated);
         } catch (_) {}
       }
@@ -1134,55 +1149,103 @@ class DocxRunData {
   final bool bold;
   final bool italic;
   final bool underline;
+  final bool strike;
+  final String? fontFamily;
   final double? fontSizePt;
   final Color? color;
+  final Color? highlightColor;
 
   const DocxRunData({
     required this.text,
     this.bold = false,
     this.italic = false,
     this.underline = false,
+    this.strike = false,
+    this.fontFamily,
     this.fontSizePt,
     this.color,
+    this.highlightColor,
   });
 }
 
-enum DocxBlockType { paragraph, image, table }
+enum DocxBlockType { paragraph, image, table, pageBreak, header, footer }
 
 class DocxBlock {
   final DocxBlockType type;
   final List<DocxRunData> runs;
-  final int headingLevel; // 0 = normal, 1..4 = H1..H4
+  final int headingLevel; // 0 = normal, 1..6 = H1..H6
   final bool isBullet;
+  final String listMarker; // e.g. "• ", "1. ", "a) "
+  final int listIndentLevel;
   final TextAlign align;
   final Color? shadingColor;
   final Color? leftBorderColor;
   final Uint8List? imageBytes;
   final List<List<DocxTableCell>>? tableRows;
+  final String? warningNotice;
 
   const DocxBlock({
     required this.type,
     this.runs = const [],
     this.headingLevel = 0,
     this.isBullet = false,
+    this.listMarker = '',
+    this.listIndentLevel = 0,
     this.align = TextAlign.left,
     this.shadingColor,
     this.leftBorderColor,
     this.imageBytes,
     this.tableRows,
+    this.warningNotice,
   });
+
+  String get plainText => runs.map((r) => r.text).join();
 }
 
 class DocxTableCell {
   final String text;
+  final List<DocxRunData> runs;
   final bool isBold;
   final Color? shadingColor;
+  final List<Uint8List> images;
 
   const DocxTableCell({
     required this.text,
+    this.runs = const [],
     this.isBold = false,
     this.shadingColor,
+    this.images = const [],
   });
+}
+
+class _DocxStyleDef {
+  final String? basedOn;
+  final int headingLevel;
+  final bool? bold;
+  final bool? italic;
+  final bool? underline;
+  final double? fontSizePt;
+  final Color? color;
+  final String? fontFamily;
+  final TextAlign? align;
+
+  const _DocxStyleDef({
+    this.basedOn,
+    this.headingLevel = 0,
+    this.bold,
+    this.italic,
+    this.underline,
+    this.fontSizePt,
+    this.color,
+    this.fontFamily,
+    this.align,
+  });
+}
+
+class _NumberingLevelDef {
+  final String numFmt; // decimal, lowerLetter, upperRoman, bullet, etc.
+  final String lvlText;
+  const _NumberingLevelDef({required this.numFmt, required this.lvlText});
 }
 
 class DocxParser {
@@ -1195,36 +1258,238 @@ class DocxParser {
 
     final themeColors = OfficeZipReader.parseThemeColors(entries, 'word/theme/theme1.xml');
     final rels = OfficeZipReader.parseRels(entries, 'word/_rels/document.xml.rels', 'word');
-    final rawXml = utf8.decode(docBytes, allowMalformed: true);
-    final xml = OfficeZipReader.stripAlternateFallbacks(rawXml);
-
-    final bodyXml = RegExp(r'<w:body\b[^>]*>(.*)</w:body>', dotAll: true).firstMatch(xml)?.group(1) ?? xml;
+    final styles = _parseStyles(entries['word/styles.xml'], themeColors);
+    final numbering = _parseNumbering(entries['word/numbering.xml']);
+    final listCounters = <String, int>{};
 
     final blocks = <DocxBlock>[];
-    int cursor = 0;
-    final topRegex = RegExp(r'<(w:tbl|w:p)\b', dotAll: true);
 
-    while (cursor < bodyXml.length) {
-      final m = topRegex.firstMatch(bodyXml.substring(cursor));
-      if (m == null) break;
-      final tagStart = cursor + m.start;
-      final tagName = m.group(1)!;
-      final closeTag = '</$tagName>';
-      final endIdx = OfficeZipReader.findMatchingClose(bodyXml, tagStart, tagName, closeTag);
-      if (endIdx == -1) break;
+    // 1. Parse optional header XMLs
+    final headerPaths = entries.keys
+        .where((k) => k.startsWith('word/header') && k.endsWith('.xml'))
+        .toList()
+      ..sort();
+    for (final hPath in headerPaths) {
+      final hBlocks = _parseHeaderFooter(entries[hPath]!, entries, rels, themeColors, styles, isHeader: true);
+      if (hBlocks.isNotEmpty) {
+        blocks.addAll(hBlocks);
+        break; // Show primary header cleanly at top
+      }
+    }
 
-      final elementXml = bodyXml.substring(tagStart, endIdx + closeTag.length);
-      cursor = endIdx + closeTag.length;
+    // 2. Parse document.xml body using package:xml DOM
+    final docXmlStr = utf8.decode(docBytes, allowMalformed: true);
+    final XmlDocument docXml;
+    try {
+      docXml = XmlDocument.parse(docXmlStr);
+    } catch (_) {
+      return blocks;
+    }
 
-      if (tagName == 'w:tbl') {
-        final tbl = _parseTable(elementXml, themeColors);
+    final body = docXml.findAllElements('w:body').firstOrNull ?? docXml.rootElement;
+    for (final child in body.children.whereType<XmlElement>()) {
+      final name = child.name.qualified;
+      if (name == 'w:p') {
+        blocks.addAll(_parseParagraphEl(
+          child,
+          entries: entries,
+          rels: rels,
+          themeColors: themeColors,
+          styles: styles,
+          numbering: numbering,
+          listCounters: listCounters,
+        ));
+      } else if (name == 'w:tbl') {
+        final tbl = _parseTableEl(child, entries: entries, rels: rels, themeColors: themeColors);
         if (tbl != null) blocks.add(tbl);
-      } else {
-        blocks.addAll(_parseParagraphBlocks(elementXml, entries, rels, themeColors));
+      } else if (name == 'w:sdt') {
+        // Structured document tags (cover pages, TOCs, callouts)
+        for (final nested in child.findAllElements('w:p')) {
+          blocks.addAll(_parseParagraphEl(
+            nested,
+            entries: entries,
+            rels: rels,
+            themeColors: themeColors,
+            styles: styles,
+            numbering: numbering,
+            listCounters: listCounters,
+          ));
+        }
+      }
+    }
+
+    // 3. Parse optional footer XMLs
+    final footerPaths = entries.keys
+        .where((k) => k.startsWith('word/footer') && k.endsWith('.xml'))
+        .toList()
+      ..sort();
+    for (final fPath in footerPaths) {
+      final fBlocks = _parseHeaderFooter(entries[fPath]!, entries, rels, themeColors, styles, isHeader: false);
+      if (fBlocks.isNotEmpty) {
+        blocks.addAll(fBlocks);
+        break;
       }
     }
 
     return blocks;
+  }
+
+  static List<DocxBlock> _parseHeaderFooter(
+    Uint8List xmlBytes,
+    Map<String, Uint8List> entries,
+    Map<String, String> rels,
+    Map<String, Color> themeColors,
+    Map<String, _DocxStyleDef> styles, {
+    required bool isHeader,
+  }) {
+    try {
+      final doc = XmlDocument.parse(utf8.decode(xmlBytes, allowMalformed: true));
+      final runs = <DocxRunData>[];
+      for (final pEl in doc.findAllElements('w:p')) {
+        final parsed = _parseParagraphEl(
+          pEl,
+          entries: entries,
+          rels: rels,
+          themeColors: themeColors,
+          styles: styles,
+          numbering: const {},
+          listCounters: {},
+        );
+        for (final b in parsed) {
+          if (b.runs.isNotEmpty) {
+            if (runs.isNotEmpty) runs.add(const DocxRunData(text: '  •  '));
+            runs.addAll(b.runs);
+          }
+        }
+      }
+      if (runs.isEmpty) return const [];
+      return [
+        DocxBlock(
+          type: isHeader ? DocxBlockType.header : DocxBlockType.footer,
+          runs: runs,
+          align: TextAlign.center,
+        ),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static Map<String, _DocxStyleDef> _parseStyles(
+    Uint8List? styleBytes,
+    Map<String, Color> themeColors,
+  ) {
+    final map = <String, _DocxStyleDef>{};
+    if (styleBytes == null) return map;
+    try {
+      final doc = XmlDocument.parse(utf8.decode(styleBytes, allowMalformed: true));
+      for (final st in doc.findAllElements('w:style')) {
+        final id = st.getAttribute('w:styleId') ?? st.getAttribute('styleId') ?? '';
+        if (id.isEmpty) continue;
+        final nameVal = st.getElement('w:name')?.getAttribute('w:val')?.toLowerCase() ?? '';
+        final basedOn = st.getElement('w:basedOn')?.getAttribute('w:val');
+        int hLvl = 0;
+        if (nameVal == 'title' || nameVal == 'heading 1' || id.toLowerCase() == 'heading1') {
+          hLvl = 1;
+        } else if (nameVal == 'subtitle' || nameVal == 'heading 2' || id.toLowerCase() == 'heading2') {
+          hLvl = 2;
+        } else if (nameVal == 'heading 3' || id.toLowerCase() == 'heading3') {
+          hLvl = 3;
+        } else if (nameVal == 'heading 4' || id.toLowerCase() == 'heading4') {
+          hLvl = 4;
+        }
+
+        final rPr = st.getElement('w:rPr');
+        final pPr = st.getElement('w:pPr');
+        final jc = pPr?.getElement('w:jc')?.getAttribute('w:val');
+        map[id] = _DocxStyleDef(
+          basedOn: basedOn,
+          headingLevel: hLvl,
+          bold: rPr != null ? _xmlBoolProp(rPr, 'w:b') : null,
+          italic: rPr != null ? _xmlBoolProp(rPr, 'w:i') : null,
+          underline: rPr?.getElement('w:u') != null
+              ? (rPr!.getElement('w:u')!.getAttribute('w:val') ?? 'single') != 'none'
+              : null,
+          fontSizePt: _extractFontSize(rPr),
+          color: _extractRunColor(rPr, themeColors),
+          fontFamily: rPr?.getElement('w:rFonts')?.getAttribute('w:ascii') ??
+              rPr?.getElement('w:rFonts')?.getAttribute('w:hAnsi'),
+          align: _parseAlign(jc),
+        );
+      }
+    } catch (_) {}
+    return map;
+  }
+
+  static Map<String, Map<int, _NumberingLevelDef>> _parseNumbering(Uint8List? numBytes) {
+    final result = <String, Map<int, _NumberingLevelDef>>{};
+    if (numBytes == null) return result;
+    try {
+      final doc = XmlDocument.parse(utf8.decode(numBytes, allowMalformed: true));
+      final abstractDefs = <String, Map<int, _NumberingLevelDef>>{};
+      for (final abs in doc.findAllElements('w:abstractNum')) {
+        final absId = abs.getAttribute('w:abstractNumId') ?? '';
+        if (absId.isEmpty) continue;
+        final lvlMap = <int, _NumberingLevelDef>{};
+        for (final lvl in abs.findElements('w:lvl')) {
+          final ilvl = int.tryParse(lvl.getAttribute('w:ilvl') ?? '0') ?? 0;
+          final fmt = lvl.getElement('w:numFmt')?.getAttribute('w:val') ?? 'bullet';
+          final txt = lvl.getElement('w:lvlText')?.getAttribute('w:val') ?? '•';
+          lvlMap[ilvl] = _NumberingLevelDef(numFmt: fmt, lvlText: txt);
+        }
+        abstractDefs[absId] = lvlMap;
+      }
+      for (final numEl in doc.findAllElements('w:num')) {
+        final numId = numEl.getAttribute('w:numId') ?? '';
+        final absRef = numEl.getElement('w:abstractNumId')?.getAttribute('w:val') ?? '';
+        if (numId.isNotEmpty && abstractDefs.containsKey(absRef)) {
+          result[numId] = abstractDefs[absRef]!;
+        }
+      }
+    } catch (_) {}
+    return result;
+  }
+
+  static bool? _xmlBoolProp(XmlElement parent, String tag) {
+    final el = parent.getElement(tag);
+    if (el == null) return null;
+    final val = el.getAttribute('w:val')?.toLowerCase();
+    if (val == '0' || val == 'false') return false;
+    return true;
+  }
+
+  static double? _extractFontSize(XmlElement? rPr) {
+    if (rPr == null) return null;
+    final val = int.tryParse(rPr.getElement('w:sz')?.getAttribute('w:val') ?? '');
+    if (val == null || val <= 0) return null;
+    return (val / 2.0).clamp(8.5, 42.0);
+  }
+
+  static Color? _extractRunColor(XmlElement? rPr, Map<String, Color> themeColors) {
+    if (rPr == null) return null;
+    final clrEl = rPr.getElement('w:color');
+    if (clrEl == null) return null;
+    final hex = clrEl.getAttribute('w:val');
+    final theme = clrEl.getAttribute('w:themeColor');
+    return _resolveWordColor(hex ?? theme, themeColors);
+  }
+
+  static TextAlign? _parseAlign(String? jc) {
+    switch (jc) {
+      case 'center':
+        return TextAlign.center;
+      case 'right':
+      case 'end':
+        return TextAlign.right;
+      case 'both':
+      case 'distribute':
+        return TextAlign.justify;
+      case 'left':
+      case 'start':
+        return TextAlign.left;
+      default:
+        return null;
+    }
   }
 
   static Color? _resolveWordColor(String? val, Map<String, Color> themeColors) {
@@ -1232,83 +1497,166 @@ class DocxParser {
     return OfficeZipReader.parseHexColor(val) ?? themeColors[val];
   }
 
-  static List<DocxBlock> _parseParagraphBlocks(
-    String pXml,
-    Map<String, Uint8List> entries,
-    Map<String, String> rels,
-    Map<String, Color> themeColors,
-  ) {
+  static Color? _highlightColorFromName(String? name) {
+    switch (name?.toLowerCase()) {
+      case 'yellow':
+        return const Color(0xFFFEF08A);
+      case 'green':
+        return const Color(0xFFBBF7D0);
+      case 'cyan':
+        return const Color(0xFFA5F3FC);
+      case 'magenta':
+        return const Color(0xFFF5D0FE);
+      case 'red':
+        return const Color(0xFFFECACA);
+      case 'lightGray':
+      case 'lightgray':
+        return const Color(0xFFE2E8F0);
+      default:
+        return null;
+    }
+  }
+
+  static List<DocxBlock> _parseParagraphEl(
+    XmlElement pEl, {
+    required Map<String, Uint8List> entries,
+    required Map<String, String> rels,
+    required Map<String, Color> themeColors,
+    required Map<String, _DocxStyleDef> styles,
+    required Map<String, Map<int, _NumberingLevelDef>> numbering,
+    required Map<String, int> listCounters,
+  }) {
     final result = <DocxBlock>[];
 
-    final imgMatches = RegExp(
-      r'(?:<a:blip\b[^>]*\br:embed="([^"]+)"|<v:imagedata\b[^>]*\br:id="([^"]+)")',
-      dotAll: true,
-    ).allMatches(pXml);
-    for (final im in imgMatches) {
-      final rId = im.group(1) ?? im.group(2);
-      if (rId != null) {
+    // Check explicit page break inside paragraph properties or runs
+    final pPr = pEl.getElement('w:pPr');
+    if (pPr?.getElement('w:pageBreakBefore') != null) {
+      result.add(const DocxBlock(type: DocxBlockType.pageBreak));
+    }
+
+    // Collect embedded raster images (skip duplicate mc:Fallback branches)
+    final seenImgRelIds = <String>{};
+    for (final el in pEl.descendants.whereType<XmlElement>()) {
+      if (el.ancestors.any((a) => a is XmlElement && a.name.qualified == 'mc:Fallback')) {
+        continue;
+      }
+      String? rId;
+      if (el.name.qualified == 'a:blip') {
+        rId = el.getAttribute('r:embed') ?? el.getAttribute('r:link');
+      } else if (el.name.qualified == 'v:imagedata') {
+        rId = el.getAttribute('r:id');
+      }
+      if (rId != null && seenImgRelIds.add(rId)) {
         final target = rels[rId];
         if (target != null) {
           final imgBytes = entries[target];
           if (imgBytes != null && OfficeZipReader.isDisplayableRasterImage(imgBytes, target)) {
             result.add(DocxBlock(type: DocxBlockType.image, imageBytes: imgBytes));
+          } else if (target.toLowerCase().endsWith('.emf') || target.toLowerCase().endsWith('.wmf')) {
+            result.add(const DocxBlock(
+              type: DocxBlockType.paragraph,
+              warningNotice: 'Embedded EMF/WMF vector metafile is not supported for inline rendering.',
+              runs: [DocxRunData(text: '[Embedded Vector Graphic - Unsupported Format]', italic: true)],
+            ));
           }
         }
       }
     }
 
-    final pPr = RegExp(r'<w:pPr\b[^>]*>(.*?)</w:pPr>', dotAll: true).firstMatch(pXml)?.group(1) ?? '';
-    final pStyle = RegExp(r'<w:pStyle\b[^>]*\bw:val="([^"]+)"').firstMatch(pPr)?.group(1) ?? '';
-    int heading = 0;
-    final lowerStyle = pStyle.toLowerCase();
-    if (lowerStyle == 'title' || lowerStyle == 'heading1' || lowerStyle == '1') {
-      heading = 1;
-    } else if (lowerStyle == 'subtitle' || lowerStyle == 'heading2' || lowerStyle == '2') {
-      heading = 2;
-    } else if (lowerStyle == 'heading3' || lowerStyle == '3') {
-      heading = 3;
-    } else if (lowerStyle == 'heading4' || lowerStyle == '4') {
-      heading = 4;
+    // Resolve paragraph style chain
+    final pStyleId = pPr?.getElement('w:pStyle')?.getAttribute('w:val') ?? '';
+    final styleDef = styles[pStyleId];
+    int heading = styleDef?.headingLevel ?? 0;
+    if (heading == 0) {
+      final lower = pStyleId.toLowerCase();
+      if (lower == 'title' || lower == 'heading1' || lower == '1') {
+        heading = 1;
+      } else if (lower == 'subtitle' || lower == 'heading2' || lower == '2') {
+        heading = 2;
+      } else if (lower == 'heading3' || lower == '3') {
+        heading = 3;
+      } else if (lower == 'heading4' || lower == '4') {
+        heading = 4;
+      }
     }
 
-    final shdHex = RegExp(r'<w:shd\b[^>]*\bw:fill="([0-9A-Fa-f]{6})"').firstMatch(pPr)?.group(1);
-    final shadingColor = (shdHex != null && shdHex.toUpperCase() != 'AUTO')
-        ? OfficeZipReader.parseHexColor(shdHex)
+    final shdFill = pPr?.getElement('w:shd')?.getAttribute('w:fill');
+    final shadingColor = (shdFill != null && shdFill.toUpperCase() != 'AUTO')
+        ? OfficeZipReader.parseHexColor(shdFill)
         : null;
-    final leftBdrHex = RegExp(r'<w:left\b[^>]*\bw:color="([0-9A-Fa-f]{6})"').firstMatch(pPr)?.group(1);
+    final leftBdrHex = pPr?.getElement('w:pBdr')?.getElement('w:left')?.getAttribute('w:color');
     final leftBorderColor = OfficeZipReader.parseHexColor(leftBdrHex);
 
-    final bool isBullet = pPr.contains('<w:numPr');
-    TextAlign align = TextAlign.left;
-    final jc = RegExp(r'<w:jc\b[^>]*\bw:val="([^"]+)"').firstMatch(pPr)?.group(1);
-    if (jc == 'center') align = TextAlign.center;
-    if (jc == 'right') align = TextAlign.right;
-    if (jc == 'both') align = TextAlign.justify;
+    final align = _parseAlign(pPr?.getElement('w:jc')?.getAttribute('w:val')) ??
+        styleDef?.align ??
+        TextAlign.left;
 
+    // List marker resolution (bullet vs numbered list)
+    bool isBullet = false;
+    String listMarker = '';
+    int indentLvl = 0;
+    final numPr = pPr?.getElement('w:numPr');
+    if (numPr != null) {
+      isBullet = true;
+      indentLvl = int.tryParse(numPr.getElement('w:ilvl')?.getAttribute('w:val') ?? '0') ?? 0;
+      final numId = numPr.getElement('w:numId')?.getAttribute('w:val') ?? '';
+      final lvlDef = numbering[numId]?[indentLvl];
+      if (lvlDef != null && lvlDef.numFmt != 'bullet') {
+        final counterKey = '${numId}_$indentLvl';
+        final nextNum = (listCounters[counterKey] ?? 0) + 1;
+        listCounters[counterKey] = nextNum;
+        if (lvlDef.numFmt == 'lowerLetter') {
+          listMarker = '${String.fromCharCode(96 + ((nextNum - 1) % 26) + 1)}) ';
+        } else if (lvlDef.numFmt == 'upperLetter') {
+          listMarker = '${String.fromCharCode(64 + ((nextNum - 1) % 26) + 1)}. ';
+        } else if (lvlDef.numFmt == 'lowerRoman') {
+          listMarker = '${_toRoman(nextNum).toLowerCase()}. ';
+        } else {
+          listMarker = '$nextNum. ';
+        }
+      } else {
+        listMarker = indentLvl == 0 ? '• ' : '◦ ';
+      }
+    }
+
+    // Collect text runs (walking w:r and w:hyperlink children)
     final runs = <DocxRunData>[];
-    for (final rm in RegExp(r'<w:r\b[^>]*>(.*?)</w:r>', dotAll: true).allMatches(pXml)) {
-      final rXml = rm.group(1) ?? '';
-      final rPr = RegExp(r'<w:rPr\b[^>]*>(.*?)</w:rPr>', dotAll: true).firstMatch(rXml)?.group(1) ?? '';
-      final bold = rPr.contains('<w:b') && !rPr.contains('w:val="0"') && !rPr.contains('w:val="false"');
-      final italic = rPr.contains('<w:i') && !rPr.contains('w:val="0"') && !rPr.contains('w:val="false"');
-      final underline = rPr.contains('<w:u ') && !rPr.contains('w:val="none"');
-      final szVal = int.tryParse(RegExp(r'<w:sz\b[^>]*\bw:val="(\d+)"').firstMatch(rPr)?.group(1) ?? '');
-      final fontSize = szVal != null ? (szVal / 2.0).clamp(9.0, 36.0) : null;
-      final clrHex = RegExp(r'<w:color\b[^>]*\bw:val="([0-9A-Fa-f]{6})"').firstMatch(rPr)?.group(1);
-      final clrTheme = RegExp(r'<w:color\b[^>]*\bw:themeColor="([^"]+)"').firstMatch(rPr)?.group(1);
-      final color = _resolveWordColor(clrHex ?? clrTheme, themeColors);
+    bool hasTrailingPageBreak = false;
+
+    void processRun(XmlElement rEl, {bool isHyperlink = false}) {
+      if (rEl.ancestors.any((a) => a is XmlElement && a.name.qualified == 'mc:Fallback')) {
+        return;
+      }
+      final rPr = rEl.getElement('w:rPr');
+      final bold = _xmlBoolProp(rPr ?? rEl, 'w:b') ?? styleDef?.bold ?? false;
+      final italic = _xmlBoolProp(rPr ?? rEl, 'w:i') ?? styleDef?.italic ?? false;
+      final underline = (rPr?.getElement('w:u') != null
+              ? (rPr!.getElement('w:u')!.getAttribute('w:val') ?? 'single') != 'none'
+              : (styleDef?.underline ?? false)) ||
+          isHyperlink;
+      final strike = rPr != null && (_xmlBoolProp(rPr, 'w:strike') ?? false);
+      final fontSize = _extractFontSize(rPr) ?? styleDef?.fontSizePt;
+      final color = _extractRunColor(rPr, themeColors) ??
+          (isHyperlink ? const Color(0xFF2563EB) : styleDef?.color);
+      final fontFamily = rPr?.getElement('w:rFonts')?.getAttribute('w:ascii') ??
+          rPr?.getElement('w:rFonts')?.getAttribute('w:hAnsi') ??
+          styleDef?.fontFamily;
+      final hl = _highlightColorFromName(rPr?.getElement('w:highlight')?.getAttribute('w:val'));
 
       final buf = StringBuffer();
-      for (final token in RegExp(r'(<w:t\b[^>]*>.*?</w:t>|<w:tab\b[^>]*/?>|<w:br\b[^>]*/?>)', dotAll: true)
-          .allMatches(rXml)) {
-        final part = token.group(1) ?? '';
-        if (part.startsWith('<w:tab')) {
+      for (final node in rEl.children.whereType<XmlElement>()) {
+        final qName = node.name.qualified;
+        if (qName == 'w:t' || qName == 'w:delText') {
+          buf.write(node.innerText);
+        } else if (qName == 'w:tab') {
           buf.write('    ');
-        } else if (part.startsWith('<w:br')) {
-          buf.write('\n');
-        } else {
-          final inner = RegExp(r'<w:t\b[^>]*>(.*?)</w:t>', dotAll: true).firstMatch(part)?.group(1) ?? '';
-          buf.write(OfficeZipReader.decodeXmlEntities(inner));
+        } else if (qName == 'w:br') {
+          final brType = node.getAttribute('w:type');
+          if (brType == 'page') {
+            hasTrailingPageBreak = true;
+          } else {
+            buf.write('\n');
+          }
         }
       }
       final txt = buf.toString();
@@ -1318,9 +1666,22 @@ class DocxParser {
           bold: bold,
           italic: italic,
           underline: underline,
+          strike: strike,
+          fontFamily: fontFamily,
           fontSizePt: fontSize,
           color: color,
+          highlightColor: hl,
         ));
+      }
+    }
+
+    for (final child in pEl.children.whereType<XmlElement>()) {
+      if (child.name.qualified == 'w:r') {
+        processRun(child);
+      } else if (child.name.qualified == 'w:hyperlink') {
+        for (final hr in child.findElements('w:r')) {
+          processRun(hr, isHyperlink: true);
+        }
       }
     }
 
@@ -1330,41 +1691,99 @@ class DocxParser {
         runs: runs,
         headingLevel: heading,
         isBullet: isBullet,
+        listMarker: listMarker,
+        listIndentLevel: indentLvl,
         align: align,
         shadingColor: shadingColor,
         leftBorderColor: leftBorderColor,
       ));
     }
+
+    if (hasTrailingPageBreak) {
+      result.add(const DocxBlock(type: DocxBlockType.pageBreak));
+    }
+
     return result;
   }
 
-  static DocxBlock? _parseTable(String tblXml, Map<String, Color> themeColors) {
+  static String _toRoman(int num) {
+    const vals = [1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1];
+    const syms = ['M', 'CM', 'D', 'CD', 'C', 'XC', 'L', 'XL', 'X', 'IX', 'V', 'IV', 'I'];
+    var n = num.clamp(1, 3999);
+    final sb = StringBuffer();
+    for (int i = 0; i < vals.length; i++) {
+      while (n >= vals[i]) {
+        n -= vals[i];
+        sb.write(syms[i]);
+      }
+    }
+    return sb.toString();
+  }
+
+  static DocxBlock? _parseTableEl(
+    XmlElement tblEl, {
+    required Map<String, Uint8List> entries,
+    required Map<String, String> rels,
+    required Map<String, Color> themeColors,
+  }) {
     final rows = <List<DocxTableCell>>[];
     int maxCols = 0;
-    for (final tr in RegExp(r'<w:tr\b[^>]*>(.*?)</w:tr>', dotAll: true).allMatches(tblXml)) {
+    for (final tr in tblEl.findElements('w:tr')) {
       final cells = <DocxTableCell>[];
-      for (final tc in RegExp(r'<w:tc\b[^>]*>(.*?)</w:tc>', dotAll: true).allMatches(tr.group(1) ?? '')) {
-        final tcXml = tc.group(1) ?? '';
-        final shdHex = RegExp(r'<w:shd\b[^>]*\bw:fill="([0-9A-Fa-f]{6})"').firstMatch(tcXml)?.group(1);
-        final shading = (shdHex != null && shdHex.toUpperCase() != 'AUTO')
-            ? OfficeZipReader.parseHexColor(shdHex)
+      for (final tc in tr.findElements('w:tc')) {
+        final tcPr = tc.getElement('w:tcPr');
+        final shdFill = tcPr?.getElement('w:shd')?.getAttribute('w:fill');
+        final shading = (shdFill != null && shdFill.toUpperCase() != 'AUTO')
+            ? OfficeZipReader.parseHexColor(shdFill)
             : null;
-        final isBold = tcXml.contains('<w:b/') || tcXml.contains('<w:b ');
+        final gridSpan = int.tryParse(tcPr?.getElement('w:gridSpan')?.getAttribute('w:val') ?? '1') ?? 1;
 
+        final cellImages = <Uint8List>[];
+        for (final el in tc.descendants.whereType<XmlElement>()) {
+          if (el.ancestors.any((a) => a is XmlElement && a.name.qualified == 'mc:Fallback')) continue;
+          if (el.name.qualified == 'a:blip') {
+            final rId = el.getAttribute('r:embed');
+            if (rId != null && rels[rId] != null) {
+              final b = entries[rels[rId]!];
+              if (b != null && OfficeZipReader.isDisplayableRasterImage(b, rels[rId]!)) {
+                cellImages.add(b);
+              }
+            }
+          }
+        }
+
+        final cellRuns = <DocxRunData>[];
         final paras = <String>[];
-        for (final pm in RegExp(r'<w:p\b[^>]*>(.*?)</w:p>', dotAll: true).allMatches(tcXml)) {
+        bool anyBold = false;
+        for (final pEl in tc.findElements('w:p')) {
           final buf = StringBuffer();
-          for (final tm in RegExp(r'<w:t\b[^>]*>(.*?)</w:t>', dotAll: true).allMatches(pm.group(1) ?? '')) {
-            buf.write(OfficeZipReader.decodeXmlEntities(tm.group(1) ?? ''));
+          for (final rEl in pEl.findElements('w:r')) {
+            final rPr = rEl.getElement('w:rPr');
+            final bold = rPr != null && (_xmlBoolProp(rPr, 'w:b') ?? false);
+            if (bold) anyBold = true;
+            final color = _extractRunColor(rPr, themeColors);
+            final txt = rEl.findElements('w:t').map((t) => t.innerText).join();
+            if (txt.isNotEmpty) {
+              buf.write(txt);
+              cellRuns.add(DocxRunData(text: txt, bold: bold, color: color));
+            }
           }
           final line = buf.toString().trim();
-          if (line.isNotEmpty) paras.add(line);
+          if (line.isNotEmpty) {
+            paras.add(line);
+            if (cellRuns.isNotEmpty) cellRuns.add(const DocxRunData(text: '\n'));
+          }
         }
         cells.add(DocxTableCell(
           text: paras.join('\n'),
-          isBold: isBold,
+          runs: cellRuns,
+          isBold: anyBold,
           shadingColor: shading,
+          images: cellImages,
         ));
+        for (int s = 1; s < gridSpan; s++) {
+          cells.add(const DocxTableCell(text: ''));
+        }
       }
       if (cells.isNotEmpty) {
         if (cells.length > maxCols) maxCols = cells.length;

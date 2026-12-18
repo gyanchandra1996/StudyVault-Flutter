@@ -9,6 +9,7 @@ import '../models/pdf_document.dart';
 import '../database/document_repo.dart';
 import '../providers/settings_provider.dart';
 import '../services/share_service.dart';
+import '../theme/app_design.dart';
 import 'pdf_reader_screen.dart';
 
 class DocumentVaultScreen extends StatefulWidget {
@@ -87,7 +88,7 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               title: Row(
                 children: const [
-                  Icon(Icons.shield, color: Colors.indigo),
+                  Icon(Icons.shield, color: AppDesign.primary),
                   SizedBox(width: 8),
                   Text('Save to ID Vault', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                 ],
@@ -154,7 +155,7 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                 ),
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.indigo,
+                    backgroundColor: AppDesign.primary,
                     foregroundColor: Colors.white,
                   ),
                   icon: const Icon(Icons.lock),
@@ -247,17 +248,17 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
   Color _getDocColor(String type) {
     switch (type) {
       case 'aadhaar':
-        return Colors.deepOrange;
+        return AppDesign.orangeAccent;
       case 'pan':
-        return Colors.blue;
+        return AppDesign.blueAccent;
       case 'admit_card':
-        return Colors.purple;
+        return AppDesign.primaryLight;
       case 'marksheet':
-        return Colors.teal;
+        return AppDesign.greenAccent;
       case 'certificate':
-        return Colors.amber.shade800;
+        return AppDesign.orangeAccent;
       default:
-        return Colors.indigo;
+        return AppDesign.primary;
     }
   }
 
@@ -290,7 +291,7 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
           'DigiLocker ID Vault',
           style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16.5, color: Colors.white),
         ),
-        backgroundColor: const Color(0xFF5B3DF5),
+        backgroundColor: AppDesign.primary,
         foregroundColor: Colors.white,
         elevation: 0,
         actions: [
@@ -312,7 +313,9 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
           ),
         ],
       ),
-      body: Column(
+      body: SmartDeskBackdrop(
+        forceDark: isDark,
+        child: Column(
         children: [
           // Security header banner
           Container(
@@ -391,7 +394,7 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                               const SizedBox(height: 16),
                               ElevatedButton.icon(
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.indigo,
+                                  backgroundColor: AppDesign.primary,
                                   foregroundColor: Colors.white,
                                 ),
                                 icon: const Icon(Icons.add_photo_alternate),
@@ -604,7 +607,7 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                                       width: double.infinity,
                                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                       decoration: BoxDecoration(
-                                        color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F5FF),
+                                        color: isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
                                         borderRadius: BorderRadius.circular(8),
                                         border: Border.all(
                                           color: isDark ? Colors.white10 : const Color(0xFFEDF2F7),
@@ -631,7 +634,7 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                                         Row(
                                           children: [
                                             IconButton(
-                                              icon: const Icon(Icons.share_outlined, size: 20, color: Colors.blueGrey),
+                                              icon: const Icon(Icons.share_outlined, size: 20, color: AppDesign.textSecondary),
                                               tooltip: 'Share Document',
                                               constraints: const BoxConstraints(),
                                               padding: const EdgeInsets.all(6),
@@ -681,9 +684,10 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
           ),
         ],
       ),
+      ),
       floatingActionButton: settings.canManageFiles
           ? FloatingActionButton.extended(
-              backgroundColor: const Color(0xFF5B3DF5),
+              backgroundColor: AppDesign.primary,
               foregroundColor: Colors.white,
               icon: const Icon(Icons.add_a_photo),
               label: const Text('Add Document'),

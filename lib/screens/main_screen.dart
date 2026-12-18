@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import '../l10n/l10n_ext.dart';
 import '../providers/settings_provider.dart';
 import '../providers/pomodoro_provider.dart';
 import 'digi_home_screen.dart';
@@ -21,6 +22,15 @@ import 'favorites_screen.dart';
 import 'storage_screen.dart';
 import 'recycle_bin_screen.dart';
 import 'brain_games/brain_games_hub_screen.dart';
+import 'brain_games/gk_zone_screen.dart';
+import 'brain_games/reasoning_zone_screen.dart';
+import 'alarm_reminder_hub_screen.dart';
+import 'continue_reading_screen.dart';
+import 'stopwatch_screen.dart';
+import 'pdf_edit_library_screen.dart';
+import 'word_to_pdf_screen.dart';
+import 'markdown_viewer_screen.dart';
+import 'user_manual_screen.dart';
 import 'registration_screen.dart';
 import 'pin_login_screen.dart';
 import 'lock_screen.dart';
@@ -28,6 +38,8 @@ import '../widgets/floating_pip_overlay.dart';
 import '../widgets/ai_assistant_modal.dart';
 import '../widgets/pomodoro_settings_sheet.dart';
 import '../widgets/quick_revision_handbook_modal.dart';
+import '../widgets/reading_tracker_card.dart';
+import '../widgets/study_utility_tools_dialogs.dart';
 import '../widgets/syllabus_tracker_modal.dart';
 import '../widgets/exam_analytics_modal.dart';
 import '../widgets/backup_restore_modal.dart';
@@ -35,10 +47,15 @@ import '../widgets/master_control_section.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/audio_recorder_sheet.dart';
 import '../widgets/daily_briefing_dialog.dart';
+import '../widgets/task_reminder_sheet.dart';
+import '../services/alarm_service.dart';
+import '../services/alarm_sound_service.dart';
+import '../services/audio_recorder_service.dart';
 import '../services/daily_briefing_service.dart';
 import '../services/notification_service.dart';
 import '../services/task_reminder_service.dart';
 import '../models/task_reminder.dart';
+import '../theme/app_design.dart';
 import 'all_in_one_file_viewer_screen.dart';
 
 class MainScreen extends StatefulWidget {
@@ -48,7 +65,7 @@ class MainScreen extends StatefulWidget {
   State<MainScreen> createState() => _MainScreenState();
 }
 
-class _MainScreenState extends State<MainScreen> {
+class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   int _currentIndex = 0;
   final Set<int> _visitedTabs = {0};
@@ -59,18 +76,49 @@ class _MainScreenState extends State<MainScreen> {
   static const MethodChannel _fileIntentChannel = MethodChannel('com.studyvault.app/file_intent');
   String? _pendingIncomingFilePath;
   bool _hasHandledStartupBriefing = false;
+  final TextEditingController _drawerSearchCtrl = TextEditingController();
+  final Set<String> _expandedDrawerGroups = {'home', 'study'};
+  String _activeDrawerItemKey = 'home_dashboard';
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     TaskReminderService.instance.initialize();
+    AlarmService.instance.initialize();
+    AudioRecorderService.instance.syncFromNative();
     TaskReminderService.instance.addListener(_onTaskReminderChanged);
     DailyBriefingService.instance.initialize();
     NotificationService.instance.onDailyQuoteNotificationTap = () {
       if (!mounted) return;
       showDailyBriefingDialog(context);
     };
+    NotificationService.instance.onTaskReminderNotificationTap = (_) {
+      if (!mounted) return;
+      showTaskReminderSheet(context);
+    };
+    NotificationService.instance.onAlarmNotificationTap = (_) {
+      if (!mounted) return;
+      showTaskReminderSheet(context, initialTab: 1);
+    };
+    NotificationService.instance.onActionPerformedForeground = (_, __) {
+      TaskReminderService.instance.reloadFromDb();
+      AlarmService.instance.reloadFromDb();
+    };
+    AlarmSoundService.instance.onNativeStateChanged = (_, __, ___) {
+      TaskReminderService.instance.reloadFromDb();
+      AlarmService.instance.reloadFromDb();
+    };
     _initFileIntentChannel();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      TaskReminderService.instance.reloadFromDb();
+      AlarmService.instance.reloadFromDb();
+      AudioRecorderService.instance.syncFromNative();
+    }
   }
 
   Future<void> _initFileIntentChannel() async {
@@ -130,6 +178,8 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   void dispose() {
+    _drawerSearchCtrl.dispose();
+    WidgetsBinding.instance.removeObserver(this);
     TaskReminderService.instance.removeListener(_onTaskReminderChanged);
     super.dispose();
   }
@@ -246,11 +296,11 @@ class _MainScreenState extends State<MainScreen> {
               children: [
                 CircleAvatar(
                   backgroundColor: pomodoro.isWorkMode
-                      ? Colors.indigo.withOpacity(0.15)
-                      : Colors.green.withOpacity(0.15),
+                      ? AppDesign.primary.withOpacity(0.15)
+                      : AppDesign.greenVivid.withOpacity(0.15),
                   child: Icon(
                     pomodoro.isWorkMode ? Icons.timer : Icons.coffee,
-                    color: pomodoro.isWorkMode ? Colors.indigo : Colors.green,
+                    color: pomodoro.isWorkMode ? AppDesign.primary : AppDesign.greenAccent,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -274,7 +324,7 @@ class _MainScreenState extends State<MainScreen> {
               ),
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: pomodoro.isWorkMode ? Colors.indigo : Colors.green,
+                  backgroundColor: pomodoro.isWorkMode ? AppDesign.primary : AppDesign.greenAccent,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
@@ -585,19 +635,25 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   Widget _buildCustomBottomBar(BuildContext context, Color primaryBlue) {
+    final l10n = context.l10n;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const activeColor = Color(0xFF5B3DF5);
-    final inactiveColor = isDark ? Colors.white60 : const Color(0xFF64748B);
+    const activeColor = AppDesign.primary;
+    final inactiveColor = isDark ? Colors.white60 : const Color(0xFF475569);
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        color: isDark ? AppDesign.cardDark : Colors.white,
+        border: Border(
+          top: BorderSide(
+            color: isDark ? Colors.white10 : AppDesign.borderLight,
+            width: 0.9,
+          ),
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.08),
-            blurRadius: 16,
-            offset: const Offset(0, -4),
+            color: isDark ? Colors.black.withOpacity(0.28) : AppDesign.primary.withOpacity(0.08),
+            blurRadius: 14,
+            offset: const Offset(0, -3),
           ),
         ],
       ),
@@ -611,7 +667,7 @@ class _MainScreenState extends State<MainScreen> {
             _buildNavItem(
               index: 0,
               icon: Icons.home_rounded,
-              label: 'Home',
+              label: l10n.navHome,
               isActive: _currentIndex == 0,
               activeColor: activeColor,
               inactiveColor: inactiveColor,
@@ -621,13 +677,13 @@ class _MainScreenState extends State<MainScreen> {
             _buildNavItem(
               index: 1,
               icon: Icons.school_rounded,
-              label: 'Study',
+              label: l10n.navStudy,
               isActive: _currentIndex == 1,
               activeColor: activeColor,
               inactiveColor: inactiveColor,
             ),
 
-            // 2: AI Tutor (Raised Center Purple Gradient Pill from Screenshot)
+            // 2: AI Tutor (Raised Glowing Circular Purple Orb with Robot Icon matching Screenshot)
             InkWell(
               onTap: () {
                 showDialog(
@@ -635,68 +691,70 @@ class _MainScreenState extends State<MainScreen> {
                   builder: (_) => const AiAssistantModal(),
                 );
               },
-              borderRadius: BorderRadius.circular(22),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF5B3DF5), Color(0xFF8B5CF6)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
+              borderRadius: BorderRadius.circular(28),
+              child: Transform.translate(
+                offset: const Offset(0, -10),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF7C3AED), Color(0xFF5B3DF5)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: isDark ? AppDesign.cardDark : const Color(0xFFEDE9FE),
+                          width: 3,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppDesign.primary.withOpacity(0.42),
+                            blurRadius: 14,
+                            spreadRadius: 1,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
                       ),
-                      borderRadius: BorderRadius.circular(15),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF7C3AED).withOpacity(0.38),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
+                      child: const Icon(
+                        Icons.smart_toy_rounded,
+                        color: Colors.white,
+                        size: 25,
+                      ),
                     ),
-                    child: const Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        Icon(Icons.chat_bubble_rounded, color: Colors.white, size: 21),
-                        Positioned(
-                          top: 8,
-                          right: 10,
-                          child: Icon(Icons.auto_awesome, color: Colors.amberAccent, size: 11),
-                        ),
-                      ],
+                    const SizedBox(height: 2),
+                    Text(
+                      l10n.navAiTutor,
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        color: AppDesign.primary,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  const Text(
-                    'AI Tutor',
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF5B3DF5),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
 
-            // 3: Utility Tools (Replaced Quizzes tab; Quizzes merged into EduSpace)
+            // 3: Utility Tools
             _buildNavItem(
               index: 2,
               icon: Icons.handyman_rounded,
-              label: 'Utility',
+              label: l10n.navUtility,
               isActive: _currentIndex == 2,
               activeColor: activeColor,
               inactiveColor: inactiveColor,
             ),
 
-            // 4: Settings (Replaced Vault tab as requested, with all settings preserved)
+            // 4: Settings
             _buildNavItem(
               index: 4,
               icon: Icons.settings_rounded,
-              label: 'Settings',
+              label: l10n.navSettings,
               isActive: _currentIndex == 4,
               activeColor: activeColor,
               inactiveColor: inactiveColor,
@@ -717,40 +775,43 @@ class _MainScreenState extends State<MainScreen> {
   }) {
     return InkWell(
       onTap: () => _selectTab(index),
-      borderRadius: BorderRadius.circular(16),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      borderRadius: BorderRadius.circular(24),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOutCubic,
+        padding: EdgeInsets.symmetric(horizontal: isActive ? 15 : 10, vertical: 6),
+        decoration: isActive
+            ? BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF5B3DF5), Color(0xFF6D28D9)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppDesign.primary.withOpacity(0.28),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              )
+            : null,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            AnimatedScale(
-              scale: isActive ? 1.12 : 1.0,
-              duration: const Duration(milliseconds: 180),
-              curve: Curves.easeOutCubic,
-              child: Icon(
-                icon,
-                size: 24,
-                color: isActive ? activeColor : inactiveColor,
-              ),
+            Icon(
+              icon,
+              size: 22,
+              color: isActive ? Colors.white : inactiveColor,
             ),
-            const SizedBox(height: 3),
+            const SizedBox(height: 2),
             Text(
               label,
               style: TextStyle(
-                fontSize: 11,
-                fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-                color: isActive ? activeColor : inactiveColor,
-              ),
-            ),
-            const SizedBox(height: 2),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              curve: Curves.easeOutCubic,
-              width: isActive ? 22 : 0,
-              height: 3,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(2),
-                color: activeColor,
+                fontSize: 10.5,
+                fontWeight: isActive ? FontWeight.w700 : FontWeight.w600,
+                color: isActive ? Colors.white : inactiveColor,
               ),
             ),
           ],
@@ -761,6 +822,7 @@ class _MainScreenState extends State<MainScreen> {
 
   Widget _buildNavigationDrawer(BuildContext context) {
     final settings = Provider.of<SettingsProvider>(context);
+    final l10n = context.l10n;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     const primaryBlue = Color(0xFF5B3DF5);
     const brightBlue = Color(0xFF8B5CF6);
@@ -773,74 +835,492 @@ class _MainScreenState extends State<MainScreen> {
         ? profile.targetExams.join(', ')
         : 'Smart Exam Vault';
 
-    void closeAndRun(VoidCallback action) {
+    void closeAndRun(String itemKey, VoidCallback action) {
+      setState(() => _activeDrawerItemKey = itemKey);
       Navigator.pop(context);
       action();
     }
 
-    Widget buildSectionTitle(String title) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-        child: Text(
-          title.toUpperCase(),
-          style: TextStyle(
-            fontSize: 10.5,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 0.9,
-            color: isDark ? Colors.white54 : Colors.grey.shade600,
-          ),
-        ),
-      );
-    }
+    final query = _drawerSearchCtrl.text.trim().toLowerCase();
 
-    Widget buildNavTile({
-      required IconData icon,
-      required Color color,
-      required String title,
-      String? subtitle,
-      bool selected = false,
-      required VoidCallback onTap,
-    }) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 1.5),
-        child: ListTile(
-          dense: true,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          selected: selected,
-          selectedTileColor: primaryBlue.withOpacity(isDark ? 0.25 : 0.09),
-          leading: Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.12),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, color: color, size: 19),
+    final groups = <({
+      String id,
+      String title,
+      IconData icon,
+      Color color,
+      List<({String key, IconData icon, Color color, String title, VoidCallback onTap})> items,
+    })>[
+      (
+        id: 'home',
+        title: l10n.sidebarGroupHome,
+        icon: Icons.home_rounded,
+        color: primaryBlue,
+        items: [
+          (
+            key: 'home_dashboard',
+            icon: Icons.dashboard_rounded,
+            color: primaryBlue,
+            title: l10n.menuHomeDashboard,
+            onTap: () => _selectTab(0),
           ),
-          title: Text(
-            title,
-            style: TextStyle(
-              fontWeight: selected ? FontWeight.bold : FontWeight.w600,
-              fontSize: 13.5,
+          (
+            key: 'continue_reading',
+            icon: Icons.menu_book_rounded,
+            color: AppDesign.greenAccent,
+            title: l10n.menuContinueReading,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ContinueReadingScreen())),
+          ),
+          (
+            key: 'weekly_report',
+            icon: Icons.bar_chart_rounded,
+            color: AppDesign.blueAccent,
+            title: l10n.menuWeeklyReport,
+            onTap: () => showDialog(
+              context: context,
+              builder: (_) => const Dialog(child: Padding(padding: EdgeInsets.all(12), child: ReadingTrackerCard())),
             ),
           ),
-          subtitle: subtitle != null
-              ? Text(subtitle, style: const TextStyle(fontSize: 11, color: Colors.grey))
-              : null,
-          trailing: selected
-              ? const Icon(Icons.check_circle, size: 16, color: primaryBlue)
-              : null,
-          onTap: () => closeAndRun(onTap),
-        ),
-      );
-    }
+        ],
+      ),
+      (
+        id: 'study',
+        title: l10n.sidebarGroupStudyExams,
+        icon: Icons.school_rounded,
+        color: AppDesign.blueAccent,
+        items: [
+          (
+            key: 'study_dashboard',
+            icon: Icons.school_rounded,
+            color: AppDesign.blueAccent,
+            title: l10n.menuStudyDashboard,
+            onTap: () => _selectTab(1),
+          ),
+          (
+            key: 'target_exam',
+            icon: Icons.track_changes_rounded,
+            color: primaryBlue,
+            title: l10n.menuTargetExam,
+            onTap: () => showDialog(context: context, builder: (_) => const ExamAnalyticsModal()),
+          ),
+          (
+            key: 'syllabus_tracker',
+            icon: Icons.checklist_rtl_rounded,
+            color: AppDesign.greenAccent,
+            title: l10n.menuSyllabusTracker,
+            onTap: () => showDialog(context: context, builder: (_) => const SyllabusTrackerModal()),
+          ),
+          (
+            key: 'practice_quiz',
+            icon: Icons.quiz_rounded,
+            color: AppDesign.primary,
+            title: l10n.menuPracticeQuiz,
+            onTap: () => _selectTab(3),
+          ),
+          (
+            key: 'ai_create_quiz',
+            icon: Icons.auto_awesome_rounded,
+            color: brightBlue,
+            title: l10n.menuAiCreateQuiz,
+            onTap: () => showDialog(context: context, builder: (_) => const AiAssistantModal()),
+          ),
+          (
+            key: 'question_bank',
+            icon: Icons.account_balance_rounded,
+            color: AppDesign.blueAccent,
+            title: l10n.menuQuestionBank,
+            onTap: () {
+              _selectTab(1);
+            },
+          ),
+          (
+            key: 'flashcards',
+            icon: Icons.style_rounded,
+            color: AppDesign.blueAccent,
+            title: l10n.menuFlashcards,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FlashcardsScreen())),
+          ),
+          (
+            key: 'ebook_library',
+            icon: Icons.local_library_rounded,
+            color: AppDesign.greenAccent,
+            title: l10n.menuEbookLibrary,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EbookLibraryScreen())),
+          ),
+          (
+            key: 'gk_games',
+            icon: Icons.public_rounded,
+            color: const Color(0xFF059669),
+            title: l10n.menuGkGames,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GkZoneScreen())),
+          ),
+          (
+            key: 'reasoning_games',
+            icon: Icons.psychology_rounded,
+            color: AppDesign.orangeAccent,
+            title: l10n.menuReasoningGames,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReasoningZoneScreen())),
+          ),
+        ],
+      ),
+      (
+        id: 'study_tools',
+        title: l10n.sidebarGroupStudyTools,
+        icon: Icons.auto_stories_rounded,
+        color: AppDesign.primary,
+        items: [
+          (
+            key: 'audio_recorder',
+            icon: Icons.mic_rounded,
+            color: primaryBlue,
+            title: l10n.menuAudioRecorder,
+            onTap: () => showAudioRecorderSheet(context),
+          ),
+          (
+            key: 'reading_history',
+            icon: Icons.history_rounded,
+            color: AppDesign.blueAccent,
+            title: l10n.menuReadingHistory,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RecentScreen())),
+          ),
+          (
+            key: 'stopwatch',
+            icon: Icons.timer_rounded,
+            color: AppDesign.orangeAccent,
+            title: l10n.menuStopwatch,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StopwatchScreen())),
+          ),
+          (
+            key: 'study_timer',
+            icon: Icons.hourglass_bottom_rounded,
+            color: primaryBlue,
+            title: l10n.menuStudyTimer,
+            onTap: () => showPomodoroSettingsModal(context),
+          ),
+          (
+            key: 'study_notes',
+            icon: Icons.edit_note_rounded,
+            color: Colors.amber.shade800,
+            title: 'Study Notes & Handbook',
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotesScreen())),
+          ),
+        ],
+      ),
+      (
+        id: 'utilities',
+        title: l10n.sidebarGroupUtilities,
+        icon: Icons.handyman_rounded,
+        color: AppDesign.greenAccent,
+        items: [
+          (
+            key: 'currency_converter',
+            icon: Icons.currency_exchange_rounded,
+            color: AppDesign.greenAccent,
+            title: l10n.menuCurrencyConverter,
+            onTap: () => showUnitConverterDialog(context, initialTab: 3),
+          ),
+          (
+            key: 'qr_generator',
+            icon: Icons.qr_code_2_rounded,
+            color: primaryBlue,
+            title: l10n.menuQrGenerator,
+            onTap: () => showQrCodeToolDialog(context),
+          ),
+          (
+            key: 'age_calculator',
+            icon: Icons.cake_rounded,
+            color: AppDesign.orangeAccent,
+            title: l10n.menuAgeCalculator,
+            onTap: () => showScientificCalculatorDialog(context, initialTab: 1),
+          ),
+          (
+            key: 'bmi_calculator',
+            icon: Icons.monitor_weight_rounded,
+            color: AppDesign.blueAccent,
+            title: l10n.menuBmiCalculator,
+            onTap: () => showScientificCalculatorDialog(context, initialTab: 2),
+          ),
+          (
+            key: 'calculator',
+            icon: Icons.calculate_rounded,
+            color: AppDesign.primary,
+            title: l10n.menuCalculator,
+            onTap: () => showScientificCalculatorDialog(context, initialTab: 0),
+          ),
+          (
+            key: 'all_utilities',
+            icon: Icons.grid_view_rounded,
+            color: AppDesign.greenAccent,
+            title: l10n.navUtility,
+            onTap: () => _selectTab(2),
+          ),
+        ],
+      ),
+      (
+        id: 'documents',
+        title: l10n.sidebarGroupDocuments,
+        icon: Icons.folder_copy_rounded,
+        color: AppDesign.orangeAccent,
+        items: [
+          (
+            key: 'file_viewer',
+            icon: Icons.file_present_rounded,
+            color: AppDesign.orangeAccent,
+            title: l10n.menuFileViewer,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AllInOneFileViewerScreen())),
+          ),
+          (
+            key: 'pdf_viewer',
+            icon: Icons.picture_as_pdf_rounded,
+            color: AppDesign.roseAccent,
+            title: l10n.menuPdfViewer,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AllInOneFileViewerScreen())),
+          ),
+          (
+            key: 'pdf_edit_library',
+            icon: Icons.edit_document,
+            color: primaryBlue,
+            title: l10n.menuPdfEditLibrary,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PdfEditLibraryScreen())),
+          ),
+          (
+            key: 'word_viewer',
+            icon: Icons.description_rounded,
+            color: AppDesign.blueAccent,
+            title: l10n.menuWordViewer,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AllInOneFileViewerScreen())),
+          ),
+          (
+            key: 'excel_viewer',
+            icon: Icons.table_chart_rounded,
+            color: AppDesign.greenAccent,
+            title: l10n.menuExcelViewer,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AllInOneFileViewerScreen())),
+          ),
+          (
+            key: 'ppt_viewer',
+            icon: Icons.slideshow_rounded,
+            color: AppDesign.orangeAccent,
+            title: l10n.menuPptViewer,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AllInOneFileViewerScreen())),
+          ),
+          (
+            key: 'markdown_viewer',
+            icon: Icons.article_rounded,
+            color: primaryBlue,
+            title: l10n.menuMarkdownViewer,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MarkdownViewerScreen())),
+          ),
+          (
+            key: 'word_to_pdf',
+            icon: Icons.transform_rounded,
+            color: AppDesign.primary,
+            title: l10n.menuWordToPdf,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WordToPdfScreen())),
+          ),
+          (
+            key: 'import_csv',
+            icon: Icons.upload_file_rounded,
+            color: AppDesign.blueAccent,
+            title: l10n.menuImportCsv,
+            onTap: () => _selectTab(3),
+          ),
+          (
+            key: 'tools_hub',
+            icon: Icons.build_rounded,
+            color: AppDesign.textSecondary,
+            title: 'PDF & Image Tools',
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ToolsHubScreen())),
+          ),
+        ],
+      ),
+      (
+        id: 'reminders',
+        title: l10n.sidebarGroupReminders,
+        icon: Icons.alarm_rounded,
+        color: AppDesign.greenAccent,
+        items: [
+          (
+            key: 'reminders',
+            icon: Icons.notifications_active_rounded,
+            color: primaryBlue,
+            title: l10n.menuReminders,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AlarmReminderHubScreen(initialTab: 0))),
+          ),
+          (
+            key: 'alarms',
+            icon: Icons.alarm_rounded,
+            color: AppDesign.greenAccent,
+            title: l10n.menuAlarms,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AlarmReminderHubScreen(initialTab: 1))),
+          ),
+          (
+            key: 'notifications',
+            icon: Icons.notifications_rounded,
+            color: AppDesign.orangeAccent,
+            title: l10n.menuNotifications,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AlarmReminderHubScreen(initialTab: 3))),
+          ),
+          (
+            key: 'study_planner',
+            icon: Icons.auto_stories_outlined,
+            color: AppDesign.primary,
+            title: l10n.menuStudyPlanner,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QuickRevisionHandbookModal())),
+          ),
+        ],
+      ),
+      (
+        id: 'security',
+        title: l10n.sidebarGroupSecurity,
+        icon: Icons.shield_rounded,
+        color: AppDesign.primary,
+        items: [
+          (
+            key: 'vault',
+            icon: Icons.lock_rounded,
+            color: primaryBlue,
+            title: l10n.menuVault,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DocumentVaultScreen())),
+          ),
+          (
+            key: 'biometric_auth',
+            icon: Icons.fingerprint_rounded,
+            color: AppDesign.blueAccent,
+            title: l10n.menuBiometricAuth,
+            onTap: () => _selectTab(4),
+          ),
+          (
+            key: 'backup_restore',
+            icon: Icons.cloud_sync_rounded,
+            color: AppDesign.greenAccent,
+            title: l10n.menuBackupRestore,
+            onTap: () => showDialog(context: context, builder: (_) => const BackupRestoreModal()),
+          ),
+          (
+            key: 'favorites',
+            icon: Icons.star_rounded,
+            color: AppDesign.amberAccent,
+            title: 'Favorites & Storage',
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FavoritesScreen())),
+          ),
+          (
+            key: 'storage_bin',
+            icon: Icons.pie_chart_outline_rounded,
+            color: AppDesign.roseAccent,
+            title: 'Storage & Recycle Bin',
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StorageScreen())),
+          ),
+        ],
+      ),
+      (
+        id: 'help',
+        title: l10n.sidebarGroupHelp,
+        icon: Icons.help_outline_rounded,
+        color: AppDesign.blueAccent,
+        items: [
+          (
+            key: 'user_manual',
+            icon: Icons.menu_book_rounded,
+            color: primaryBlue,
+            title: l10n.menuUserManual,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const UserManualScreen())),
+          ),
+          (
+            key: 'hindi_manual',
+            icon: Icons.translate_rounded,
+            color: AppDesign.orangeAccent,
+            title: l10n.menuHindiManual,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const UserManualScreen(initialLanguageCode: 'hi')),
+            ),
+          ),
+          (
+            key: 'english_manual',
+            icon: Icons.language_rounded,
+            color: AppDesign.blueAccent,
+            title: l10n.menuEnglishManual,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const UserManualScreen(initialLanguageCode: 'en')),
+            ),
+          ),
+          (
+            key: 'about_app',
+            icon: Icons.info_outline_rounded,
+            color: AppDesign.textSecondary,
+            title: l10n.menuAboutApp,
+            onTap: () => _selectTab(4),
+          ),
+          (
+            key: 'help_support',
+            icon: Icons.wb_sunny_rounded,
+            color: Colors.amber,
+            title: l10n.menuHelpSupport,
+            onTap: () => showDailyBriefingDialog(context),
+          ),
+        ],
+      ),
+      (
+        id: 'settings',
+        title: l10n.sidebarGroupSettings,
+        icon: Icons.settings_rounded,
+        color: AppDesign.textSecondary,
+        items: [
+          (
+            key: 'language',
+            icon: Icons.translate_rounded,
+            color: primaryBlue,
+            title: '${l10n.menuLanguage} (${settings.appLocaleCode == "hi" ? "हिन्दी" : "EN"})',
+            onTap: () {
+              settings.setAppLocale(settings.appLocaleCode == 'hi' ? 'en' : 'hi');
+            },
+          ),
+          (
+            key: 'theme_mode',
+            icon: settings.isDarkMode ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+            color: AppDesign.orangeAccent,
+            title: l10n.menuDarkLightMode,
+            onTap: () => settings.toggleDarkMode(),
+          ),
+          (
+            key: 'notif_settings',
+            icon: Icons.notifications_paused_rounded,
+            color: AppDesign.blueAccent,
+            title: l10n.menuNotificationSettings,
+            onTap: () => _selectTab(4),
+          ),
+          (
+            key: 'privacy_settings',
+            icon: Icons.admin_panel_settings_rounded,
+            color: AppDesign.greenAccent,
+            title: l10n.menuPrivacySettings,
+            onTap: () => showMasterControlModal(context),
+          ),
+          (
+            key: 'app_lock',
+            icon: Icons.phonelink_lock_rounded,
+            color: AppDesign.roseAccent,
+            title: l10n.menuAppLock,
+            onTap: () => _selectTab(4),
+          ),
+          (
+            key: 'data_management',
+            icon: Icons.delete_sweep_rounded,
+            color: AppDesign.textSecondary,
+            title: l10n.menuDataManagement,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RecycleBinScreen())),
+          ),
+        ],
+      ),
+    ];
 
     return Drawer(
       child: Column(
         children: [
           // Drawer Header
           InkWell(
-            onTap: () => closeAndRun(() {
+            onTap: () => closeAndRun('profile', () {
               Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const DigiProfileScreen()),
@@ -848,7 +1328,7 @@ class _MainScreenState extends State<MainScreen> {
             }),
             child: Container(
               width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(16, 48, 16, 18),
+              padding: const EdgeInsets.fromLTRB(16, 44, 16, 16),
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
                   colors: [primaryBlue, brightBlue],
@@ -859,7 +1339,7 @@ class _MainScreenState extends State<MainScreen> {
               child: Row(
                 children: [
                   CircleAvatar(
-                    radius: 28,
+                    radius: 26,
                     backgroundColor: Colors.white,
                     backgroundImage: hasPic ? FileImage(File(profile.profilePicturePath)) : null,
                     child: !hasPic
@@ -868,7 +1348,7 @@ class _MainScreenState extends State<MainScreen> {
                             style: const TextStyle(
                               color: primaryBlue,
                               fontWeight: FontWeight.bold,
-                              fontSize: 22,
+                              fontSize: 21,
                             ),
                           )
                         : null,
@@ -885,7 +1365,7 @@ class _MainScreenState extends State<MainScreen> {
                           style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.bold,
-                            fontSize: 17,
+                            fontSize: 16.5,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -893,7 +1373,7 @@ class _MainScreenState extends State<MainScreen> {
                           targetLabel,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.white70, fontSize: 12),
+                          style: const TextStyle(color: Colors.white70, fontSize: 11.5),
                         ),
                         const SizedBox(height: 5),
                         Container(
@@ -902,9 +1382,9 @@ class _MainScreenState extends State<MainScreen> {
                             color: Colors.white.withOpacity(0.18),
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Text(
-                            'SmartDesk • View Profile',
-                            style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w600),
+                          child: Text(
+                            '${l10n.appTitle} • ${settings.appLocaleCode == "hi" ? "हिन्दी" : "EN"}',
+                            style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w600),
                           ),
                         ),
                       ],
@@ -916,207 +1396,110 @@ class _MainScreenState extends State<MainScreen> {
             ),
           ),
 
-          // Scrollable Navigation Items
+          // Search Box
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+            child: StatefulBuilder(
+              builder: (ctx, _) => TextField(
+                controller: _drawerSearchCtrl,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  hintText: l10n.sidebarSearchHint,
+                  hintStyle: const TextStyle(fontSize: 12),
+                  prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                  suffixIcon: query.isEmpty
+                      ? null
+                      : IconButton(
+                          icon: const Icon(Icons.clear_rounded, size: 16),
+                          onPressed: () {
+                            _drawerSearchCtrl.clear();
+                            setState(() {});
+                          },
+                        ),
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+            ),
+          ),
+
+          // 9 Expandable & Collapsible Navigation Groups
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              children: [
-                buildSectionTitle('Main Navigation'),
-                buildNavTile(
-                  icon: Icons.home_rounded,
-                  color: primaryBlue,
-                  title: 'Home Dashboard',
-                  selected: _currentIndex == 0,
-                  onTap: () => _selectTab(0),
-                ),
-                buildNavTile(
-                  icon: Icons.school_rounded,
-                  color: const Color(0xFF2563EB),
-                  title: 'Study (Notes, Quiz & Mistakes)',
-                  selected: _currentIndex == 1,
-                  onTap: () => _selectTab(1),
-                ),
-                buildNavTile(
-                  icon: Icons.handyman_rounded,
-                  color: Colors.teal,
-                  title: 'Utility Tools & E-Books',
-                  selected: _currentIndex == 2,
-                  onTap: () => _selectTab(2),
-                ),
-                buildNavTile(
-                  icon: Icons.settings_rounded,
-                  color: Colors.blueGrey,
-                  title: 'Settings & Preferences',
-                  selected: _currentIndex == 4,
-                  onTap: () => _selectTab(4),
-                ),
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              children: groups.map((g) {
+                final visibleItems = query.isEmpty
+                    ? g.items
+                    : g.items
+                        .where((it) =>
+                            it.title.toLowerCase().contains(query) ||
+                            g.title.toLowerCase().contains(query))
+                        .toList();
+                if (visibleItems.isEmpty) return const SizedBox.shrink();
+                final isExpanded = query.isNotEmpty || _expandedDrawerGroups.contains(g.id);
 
-                buildSectionTitle('Study & AI Workspace'),
-                buildNavTile(
-                  icon: Icons.wb_sunny_rounded,
-                  color: const Color(0xFFF59E0B),
-                  title: 'Today’s Quotes, GK & Goals',
-                  subtitle: 'Daily reminder & selected topics',
-                  onTap: () => showDailyBriefingDialog(context),
-                ),
-                buildNavTile(
-                  icon: Icons.mic_rounded,
-                  color: const Color(0xFF5B3DF5),
-                  title: 'Audio Recorder & Voice Memos',
-                  subtitle: 'Record lectures & revision notes',
-                  onTap: () => showAudioRecorderSheet(context),
-                ),
-                buildNavTile(
-                  icon: Icons.auto_awesome,
-                  color: const Color(0xFF7C3AED),
-                  title: 'Aarna AI Tutor',
-                  subtitle: 'Ask doubts, formulas & snap questions',
-                  onTap: () => showDialog(
-                    context: context,
-                    builder: (_) => const AiAssistantModal(),
+                return ExpansionTile(
+                  key: PageStorageKey('drawer_grp_${g.id}_${query.isNotEmpty}'),
+                  initiallyExpanded: isExpanded,
+                  onExpansionChanged: (exp) {
+                    if (query.isNotEmpty) return;
+                    setState(() {
+                      if (exp) {
+                        _expandedDrawerGroups.add(g.id);
+                      } else {
+                        _expandedDrawerGroups.remove(g.id);
+                      }
+                    });
+                  },
+                  tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
+                  childrenPadding: const EdgeInsets.only(bottom: 4),
+                  leading: Icon(g.icon, color: g.color, size: 19),
+                  title: Text(
+                    g.title,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.6,
+                      color: isDark ? Colors.white70 : const Color(0xFF334155),
+                    ),
                   ),
-                ),
-                buildNavTile(
-                  icon: Icons.auto_stories_rounded,
-                  color: Colors.deepOrange,
-                  title: 'Exam Revision & Handbook',
-                  subtitle: 'Formulas, grammar, polity & recall',
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const QuickRevisionHandbookModal()),
-                  ),
-                ),
-                buildNavTile(
-                  icon: Icons.edit_note_rounded,
-                  color: Colors.amber.shade800,
-                  title: 'Study Notes',
-                  subtitle: 'Consolidated & PDF notes',
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const NotesScreen()),
-                  ),
-                ),
-                buildNavTile(
-                  icon: Icons.style_rounded,
-                  color: Colors.purple,
-                  title: 'Flashcards',
-                  subtitle: 'Spaced memory review',
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const FlashcardsScreen()),
-                  ),
-                ),
-                buildNavTile(
-                  icon: Icons.local_library_rounded,
-                  color: Colors.indigo,
-                  title: 'E-Book Library',
-                  subtitle: 'PDF & image shelf',
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const EbookLibraryScreen()),
-                  ),
-                ),
-                buildNavTile(
-                  icon: Icons.shield_rounded,
-                  color: Colors.deepOrange.shade700,
-                  title: 'ID & Document Vault',
-                  subtitle: 'Aadhaar, PAN, admit cards',
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const DocumentVaultScreen()),
-                  ),
-                ),
-                buildNavTile(
-                  icon: Icons.handyman_outlined,
-                  color: Colors.teal.shade700,
-                  title: 'Utility & PDF Tools',
-                  subtitle: 'Resize, PDF merge & scanner',
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const ToolsHubScreen()),
-                  ),
-                ),
-                buildNavTile(
-                  icon: Icons.psychology_rounded,
-                  color: Colors.amber.shade900,
-                  title: 'Brain Games (12 Games)',
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const BrainGamesHubScreen()),
-                  ),
-                ),
-
-                buildSectionTitle('Progress & Storage'),
-                buildNavTile(
-                  icon: Icons.checklist_rtl_rounded,
-                  color: Colors.green.shade700,
-                  title: 'Syllabus Tracker',
-                  onTap: () => showDialog(
-                    context: context,
-                    builder: (_) => const SyllabusTrackerModal(),
-                  ),
-                ),
-                buildNavTile(
-                  icon: Icons.analytics_outlined,
-                  color: Colors.deepOrange,
-                  title: 'Exam Analytics',
-                  onTap: () => showDialog(
-                    context: context,
-                    builder: (_) => const ExamAnalyticsModal(),
-                  ),
-                ),
-                buildNavTile(
-                  icon: Icons.history_rounded,
-                  color: Colors.teal,
-                  title: 'Reading History',
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const RecentScreen()),
-                  ),
-                ),
-                buildNavTile(
-                  icon: Icons.star_rounded,
-                  color: Colors.amber,
-                  title: 'Favorite Documents',
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const FavoritesScreen()),
-                  ),
-                ),
-                buildNavTile(
-                  icon: Icons.pie_chart_outline_rounded,
-                  color: Colors.indigo,
-                  title: 'Storage & Recycle Bin',
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const StorageScreen()),
-                  ),
-                ),
-                buildNavTile(
-                  icon: Icons.delete_outline_rounded,
-                  color: Colors.redAccent,
-                  title: 'Recycle Bin',
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const RecycleBinScreen()),
-                  ),
-                ),
-                buildNavTile(
-                  icon: Icons.cloud_sync_outlined,
-                  color: primaryBlue,
-                  title: 'Backup & Restore',
-                  onTap: () => showDialog(
-                    context: context,
-                    builder: (_) => const BackupRestoreModal(),
-                  ),
-                ),
-                buildNavTile(
-                  icon: Icons.admin_panel_settings_outlined,
-                  color: Colors.blueGrey,
-                  title: 'Master Access Controls',
-                  onTap: () => showMasterControlModal(context),
-                ),
-              ],
+                  children: visibleItems.map((it) {
+                    final selected = _activeDrawerItemKey == it.key ||
+                        (it.key == 'home_dashboard' && _currentIndex == 0 && _activeDrawerItemKey == 'home_dashboard');
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
+                      child: ListTile(
+                        dense: true,
+                        visualDensity: VisualDensity.compact,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+                        selected: selected,
+                        selectedTileColor: primaryBlue.withOpacity(isDark ? 0.25 : 0.10),
+                        leading: Container(
+                          width: 30,
+                          height: 30,
+                          decoration: BoxDecoration(
+                            color: it.color.withOpacity(0.13),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Icon(it.icon, color: it.color, size: 17),
+                        ),
+                        title: Text(
+                          it.title,
+                          style: TextStyle(
+                            fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                            fontSize: 13,
+                          ),
+                        ),
+                        trailing: selected
+                            ? const Icon(Icons.check_circle, size: 15, color: primaryBlue)
+                            : null,
+                        onTap: () => closeAndRun(it.key, it.onTap),
+                      ),
+                    );
+                  }).toList(),
+                );
+              }).toList(),
             ),
           ),
 
@@ -1131,10 +1514,10 @@ class _MainScreenState extends State<MainScreen> {
                   color: primaryBlue,
                 ),
                 const SizedBox(width: 8),
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'Dark Mode',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                    settings.isDarkMode ? l10n.darkMode : l10n.lightMode,
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                   ),
                 ),
                 Switch(

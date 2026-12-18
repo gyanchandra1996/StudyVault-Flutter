@@ -3,17 +3,20 @@ package com.studyvault.app
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.PictureInPictureParams
+import android.content.BroadcastReceiver
+import android.content.ClipData
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.location.Geocoder
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.media.AudioAttributes
+import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
-import android.media.MediaRecorder
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
@@ -24,6 +27,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import android.provider.Settings
 import android.util.Rational
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -49,9 +53,14 @@ class MainActivity: FlutterFragmentActivity() {
     private var pendingAudioPermResult: MethodChannel.Result? = null
     private var pendingAudioRecordArgs: Pair<String, Int>? = null
     private var alarmPlayer: MediaPlayer? = null
-    private var mediaRecorder: MediaRecorder? = null
-    private var currentRecordingPath: String? = null
     private var audioPlayer: MediaPlayer? = null
+    private var currentPlaybackPath: String? = null
+    private var lastPlaybackDurationMs: Int = 0
+    private var playbackCompleted: Boolean = false
+    private var playbackSpeed: Float = 1.0f
+    private var alarmChannel: MethodChannel? = null
+    private var audioChannel: MethodChannel? = null
+    private var alarmStateReceiver: BroadcastReceiver? = null
     private var fileIntentChannel: MethodChannel? = null
     private var pendingIncomingFilePath: String? = null
     private val geoExecutor = Executors.newSingleThreadExecutor()
@@ -149,6 +158,9 @@ class MainActivity: FlutterFragmentActivity() {
 
     private fun stopNativeAlarm() {
         try {
+            stopService(Intent(this, AlarmForegroundService::class.java))
+        } catch (_: Exception) {}
+        try {
             alarmPlayer?.let { player ->
                 if (player.isPlaying) {
                     player.stop()
@@ -161,14 +173,22 @@ class MainActivity: FlutterFragmentActivity() {
         }
     }
 
-    private fun startNativeAlarm(isAlarmLoop: Boolean): Boolean {
+    private fun startNativeAlarm(
+        isAlarmLoop: Boolean,
+        ringtoneUriStr: String = "default",
+        volume: Float = 0.85f
+    ): Boolean {
         stopNativeAlarm()
-        val uri = RingtoneManager.getDefaultUri(
-            if (isAlarmLoop) RingtoneManager.TYPE_ALARM else RingtoneManager.TYPE_NOTIFICATION
-        ) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-            ?: return false
+        val uri = (when {
+            ringtoneUriStr.startsWith("content://") || ringtoneUriStr.startsWith("file://") ->
+                Uri.parse(ringtoneUriStr)
+            else -> RingtoneManager.getDefaultUri(
+                if (isAlarmLoop) RingtoneManager.TYPE_ALARM else RingtoneManager.TYPE_NOTIFICATION
+            ) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+        }) ?: return false
 
+        val clampedVol = volume.coerceIn(0.1f, 1.0f)
         return try {
             val player = MediaPlayer()
             player.setAudioAttributes(
@@ -180,6 +200,7 @@ class MainActivity: FlutterFragmentActivity() {
             player.setDataSource(applicationContext, uri)
             player.isLooping = isAlarmLoop
             player.prepare()
+            player.setVolume(clampedVol, clampedVol)
             player.setOnCompletionListener {
                 if (!isAlarmLoop) {
                     stopNativeAlarm()
@@ -207,6 +228,10 @@ class MainActivity: FlutterFragmentActivity() {
                     if (path != null) {
                         try {
                             val file = File(path)
+                            if (!file.exists()) {
+                                result.error("FILE_NOT_FOUND", "File does not exist: $path", null)
+                                return@setMethodCallHandler
+                            }
                             val lower = path.lowercase()
                             val detectedMime = explicitMime ?: when {
                                 lower.endsWith(".pdf") -> "application/pdf"
@@ -217,7 +242,10 @@ class MainActivity: FlutterFragmentActivity() {
                                 lower.endsWith(".xlsx") -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                                 lower.endsWith(".xls") -> "application/vnd.ms-excel"
                                 lower.endsWith(".csv") -> "text/csv"
+                                lower.endsWith(".md") || lower.endsWith(".markdown") -> "text/markdown"
                                 lower.endsWith(".txt") -> "text/plain"
+                                lower.endsWith(".json") -> "application/json"
+                                lower.endsWith(".sbak") || lower.endsWith(".zip") -> "application/zip"
                                 lower.endsWith(".m4a") || lower.endsWith(".aac") -> "audio/mp4"
                                 lower.endsWith(".mp3") -> "audio/mpeg"
                                 lower.endsWith(".wav") -> "audio/wav"
@@ -230,6 +258,7 @@ class MainActivity: FlutterFragmentActivity() {
                                 type = detectedMime
                                 putExtra(Intent.EXTRA_STREAM, uri)
                                 putExtra(Intent.EXTRA_SUBJECT, title)
+                                clipData = ClipData.newRawUri(title, uri)
                                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             }
                             startActivity(Intent.createChooser(intent, "Share $title"))
@@ -306,16 +335,80 @@ class MainActivity: FlutterFragmentActivity() {
             }
         }
 
-        // Native Alarm & Reminder Sound Channel
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, ALARM_CHANNEL).setMethodCallHandler { call, result ->
-            when (call.method) {
-                "playAlarm" -> result.success(startNativeAlarm(isAlarmLoop = true))
-                "playNotification" -> result.success(startNativeAlarm(isAlarmLoop = false))
-                "stopAlarm" -> {
-                    stopNativeAlarm()
-                    result.success(true)
+        // Native Alarm & Reminder Sound + Scheduler Channel
+        alarmChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, ALARM_CHANNEL).also { ch ->
+            ch.setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "playAlarm" -> {
+                        val uri = call.argument<String>("ringtoneUri") ?: "default"
+                        val vol = (call.argument<Double>("volume") ?: 0.85).toFloat()
+                        result.success(startNativeAlarm(isAlarmLoop = true, ringtoneUriStr = uri, volume = vol))
+                    }
+                    "playNotification" -> {
+                        val uri = call.argument<String>("ringtoneUri") ?: "default"
+                        val vol = (call.argument<Double>("volume") ?: 0.85).toFloat()
+                        result.success(startNativeAlarm(isAlarmLoop = false, ringtoneUriStr = uri, volume = vol))
+                    }
+                    "previewRingtone" -> {
+                        val uri = call.argument<String>("ringtoneUri") ?: "default"
+                        val vol = (call.argument<Double>("volume") ?: 0.85).toFloat()
+                        result.success(startNativeAlarm(isAlarmLoop = false, ringtoneUriStr = uri, volume = vol))
+                    }
+                    "stopAlarm" -> {
+                        stopNativeAlarm()
+                        result.success(true)
+                    }
+                    "scheduleNativeTrigger" -> {
+                        val triggerAtMs = call.argument<Number>("triggerAtMs")?.toLong() ?: 0L
+                        val itemId = call.argument<String>("itemId") ?: ""
+                        val isAlarm = call.argument<Boolean>("isAlarm") ?: true
+                        val notifId = call.argument<Number>("notifId")?.toInt() ?: 300001
+                        val title = call.argument<String>("title") ?: "SmartDesk Alert"
+                        val body = call.argument<String>("body") ?: ""
+                        val ringtoneUri = call.argument<String>("ringtoneUri") ?: "default"
+                        val volume = (call.argument<Number>("volume")?.toDouble() ?: 0.85).toFloat()
+                        val vibrate = call.argument<Boolean>("vibrate") ?: true
+                        val snoozeMins = call.argument<Number>("snoozeMinutes")?.toInt() ?: 5
+                        val category = call.argument<String>("category") ?: "Study"
+                        val ok = AlarmSchedulerHelper.scheduleNativeTrigger(
+                            this, triggerAtMs, itemId, isAlarm, notifId, title, body, ringtoneUri, volume, vibrate, snoozeMins, category
+                        )
+                        result.success(ok)
+                    }
+                    "cancelNativeTrigger" -> {
+                        val itemId = call.argument<String>("itemId") ?: ""
+                        val isAlarm = call.argument<Boolean>("isAlarm") ?: true
+                        val notifId = call.argument<Number>("notifId")?.toInt() ?: 300001
+                        AlarmSchedulerHelper.cancelScheduled(this, itemId, isAlarm, notifId)
+                        result.success(true)
+                    }
+                    "rescheduleAllFromDb" -> {
+                        AlarmSchedulerHelper.rescheduleAllFromDb(this)
+                        result.success(true)
+                    }
+                    "canScheduleExactAlarms" -> {
+                        result.success(AlarmSchedulerHelper.canScheduleExactAlarms(this))
+                    }
+                    "openExactAlarmSettings" -> {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            try {
+                                val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                                    data = Uri.parse("package:$packageName")
+                                }
+                                startActivity(intent)
+                                result.success(true)
+                            } catch (_: Exception) {
+                                result.success(false)
+                            }
+                        } else {
+                            result.success(true)
+                        }
+                    }
+                    "getAlarmRingtones" -> {
+                        fetchDeviceRingtones(result)
+                    }
+                    else -> result.notImplemented()
                 }
-                else -> result.notImplemented()
             }
         }
 
@@ -345,100 +438,202 @@ class MainActivity: FlutterFragmentActivity() {
         }
 
         // Native Audio Recorder & Player Channel
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, AUDIO_CHANNEL).setMethodCallHandler { call, result ->
-            when (call.method) {
-                "hasPermission" -> result.success(hasAudioPermission())
-                "startRecording" -> {
-                    val path = call.argument<String>("path") ?: ""
-                    val bitRate = call.argument<Int>("bitRate") ?: 128000
-                    if (path.isEmpty()) {
-                        result.error("PATH_EMPTY", "Recording path is empty", null)
-                    } else if (!hasAudioPermission()) {
-                        pendingAudioPermResult = result
-                        pendingAudioRecordArgs = Pair(path, bitRate)
-                        ActivityCompat.requestPermissions(
-                            this,
-                            arrayOf(Manifest.permission.RECORD_AUDIO),
-                            AUDIO_PERM_REQ
-                        )
-                    } else {
-                        result.success(startNativeRecording(path, bitRate))
-                    }
-                }
-                "pauseRecording" -> {
-                    try {
-                        mediaRecorder?.pause()
-                        result.success(true)
-                    } catch (_: Exception) {
-                        result.success(false)
-                    }
-                }
-                "resumeRecording" -> {
-                    try {
-                        mediaRecorder?.resume()
-                        result.success(true)
-                    } catch (_: Exception) {
-                        result.success(false)
-                    }
-                }
-                "stopRecording" -> result.success(stopNativeRecording(deleteFile = false))
-                "cancelRecording" -> {
-                    stopNativeRecording(deleteFile = true)
-                    result.success(true)
-                }
-                "getMaxAmplitude" -> {
-                    val amp = try { mediaRecorder?.maxAmplitude ?: 0 } catch (_: Exception) { 0 }
-                    result.success(amp)
-                }
-                "startPlayback" -> {
-                    val path = call.argument<String>("path") ?: ""
-                    result.success(startAudioPlayback(path))
-                }
-                "pausePlayback" -> {
-                    try {
-                        if (audioPlayer?.isPlaying == true) audioPlayer?.pause()
-                        result.success(true)
-                    } catch (_: Exception) {
-                        result.success(false)
-                    }
-                }
-                "resumePlayback" -> {
-                    try {
-                        audioPlayer?.start()
-                        result.success(true)
-                    } catch (_: Exception) {
-                        result.success(false)
-                    }
-                }
-                "seekPlayback" -> {
-                    val posMs = call.argument<Int>("positionMs") ?: 0
-                    try {
-                        audioPlayer?.seekTo(posMs)
-                        result.success(true)
-                    } catch (_: Exception) {
-                        result.success(false)
-                    }
-                }
-                "stopPlayback" -> {
-                    stopAudioPlayback()
-                    result.success(true)
-                }
-                "getPlaybackState" -> {
-                    val p = audioPlayer
-                    if (p == null) {
-                        result.success(mapOf("isPlaying" to false, "positionMs" to 0, "durationMs" to 0))
-                    } else {
-                        result.success(
-                            mapOf(
-                                "isPlaying" to (try { p.isPlaying } catch (_: Exception) { false }),
-                                "positionMs" to (try { p.currentPosition } catch (_: Exception) { 0 }),
-                                "durationMs" to (try { p.duration } catch (_: Exception) { 0 })
+        audioChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, AUDIO_CHANNEL).also { ch ->
+            ch.setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "hasPermission" -> result.success(hasAudioPermission())
+                    "startRecording" -> {
+                        val path = call.argument<String>("path") ?: ""
+                        val bitRate = call.argument<Int>("bitRate") ?: 128000
+                        if (path.isEmpty()) {
+                            result.error("PATH_EMPTY", "Recording path is empty", null)
+                        } else if (!hasAudioPermission()) {
+                            pendingAudioPermResult = result
+                            pendingAudioRecordArgs = Pair(path, bitRate)
+                            ActivityCompat.requestPermissions(
+                                this,
+                                arrayOf(Manifest.permission.RECORD_AUDIO),
+                                AUDIO_PERM_REQ
                             )
-                        )
+                        } else {
+                            result.success(RecordingForegroundService.startRecordingSync(this, path, bitRate))
+                        }
                     }
+                    "pauseRecording" -> result.success(RecordingForegroundService.pauseRecordingSync(this))
+                    "resumeRecording" -> result.success(RecordingForegroundService.resumeRecordingSync(this))
+                    "stopRecording" -> result.success(RecordingForegroundService.stopRecordingSync(this, deleteFile = false))
+                    "cancelRecording" -> {
+                        RecordingForegroundService.stopRecordingSync(this, deleteFile = true)
+                        result.success(true)
+                    }
+                    "getMaxAmplitude" -> result.success(RecordingForegroundService.maxAmplitude())
+                    "getRecordingState" -> result.success(RecordingForegroundService.getStateMap())
+                    "getMediaDuration" -> {
+                        val path = call.argument<String>("path") ?: ""
+                        result.success(readAudioDurationMs(path))
+                    }
+                    "startPlayback" -> {
+                        val path = call.argument<String>("path") ?: ""
+                        result.success(startAudioPlayback(path))
+                    }
+                    "pausePlayback" -> {
+                        try {
+                            if (audioPlayer?.isPlaying == true) audioPlayer?.pause()
+                            result.success(true)
+                        } catch (_: Exception) {
+                            result.success(false)
+                        }
+                    }
+                    "resumePlayback" -> {
+                        try {
+                            val p = audioPlayer
+                            if (p != null) {
+                                playbackCompleted = false
+                                p.start()
+                                result.success(true)
+                            } else {
+                                result.success(false)
+                            }
+                        } catch (_: Exception) {
+                            result.success(false)
+                        }
+                    }
+                    "seekPlayback" -> {
+                        val posMs = call.argument<Int>("positionMs") ?: 0
+                        try {
+                            audioPlayer?.seekTo(posMs)
+                            result.success(true)
+                        } catch (_: Exception) {
+                            result.success(false)
+                        }
+                    }
+                    "setPlaybackSpeed" -> {
+                        val spd = (call.argument<Number>("speed")?.toFloat() ?: 1.0f).coerceIn(0.5f, 2.5f)
+                        playbackSpeed = spd
+                        try {
+                            val p = audioPlayer
+                            if (p != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                                p.playbackParams = p.playbackParams.setSpeed(spd)
+                            }
+                            result.success(true)
+                        } catch (_: Exception) {
+                            result.success(false)
+                        }
+                    }
+                    "stopPlayback" -> {
+                        stopAudioPlayback(resetCompletion = true)
+                        result.success(true)
+                    }
+                    "getPlaybackState" -> {
+                        val p = audioPlayer
+                        if (p == null) {
+                            result.success(
+                                mapOf(
+                                    "isPlaying" to false,
+                                    "positionMs" to if (playbackCompleted) lastPlaybackDurationMs else 0,
+                                    "durationMs" to lastPlaybackDurationMs,
+                                    "completed" to playbackCompleted,
+                                    "path" to currentPlaybackPath,
+                                    "speed" to playbackSpeed.toDouble()
+                                )
+                            )
+                        } else {
+                            result.success(
+                                mapOf(
+                                    "isPlaying" to (try { p.isPlaying } catch (_: Exception) { false }),
+                                    "positionMs" to (try { p.currentPosition } catch (_: Exception) { 0 }),
+                                    "durationMs" to (try { p.duration } catch (_: Exception) { lastPlaybackDurationMs }),
+                                    "completed" to playbackCompleted,
+                                    "path" to currentPlaybackPath,
+                                    "speed" to playbackSpeed.toDouble()
+                                )
+                            )
+                        }
+                    }
+                    else -> result.notImplemented()
                 }
-                else -> result.notImplemented()
             }
+        }
+
+        registerAlarmStateReceiver()
+    }
+
+    private fun registerAlarmStateReceiver() {
+        if (alarmStateReceiver != null) return
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                if (intent == null) return
+                val event = intent.getStringExtra("event") ?: return
+                if (event == "recording_stopped") {
+                    audioChannel?.invokeMethod(
+                        "onRecordingStoppedFromNotification",
+                        mapOf(
+                            "path" to intent.getStringExtra("path"),
+                            "elapsedMs" to intent.getLongExtra("elapsedMs", 0L)
+                        )
+                    )
+                } else {
+                    alarmChannel?.invokeMethod(
+                        "onAlarmStateChanged",
+                        mapOf(
+                            "itemId" to (intent.getStringExtra(AlarmConstants.EXTRA_ITEM_ID) ?: ""),
+                            "isAlarm" to intent.getBooleanExtra(AlarmConstants.EXTRA_IS_ALARM, true),
+                            "event" to event
+                        )
+                    )
+                }
+            }
+        }
+        val filter = IntentFilter(AlarmConstants.BROADCAST_STATE_CHANGED)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(receiver, filter)
+        }
+        alarmStateReceiver = receiver
+    }
+
+    private fun fetchDeviceRingtones(result: MethodChannel.Result) {
+        geoExecutor.execute {
+            val items = mutableListOf<Map<String, String>>(
+                mapOf("title" to "Default System Alarm", "uri" to "default", "type" to "alarm")
+            )
+            val seen = HashSet<String>()
+            fun collect(type: Int, typeLabel: String) {
+                try {
+                    val rm = RingtoneManager(this)
+                    rm.setType(type)
+                    rm.cursor?.use { c ->
+                        var count = 0
+                        while (c.moveToNext() && count < 30) {
+                            val title = c.getString(RingtoneManager.TITLE_COLUMN_INDEX) ?: continue
+                            val uri = rm.getRingtoneUri(c.position)?.toString() ?: continue
+                            if (seen.add(uri)) {
+                                items.add(mapOf("title" to title, "uri" to uri, "type" to typeLabel))
+                                count++
+                            }
+                        }
+                    }
+                } catch (_: Exception) {}
+            }
+            collect(RingtoneManager.TYPE_ALARM, "alarm")
+            collect(RingtoneManager.TYPE_RINGTONE, "ringtone")
+            collect(RingtoneManager.TYPE_NOTIFICATION, "notification")
+            runOnUiThread { result.success(items) }
+        }
+    }
+
+    private fun readAudioDurationMs(path: String): Int {
+        if (path.isEmpty() || !File(path).exists()) return 0
+        val mmr = MediaMetadataRetriever()
+        return try {
+            mmr.setDataSource(path)
+            val durStr = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+            durStr?.toIntOrNull() ?: 0
+        } catch (_: Exception) {
+            0
+        } finally {
+            try { mmr.release() } catch (_: Exception) {}
         }
     }
 
@@ -446,71 +641,35 @@ class MainActivity: FlutterFragmentActivity() {
         return ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
     }
 
-    private fun startNativeRecording(path: String, bitRate: Int): Boolean {
-        stopNativeRecording(deleteFile = false)
-        return try {
-            val outFile = File(path)
-            outFile.parentFile?.mkdirs()
-            val recorder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                MediaRecorder(this)
-            } else {
-                @Suppress("DEPRECATION")
-                MediaRecorder()
-            }
-            recorder.setAudioSource(MediaRecorder.AudioSource.MIC)
-            recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
-            recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-            recorder.setAudioSamplingRate(44100)
-            recorder.setAudioEncodingBitRate(bitRate)
-            recorder.setOutputFile(path)
-            recorder.prepare()
-            recorder.start()
-            mediaRecorder = recorder
-            currentRecordingPath = path
-            true
-        } catch (_: Exception) {
-            stopNativeRecording(deleteFile = true)
-            false
-        }
-    }
-
-    private fun stopNativeRecording(deleteFile: Boolean): String? {
-        val path = currentRecordingPath
-        try {
-            mediaRecorder?.apply {
-                try { stop() } catch (_: Exception) {}
-                try { reset() } catch (_: Exception) {}
-                try { release() } catch (_: Exception) {}
-            }
-        } catch (_: Exception) {
-        } finally {
-            mediaRecorder = null
-            currentRecordingPath = null
-        }
-        if (deleteFile && path != null) {
-            try { File(path).delete() } catch (_: Exception) {}
-            return null
-        }
-        return path
-    }
-
     private fun startAudioPlayback(path: String): Boolean {
-        stopAudioPlayback()
+        stopAudioPlayback(resetCompletion = true)
         if (path.isEmpty() || !File(path).exists()) return false
         return try {
             val player = MediaPlayer()
             player.setDataSource(path)
             player.prepare()
+            lastPlaybackDurationMs = try { player.duration } catch (_: Exception) { 0 }
+            currentPlaybackPath = path
+            playbackCompleted = false
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && playbackSpeed != 1.0f) {
+                try {
+                    player.playbackParams = player.playbackParams.setSpeed(playbackSpeed)
+                } catch (_: Exception) {}
+            }
+            player.setOnCompletionListener {
+                playbackCompleted = true
+                stopAudioPlayback(resetCompletion = false)
+            }
             player.start()
             audioPlayer = player
             true
         } catch (_: Exception) {
-            stopAudioPlayback()
+            stopAudioPlayback(resetCompletion = true)
             false
         }
     }
 
-    private fun stopAudioPlayback() {
+    private fun stopAudioPlayback(resetCompletion: Boolean = true) {
         try {
             audioPlayer?.let { p ->
                 if (p.isPlaying) p.stop()
@@ -519,6 +678,11 @@ class MainActivity: FlutterFragmentActivity() {
         } catch (_: Exception) {
         } finally {
             audioPlayer = null
+            if (resetCompletion) {
+                playbackCompleted = false
+                lastPlaybackDurationMs = 0
+                currentPlaybackPath = null
+            }
         }
     }
 
@@ -564,7 +728,7 @@ class MainActivity: FlutterFragmentActivity() {
             pendingAudioRecordArgs = null
             if (pending != null) {
                 if (hasAudioPermission() && args != null) {
-                    pending.success(startNativeRecording(args.first, args.second))
+                    pending.success(RecordingForegroundService.startRecordingSync(this, args.first, args.second))
                 } else {
                     pending.success(false)
                 }
@@ -715,9 +879,11 @@ class MainActivity: FlutterFragmentActivity() {
     }
 
     override fun onDestroy() {
-        stopNativeAlarm()
-        stopNativeRecording(deleteFile = false)
-        stopAudioPlayback()
+        try {
+            alarmStateReceiver?.let { unregisterReceiver(it) }
+        } catch (_: Exception) {}
+        alarmStateReceiver = null
+        stopAudioPlayback(resetCompletion = true)
         pendingLocationResult = null
         pendingAudioPermResult = null
         pendingAudioRecordArgs = null

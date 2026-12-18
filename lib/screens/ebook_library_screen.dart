@@ -8,10 +8,13 @@ import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 import '../database/ebook_repo.dart';
+import '../database/recent_files_repo.dart';
 import '../models/ebook_item.dart';
 import '../models/pdf_document.dart';
 import '../providers/settings_provider.dart';
+import '../services/continue_reading_service.dart';
 import '../services/pdf_storage_service.dart';
+import '../theme/app_design.dart';
 import '../services/share_service.dart';
 import '../services/task_reminder_service.dart';
 import '../widgets/master_control_section.dart';
@@ -466,8 +469,8 @@ class _EbookLibraryScreenState extends State<EbookLibraryScreen> {
               ),
               ListTile(
                 leading: const CircleAvatar(
-                  backgroundColor: Color(0xFFE0E7FF),
-                  child: Icon(Icons.photo_library_outlined, color: Colors.indigo),
+                  backgroundColor: AppDesign.purpleBg,
+                  child: Icon(Icons.photo_library_outlined, color: AppDesign.primary),
                 ),
                 title: const Text('Add E-Book Image(s)', style: TextStyle(fontWeight: FontWeight.bold)),
                 subtitle: const Text('Select 1 cover/diagram or multiple book page images'),
@@ -478,8 +481,8 @@ class _EbookLibraryScreenState extends State<EbookLibraryScreen> {
               ),
               ListTile(
                 leading: const CircleAvatar(
-                  backgroundColor: Color(0xFFCCFBF1),
-                  child: Icon(Icons.camera_alt_outlined, color: Colors.teal),
+                  backgroundColor: AppDesign.greenBg,
+                  child: Icon(Icons.camera_alt_outlined, color: AppDesign.greenAccent),
                 ),
                 title: const Text('Snap Book Page with Camera', style: TextStyle(fontWeight: FontWeight.bold)),
                 subtitle: const Text('Capture a textbook page directly as an E-Book'),
@@ -505,6 +508,16 @@ class _EbookLibraryScreenState extends State<EbookLibraryScreen> {
         return;
       }
       final fileSize = f.lengthSync();
+      RecentFilesRepo.instance.upsertOpenedFile(
+        path: ebook.filePath,
+        title: ebook.title,
+        fileType: 'ebook_pdf',
+        lastPage: ebook.lastPage,
+        totalPages: ebook.totalPages,
+        lastPositionLabel: 'Page ${ebook.lastPage} / ${ebook.totalPages}',
+        sourceType: 'ebook_repo',
+        sourceId: ebook.id,
+      );
       Navigator.push(
         context,
         MaterialPageRoute(
@@ -523,8 +536,22 @@ class _EbookLibraryScreenState extends State<EbookLibraryScreen> {
             },
           ),
         ),
-      ).then((_) => _loadEbooks());
+      ).then((_) {
+        _loadEbooks();
+        ContinueReadingService.instance.refresh();
+      });
     } else {
+      final keyPath = ebook.filePath.isNotEmpty ? ebook.filePath : 'ebook://${ebook.id}';
+      RecentFilesRepo.instance.upsertOpenedFile(
+        path: keyPath,
+        title: ebook.title,
+        fileType: 'ebook',
+        lastPage: ebook.lastPage,
+        totalPages: ebook.totalPages,
+        lastPositionLabel: 'Page ${ebook.lastPage} / ${ebook.totalPages}',
+        sourceType: 'ebook_repo',
+        sourceId: ebook.id,
+      );
       Navigator.push(
         context,
         MaterialPageRoute(
@@ -533,7 +560,10 @@ class _EbookLibraryScreenState extends State<EbookLibraryScreen> {
             onUpdated: _loadEbooks,
           ),
         ),
-      ).then((_) => _loadEbooks());
+      ).then((_) {
+        _loadEbooks();
+        ContinueReadingService.instance.refresh();
+      });
     }
   }
 
@@ -954,7 +984,7 @@ class _EbookLibraryScreenState extends State<EbookLibraryScreen> {
       elevation: 1.5,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Colors.indigo.withOpacity(0.18)),
+        side: BorderSide(color: AppDesign.primary.withOpacity(0.18)),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -975,7 +1005,7 @@ class _EbookLibraryScreenState extends State<EbookLibraryScreen> {
                         gradient: LinearGradient(
                           colors: ebook.isPdf
                               ? [Colors.red.shade700, Colors.deepOrange.shade500]
-                              : [Colors.indigo.shade700, Colors.blue.shade500],
+                              : [AppDesign.primaryDeep, AppDesign.blueAccent],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
@@ -1048,7 +1078,7 @@ class _EbookLibraryScreenState extends State<EbookLibraryScreen> {
                     children: [
                       Text(
                         'P.${ebook.lastPage}/${ebook.totalPages}',
-                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Colors.indigo),
+                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppDesign.primary),
                       ),
                       Row(
                         mainAxisSize: MainAxisSize.min,
@@ -1064,7 +1094,7 @@ class _EbookLibraryScreenState extends State<EbookLibraryScreen> {
                               ),
                               child: const Padding(
                                 padding: EdgeInsets.all(3),
-                                child: Icon(Icons.edit_outlined, size: 15, color: Colors.blueGrey),
+                                child: const Icon(Icons.edit_outlined, size: 15, color: AppDesign.textSecondary),
                               ),
                             ),
                           if (settings.canDelete)

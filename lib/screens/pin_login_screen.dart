@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/settings_provider.dart';
+import '../theme/app_design.dart';
 import 'registration_screen.dart';
 
 class PinLoginScreen extends StatefulWidget {
@@ -96,15 +97,15 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
   Widget build(BuildContext context) {
     final settings = Provider.of<SettingsProvider>(context);
     final user = settings.userProfile;
-    const primaryBlue = Color(0xFF5B3DF5);
-    const brightBlue = Color(0xFF8B5CF6);
+    const primaryBlue = AppDesign.primary;
+    const brightBlue = AppDesign.primaryLight;
 
     final bool hasValidPic = user.profilePicturePath.isNotEmpty &&
         !kIsWeb &&
         File(user.profilePicturePath).existsSync();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F5FF),
+      backgroundColor: AppDesign.scaffoldLight,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
@@ -263,7 +264,7 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
                 },
                 child: const Text(
                   'Register as New Student / Switch Profile',
-                  style: TextStyle(fontSize: 12, color: Colors.blueGrey, fontWeight: FontWeight.w600),
+                  style: TextStyle(fontSize: 12, color: AppDesign.textSecondary, fontWeight: FontWeight.w600),
                 ),
               ),
             ],

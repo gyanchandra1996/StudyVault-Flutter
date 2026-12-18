@@ -115,15 +115,15 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: github.ref == 'refs/heads/main'
         with:
-          tag_name: v3.0.3
-          name: "SmartDesk v3.0.3 - Study Redesign, PPTX Slide Viewer, Quote Notifications & WAQI AQI"
+          tag_name: v3.1.0
+          name: "SmartDesk v3.1.0 - Alarms, Audio Recorder, Hindi/English UI, Continue Reading, PDF Edit, DOCX/MD & Backup"
           body: |
-            ### 📱 SmartDesk Flutter v3.0.3 Official Release APK
-            - **1. SmartDesk & Study Rebrand**: Renamed app to SmartDesk and EduSpace tab to Study across the app.
-            - **2. Study Notes & Quiz Tab Redesign**: Pastel category cards, segmented pill tabs, quick actions, and upgraded Quiz Hub without losing any feature.
-            - **3. Modern PPTX Presentation Viewer**: Slide Mode with zoom presets, slide number bar (`1 / N`), miniature slide thumbnail strip, Rotate, Search, Invert, and Share.
-            - **4. Startup Quote & GK Notifications**: System notification support (`Quotes / GK / Both`), daily scheduled time, and tap-to-open briefing.
-            - **5. Home Screen Upgrades**: Clickable Date → Interactive Study Calendar, 4-format icon File Viewer (`PDF, XLS, PPT, DOC`), live clock, and accurate notification badge.
-            - **6. Improved AQI API & Multi-Screen Onboarding**: WAQI ground-station AQI + 24h-averaged Open-Meteo fallback, plus 5-screen Get Started previews.
+            ### 📱 SmartDesk Flutter v3.1.0 Official Release APK
+            - **1. Reminders, Multi-Alarms & Notification Actions**: Recurring reminders & alarms, ringtone/volume control, boot restore, and Stop/Dismiss/Snooze/Complete directly from notifications.
+            - **2. Audio Recorder & Stopwatch**: Fixed wall-clock `HH:MM:SS` recording timer, background/rotation resilience, Audio Recorder on Home Instant Study Actions, and Stopwatch with `HH:MM:SS.mmm` laps.
+            - **3. Continue Reading & 9-Group Sidebar**: Resume PDFs/E-Books/Office/Markdown docs from Home, plus searchable 9-group expandable Sidebar Navigation.
+            - **4. Hindi + English Localization & 27-Topic User Manual**: Live `EN / हिन्दी` switcher on Registration, Home, and Settings, plus offline 27-topic bilingual User Manual.
+            - **5. GK & Reasoning Games + CSV/XLSX/JSON Import**: 8 Hindi GK categories, 13+ Reasoning categories, bilingual explanations, duplicate detection, and edit/delete support.
+            - **6. DOCX Fix, PDF Edit Library, Word-to-PDF, Markdown & Backup Share**: XML DOCX rendering, PDF annotations/draw/signatures/merge/split, offline DOCX→PDF, Markdown viewer, PPTX recent-file fix, and encrypted/checksummed Backup Share.
           files: build/app/outputs/flutter-apk/app-release.apk
           overwrite: true

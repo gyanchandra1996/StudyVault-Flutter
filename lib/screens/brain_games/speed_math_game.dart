@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../services/gamification_service.dart';
+import '../../theme/app_design.dart';
 
 class SpeedMathGame extends StatefulWidget {
   const SpeedMathGame({Key? key}) : super(key: key);
@@ -210,7 +211,7 @@ class _SpeedMathGameState extends State<SpeedMathGame> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
             decoration: BoxDecoration(
-              color: Colors.indigo.withOpacity(0.08),
+              color: AppDesign.primary.withOpacity(0.08),
               borderRadius: BorderRadius.circular(16),
             ),
             child: Row(
@@ -231,7 +232,7 @@ class _SpeedMathGameState extends State<SpeedMathGame> {
             height: 48,
             child: ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.indigo,
+                backgroundColor: AppDesign.primary,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
@@ -266,7 +267,7 @@ class _SpeedMathGameState extends State<SpeedMathGame> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
               decoration: BoxDecoration(
-                color: _secondsRemaining <= 10 ? Colors.red : Colors.indigo,
+                color: _secondsRemaining <= 10 ? Colors.red : AppDesign.primary,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Row(
@@ -287,7 +288,7 @@ class _SpeedMathGameState extends State<SpeedMathGame> {
           value: _secondsRemaining / _gameDurationSeconds,
           backgroundColor: Colors.grey.withOpacity(0.2),
           valueColor: AlwaysStoppedAnimation(
-            _secondsRemaining <= 10 ? Colors.red : Colors.indigo,
+            _secondsRemaining <= 10 ? Colors.red : AppDesign.primary,
           ),
           minHeight: 6,
           borderRadius: BorderRadius.circular(4),
@@ -299,9 +300,9 @@ class _SpeedMathGameState extends State<SpeedMathGame> {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
           decoration: BoxDecoration(
-            color: Colors.indigo.withOpacity(0.06),
+            color: AppDesign.primary.withOpacity(0.06),
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: Colors.indigo.withOpacity(0.2)),
+            border: Border.all(color: AppDesign.primary.withOpacity(0.2)),
           ),
           alignment: Alignment.center,
           child: Text(
@@ -361,14 +362,14 @@ class _SpeedMathGameState extends State<SpeedMathGame> {
           const SizedBox(height: 8),
           Text(
             'Final Score: $_score points',
-            style: const TextStyle(fontSize: 18, color: Colors.indigo, fontWeight: FontWeight.bold),
+            style: const TextStyle(fontSize: 18, color: AppDesign.primary, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 4),
           Text('High Score: $_highScore pts', style: const TextStyle(color: Colors.grey, fontSize: 13)),
           const SizedBox(height: 28),
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.indigo,
+              backgroundColor: AppDesign.primary,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

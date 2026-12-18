@@ -16,6 +16,7 @@ class PomodoroProvider extends ChangeNotifier {
   String? _pendingAlarmMessage;
   Timer? _timer;
   Timer? _alarmRingTimer;
+  int? _targetEndEpochMs;
 
   PomodoroProvider() {
     _loadDurations();
@@ -132,13 +133,27 @@ class PomodoroProvider extends ChangeNotifier {
     stopAlarm();
     NotificationService.instance.requestPermission();
     _isRunning = true;
+    _targetEndEpochMs = DateTime.now().millisecondsSinceEpoch + (_remainingSeconds * 1000);
+    NotificationService.instance.schedulePomodoroCompletion(
+      delaySeconds: _remainingSeconds,
+      isWorkFinished: _isWorkMode,
+      nextMinutes: _isWorkMode ? _breakMinutes : _workMinutes,
+    );
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (_remainingSeconds > 0) {
+      final targetMs = _targetEndEpochMs;
+      if (targetMs != null) {
+        final left = ((targetMs - DateTime.now().millisecondsSinceEpoch) / 1000).ceil();
+        _remainingSeconds = left.clamp(0, 7200);
+      } else if (_remainingSeconds > 0) {
         _remainingSeconds--;
+      }
+
+      if (_remainingSeconds > 0) {
         notifyListeners();
       } else {
         // Timer reached zero - alarm and switch mode
+        _targetEndEpochMs = null;
         final justFinishedWork = _isWorkMode;
         _triggerAlarm(justFinishedWork: justFinishedWork);
         _isRunning = false;
@@ -158,25 +173,35 @@ class PomodoroProvider extends ChangeNotifier {
   }
 
   void pause() {
+    final targetMs = _targetEndEpochMs;
+    if (_isRunning && targetMs != null) {
+      _remainingSeconds = ((targetMs - DateTime.now().millisecondsSinceEpoch) / 1000).ceil().clamp(0, 7200);
+    }
+    _targetEndEpochMs = null;
     _isRunning = false;
     _timer?.cancel();
+    NotificationService.instance.cancelPomodoroCompletion();
     notifyListeners();
   }
 
   void reset() {
     stopAlarm();
+    _targetEndEpochMs = null;
     _isRunning = false;
     _timer?.cancel();
+    NotificationService.instance.cancelPomodoroCompletion();
     _remainingSeconds = (_isWorkMode ? _workMinutes : _breakMinutes) * 60;
     notifyListeners();
   }
 
   void switchMode(bool workMode) {
     stopAlarm();
+    _targetEndEpochMs = null;
     _isWorkMode = workMode;
     _remainingSeconds = (_isWorkMode ? _workMinutes : _breakMinutes) * 60;
     _isRunning = false;
     _timer?.cancel();
+    NotificationService.instance.cancelPomodoroCompletion();
     notifyListeners();
   }
 

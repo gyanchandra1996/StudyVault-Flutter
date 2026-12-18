@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import '../l10n/l10n_ext.dart';
 import '../providers/settings_provider.dart';
 import '../services/daily_briefing_service.dart';
 import '../widgets/app_logo.dart';
@@ -19,7 +20,7 @@ class RegistrationScreen extends StatefulWidget {
 
 class _RegistrationScreenState extends State<RegistrationScreen> with TickerProviderStateMixin {
   static const Color _purple = Color(0xFF5B3DF5);
-  static const Color _blueBtn = Color(0xFF1D6CE0);
+  static const Color _blueBtn = Color(0xFF5B3DF5);
   static const Color _brightPurple = Color(0xFF8B5CF6);
   static const Color _softLavenderBg = Color(0xFFF6F5FF);
   static const Color _softLavenderCard = Color(0xFFEDE9FE);
@@ -178,42 +179,115 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
 
   @override
   Widget build(BuildContext context) {
+    final settings = Provider.of<SettingsProvider>(context);
     if (_showFormStep) {
-      return _buildRegistrationFormScaffold(context);
+      return _buildRegistrationFormScaffold(context, settings);
     }
-    return _buildOnboardingShowcase(context);
+    return _buildOnboardingShowcase(context, settings);
+  }
+
+  Widget _buildRegLanguageToggle(SettingsProvider settings, {bool onDarkBg = true}) {
+    final isHi = settings.appLocaleCode == 'hi';
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: onDarkBg ? Colors.white.withOpacity(0.14) : _purple.withOpacity(0.10),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: onDarkBg ? Colors.white24 : _purple.withOpacity(0.28),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final lang in [('en', 'EN'), ('hi', 'हिन्दी')])
+            GestureDetector(
+              onTap: () => settings.setAppLocale(lang.$1),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
+                decoration: BoxDecoration(
+                  color: ((lang.$1 == 'hi') == isHi)
+                      ? _purple
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Text(
+                  lang.$2,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: ((lang.$1 == 'hi') == isHi)
+                        ? Colors.white
+                        : (onDarkBg ? Colors.white70 : _purple),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   // ==================== STEP 1: DARK HERO ONBOARDING SHOWCASE ====================
 
-  Widget _buildOnboardingShowcase(BuildContext context) {
-    const slides = [
-      (
-        title: 'Your Smart\nStudy Desk',
-        subtitle: 'Live Weather & AQI, interactive study calendar, exam countdowns, and 1-tap reading tracker.',
-        header: 'SmartDesk Home',
-      ),
-      (
-        title: 'Organized Notes,\nTopics & PDFs',
-        subtitle: 'Subject workspaces with pastel categories, nested topics, PDF imports, and mistake revision.',
-        header: 'Study • Notes',
-      ),
-      (
-        title: 'All-in-one\nDocument Reader',
-        subtitle: 'Open PDF, PPT, Word, Excel & TXT files seamlessly — even directly from your phone file manager.',
-        header: 'All Document Reader',
-      ),
-      (
-        title: 'AI Quiz, Voice\nNotes & Flashcards',
-        subtitle: 'Record lecture audio notes, generate smart quizzes, and revise anywhere completely offline.',
-        header: 'Quiz & AI Tutor',
-      ),
-      (
-        title: 'Daily Quotes, GK\n& Notifications',
-        subtitle: 'Start every morning with motivational quote notifications, GK facts, and daily checklist reminders.',
-        header: 'Quotes & Calendar',
-      ),
-    ];
+  Widget _buildOnboardingShowcase(BuildContext context, SettingsProvider settings) {
+    final l10n = context.l10n;
+    final isHi = settings.appLocaleCode == 'hi';
+    final slides = isHi
+        ? const [
+            (
+              title: 'आपका स्मार्ट\nस्टडी डेस्क',
+              subtitle: 'लाइव मौसम व AQI, स्टडी कैलेंडर, परीक्षा काउंटडाउन और पठन ट्रैकर।',
+              header: 'SmartDesk होम',
+            ),
+            (
+              title: 'व्यवस्थित नोट्स,\nटॉपिक व PDF',
+              subtitle: 'विषय वर्कस्पेस, उप-विषय, PDF आयात और गलतियों का रिवीज़न।',
+              header: 'अध्ययन • नोट्स',
+            ),
+            (
+              title: 'ऑल-इन-वन\nफ़ाइल रीडर',
+              subtitle: 'PDF, PPTX, Word, Excel और Markdown फ़ाइलें आसानी से पढ़ें।',
+              header: 'फ़ाइल व्यूअर',
+            ),
+            (
+              title: 'AI क्विज़, वॉयस\nनोट्स व फ्लैशकार्ड',
+              subtitle: 'लेक्चर रिकॉर्ड करें, स्मार्ट क्विज़ बनाएं और पूरी तरह ऑफ़लाइन पढ़ें।',
+              header: 'क्विज़ और AI',
+            ),
+            (
+              title: 'सुविचार, GK व\nरिमाइंडर अलार्म',
+              subtitle: 'प्रेरक सुविचार, GK तथ्य और दैनिक रिमाइंडर अलार्म प्राप्त करें।',
+              header: 'अलार्म व सुविचार',
+            ),
+          ]
+        : const [
+            (
+              title: 'Your Smart\nStudy Desk',
+              subtitle: 'Live Weather & AQI, interactive study calendar, exam countdowns, and 1-tap reading tracker.',
+              header: 'SmartDesk Home',
+            ),
+            (
+              title: 'Organized Notes,\nTopics & PDFs',
+              subtitle: 'Subject workspaces with pastel categories, nested topics, PDF imports, and mistake revision.',
+              header: 'Study • Notes',
+            ),
+            (
+              title: 'All-in-one\nDocument Reader',
+              subtitle: 'Open PDF, PPT, Word, Excel & Markdown files seamlessly — even from your file manager.',
+              header: 'All Document Reader',
+            ),
+            (
+              title: 'AI Quiz, Voice\nNotes & Flashcards',
+              subtitle: 'Record lecture audio notes, generate smart quizzes, and revise anywhere completely offline.',
+              header: 'Quiz & AI Tutor',
+            ),
+            (
+              title: 'Daily Quotes, GK\n& Notifications',
+              subtitle: 'Start every morning with motivational quote notifications, GK facts, and daily checklist reminders.',
+              header: 'Quotes & Calendar',
+            ),
+          ];
 
     return Scaffold(
       backgroundColor: const Color(0xFF0E131D),
@@ -248,11 +322,13 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                       ),
                     ),
                     const Spacer(),
+                    _buildRegLanguageToggle(settings, onDarkBg: true),
+                    const SizedBox(width: 6),
                     TextButton(
                       onPressed: () => setState(() => _showFormStep = true),
-                      child: const Text(
-                        'Skip',
-                        style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w600),
+                      child: Text(
+                        l10n.regSkip,
+                        style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600),
                       ),
                     ),
                   ],
@@ -348,7 +424,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                         }
                       },
                       child: Text(
-                        _onboardingPage == slides.length - 1 ? 'Get Started' : 'Next',
+                        _onboardingPage == slides.length - 1 ? l10n.regGetStarted : l10n.regNext,
                         style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
                       ),
                     ),
@@ -889,8 +965,10 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
 
   // ==================== STEP 2: PROFILE REGISTRATION FORM ====================
 
-  Widget _buildRegistrationFormScaffold(BuildContext context) {
+  Widget _buildRegistrationFormScaffold(BuildContext context, SettingsProvider settings) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final l10n = context.l10n;
+    final isHi = settings.appLocaleCode == 'hi';
 
     return Scaffold(
       backgroundColor: isDark ? const Color(0xFF0F172A) : _softLavenderBg,
@@ -945,7 +1023,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                               ),
                             ),
                             const Spacer(),
-                            const SizedBox(width: 48),
+                            _buildRegLanguageToggle(settings, onDarkBg: false),
                           ],
                         ),
                         const SizedBox(height: 10),
@@ -1004,21 +1082,21 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                                   ),
                                 ),
                                 const SizedBox(height: 10),
-                                const Center(
+                                Center(
                                   child: Text(
-                                    'Create Your Study Profile',
-                                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                                    l10n.regCreateProfile,
+                                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
                                   ),
                                 ),
                                 const SizedBox(height: 12),
 
-                                const Text('Full Name *', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5)),
+                                Text(l10n.regFullName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5)),
                                 const SizedBox(height: 4),
                                 TextFormField(
                                   controller: _nameController,
                                   textCapitalization: TextCapitalization.words,
                                   decoration: InputDecoration(
-                                    hintText: 'Enter your full name',
+                                    hintText: isHi ? 'अपना पूरा नाम लिखें' : 'Enter your full name',
                                     isDense: true,
                                     prefixIcon: const Icon(Icons.person_rounded, color: _purple, size: 18),
                                     filled: true,
@@ -1030,7 +1108,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                                 ),
                                 const SizedBox(height: 10),
 
-                                const Text('4-Digit Security PIN *', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5)),
+                                Text(l10n.regPinLabel, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5)),
                                 const SizedBox(height: 4),
                                 TextFormField(
                                   controller: _pinController,
@@ -1058,7 +1136,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                                 ),
                                 const SizedBox(height: 10),
 
-                                const Text('Target Stream / Exam', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5)),
+                                Text(l10n.regStreamLabel, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5)),
                                 const SizedBox(height: 4),
                                 DropdownButtonFormField<String>(
                                   value: _selectedStream,
@@ -1122,9 +1200,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                                             height: 20,
                                             child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.2),
                                           )
-                                        : const Text(
-                                            'Register & Access SmartDesk',
-                                            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
+                                        : Text(
+                                            l10n.regSubmit,
+                                            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
                                           ),
                                   ),
                                 ),

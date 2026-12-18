@@ -54,6 +54,7 @@ class SettingsProvider extends ChangeNotifier {
   String _ttsPreferredVoiceName = '';
   double _fontScale = 1.0;
   bool _fontScaleModified = false;
+  String _appLocaleCode = 'en';
 
   UserProfile get userProfile => _userProfile;
   String get assistantName => _assistantName;
@@ -64,6 +65,9 @@ class SettingsProvider extends ChangeNotifier {
   String get ttsPreferredLocale => _ttsPreferredLocale;
   String get ttsPreferredVoiceName => _ttsPreferredVoiceName;
   double get fontScale => _fontScale;
+  String get appLocaleCode => _appLocaleCode;
+  Locale get appLocale => Locale(_appLocaleCode);
+  bool get isHindi => _appLocaleCode == 'hi';
 
   bool get isAiEnabled => _isAiEnabled;
   String get aiProvider => _aiProvider;
@@ -184,15 +188,15 @@ class SettingsProvider extends ChangeNotifier {
     _aiProvider = prefs.getString('aiProvider') ?? AiService.providerGemini;
 
     final savedGemini = prefs.getString('geminiApiKey');
-    if (savedGemini != null && savedGemini.trim().isNotEmpty) {
-      _geminiApiKey = savedGemini.trim();
+    if (prefs.containsKey('geminiApiKey')) {
+      _geminiApiKey = (savedGemini ?? '').trim();
     } else {
       _geminiApiKey = defaultGeminiApiKey;
     }
 
     final savedOpenai = prefs.getString('openaiApiKey');
-    if (savedOpenai != null && savedOpenai.trim().isNotEmpty) {
-      _openaiApiKey = savedOpenai.trim();
+    if (prefs.containsKey('openaiApiKey')) {
+      _openaiApiKey = (savedOpenai ?? '').trim();
     } else {
       try {
         _openaiApiKey = utf8.decode(base64.decode('c2stcHJvai1EVDdFOGpnaktsUTEzZ2JJM0ZpSUlvS1JyQmZqWTdTUHp5NHlDeUFQRk5SWGtYbEZ0eWJ2ZVhwSWhmcXloajZwMGJ6TGpkejY4alQzQmxia0ZKTS1leEVscERjanRfY3JMejFlUnpoWnU1Wmo1UUpUYWZmbjY5Um03d1BfbnJ6R3dPY0otcmQzV3JIeHJlNDJvby12UjRWV2pna0E='));
@@ -204,8 +208,8 @@ class SettingsProvider extends ChangeNotifier {
     _claudeApiKey = prefs.getString('claudeApiKey') ?? '';
 
     final savedDeepseek = prefs.getString('deepseekApiKey');
-    if (savedDeepseek != null && savedDeepseek.trim().isNotEmpty) {
-      _deepseekApiKey = savedDeepseek.trim();
+    if (prefs.containsKey('deepseekApiKey')) {
+      _deepseekApiKey = (savedDeepseek ?? '').trim();
     } else {
       try {
         _deepseekApiKey = utf8.decode(base64.decode('c2stYmI3YWE2NzgwNzUxNDIxZDhiYzI3ZWQxZDdlZGJkZDM='));
@@ -214,9 +218,9 @@ class SettingsProvider extends ChangeNotifier {
       }
     }
 
-    _aiModel = prefs.getString('aiModel') ?? 'gemini-3.5-flash-lite';
-    if (_aiModel.isEmpty || _aiModel.contains('1.5') || _aiModel.contains('2.0') || _aiModel.contains('2.5')) {
-      _aiModel = 'gemini-3.5-flash-lite';
+    _aiModel = (prefs.getString('aiModel') ?? '').trim();
+    if (_aiModel.isEmpty) {
+      _aiModel = AiService.getDefaultModel(_aiProvider);
     }
     _aiFlashcardCount = prefs.getInt('aiFlashcardCount') ?? 5;
     _isAiQuizEnabled = prefs.getBool('isAiQuizEnabled') ?? true;
@@ -264,7 +268,20 @@ class SettingsProvider extends ChangeNotifier {
     if (!_fontScaleModified) {
       _fontScale = (prefs.getDouble('app_font_scale') ?? 1.0).clamp(0.85, 1.30);
     }
+    final savedLocale = (prefs.getString('appLocaleCode') ?? 'en').trim().toLowerCase();
+    _appLocaleCode = savedLocale == 'hi' ? 'hi' : 'en';
     _isInitialized = true;
+    notifyListeners();
+  }
+
+  Future<void> reloadFromPrefs() => _loadFromPrefs();
+
+  Future<void> setAppLocale(String code) async {
+    final normalized = code.trim().toLowerCase() == 'hi' ? 'hi' : 'en';
+    if (_appLocaleCode == normalized) return;
+    _appLocaleCode = normalized;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('appLocaleCode', normalized);
     notifyListeners();
   }
 
@@ -364,9 +381,7 @@ class SettingsProvider extends ChangeNotifier {
   }
 
   Future<void> clearRegistration() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('user_profile_data');
-    await prefs.setBool('isRegistered', false);
+    await UserProfileRepo().clearProfile();
     _userProfile = UserProfile(isRegistered: false);
     _isAppUnlocked = false;
     notifyListeners();

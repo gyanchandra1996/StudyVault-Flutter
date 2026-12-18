@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 import '../providers/settings_provider.dart';
 import '../models/user_profile.dart';
+import '../theme/app_design.dart';
 import '../widgets/backup_restore_modal.dart';
 import '../widgets/master_control_section.dart';
 import 'settings_screen.dart';
@@ -296,15 +297,14 @@ class DigiProfileScreen extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final profile = settings.userProfile;
 
-    const primaryBlue = Color(0xFF5B3DF5);
-    const brightBlue = Color(0xFF8B5CF6);
+    const primaryBlue = AppDesign.primary;
 
     final bool hasValidPic = profile.profilePicturePath.isNotEmpty &&
         !kIsWeb &&
         File(profile.profilePicturePath).existsSync();
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F5FF),
+      backgroundColor: isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
       body: SingleChildScrollView(
         child: Column(
           children: [
@@ -314,7 +314,7 @@ class DigiProfileScreen extends StatelessWidget {
               padding: const EdgeInsets.only(top: 48, bottom: 24, left: 16, right: 16),
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [primaryBlue, brightBlue],
+                  colors: AppDesign.heroGradient,
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -440,13 +440,13 @@ class DigiProfileScreen extends StatelessWidget {
                     child: OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size.fromHeight(44),
-                        side: const BorderSide(color: Color(0xFF5B3DF5)),
+                        side: const BorderSide(color: AppDesign.primary),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
-                      icon: const Icon(Icons.edit, size: 16, color: Color(0xFF5B3DF5)),
+                      icon: const Icon(Icons.edit, size: 16, color: AppDesign.primary),
                       label: const Text(
                         'Update Profile',
-                        style: TextStyle(color: Color(0xFF5B3DF5), fontWeight: FontWeight.bold),
+                        style: TextStyle(color: AppDesign.primary, fontWeight: FontWeight.bold),
                       ),
                       onPressed: () => _showEditProfileDialog(context, settings),
                     ),
@@ -455,13 +455,13 @@ class DigiProfileScreen extends StatelessWidget {
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(120, 44),
-                      side: const BorderSide(color: Color(0xFF2563EB)),
+                      side: const BorderSide(color: AppDesign.blueAccent),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
-                    icon: const Icon(Icons.add_a_photo, size: 16, color: Color(0xFF2563EB)),
+                    icon: const Icon(Icons.add_a_photo, size: 16, color: AppDesign.blueAccent),
                     label: const Text(
                       'Photo',
-                      style: TextStyle(color: Color(0xFF2563EB), fontWeight: FontWeight.bold),
+                      style: TextStyle(color: AppDesign.blueAccent, fontWeight: FontWeight.bold),
                     ),
                     onPressed: () => _pickAndSetProfilePicture(context, settings),
                   ),
@@ -494,10 +494,10 @@ class DigiProfileScreen extends StatelessWidget {
                     secondary: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: Colors.indigo.withOpacity(0.12),
+                        color: AppDesign.primary.withOpacity(0.12),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(Icons.dark_mode, color: Colors.indigo),
+                      child: const Icon(Icons.dark_mode, color: AppDesign.primary),
                     ),
                     value: settings.isDarkMode,
                     activeColor: const Color(0xFF5B3DF5),
@@ -542,7 +542,7 @@ class DigiProfileScreen extends StatelessWidget {
                     ),
                     const Divider(height: 1),
                     ListTile(
-                      leading: const Icon(Icons.settings, color: Colors.blueGrey),
+                      leading: const Icon(Icons.settings, color: AppDesign.textSecondary),
                       title: const Text('Advanced Settings & AI Key', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () {

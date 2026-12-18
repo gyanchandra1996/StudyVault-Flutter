@@ -446,16 +446,6 @@ class OfflineQuizGenerator {
       subject: 'Math',
     ),
     QuizQuestion(
-      questionText: '\'सूर्योदय\' शब्द का सही संधि विच्छेद क्या होगा?',
-      optionA: 'सूर्य + दय',
-      optionB: 'सूर्य + उदय',
-      optionC: 'सूर्यो + दय',
-      optionD: 'सूर + उदय',
-      correctOptionIndex: 1,
-      explanation: 'सूर्य + उदय = सूर्योदय। इसमें अ/आ + उ = ओ (गुण स्वर संधि) का नियम लागू होता है।',
-      subject: 'Hindi',
-    ),
-    QuizQuestion(
       questionText: '\'त्रिफला\' शब्द में कौन सा समास है?',
       optionA: 'तत्पुरुष समास',
       optionB: 'द्वंद्व समास',
@@ -677,55 +667,57 @@ class OfflineQuizGenerator {
   }) {
     final lowerTopic = topic.toLowerCase();
     final lowerCat = (category ?? '').toLowerCase();
+    final combined = '$lowerTopic $lowerCat';
 
-    // Check matching subjects
+    bool hasWord(String word) => RegExp('(^|[^a-z])$word([^a-z]|\$)').hasMatch(combined);
+
+    // Check matching subjects with word-boundary awareness (prevent 'polity' matching 'it', 'geometry' matching 'geo')
     List<QuizQuestion> matched = [];
 
-    if (lowerTopic.contains('polity') || lowerTopic.contains('constitution') || lowerTopic.contains('संविधान') || lowerCat.contains('polity')) {
+    if (hasWord('polity') || lowerTopic.contains('constitution') || lowerCat.contains('constitution') || combined.contains('संविधान')) {
       matched.addAll(_allCuratedQuestions.where((q) => q.subject == 'Polity'));
     }
-    if (lowerTopic.contains('history') || lowerTopic.contains('इतिहास') || lowerTopic.contains('ancient') || lowerTopic.contains('modern') || lowerCat.contains('history')) {
+    if (hasWord('history') || combined.contains('इतिहास') || hasWord('ancient') || hasWord('modern')) {
       matched.addAll(_allCuratedQuestions.where((q) => q.subject == 'History'));
     }
-    if (lowerTopic.contains('geo') || lowerTopic.contains('भूगोल') || lowerTopic.contains('river') || lowerCat.contains('geo')) {
+    if (hasWord('geography') || hasWord('geo') || combined.contains('भूगोल') || hasWord('river') || hasWord('rivers')) {
       matched.addAll(_allCuratedQuestions.where((q) => q.subject == 'Geography'));
     }
-    if (lowerTopic.contains('sci') || lowerTopic.contains('विज्ञान') || lowerTopic.contains('physics') || lowerTopic.contains('bio') || lowerTopic.contains('chem') || lowerCat.contains('sci')) {
+    if (hasWord('science') || hasWord('sci') || combined.contains('विज्ञान') || hasWord('physics') || hasWord('biology') || hasWord('bio') || hasWord('chemistry') || hasWord('chem')) {
       matched.addAll(_allCuratedQuestions.where((q) => q.subject == 'Science'));
     }
-    if (lowerTopic.contains('math') || lowerTopic.contains('aptitude') || lowerTopic.contains('गणित') || lowerCat.contains('math')) {
+    if (hasWord('math') || hasWord('maths') || hasWord('mathematics') || hasWord('aptitude') || hasWord('geometry') || hasWord('algebra') || combined.contains('गणित')) {
       matched.addAll(_allCuratedQuestions.where((q) => q.subject == 'Math'));
     }
-    if (lowerTopic.contains('reasoning') || lowerTopic.contains('तर्क') || lowerTopic.contains('logic') || lowerCat.contains('reasoning')) {
+    if (hasWord('reasoning') || combined.contains('तर्क') || hasWord('logic')) {
       matched.addAll(_allCuratedQuestions.where((q) => q.subject == 'Reasoning'));
     }
-    if (lowerTopic.contains('hindi') || lowerTopic.contains('हिंदी') || lowerTopic.contains('व्याकरण') || lowerCat.contains('hindi')) {
+    if (hasWord('hindi') || combined.contains('हिंदी') || combined.contains('व्याकरण')) {
       matched.addAll(_allCuratedQuestions.where((q) => q.subject == 'Hindi'));
     }
-    final isComputerOrDsa = lowerTopic.contains('computer') ||
-        lowerTopic.contains('data structure') ||
-        lowerTopic.contains('algorithm') ||
-        lowerTopic.contains('dsa') ||
-        lowerTopic.contains('stack') ||
-        lowerTopic.contains('queue') ||
-        lowerTopic.contains('tree') ||
-        lowerTopic.contains('graph') ||
-        lowerTopic.contains('array') ||
-        lowerTopic.contains('linked list') ||
-        lowerTopic.contains('sorting') ||
-        lowerTopic.contains('programming') ||
-        lowerTopic.contains('coding') ||
-        lowerTopic.contains('software') ||
-        lowerTopic.contains('it') ||
-        lowerTopic.contains('python') ||
-        lowerTopic.contains('java') ||
-        lowerTopic.contains('c++') ||
-        lowerTopic.contains('dbms') ||
-        lowerTopic.contains('database') ||
-        lowerCat.contains('computer') ||
-        lowerCat.contains('data structure') ||
-        lowerCat.contains('dsa') ||
-        lowerCat.contains('it');
+    final isComputerOrDsa = hasWord('computer') ||
+        combined.contains('data structure') ||
+        hasWord('algorithm') ||
+        hasWord('algorithms') ||
+        hasWord('dsa') ||
+        hasWord('stack') ||
+        hasWord('queue') ||
+        hasWord('tree') ||
+        hasWord('trees') ||
+        hasWord('graph') ||
+        hasWord('array') ||
+        combined.contains('linked list') ||
+        hasWord('sorting') ||
+        hasWord('programming') ||
+        hasWord('coding') ||
+        hasWord('software') ||
+        hasWord('it') ||
+        hasWord('python') ||
+        hasWord('java') ||
+        combined.contains('c++') ||
+        hasWord('dbms') ||
+        hasWord('database') ||
+        hasWord('os');
 
     if (isComputerOrDsa) {
       matched.addAll(_allCuratedQuestions.where((q) => q.subject == 'Computer' || q.subject == 'Data Structures'));

@@ -14,6 +14,8 @@ class EbookItem {
   final int isFavorite;
   final String notes;
   final int createdAt;
+  final int lastOpenedAt;
+  final String lastPosition;
 
   EbookItem({
     this.id,
@@ -29,7 +31,10 @@ class EbookItem {
     this.isFavorite = 0,
     this.notes = '',
     int? createdAt,
-  }) : createdAt = createdAt ?? DateTime.now().millisecondsSinceEpoch;
+    int? lastOpenedAt,
+    this.lastPosition = '',
+  })  : createdAt = createdAt ?? DateTime.now().millisecondsSinceEpoch,
+        lastOpenedAt = lastOpenedAt ?? 0;
 
   bool get isPdf => mediaType == 'pdf';
   bool get isImageBased => mediaType == 'image' || mediaType == 'image_book';
@@ -73,6 +78,8 @@ class EbookItem {
       'is_favorite': isFavorite,
       'notes': notes,
       'created_at': createdAt,
+      'last_opened_at': lastOpenedAt,
+      'last_position': lastPosition,
     };
   }
 
@@ -91,6 +98,8 @@ class EbookItem {
       isFavorite: (map['is_favorite'] as int?) ?? 0,
       notes: (map['notes'] as String?) ?? '',
       createdAt: map['created_at'] as int?,
+      lastOpenedAt: (map['last_opened_at'] as int?) ?? 0,
+      lastPosition: (map['last_position'] as String?) ?? '',
     );
   }
 
@@ -108,6 +117,8 @@ class EbookItem {
     int? isFavorite,
     String? notes,
     int? createdAt,
+    int? lastOpenedAt,
+    String? lastPosition,
   }) {
     return EbookItem(
       id: id ?? this.id,
@@ -123,6 +134,8 @@ class EbookItem {
       isFavorite: isFavorite ?? this.isFavorite,
       notes: notes ?? this.notes,
       createdAt: createdAt ?? this.createdAt,
+      lastOpenedAt: lastOpenedAt ?? this.lastOpenedAt,
+      lastPosition: lastPosition ?? this.lastPosition,
     );
   }
 }

@@ -184,7 +184,10 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
                                       MaterialPageRoute(
                                         builder: (_) => CategoryDetailScreen(category: cat),
                                       ),
-                                    ).then((_) => study.refreshRecentPdfs());
+                                    ).then((_) {
+                                      study.loadCategoriesForSelectedExam();
+                                      study.refreshRecentPdfs();
+                                    });
                                   },
                                   onLongPress: settings.canEdit
                                       ? () => _showEditCategoryDialog(context, study, cat)
@@ -246,7 +249,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
                                             ),
                                           ],
                                         ),
-                                        if (settings.canEdit)
+                                        if (settings.canEdit || settings.canDelete)
                                           Positioned(
                                             top: -6,
                                             right: -6,
@@ -261,11 +264,13 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
                                                 }
                                               },
                                               itemBuilder: (_) => [
-                                                const PopupMenuItem(value: 'edit', child: Text('Edit Category')),
-                                                const PopupMenuItem(
-                                                  value: 'delete',
-                                                  child: Text('Delete', style: TextStyle(color: Colors.red)),
-                                                ),
+                                                if (settings.canEdit)
+                                                  const PopupMenuItem(value: 'edit', child: Text('Edit Category')),
+                                                if (settings.canDelete)
+                                                  const PopupMenuItem(
+                                                    value: 'delete',
+                                                    child: Text('Delete', style: TextStyle(color: Colors.red)),
+                                                  ),
                                               ],
                                             ),
                                           ),
@@ -308,13 +313,14 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
                                       children: [
                                         if (settings.canEdit)
                                           IconButton(
-                                            icon: const Icon(Icons.edit_outlined, size: 19, color: Colors.blueGrey),
+                                            icon: const Icon(Icons.edit_outlined, size: 19, color: AppDesign.textSecondary),
                                             onPressed: () => _showEditCategoryDialog(context, study, cat),
                                           ),
-                                        IconButton(
-                                          icon: const Icon(Icons.delete_outline, size: 20, color: Colors.redAccent),
-                                          onPressed: () => _confirmDeleteCategory(context, study, cat),
-                                        ),
+                                        if (settings.canDelete)
+                                          IconButton(
+                                            icon: const Icon(Icons.delete_outline, size: 20, color: Colors.redAccent),
+                                            onPressed: () => _confirmDeleteCategory(context, study, cat),
+                                          ),
                                         const Icon(Icons.chevron_right, color: Colors.grey),
                                       ],
                                     ),
@@ -324,7 +330,10 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
                                         MaterialPageRoute(
                                           builder: (_) => CategoryDetailScreen(category: cat),
                                         ),
-                                      ).then((_) => study.refreshRecentPdfs());
+                                      ).then((_) {
+                                        study.loadCategoriesForSelectedExam();
+                                        study.refreshRecentPdfs();
+                                      });
                                     },
                                   ),
                                 );

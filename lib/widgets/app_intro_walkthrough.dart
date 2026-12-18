@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../theme/app_design.dart';
 
 class AppIntroWalkthrough extends StatefulWidget {
   final VoidCallback onComplete;
@@ -35,7 +36,7 @@ class _AppIntroWalkthroughState extends State<AppIntroWalkthrough> {
       'title': 'All-in-One Study Dashboard',
       'subtitle': 'Streak & Reading Tracker',
       'icon': Icons.dashboard,
-      'color': Colors.indigo,
+      'color': AppDesign.primary,
       'description':
           'Track your daily reading habits, monitor streaks, and jump right back into your active study materials with 1-tap from the hero banner.',
     },
@@ -51,7 +52,7 @@ class _AppIntroWalkthroughState extends State<AppIntroWalkthrough> {
       'title': 'General AI Study Assistant',
       'subtitle': 'Ask Questions & Generate Notes',
       'icon': Icons.auto_awesome,
-      'color': Colors.purple,
+      'color': AppDesign.primaryLight,
       'description':
           'Ask any academic question, generate complete structured PDF study notes, and save instant explanations directly into your personal notes.',
     },

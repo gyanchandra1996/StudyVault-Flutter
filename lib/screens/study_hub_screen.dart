@@ -474,17 +474,9 @@ class _StudyHubScreenState extends State<StudyHubScreen>
     }
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF3F1FF),
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: isDark
-                ? const [Color(0xFF0F172A), Color(0xFF141D33)]
-                : const [Color(0xFFEAE7FF), Color(0xFFF5F3FF), Color(0xFFFAF9FF)],
-          ),
-        ),
+      backgroundColor: isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
+      body: SmartDeskBackdrop(
+        forceDark: isDark,
         child: SafeArea(
           bottom: false,
           child: Column(
@@ -704,26 +696,34 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  // Hero Banner: "Learn Smarter, Grow Better"
-                                  Container(
-                                    margin: const EdgeInsets.fromLTRB(14, 2, 14, 10),
-                                    padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
-                                    decoration: BoxDecoration(
-                                      gradient: const LinearGradient(
-                                        colors: [Color(0xFF4F46E5), Color(0xFF6D48F5), Color(0xFF8B5CF6)],
-                                        begin: Alignment.topLeft,
-                                        end: Alignment.bottomRight,
-                                      ),
-                                      borderRadius: BorderRadius.circular(20),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: AppDesign.primary.withOpacity(0.28),
-                                          blurRadius: 14,
-                                          offset: const Offset(0, 5),
+                                    // Hero Banner: "Learn Smarter, Grow Better"
+                                    Container(
+                                      margin: const EdgeInsets.fromLTRB(14, 2, 14, 10),
+                                      decoration: BoxDecoration(
+                                        gradient: const LinearGradient(
+                                          colors: AppDesign.heroGradient,
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
                                         ),
-                                      ],
-                                    ),
-                                    child: Row(
+                                        borderRadius: BorderRadius.circular(20),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: AppDesign.primary.withOpacity(0.28),
+                                            blurRadius: 14,
+                                            offset: const Offset(0, 5),
+                                          ),
+                                        ],
+                                      ),
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(20),
+                                        child: Stack(
+                                          children: [
+                                            const Positioned.fill(
+                                              child: CustomPaint(painter: SmartDeskHeroWavesPainter(withSkyline: false)),
+                                            ),
+                                            Padding(
+                                              padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+                                              child: Row(
                                       children: [
                                         Expanded(
                                           child: Column(
@@ -779,7 +779,11 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                                         _buildHeroIllustration(),
                                       ],
                                     ),
-                                  ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
 
                                   // Search Bar + Filter Button Row
                                   Padding(
@@ -933,9 +937,17 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                                           orElse: () => filteredCategories.first,
                                         );
                                         final subs = _subcategoriesMap[selectedCat.id] ?? [];
-                                        final visibleCats = filteredCategories.length > 7
-                                            ? filteredCategories.take(7).toList()
-                                            : filteredCategories;
+                                        final List<Category> visibleCats;
+                                        if (filteredCategories.length > 7) {
+                                          final firstSeven = filteredCategories.take(7).toList();
+                                          if (firstSeven.any((c) => c.id == selectedCat.id)) {
+                                            visibleCats = firstSeven;
+                                          } else {
+                                            visibleCats = [...filteredCategories.take(6), selectedCat];
+                                          }
+                                        } else {
+                                          visibleCats = filteredCategories;
+                                        }
                                         final totalGridItems = visibleCats.length + 1; // +1 for "More Categories"
 
                                         return Column(
@@ -1800,7 +1812,7 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                 ),
               ],
             ),
-            if (settings.canEdit)
+            if (settings.canEdit || settings.canDelete)
               Positioned(
                 top: -8,
                 right: -8,
@@ -1821,11 +1833,13 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                   },
                   itemBuilder: (_) => [
                     const PopupMenuItem(value: 'open', child: Text('Open Folder')),
-                    const PopupMenuItem(value: 'edit', child: Text('Edit Category')),
-                    const PopupMenuItem(
-                      value: 'delete',
-                      child: Text('Delete Category', style: TextStyle(color: Colors.red)),
-                    ),
+                    if (settings.canEdit)
+                      const PopupMenuItem(value: 'edit', child: Text('Edit Category')),
+                    if (settings.canDelete)
+                      const PopupMenuItem(
+                        value: 'delete',
+                        child: Text('Delete Category', style: TextStyle(color: Colors.red)),
+                      ),
                   ],
                 ),
               ),
@@ -1915,7 +1929,7 @@ class _StudyHubScreenState extends State<StudyHubScreen>
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF4F46E5).withOpacity(0.10),
+                  color: AppDesign.primary.withOpacity(0.10),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Text(
@@ -1923,11 +1937,11 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF4F46E5),
+                    color: AppDesign.primary,
                   ),
                 ),
               ),
-              if (settings.canEdit)
+              if (settings.canEdit || settings.canManageFolders || settings.canManageFiles || settings.canDelete)
                 PopupMenuButton<String>(
                   icon: const Icon(Icons.more_vert, size: 19, color: Colors.grey),
                   onSelected: (val) {
@@ -1948,15 +1962,17 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                   },
                   itemBuilder: (_) => [
                     const PopupMenuItem(value: 'open', child: Text('Open Category Folder')),
-                    const PopupMenuItem(value: 'edit', child: Text('Edit Category (Name / Icon / Image)')),
+                    if (settings.canEdit)
+                      const PopupMenuItem(value: 'edit', child: Text('Edit Category (Name / Icon / Image)')),
                     if (settings.canManageFolders)
                       const PopupMenuItem(value: 'add_sub', child: Text('Add Subcategory')),
                     if (settings.canManageFiles)
                       const PopupMenuItem(value: 'import_pdf', child: Text('Import Multiple PDFs')),
-                    const PopupMenuItem(
-                      value: 'delete',
-                      child: Text('Delete Category', style: TextStyle(color: Colors.red)),
-                    ),
+                    if (settings.canDelete)
+                      const PopupMenuItem(
+                        value: 'delete',
+                        child: Text('Delete Category', style: TextStyle(color: Colors.red)),
+                      ),
                   ],
                 ),
             ],
@@ -1972,7 +1988,7 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                   _buildCompactPanelChip(
                     icon: Icons.create_new_folder_outlined,
                     label: '+ Subcategory',
-                    color: const Color(0xFF4F46E5),
+                    color: AppDesign.primary,
                     onTap: () => _showAddSubcategoryDialog(cat),
                   ),
                   const SizedBox(width: 6),
@@ -1981,7 +1997,7 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                   _buildCompactPanelChip(
                     icon: Icons.upload_file_outlined,
                     label: 'Import PDFs',
-                    color: Colors.teal,
+                    color: AppDesign.greenAccent,
                     onTap: () => _importPdfIntoCategory(cat),
                   ),
                   const SizedBox(width: 6),
@@ -1990,7 +2006,7 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                   _buildCompactPanelChip(
                     icon: Icons.auto_awesome,
                     label: 'AI Quiz',
-                    color: Colors.purple,
+                    color: AppDesign.primaryLight,
                     onTap: () {
                       showDialog(
                         context: context,
@@ -2009,7 +2025,7 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                   _buildCompactPanelChip(
                     icon: Icons.table_chart_outlined,
                     label: 'Import CSV',
-                    color: Colors.blueGrey,
+                    color: AppDesign.orangeAccent,
                     onTap: () {
                       showDialog(
                         context: context,
@@ -2027,7 +2043,7 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                 _buildCompactPanelChip(
                   icon: Icons.folder_open_rounded,
                   label: 'Open Folder',
-                  color: const Color(0xFF2563EB),
+                  color: AppDesign.blueAccent,
                   onTap: () {
                     Navigator.push(
                       context,
@@ -2166,13 +2182,13 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                                   decoration: BoxDecoration(
-                                    color: Colors.indigo.withOpacity(0.10),
+                                    color: AppDesign.primary.withOpacity(0.10),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Icon(
                                     isSubExpanded ? Icons.expand_less : Icons.expand_more,
                                     size: 16,
-                                    color: Colors.indigo,
+                                    color: AppDesign.primary,
                                   ),
                                 ),
                               ),
@@ -2200,10 +2216,10 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                               child: Icon(
                                 Icons.chevron_right_rounded,
                                 size: 16,
-                                color: isDark ? Colors.white70 : const Color(0xFF4F46E5),
+                                color: isDark ? Colors.white70 : AppDesign.primary,
                               ),
                             ),
-                            if (settings.canEdit)
+                            if (settings.canEdit || settings.canManageFolders || settings.canDelete)
                               PopupMenuButton<String>(
                                 icon: Icon(Icons.more_vert, size: 16, color: Colors.grey.shade500),
                                 padding: EdgeInsets.zero,
@@ -2216,13 +2232,16 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                                     _confirmDeleteCategory(sub, isSubcategory: true);
                                   }
                                 },
-                                itemBuilder: (_) => const [
-                                  PopupMenuItem(value: 'edit', child: Text('Edit Subcategory')),
-                                  PopupMenuItem(value: 'add_topic', child: Text('Add Nested Topic')),
-                                  PopupMenuItem(
-                                    value: 'delete',
-                                    child: Text('Delete', style: TextStyle(color: Colors.red)),
-                                  ),
+                                itemBuilder: (_) => [
+                                  if (settings.canEdit)
+                                    const PopupMenuItem(value: 'edit', child: Text('Edit Subcategory')),
+                                  if (settings.canManageFolders)
+                                    const PopupMenuItem(value: 'add_topic', child: Text('Add Nested Topic')),
+                                  if (settings.canDelete)
+                                    const PopupMenuItem(
+                                      value: 'delete',
+                                      child: Text('Delete', style: TextStyle(color: Colors.red)),
+                                    ),
                                 ],
                               ),
                           ],
@@ -2253,16 +2272,16 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                                 decoration: BoxDecoration(
-                                  color: Colors.indigo.withOpacity(0.08),
+                                  color: AppDesign.primary.withOpacity(0.08),
                                   borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: Colors.indigo.withOpacity(0.22)),
+                                  border: Border.all(color: AppDesign.primary.withOpacity(0.22)),
                                 ),
                                 child: Text(
                                   '${topic.title} (${tStats.pdfCount} 📄 • ${tStats.questionCount} Qs)',
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
-                                    color: isDark ? Colors.indigo.shade200 : Colors.indigo.shade900,
+                                    color: isDark ? AppDesign.primarySoft : AppDesign.primaryDeep,
                                   ),
                                 ),
                               ),
@@ -2282,22 +2301,32 @@ class _StudyHubScreenState extends State<StudyHubScreen>
             width: double.infinity,
             child: InkWell(
               borderRadius: BorderRadius.circular(14),
-              onTap: () => _showStartPracticeQuiz(
-                customQuestions: catQuestions.isNotEmpty ? catQuestions : _allQuestions,
-                titlePrefix: cat.title,
-              ),
+              onTap: () {
+                if (catQuestions.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('No questions in "${cat.title}" yet. Import CSV/Excel or generate with AI!'),
+                    ),
+                  );
+                  return;
+                }
+                _showStartPracticeQuiz(
+                  customQuestions: catQuestions,
+                  titlePrefix: cat.title,
+                );
+              },
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFF4F46E5), Color(0xFF7C3AED)],
+                    colors: AppDesign.primaryGradient,
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
                   ),
                   borderRadius: BorderRadius.circular(14),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF6366F1).withOpacity(0.32),
+                      color: AppDesign.primary.withOpacity(0.32),
                       blurRadius: 10,
                       offset: const Offset(0, 4),
                     ),

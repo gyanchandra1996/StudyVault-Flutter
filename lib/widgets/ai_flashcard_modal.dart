@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../providers/settings_provider.dart';
 import '../services/ai_service.dart';
 import '../database/flashcard_repo.dart';
+import '../theme/app_design.dart';
 
 class AiFlashcardModal extends StatefulWidget {
   final VoidCallback onGenerated;
@@ -54,8 +55,8 @@ class _AiFlashcardModalState extends State<AiFlashcardModal> {
     }
 
     final settings = Provider.of<SettingsProvider>(context, listen: false);
-    if (!settings.isAiEnabled) {
-      setState(() => _errorMessage = 'Please enable AI in Settings first.');
+    if (!settings.isAiEnabled || !settings.isAiFlashcardsEnabled) {
+      setState(() => _errorMessage = 'Please enable AI & AI Flashcards in Settings first.');
       return;
     }
     if (settings.activeApiKey.trim().isEmpty) {
@@ -81,11 +82,18 @@ class _AiFlashcardModalState extends State<AiFlashcardModal> {
       );
 
       if (mounted) {
-        setState(() {
-          _generatedCards = cards;
-          _selectedIndices.addAll(List.generate(cards.length, (i) => i));
-          _isLoading = false;
-        });
+        if (cards.isEmpty) {
+          setState(() {
+            _errorMessage = 'AI returned 0 valid flashcards for "$topic". Please refine your topic and retry.';
+            _isLoading = false;
+          });
+        } else {
+          setState(() {
+            _generatedCards = cards;
+            _selectedIndices.addAll(List.generate(cards.length, (i) => i));
+            _isLoading = false;
+          });
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -104,10 +112,14 @@ class _AiFlashcardModalState extends State<AiFlashcardModal> {
     for (final index in _selectedIndices) {
       if (index < _generatedCards.length) {
         final card = _generatedCards[index];
+        final rawCat = _topicController.text.trim();
+        final cleanCat = rawCat.isEmpty
+            ? 'AI Deck'
+            : (rawCat.length > 36 ? '${rawCat.substring(0, 36).trim()}...' : rawCat);
         await _flashcardRepo.addFlashcard(
           question: card['question']!,
           answer: card['answer']!,
-          category: _topicController.text.trim().isNotEmpty ? _topicController.text.trim() : 'AI Deck',
+          category: cleanCat,
         );
         savedCount++;
       }
@@ -160,8 +172,8 @@ class _AiFlashcardModalState extends State<AiFlashcardModal> {
                 children: [
                   CircleAvatar(
                     radius: 18,
-                    backgroundColor: Colors.purple.withOpacity(0.18),
-                    child: const Icon(Icons.style, color: Colors.purple, size: 20),
+                    backgroundColor: AppDesign.primaryLight.withOpacity(0.18),
+                    child: const Icon(Icons.style, color: AppDesign.primaryLight, size: 20),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -276,7 +288,7 @@ class _AiFlashcardModalState extends State<AiFlashcardModal> {
                               ),
                               Text(
                                 '$_count Cards to Generate',
-                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.purple.shade700),
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppDesign.primary),
                               ),
                             ],
                           ),
@@ -289,7 +301,7 @@ class _AiFlashcardModalState extends State<AiFlashcardModal> {
                               return ChoiceChip(
                                 label: Text('$c Cards', style: TextStyle(fontSize: 12, color: isSelected ? Colors.white : null)),
                                 selected: isSelected,
-                                selectedColor: Colors.purple,
+                                selectedColor: AppDesign.primary,
                                 onSelected: (_) => setState(() => _count = c),
                               );
                             }).toList(),
@@ -304,7 +316,7 @@ class _AiFlashcardModalState extends State<AiFlashcardModal> {
                         height: 46,
                         child: ElevatedButton.icon(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.purple,
+                            backgroundColor: AppDesign.primary,
                             foregroundColor: Colors.white,
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                           ),
@@ -356,11 +368,11 @@ class _AiFlashcardModalState extends State<AiFlashcardModal> {
                             margin: const EdgeInsets.only(bottom: 8),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10),
-                              side: BorderSide(color: isSelected ? Colors.purple : Colors.grey.shade300),
+                              side: BorderSide(color: isSelected ? AppDesign.primary : Colors.grey.shade300),
                             ),
                             child: CheckboxListTile(
                               value: isSelected,
-                              activeColor: Colors.purple,
+                              activeColor: AppDesign.primary,
                               onChanged: (val) {
                                 setState(() {
                                   if (val == true) {
@@ -399,7 +411,7 @@ class _AiFlashcardModalState extends State<AiFlashcardModal> {
                           Expanded(
                             child: ElevatedButton.icon(
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.purple,
+                                backgroundColor: AppDesign.primary,
                                 foregroundColor: Colors.white,
                               ),
                               icon: const Icon(Icons.check),
@@ -433,7 +445,7 @@ class _AiFlashcardModalState extends State<AiFlashcardModal> {
                     const SizedBox(
                       width: 46,
                       height: 46,
-                      child: CircularProgressIndicator(color: Colors.purple, strokeWidth: 3.5),
+                      child: CircularProgressIndicator(color: AppDesign.primary, strokeWidth: 3.5),
                     ),
                     const SizedBox(height: 18),
                     Text(

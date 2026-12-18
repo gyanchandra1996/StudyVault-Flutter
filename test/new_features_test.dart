@@ -75,8 +75,8 @@ void main() {
   });
 
   test('AudioRecorderService formats duration cleanly', () {
-    expect(AudioRecorderService.formatDuration(0), '00:00');
-    expect(AudioRecorderService.formatDuration(65000), '01:05');
+    expect(AudioRecorderService.formatDuration(0), '00:00:00');
+    expect(AudioRecorderService.formatDuration(65000), '00:01:05');
   });
 
   testWidgets('RegistrationScreen renders dark onboarding showcase and transitions to form', (tester) async {

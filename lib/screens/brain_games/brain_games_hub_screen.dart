@@ -12,6 +12,7 @@ import 'study_spinner_game.dart';
 import 'game_2048.dart';
 import 'simon_sequence_game.dart';
 import 'reasoning_zone_screen.dart';
+import 'gk_zone_screen.dart';
 import '../../theme/app_design.dart';
 
 class BrainGamesHubScreen extends StatelessWidget {
@@ -35,7 +36,7 @@ class BrainGamesHubScreen extends StatelessWidget {
         'subtitle': 'Find numbers 1 to 25 sequentially as fast as possible',
         'benefit': 'Expands peripheral vision & reading comprehension speed',
         'icon': Icons.grid_on_rounded,
-        'color': Colors.indigo,
+        'color': AppDesign.primary,
         'screen': const SchulteGridGame(),
       },
       {
@@ -43,7 +44,7 @@ class BrainGamesHubScreen extends StatelessWidget {
         'subtitle': 'Flip & match study mnemonics and exam icons in minimum moves',
         'benefit': 'Enhances working memory & formula retention',
         'icon': Icons.psychology_rounded,
-        'color': Colors.purple,
+        'color': AppDesign.primaryLight,
         'screen': const MemoryMatchGame(),
       },
       {
@@ -59,7 +60,7 @@ class BrainGamesHubScreen extends StatelessWidget {
         'subtitle': 'Unscramble high-yield exam vocabulary and technical terms',
         'benefit': 'Sharpens verbal aptitude, term recall & spelling agility',
         'icon': Icons.spellcheck_rounded,
-        'color': Colors.deepPurple,
+        'color': AppDesign.primaryLight,
         'screen': const WordScrambleGame(),
       },
       {
@@ -75,7 +76,7 @@ class BrainGamesHubScreen extends StatelessWidget {
         'subtitle': 'Identify the missing symbol in 3×3 logic and reasoning grids',
         'benefit': 'Essential for non-verbal reasoning in UPSC, SSC & Railways',
         'icon': Icons.extension_rounded,
-        'color': const Color(0xFF6366F1),
+        'color': AppDesign.primary,
         'screen': const PatternMatrixGame(),
       },
       {
@@ -134,19 +135,19 @@ class BrainGamesHubScreen extends StatelessWidget {
               gradient: LinearGradient(
                 colors: isDark
                     ? [const Color(0xFF1E1B4B), const Color(0xFF0F172A)]
-                    : [Colors.indigo.shade50, Colors.white],
+                    : [AppDesign.purpleBg, Colors.white],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.indigo.withOpacity(0.2)),
+              border: Border.all(color: AppDesign.primary.withOpacity(0.2)),
             ),
             child: Row(
               children: [
                 CircleAvatar(
                   radius: 28,
-                  backgroundColor: Colors.indigo.withOpacity(0.18),
-                  child: const Icon(Icons.psychology, color: Colors.indigo, size: 36),
+                  backgroundColor: AppDesign.primary.withOpacity(0.18),
+                  child: const Icon(Icons.psychology, color: AppDesign.primary, size: 36),
                 ),
                 const SizedBox(width: 14),
                 const Expanded(
@@ -169,6 +170,66 @@ class BrainGamesHubScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
+
+          // GK Games Zone Entry Card (Hindi + English, 8 Categories + CSV/XLSX/JSON Import)
+          InkWell(
+            borderRadius: BorderRadius.circular(AppDesign.cardRadius),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const GkZoneScreen()),
+              );
+            },
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF059669), Color(0xFF0D9488)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(AppDesign.cardRadius),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF059669).withOpacity(0.24),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.18),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Icon(Icons.public_rounded, color: Colors.white, size: 26),
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'GK Games Zone (हिंदी + English)',
+                          style: TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w800),
+                        ),
+                        SizedBox(height: 3),
+                        Text(
+                          'इतिहास, भूगोल, विज्ञान, संविधान, खेल, करेंट अफेयर्स & CSV/XLSX/JSON Import',
+                          style: TextStyle(color: Colors.white70, fontSize: 11, height: 1.25),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 16),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
 
           // Reasoning Game Zone Entry Card (20 Interactive Games)
           InkWell(

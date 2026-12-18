@@ -55,8 +55,10 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
         category: 'General',
         isNotificationEnabled: true,
       );
-      await _repo.insertReminder(legacy);
-      list.add(legacy);
+      final insertedId = await _repo.insertReminder(legacy);
+      final saved = legacy.copyWith(id: insertedId);
+      list.add(saved);
+      await NotificationService.instance.scheduleExamReminder(saved);
     }
 
     if (mounted) {
@@ -78,6 +80,12 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
     final nameController = TextEditingController(text: existing?.title ?? '');
     final scoreController = TextEditingController(text: existing?.targetScore ?? '');
     String category = existing?.category ?? 'General';
+    String reminderTimeStr = existing?.reminderTime ?? '08:00';
+    final timeParts = reminderTimeStr.split(':');
+    TimeOfDay selectedReminderTime = TimeOfDay(
+      hour: timeParts.isNotEmpty ? (int.tryParse(timeParts[0]) ?? 8).clamp(0, 23) : 8,
+      minute: timeParts.length > 1 ? (int.tryParse(timeParts[1]) ?? 0).clamp(0, 59) : 0,
+    );
     bool isNotification = existing?.isNotificationEnabled ?? true;
 
     DateTime selectedDate = existing != null
@@ -155,7 +163,7 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                               DateFormat('EEEE, dd MMMM yyyy').format(selectedDate),
                               style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                             ),
-                            const Icon(Icons.calendar_today, size: 18, color: Colors.indigo),
+                            const Icon(Icons.calendar_today, size: 18, color: AppDesign.primary),
                           ],
                         ),
                       ),
@@ -183,13 +191,52 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                       ],
                     ),
                     const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      value: ['General', 'UPSC', 'SSC', 'Banking', 'State PCS', 'University', 'Other'].contains(category)
+                          ? category
+                          : 'General',
+                      decoration: const InputDecoration(
+                        labelText: 'Exam Category',
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                      items: ['General', 'UPSC', 'SSC', 'Banking', 'State PCS', 'University', 'Other']
+                          .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                          .toList(),
+                      onChanged: (v) {
+                        if (v != null) setDialogState(() => category = v);
+                      },
+                    ),
+                    const SizedBox(height: 12),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       title: const Text('Daily Morning Reminder Alert', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                      subtitle: const Text('Sends a study countdown notification every morning', style: TextStyle(fontSize: 11)),
+                      subtitle: Text(
+                        isNotification
+                            ? 'Daily countdown alert at ${selectedReminderTime.format(dialogCtx)}'
+                            : 'Countdown notification is turned off',
+                        style: const TextStyle(fontSize: 11),
+                      ),
                       value: isNotification,
                       onChanged: (val) => setDialogState(() => isNotification = val),
                     ),
+                    if (isNotification)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: OutlinedButton.icon(
+                          icon: const Icon(Icons.access_time_rounded, size: 16),
+                          label: Text('Alert Time: ${selectedReminderTime.format(dialogCtx)}'),
+                          onPressed: () async {
+                            final picked = await showTimePicker(
+                              context: dialogCtx,
+                              initialTime: selectedReminderTime,
+                            );
+                            if (picked != null) {
+                              setDialogState(() => selectedReminderTime = picked);
+                            }
+                          },
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -203,7 +250,11 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                         await _repo.deleteReminder(existing.id!);
                         await NotificationService.instance.cancelExamReminder(existing.id!);
                       }
-                      Navigator.pop(dialogCtx);
+                      final remaining = await _repo.getAllReminders();
+                      if (remaining.isEmpty || settings.targetExamName == existing.title) {
+                        await settings.clearTargetExam();
+                      }
+                      if (dialogCtx.mounted) Navigator.pop(dialogCtx);
                       _loadReminders();
                     },
                   ),
@@ -223,29 +274,37 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                         : 'Target Exam';
                     final dateStr = DateFormat('yyyy-MM-dd').format(selectedDate);
 
+                    final formattedTime =
+                        '${selectedReminderTime.hour.toString().padLeft(2, '0')}:${selectedReminderTime.minute.toString().padLeft(2, '0')}';
+
                     final item = TargetExamReminder(
                       id: existing?.id,
                       title: name,
                       examDate: dateStr,
                       category: category,
                       targetScore: scoreController.text.trim(),
+                      reminderTime: formattedTime,
                       isNotificationEnabled: isNotification,
                       colorHex: '#6366F1',
                     );
 
+                    TargetExamReminder scheduledItem = item;
                     if (isEditing) {
                       await _repo.updateReminder(item);
                     } else {
                       final newId = await _repo.insertReminder(item);
+                      scheduledItem = item.copyWith(id: newId);
                       // Update settings provider primary target as well
                       settings.setTargetExam(name, dateStr);
                     }
 
                     if (isNotification) {
-                      await NotificationService.instance.scheduleExamReminder(item);
+                      await NotificationService.instance.scheduleExamReminder(scheduledItem);
+                    } else if (scheduledItem.id != null) {
+                      await NotificationService.instance.cancelExamReminder(scheduledItem.id!);
                     }
 
-                    Navigator.pop(dialogCtx);
+                    if (dialogCtx.mounted) Navigator.pop(dialogCtx);
                     _loadReminders();
                   },
                 ),
@@ -274,7 +333,7 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                   const Text('All Target Exam Reminders', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
                   if (Provider.of<SettingsProvider>(context, listen: false).canEdit)
                     IconButton(
-                      icon: const Icon(Icons.add_circle, color: Colors.indigo, size: 28),
+                      icon: const Icon(Icons.add_circle, color: AppDesign.primary, size: 28),
                       tooltip: 'Add Target Exam',
                       onPressed: () {
                         Navigator.pop(sheetCtx);
@@ -302,10 +361,10 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         tileColor: Colors.grey.withOpacity(0.08),
                         leading: CircleAvatar(
-                          backgroundColor: Colors.indigo.withOpacity(0.15),
+                          backgroundColor: AppDesign.primary.withOpacity(0.15),
                           child: Text(
                             days >= 0 ? '$days' : '✓',
-                            style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.indigo),
+                            style: const TextStyle(fontWeight: FontWeight.bold, color: AppDesign.primary),
                           ),
                         ),
                         title: Text(item.title, style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -421,17 +480,15 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
               final item = _reminders[idx];
               final days = item.daysRemaining;
 
-              final Color badgeColor;
+              final Color urgentAccent;
               if (days == 0) {
-                badgeColor = Colors.orange;
+                urgentAccent = Colors.orange;
               } else if (days < 0) {
-                badgeColor = Colors.grey;
+                urgentAccent = Colors.grey;
               } else if (days <= 14) {
-                badgeColor = const Color(0xFFDC2626);
-              } else if (days <= 60) {
-                badgeColor = const Color(0xFFD97706);
+                urgentAccent = const Color(0xFFDC2626);
               } else {
-                badgeColor = const Color(0xFF059669); // Emerald green like Image 1
+                urgentAccent = AppDesign.primary;
               }
 
               final DateTime? dateObj = DateTime.tryParse(item.examDate);
@@ -440,17 +497,27 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                 onTap: _showAllRemindersSheet,
                 borderRadius: BorderRadius.circular(AppDesign.innerRadius),
                 child: Container(
-                  padding: EdgeInsets.symmetric(horizontal: 10, vertical: isCompact ? 5.5 : 8),
-                  decoration: AppDesign.innerBoxDecoration(isDark),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isCompact ? 2 : 10,
+                    vertical: isCompact ? 3 : 8,
+                  ),
+                  decoration: isCompact
+                      ? null
+                      : AppDesign.innerBoxDecoration(isDark),
                   child: Row(
                     children: [
-                      // Compact Green/Colored Days Box
+                      // Soft Lavender Days Box matching Screenshot
                       Container(
-                        width: isCompact ? 40 : 46,
-                        height: isCompact ? 40 : 46,
+                        width: isCompact ? 46 : 48,
+                        height: isCompact ? 44 : 46,
                         decoration: BoxDecoration(
-                          color: badgeColor,
+                          color: isDark
+                              ? urgentAccent.withOpacity(0.22)
+                              : (days >= 0 && days <= 14 ? urgentAccent.withOpacity(0.12) : AppDesign.primarySoft),
                           borderRadius: BorderRadius.circular(AppDesign.badgeRadius),
+                          border: (days >= 0 && days <= 14)
+                              ? Border.all(color: urgentAccent.withOpacity(0.35), width: 1)
+                              : null,
                         ),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -458,19 +525,22 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                             Text(
                               days >= 0 ? '$days' : 'Done',
                               style: TextStyle(
-                                color: Colors.white,
-                                fontSize: isCompact ? 14 : 16,
+                                color: isDark
+                                    ? Colors.white
+                                    : (days >= 0 && days <= 14 ? urgentAccent : const Color(0xFF1E1B4B)),
+                                fontSize: isCompact ? 15 : 16,
                                 fontWeight: FontWeight.w800,
                                 height: 1.05,
                               ),
                             ),
                             Text(
-                              days >= 0 ? 'DAYS' : 'PAST',
+                              days >= 0 ? 'Days' : 'Past',
                               style: TextStyle(
-                                color: Colors.white70,
-                                fontSize: isCompact ? 7.5 : 8,
+                                color: isDark
+                                    ? Colors.white70
+                                    : (days >= 0 && days <= 14 ? urgentAccent : const Color(0xFF4C1D95)),
+                                fontSize: isCompact ? 8.5 : 8.5,
                                 fontWeight: FontWeight.w700,
-                                letterSpacing: 0.4,
                               ),
                             ),
                           ],
@@ -494,7 +564,7 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                             if (dateObj != null)
                               Row(
                                 children: [
-                                  const Icon(Icons.calendar_today_outlined, size: 10.5, color: AppDesign.textSecondary),
+                                  const Icon(Icons.calendar_today_rounded, size: 10.5, color: AppDesign.primary),
                                   const SizedBox(width: 4),
                                   Expanded(
                                     child: Text(
@@ -510,14 +580,9 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                         ),
                       ),
 
-                      // Vertical Divider + Streak Pill + Chevron (Exact Image 1)
+                      // Soft Lavender-Orange Streak Pill (Exact Reference Style)
                       if (_gamificationData != null) ...[
-                        Container(
-                          width: 1,
-                          height: isCompact ? 24 : 28,
-                          margin: const EdgeInsets.symmetric(horizontal: 6),
-                          color: isDark ? Colors.white12 : const Color(0xFFE2E0F0),
-                        ),
+                        const SizedBox(width: 6),
                         InkWell(
                           onTap: () async {
                             await showDialog(
@@ -527,37 +592,54 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                             final d = await GamificationService.getData();
                             if (mounted) setState(() => _gamificationData = d);
                           },
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(18),
                           child: Container(
-                            padding: EdgeInsets.symmetric(horizontal: isCompact ? 6 : 8, vertical: isCompact ? 3 : 4),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: isCompact ? 9 : 10,
+                              vertical: isCompact ? 5.5 : 6,
+                            ),
                             decoration: BoxDecoration(
-                              color: isDark ? Colors.orange.withOpacity(0.16) : AppDesign.orangeBg,
-                              borderRadius: BorderRadius.circular(12),
+                              color: isDark ? Colors.white.withOpacity(0.08) : const Color(0xFFF3EFFE),
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: isDark ? Colors.white12 : AppDesign.borderLight,
+                              ),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Text('🔥', style: TextStyle(fontSize: 10)),
-                                const SizedBox(width: 3),
+                                const Icon(
+                                  Icons.local_fire_department_rounded,
+                                  size: 14,
+                                  color: Color(0xFFF97316),
+                                ),
+                                const SizedBox(width: 4),
                                 Text(
                                   '${_gamificationData!.streakDays}d (L${_gamificationData!.level})',
-                                  style: const TextStyle(
-                                    fontSize: 9.5,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
                                     fontWeight: FontWeight.w700,
-                                    color: AppDesign.orangeAccent,
+                                    color: isDark ? Colors.white : const Color(0xFF1E1B4B),
                                   ),
+                                ),
+                                const SizedBox(width: 3),
+                                Icon(
+                                  Icons.chevron_right_rounded,
+                                  size: 14,
+                                  color: isDark ? Colors.white70 : const Color(0xFF475569),
                                 ),
                               ],
                             ),
                           ),
                         ),
+                      ] else ...[
+                        const SizedBox(width: 3),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 18,
+                          color: isDark ? Colors.white60 : const Color(0xFF475569),
+                        ),
                       ],
-                      const SizedBox(width: 3),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        size: 18,
-                        color: isDark ? Colors.white60 : const Color(0xFF475569),
-                      ),
                     ],
                   ),
                 ),

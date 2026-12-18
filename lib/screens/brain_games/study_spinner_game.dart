@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../theme/app_design.dart';
 
 class StudySpinnerGame extends StatefulWidget {
   const StudySpinnerGame({Key? key}) : super(key: key);
@@ -314,14 +315,14 @@ class _StudySpinnerGameState extends State<StudySpinnerGame> with SingleTickerPr
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const primaryBlue = Color(0xFF1E3A8A);
+    const primaryBlue = AppDesign.primary;
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+      backgroundColor: isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
       appBar: AppBar(
         title: const Text('Study Decision Spinner', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-        backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
-        foregroundColor: isDark ? Colors.white : const Color(0xFF1E3A8A),
+        backgroundColor: isDark ? AppDesign.cardDark : Colors.white,
+        foregroundColor: isDark ? Colors.white : AppDesign.primary,
         elevation: 0.5,
         actions: [
           if (_selectedModeIndex == 3)
@@ -396,7 +397,7 @@ class _StudySpinnerGameState extends State<StudySpinnerGame> with SingleTickerPr
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             gradient: const LinearGradient(
-                              colors: [Color(0xFF1E3A8A), Color(0xFF3B82F6)],
+                              colors: [AppDesign.primaryDeep, AppDesign.primaryLight],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                             ),

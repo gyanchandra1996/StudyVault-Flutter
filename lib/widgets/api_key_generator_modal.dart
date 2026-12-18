@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../providers/settings_provider.dart';
 import '../services/ai_service.dart';
+import '../theme/app_design.dart';
 
 class ApiKeyGeneratorModal extends StatefulWidget {
   final String? initialProvider;
@@ -57,9 +58,9 @@ class _ApiKeyGeneratorModalState extends State<ApiKeyGeneratorModal> {
     AiService.providerClaude: {
       'title': 'Anthropic Claude',
       'badge': 'PAID API',
-      'badgeColor': Colors.purple,
+      'badgeColor': AppDesign.primaryLight,
       'icon': Icons.psychology_outlined,
-      'color': Colors.purple,
+      'color': AppDesign.primaryLight,
       'url': 'https://console.anthropic.com/settings/keys',
       'steps': [
         '1. Tap "Open Key Generator" to visit Anthropic Console.',
@@ -72,9 +73,9 @@ class _ApiKeyGeneratorModalState extends State<ApiKeyGeneratorModal> {
     AiService.providerDeepSeek: {
       'title': 'DeepSeek AI',
       'badge': 'BUDGET API',
-      'badgeColor': Colors.blueGrey,
+      'badgeColor': AppDesign.textSecondary,
       'icon': Icons.code,
-      'color': Colors.indigo,
+      'color': AppDesign.primary,
       'url': 'https://platform.deepseek.com/api_keys',
       'steps': [
         '1. Tap "Open Key Generator" to open DeepSeek Open Platform.',

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import '../../theme/app_design.dart';
 
 class WordScrambleGame extends StatefulWidget {
   const WordScrambleGame({Key? key}) : super(key: key);
@@ -167,7 +168,7 @@ class _WordScrambleGameState extends State<WordScrambleGame> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Word Anagram Scramble', style: TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.deepPurple,
+        backgroundColor: AppDesign.primary,
         foregroundColor: Colors.white,
       ),
       body: _isGameOver
@@ -181,11 +182,11 @@ class _WordScrambleGameState extends State<WordScrambleGame> {
                     const SizedBox(height: 16),
                     const Text('Game Over!', style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
-                    Text('Final Score: $_score Points', style: const TextStyle(fontSize: 20, color: Colors.deepPurple, fontWeight: FontWeight.bold)),
+                    Text('Final Score: $_score Points', style: const TextStyle(fontSize: 20, color: AppDesign.primary, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 24),
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.deepPurple,
+                        backgroundColor: AppDesign.primary,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -209,14 +210,14 @@ class _WordScrambleGameState extends State<WordScrambleGame> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                         decoration: BoxDecoration(
-                          color: Colors.deepPurple.withOpacity(0.12),
+                          color: AppDesign.primary.withOpacity(0.12),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.timer, color: Colors.deepPurple, size: 18),
+                            const Icon(Icons.timer, color: AppDesign.primary, size: 18),
                             const SizedBox(width: 6),
-                            Text('$_timeLeft s', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.deepPurple)),
+                            Text('$_timeLeft s', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppDesign.primary)),
                           ],
                         ),
                       ),
@@ -249,12 +250,12 @@ class _WordScrambleGameState extends State<WordScrambleGame> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                     decoration: BoxDecoration(
-                      color: Colors.deepPurple.withOpacity(0.1),
+                      color: AppDesign.primary.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
                       _currentItem.category.toUpperCase(),
-                      style: const TextStyle(color: Colors.deepPurple, fontWeight: FontWeight.bold, fontSize: 11, letterSpacing: 1),
+                      style: const TextStyle(color: AppDesign.primary, fontWeight: FontWeight.bold, fontSize: 11, letterSpacing: 1),
                     ),
                   ),
 
@@ -312,9 +313,9 @@ class _WordScrambleGameState extends State<WordScrambleGame> {
                           width: 44,
                           height: 48,
                           decoration: BoxDecoration(
-                            color: hasChar ? Colors.deepPurple : (isDark ? const Color(0xFF1E293B) : Colors.grey.shade200),
+                            color: hasChar ? AppDesign.primary : (isDark ? AppDesign.cardDark : Colors.grey.shade200),
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: Colors.deepPurple.withOpacity(0.4), width: 1.5),
+                            border: Border.all(color: AppDesign.primary.withOpacity(0.4), width: 1.5),
                           ),
                           alignment: Alignment.center,
                           child: Text(
@@ -349,7 +350,7 @@ class _WordScrambleGameState extends State<WordScrambleGame> {
                               gradient: isUsed
                                   ? null
                                   : const LinearGradient(
-                                      colors: [Color(0xFF7C3AED), Color(0xFF6D28D9)],
+                                      colors: AppDesign.primaryGradient,
                                       begin: Alignment.topLeft,
                                       end: Alignment.bottomRight,
                                     ),
@@ -358,7 +359,7 @@ class _WordScrambleGameState extends State<WordScrambleGame> {
                               boxShadow: isUsed
                                   ? []
                                   : [
-                                      BoxShadow(color: Colors.deepPurple.withOpacity(0.3), blurRadius: 6, offset: const Offset(0, 3)),
+                                      BoxShadow(color: AppDesign.primary.withOpacity(0.3), blurRadius: 6, offset: const Offset(0, 3)),
                                     ],
                             ),
                             alignment: Alignment.center,
@@ -377,8 +378,8 @@ class _WordScrambleGameState extends State<WordScrambleGame> {
                   // Clear / Reset Action
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.deepPurple,
-                      side: const BorderSide(color: Colors.deepPurple),
+                      foregroundColor: AppDesign.primary,
+                      side: const BorderSide(color: AppDesign.primary),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
                     icon: const Icon(Icons.refresh),

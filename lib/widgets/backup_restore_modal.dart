@@ -1,17 +1,18 @@
-import 'dart:io';
-import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:open_file/open_file.dart';
 import 'package:provider/provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/study_provider.dart';
 import '../services/backup_service.dart';
 import '../services/share_service.dart';
+import '../theme/app_design.dart';
 
 class BackupRestoreModal extends StatefulWidget {
   final VoidCallback? onRestored;
 
-  const BackupRestoreModal({Key? key, this.onRestored}) : super(key: key);
+  const BackupRestoreModal({super.key, this.onRestored});
 
   @override
   State<BackupRestoreModal> createState() => _BackupRestoreModalState();
@@ -22,7 +23,10 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
   String? _statusMessage;
   bool _isSuccess = false;
   String? _lastExportedPath;
-  List<FileSystemEntity> _existingBackups = [];
+  bool _includeAudio = false;
+  bool _useEncryption = false;
+  final TextEditingController _passwordCtrl = TextEditingController();
+  List<BackupFileInfo> _existingBackups = [];
 
   @override
   void initState() {
@@ -30,33 +34,53 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
     _loadExistingBackups();
   }
 
+  @override
+  void dispose() {
+    _passwordCtrl.dispose();
+    super.dispose();
+  }
+
   Future<void> _loadExistingBackups() async {
-    final backups = await BackupService.listLocalBackups();
+    final backups = await BackupService.listBackupEntries();
     if (mounted) {
-      setState(() {
-        _existingBackups = backups;
-      });
+      setState(() => _existingBackups = backups);
     }
   }
 
   Future<void> _handleExport() async {
+    if (_useEncryption && _passwordCtrl.text.trim().length < 4) {
+      setState(() {
+        _isSuccess = false;
+        _statusMessage = 'Please enter a backup password of at least 4 characters.';
+      });
+      return;
+    }
+
     setState(() {
       _isProcessing = true;
-      _statusMessage = 'Creating study vault backup...';
+      _statusMessage = _includeAudio
+          ? 'Creating encrypted/zipped SmartDesk backup...'
+          : 'Creating SmartDesk backup...';
       _isSuccess = false;
     });
 
     try {
-      final file = await BackupService.exportBackup();
+      final file = await BackupService.exportBackup(
+        includeAudio: _includeAudio,
+        password: _useEncryption ? _passwordCtrl.text.trim() : null,
+      );
       final sizeKb = (await file.length()) / 1024;
+      if (!mounted) return;
       setState(() {
         _isProcessing = false;
         _isSuccess = true;
         _lastExportedPath = file.path;
-        _statusMessage = 'Backup created successfully (${sizeKb.toStringAsFixed(1)} KB)!\nSaved to: ${file.path}';
+        _statusMessage =
+            'Backup created (${sizeKb.toStringAsFixed(1)} KB)${_useEncryption ? " • Encrypted" : ""}!\nSaved to: ${file.path}';
       });
       await _loadExistingBackups();
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _isProcessing = false;
         _isSuccess = false;
@@ -65,40 +89,184 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
     }
   }
 
+  Future<void> _shareBackupFile(String filePath) async {
+    final isZip = filePath.toLowerCase().endsWith('.zip') || filePath.toLowerCase().endsWith('.sbak');
+    await ShareService.shareFile(
+      filePath,
+      title: 'SmartDesk StudyVault Backup',
+      mimeType: isZip ? 'application/zip' : 'application/json',
+    );
+  }
+
+  Future<void> _deleteBackupFile(BackupFileInfo info) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete Backup?'),
+        content: Text('Delete "${info.name}" (${info.formattedSize}) permanently from device storage?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) {
+      await BackupService.deleteBackup(info.path);
+      await _loadExistingBackups();
+    }
+  }
+
   Future<void> _handleRestore([String? directFilePath]) async {
     String? path = directFilePath;
     if (path == null) {
-      final result = await FilePicker.platform.pickFiles(
-        type: FileType.any,
-      );
+      final result = await FilePicker.platform.pickFiles(type: FileType.any);
       if (result == null || result.files.single.path == null) return;
       path = result.files.single.path!;
     }
 
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Row(
-          children: [
-            Icon(Icons.warning_amber_rounded, color: Colors.amber),
-            SizedBox(width: 8),
-            Text('Confirm Restore', style: TextStyle(fontSize: 16)),
+    var inspection = await BackupService.inspectBackup(path);
+    String? password;
+
+    if (inspection.needsPassword) {
+      if (!mounted) return;
+      final passCtrl = TextEditingController();
+      password = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Row(
+            children: [
+              Icon(Icons.lock_rounded, color: AppDesign.primary),
+              SizedBox(width: 8),
+              Text('Encrypted Backup'),
+            ],
+          ),
+          content: TextField(
+            controller: passCtrl,
+            obscureText: true,
+            autofocus: true,
+            decoration: const InputDecoration(
+              labelText: 'Enter Backup Password',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, passCtrl.text.trim()),
+              child: const Text('Decrypt & Preview'),
+            ),
           ],
         ),
-        content: const Text(
-          'Restoring will import categories, question banks, flashcards, and notes from this backup file. Existing duplicate records will be updated. Proceed?',
+      );
+      if (password == null || password.isEmpty) return;
+      inspection = await BackupService.inspectBackup(path, password: password);
+    }
+
+    if (!mounted) return;
+    if (!inspection.isValid || !inspection.checksumValid) {
+      setState(() {
+        _isSuccess = false;
+        _statusMessage = inspection.error ?? 'Backup integrity check failed.';
+      });
+      return;
+    }
+
+    final selectedCategories = <String>{
+      'profile_settings',
+      'study_notes',
+      'quizzes_games',
+      'reminders_alarms',
+      'reading_ebooks',
+      'utilities_qr',
+      if (inspection.mediaCount > 0) 'media_files',
+    };
+    bool replaceExisting = false;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlg) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          title: const Row(
+            children: [
+              Icon(Icons.verified_user_rounded, color: AppDesign.greenAccent),
+              SizedBox(width: 8),
+              Expanded(child: Text('Backup Integrity & Preview', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
+            ],
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Format v${inspection.version} • ${(inspection.fileSizeBytes / 1024).toStringAsFixed(1)} KB\n'
+                  'Exported: ${inspection.exportedAt.split("T").first}\n'
+                  'Records: ${inspection.totalRecords}${inspection.mediaCount > 0 ? " • Audio Files: ${inspection.mediaCount}" : ""}',
+                  style: const TextStyle(fontSize: 12, color: Colors.grey),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.amber.withOpacity(0.14),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Text(
+                    'Warning: Restoring data updates matching IDs in your database. Select what you want to restore:',
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                for (final entry in [
+                  ('profile_settings', 'User Profile & App Settings'),
+                  ('study_notes', 'Subjects, Notes, PDFs & Flashcards'),
+                  ('quizzes_games', 'Quizzes, GK & Reasoning Banks'),
+                  ('reminders_alarms', 'Reminders, Alarms & Exam Targets'),
+                  ('reading_ebooks', 'E-Books, History & Reading Progress'),
+                  ('utilities_qr', 'Saved QR Codes'),
+                  if (inspection.mediaCount > 0) ('media_files', 'Audio Recordings (${inspection.mediaCount})'),
+                ])
+                  CheckboxListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    value: selectedCategories.contains(entry.$1),
+                    title: Text(entry.$2, style: const TextStyle(fontSize: 12.5)),
+                    onChanged: (v) {
+                      setDlg(() {
+                        if (v == true) {
+                          selectedCategories.add(entry.$1);
+                        } else {
+                          selectedCategories.remove(entry.$1);
+                        }
+                      });
+                    },
+                  ),
+                const Divider(),
+                SwitchListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  value: replaceExisting,
+                  title: const Text('Clean Replace Selected Categories', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.redAccent)),
+                  subtitle: const Text('Off = Safe Merge (preserves non-conflicting local data)', style: TextStyle(fontSize: 10.5)),
+                  onChanged: (v) => setDlg(() => replaceExisting = v),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: AppDesign.primary, foregroundColor: Colors.white),
+              onPressed: selectedCategories.isEmpty ? null : () => Navigator.pop(ctx, true),
+              child: const Text('Restore Selected'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            child: const Text('Cancel'),
-            onPressed: () => Navigator.pop(ctx, false),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.indigo, foregroundColor: Colors.white),
-            child: const Text('Restore Data'),
-            onPressed: () => Navigator.pop(ctx, true),
-          ),
-        ],
       ),
     );
 
@@ -106,26 +274,34 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
 
     setState(() {
       _isProcessing = true;
-      _statusMessage = 'Restoring study data...';
+      _statusMessage = 'Restoring selected study data...';
       _isSuccess = false;
     });
 
     try {
-      final counts = await BackupService.restoreBackup(path);
-      int totalItems = counts.values.fold(0, (sum, count) => sum + count);
+      final counts = await BackupService.restoreBackup(
+        path,
+        password: password,
+        selectedCategories: selectedCategories,
+        replaceExisting: replaceExisting,
+      );
+      final totalItems = counts.values.fold(0, (sum, count) => sum + count);
 
       if (mounted) {
-        final studyProvider = Provider.of<StudyProvider>(context, listen: false);
-        await studyProvider.loadInitialData();
+        await Provider.of<SettingsProvider>(context, listen: false).reloadFromPrefs();
+        await Provider.of<StudyProvider>(context, listen: false).loadInitialData(force: true);
         widget.onRestored?.call();
 
+        if (!mounted) return;
         setState(() {
           _isProcessing = false;
           _isSuccess = true;
-          _statusMessage = 'Restore complete! Successfully imported $totalItems items across ${counts.length} study categories.';
+          _statusMessage =
+              'Restore complete! Imported $totalItems record(s) across ${counts.length} tables.';
         });
       }
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _isProcessing = false;
         _isSuccess = false;
@@ -143,11 +319,10 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       child: Container(
-        constraints: const BoxConstraints(maxWidth: 520, maxHeight: 680),
+        constraints: const BoxConstraints(maxWidth: 540, maxHeight: 720),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Header
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               decoration: BoxDecoration(
@@ -166,12 +341,12 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '1-Click Backup & Restore',
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                          'Backup, Share & Restore',
+                          style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                         ),
                         Text(
-                          'Secure & migrate all study data offline',
-                          style: TextStyle(fontSize: 12, color: Colors.grey),
+                          'Versioned v6 • SHA-256 Verified • Native Android Share',
+                          style: TextStyle(fontSize: 11.5, color: Colors.grey),
                         ),
                       ],
                     ),
@@ -183,13 +358,10 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
                 ],
               ),
             ),
-
-            // Content
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  // Status Banner
                   if (_statusMessage != null) ...[
                     Container(
                       padding: const EdgeInsets.all(12),
@@ -228,18 +400,20 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.end,
                               children: [
-                                TextButton.icon(
+                                ElevatedButton.icon(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppDesign.primary,
+                                    foregroundColor: Colors.white,
+                                    visualDensity: VisualDensity.compact,
+                                  ),
                                   icon: const Icon(Icons.share_rounded, size: 15),
                                   label: const Text('Share Backup', style: TextStyle(fontSize: 12)),
-                                  onPressed: () => ShareService.shareFile(
-                                    _lastExportedPath!,
-                                    title: 'SmartDesk StudyVault Backup',
-                                    mimeType: 'application/json',
-                                  ),
+                                  onPressed: () => _shareBackupFile(_lastExportedPath!),
                                 ),
+                                const SizedBox(width: 8),
                                 TextButton.icon(
                                   icon: const Icon(Icons.open_in_new, size: 14),
-                                  label: const Text('Open Backup File', style: TextStyle(fontSize: 12)),
+                                  label: const Text('Open', style: TextStyle(fontSize: 12)),
                                   onPressed: () => OpenFile.open(_lastExportedPath!),
                                 ),
                               ],
@@ -248,19 +422,18 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
                   ],
 
-                  if (_isProcessing) ...[
+                  if (_isProcessing)
                     const Center(
                       child: Padding(
                         padding: EdgeInsets.all(20),
                         child: CircularProgressIndicator(),
                       ),
                     ),
-                  ],
 
-                  // Action 1: Export Card
+                  // Action 1: Create & Export Backup
                   Card(
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -268,7 +441,7 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
                       side: BorderSide(color: Colors.grey.withOpacity(0.2)),
                     ),
                     child: Padding(
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(14),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -276,22 +449,49 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
                             children: [
                               const CircleAvatar(
                                 radius: 18,
-                                backgroundColor: Color(0xFFE0E7FF),
-                                child: Icon(Icons.download_rounded, color: Color(0xFF4F46E5), size: 20),
+                                backgroundColor: AppDesign.purpleBg,
+                                child: Icon(Icons.download_rounded, color: AppDesign.primary, size: 20),
                               ),
                               const SizedBox(width: 12),
-                              Expanded(
+                              const Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: const [
-                                    Text('Export Study Vault Backup', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                                    Text('Saves all questions, flashcards, notes, & history to a JSON file', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                                  children: [
+                                    Text('Create Full Backup', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5)),
+                                    Text('Includes profile, notes, quizzes, GK/Reasoning, alarms, reminders & progress', style: TextStyle(fontSize: 11.5, color: Colors.grey)),
                                   ],
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 10),
+                          SwitchListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            value: _includeAudio,
+                            title: const Text('Include Audio Recordings (.zip bundle)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                            onChanged: (v) => setState(() => _includeAudio = v),
+                          ),
+                          SwitchListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            value: _useEncryption,
+                            title: const Text('Password Encrypt Backup', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                            onChanged: (v) => setState(() => _useEncryption = v),
+                          ),
+                          if (_useEncryption) ...[
+                            const SizedBox(height: 6),
+                            TextField(
+                              controller: _passwordCtrl,
+                              obscureText: true,
+                              decoration: const InputDecoration(
+                                labelText: 'Backup Password (min 4 chars)',
+                                isDense: true,
+                                border: OutlineInputBorder(),
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 12),
                           SizedBox(
                             width: double.infinity,
                             child: ElevatedButton.icon(
@@ -302,7 +502,7 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                               ),
                               icon: const Icon(Icons.save_alt_rounded, size: 18),
-                              label: const Text('Export Backup Now'),
+                              label: const Text('Create & Export Backup'),
                               onPressed: _isProcessing ? null : _handleExport,
                             ),
                           ),
@@ -311,9 +511,9 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
                     ),
                   ),
 
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
 
-                  // Action 2: Import Card
+                  // Action 2: Import / Restore
                   Card(
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -321,7 +521,7 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
                       side: BorderSide(color: Colors.grey.withOpacity(0.2)),
                     ),
                     child: Padding(
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(14),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -333,18 +533,18 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
                                 child: Icon(Icons.upload_file_rounded, color: Color(0xFF059669), size: 20),
                               ),
                               const SizedBox(width: 12),
-                              Expanded(
+                              const Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: const [
-                                    Text('Restore From Backup File', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                                    Text('Select a previously exported .json file to restore', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                                  children: [
+                                    Text('Import & Restore Backup', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5)),
+                                    Text('Select a .json or .zip backup from this or another device', style: TextStyle(fontSize: 11.5, color: Colors.grey)),
                                   ],
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 12),
                           SizedBox(
                             width: double.infinity,
                             child: OutlinedButton.icon(
@@ -353,7 +553,7 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                               ),
                               icon: const Icon(Icons.folder_open_rounded, size: 18),
-                              label: const Text('Choose File to Restore'),
+                              label: const Text('Import & Preview Backup File'),
                               onPressed: _isProcessing ? null : () => _handleRestore(),
                             ),
                           ),
@@ -362,35 +562,61 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
                     ),
                   ),
 
-                  // Existing Backups List
                   if (_existingBackups.isNotEmpty) ...[
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 16),
                     const Text(
-                      'Saved Backups on Device:',
+                      'Backup History (Date, Size, Share & Restore):',
                       style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                     ),
                     const SizedBox(height: 8),
                     ListView.builder(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
-                      itemCount: _existingBackups.length > 5 ? 5 : _existingBackups.length,
+                      itemCount: _existingBackups.length,
                       itemBuilder: (ctx, idx) {
-                        final file = _existingBackups[idx];
-                        final name = file.path.split(Platform.pathSeparator).last;
+                        final info = _existingBackups[idx];
                         return Container(
                           margin: const EdgeInsets.only(bottom: 8),
                           decoration: BoxDecoration(
                             color: theme.cardColor,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: Colors.grey.withOpacity(0.15)),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: Colors.grey.withOpacity(0.18)),
                           ),
                           child: ListTile(
                             dense: true,
-                            leading: const Icon(Icons.insert_drive_file_outlined, color: Colors.grey),
-                            title: Text(name, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                            trailing: TextButton(
-                              child: const Text('Restore', style: TextStyle(fontSize: 12)),
-                              onPressed: _isProcessing ? null : () => _handleRestore(file.path),
+                            leading: Icon(
+                              info.isBundle ? Icons.folder_zip_rounded : Icons.insert_drive_file_rounded,
+                              color: AppDesign.primary,
+                            ),
+                            title: Text(
+                              info.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                            ),
+                            subtitle: Text(
+                              '${DateFormat("dd MMM yyyy • hh:mm a", "en_US").format(info.modifiedAt)} • ${info.formattedSize}',
+                              style: const TextStyle(fontSize: 10.5, color: Colors.grey),
+                            ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  tooltip: 'Share via WhatsApp / Gmail / Drive / Nearby',
+                                  icon: const Icon(Icons.share_rounded, size: 18, color: AppDesign.primary),
+                                  onPressed: () => _shareBackupFile(info.path),
+                                ),
+                                IconButton(
+                                  tooltip: 'Restore',
+                                  icon: const Icon(Icons.restore_rounded, size: 19, color: AppDesign.greenAccent),
+                                  onPressed: _isProcessing ? null : () => _handleRestore(info.path),
+                                ),
+                                IconButton(
+                                  tooltip: 'Delete Backup',
+                                  icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
+                                  onPressed: () => _deleteBackupFile(info),
+                                ),
+                              ],
                             ),
                           ),
                         );

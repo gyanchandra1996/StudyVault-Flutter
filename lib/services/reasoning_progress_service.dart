@@ -43,7 +43,7 @@ class ReasoningStats {
       categoryCompletedCount.values.where((v) => v > 0).length;
 
   bool get isDailyChallengeDoneToday =>
-      dailyChallengeDate == DateFormat('yyyy-MM-dd').format(DateTime.now());
+      dailyChallengeDate == DateFormat('yyyy-MM-dd', 'en_US').format(DateTime.now());
 
   int unlockedDifficultyIndex(ReasoningCategory cat) {
     return (categoryMaxLevel[cat.name] ?? 0).clamp(0, 3);
@@ -78,6 +78,35 @@ class ReasoningStats {
       categoryCompletedCount: Map<String, int>.from(map['categoryCompletedCount'] ?? const {}),
     );
   }
+}
+
+class ReasoningScoreRecord {
+  final String sessionId;
+  final ReasoningCategory category;
+  final ReasoningDifficulty difficulty;
+  final ReasoningExamType examType;
+  final int score;
+  final int totalQuestions;
+  final int xpEarned;
+  final int coinsEarned;
+  final double avgSeconds;
+  final int createdAt;
+
+  const ReasoningScoreRecord({
+    required this.sessionId,
+    required this.category,
+    required this.difficulty,
+    required this.examType,
+    required this.score,
+    required this.totalQuestions,
+    required this.xpEarned,
+    required this.coinsEarned,
+    required this.avgSeconds,
+    required this.createdAt,
+  });
+
+  double get accuracyPercent =>
+      totalQuestions == 0 ? 0 : (score / totalQuestions) * 100.0;
 }
 
 class ReasoningProgressService extends ChangeNotifier {
@@ -141,7 +170,7 @@ class ReasoningProgressService extends ChangeNotifier {
       if (existing.isNotEmpty) return const [];
     } catch (_) {}
 
-    final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    final today = DateFormat('yyyy-MM-dd', 'en_US').format(DateTime.now());
     final accuracy = totalQuestions == 0 ? 0.0 : (correctCount / totalQuestions);
     final baseXp = correctCount * difficulty.xpMultiplier;
     final bonusXp = (isDailyChallenge && !_stats.isDailyChallengeDoneToday) ? 50 : 0;
@@ -154,8 +183,8 @@ class ReasoningProgressService extends ChangeNotifier {
         newStreak = 1;
       } else {
         try {
-          final last = DateFormat('yyyy-MM-dd').parse(_stats.lastPlayDate);
-          final now = DateFormat('yyyy-MM-dd').parse(today);
+          final last = DateFormat('yyyy-MM-dd', 'en_US').parse(_stats.lastPlayDate);
+          final now = DateFormat('yyyy-MM-dd', 'en_US').parse(today);
           final diff = now.difference(last).inDays;
           newStreak = diff == 1 ? newStreak + 1 : 1;
         } catch (_) {
@@ -250,38 +279,176 @@ class ReasoningProgressService extends ChangeNotifier {
 
   // ==================== IMPORTED / CUSTOM REASONING QUESTIONS ====================
 
-  Future<int> insertImportedQuestions(List<ReasoningQuestion> questions) async {
+  static String normalizePrompt(String text) {
+    return text
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .replaceAll(RegExp(r'[?.!,;:"\-()]'), '');
+  }
+
+  Future<Set<String>> getExistingNormalizedPrompts([List<ReasoningQuestion> builtIn = const []]) async {
+    final prompts = <String>{};
+    for (final q in builtIn) {
+      if (q.question.trim().isNotEmpty) prompts.add(normalizePrompt(q.question));
+      if (q.questionHi.trim().isNotEmpty) prompts.add(normalizePrompt(q.questionHi));
+    }
+    final existing = await getImportedQuestions();
+    for (final q in existing) {
+      if (q.question.trim().isNotEmpty) prompts.add(normalizePrompt(q.question));
+      if (q.questionHi.trim().isNotEmpty) prompts.add(normalizePrompt(q.questionHi));
+    }
+    return prompts;
+  }
+
+  Future<int> insertImportedQuestions(
+    List<ReasoningQuestion> questions, {
+    bool skipDuplicates = true,
+    List<ReasoningQuestion> builtInBank = const [],
+  }) async {
     if (questions.isEmpty) return 0;
     final db = await AppDatabase.instance.database;
+    final seen = skipDuplicates
+        ? await getExistingNormalizedPrompts(builtInBank)
+        : <String>{};
     int inserted = 0;
     final now = DateTime.now().millisecondsSinceEpoch;
     for (final q in questions) {
+      final kEn = normalizePrompt(q.question);
+      final kHi = normalizePrompt(q.questionHi);
+      if (skipDuplicates &&
+          ((kEn.isNotEmpty && seen.contains(kEn)) ||
+              (kHi.isNotEmpty && seen.contains(kHi)))) {
+        continue;
+      }
+      if (kEn.isNotEmpty) seen.add(kEn);
+      if (kHi.isNotEmpty) seen.add(kHi);
+
+      final uid = q.id.isNotEmpty
+          ? q.id
+          : 'rq_imp_${DateTime.now().microsecondsSinceEpoch}_$inserted';
+      final optsEn = q.options.length == 4 ? q.options : q.optionsHi;
+      final optsHi = q.optionsHi.length == 4 ? q.optionsHi : const ['', '', '', ''];
       try {
         await db.insert(
           'reasoning_questions',
           {
-            'id': q.id,
+            'id': uid,
             'question': q.question,
-            'option_a': q.options[0],
-            'option_b': q.options[1],
-            'option_c': q.options[2],
-            'option_d': q.options[3],
-            'correct_index': q.correctIndex,
+            'question_hi': q.questionHi,
+            'option_a': optsEn[0],
+            'option_b': optsEn[1],
+            'option_c': optsEn[2],
+            'option_d': optsEn[3],
+            'option_a_hi': optsHi[0],
+            'option_b_hi': optsHi[1],
+            'option_c_hi': optsHi[2],
+            'option_d_hi': optsHi[3],
+            'correct_index': q.correctIndex.clamp(0, 3),
             'explanation': q.explanation,
+            'explanation_hi': q.explanationHi,
             'hint': q.hint,
+            'hint_hi': q.hintHi,
+            'trick': q.trick,
+            'trick_hi': q.trickHi,
             'category': q.category.name,
             'difficulty': q.difficulty.name,
             'exam_type': q.examType.name,
             'time_limit': q.timeLimitSeconds,
-            'created_at': now,
+            'language': q.language,
+            'visual_type': q.visualType,
+            'visual_data': q.visualData != null ? jsonEncode(q.visualData) : null,
+            'created_at': q.createdAt > 0 ? q.createdAt : now,
           },
-          conflictAlgorithm: ConflictAlgorithm.replace,
+          conflictAlgorithm:
+              skipDuplicates ? ConflictAlgorithm.ignore : ConflictAlgorithm.replace,
         );
         inserted++;
       } catch (_) {}
     }
     notifyListeners();
     return inserted;
+  }
+
+  Future<void> updateImportedQuestion(ReasoningQuestion q) async {
+    final db = await AppDatabase.instance.database;
+    final optsEn = q.options.length == 4 ? q.options : q.optionsHi;
+    final optsHi = q.optionsHi.length == 4 ? q.optionsHi : const ['', '', '', ''];
+    await db.update(
+      'reasoning_questions',
+      {
+        'question': q.question,
+        'question_hi': q.questionHi,
+        'option_a': optsEn[0],
+        'option_b': optsEn[1],
+        'option_c': optsEn[2],
+        'option_d': optsEn[3],
+        'option_a_hi': optsHi[0],
+        'option_b_hi': optsHi[1],
+        'option_c_hi': optsHi[2],
+        'option_d_hi': optsHi[3],
+        'correct_index': q.correctIndex.clamp(0, 3),
+        'explanation': q.explanation,
+        'explanation_hi': q.explanationHi,
+        'hint': q.hint,
+        'hint_hi': q.hintHi,
+        'trick': q.trick,
+        'trick_hi': q.trickHi,
+        'category': q.category.name,
+        'difficulty': q.difficulty.name,
+        'exam_type': q.examType.name,
+        'time_limit': q.timeLimitSeconds,
+        'language': q.language,
+      },
+      where: 'id = ?',
+      whereArgs: [q.id],
+    );
+    notifyListeners();
+  }
+
+  Future<void> deleteImportedQuestion(String id) async {
+    final db = await AppDatabase.instance.database;
+    await db.delete('reasoning_questions', where: 'id = ?', whereArgs: [id]);
+    notifyListeners();
+  }
+
+  Future<List<ReasoningScoreRecord>> getRecentScores({int limit = 30}) async {
+    try {
+      final db = await AppDatabase.instance.database;
+      final rows = await db.query(
+        'reasoning_scores',
+        orderBy: 'created_at DESC',
+        limit: limit,
+      );
+      return rows.map((r) {
+        final catName = r['category'] as String? ?? 'logicalPuzzles';
+        final diffName = r['difficulty'] as String? ?? 'easy';
+        final examName = r['exam_type'] as String? ?? 'all';
+        return ReasoningScoreRecord(
+          sessionId: r['session_id'] as String? ?? '',
+          category: ReasoningCategory.values.firstWhere(
+            (c) => c.name == catName,
+            orElse: () => ReasoningCategory.logicalPuzzles,
+          ),
+          difficulty: ReasoningDifficulty.values.firstWhere(
+            (d) => d.name == diffName,
+            orElse: () => ReasoningDifficulty.easy,
+          ),
+          examType: ReasoningExamType.values.firstWhere(
+            (e) => e.name == examName,
+            orElse: () => ReasoningExamType.all,
+          ),
+          score: (r['score'] as num?)?.toInt() ?? 0,
+          totalQuestions: (r['total_questions'] as num?)?.toInt() ?? 0,
+          xpEarned: (r['xp_earned'] as num?)?.toInt() ?? 0,
+          coinsEarned: (r['coins_earned'] as num?)?.toInt() ?? 0,
+          avgSeconds: (r['avg_seconds'] as num?)?.toDouble() ?? 0,
+          createdAt: (r['created_at'] as num?)?.toInt() ?? 0,
+        );
+      }).toList();
+    } catch (_) {
+      return const [];
+    }
   }
 
   Future<List<ReasoningQuestion>> getImportedQuestions({
@@ -320,22 +487,47 @@ class ReasoningProgressService extends ChangeNotifier {
           continue;
         }
 
+        final optsHi = <String>[
+          r['option_a_hi'] as String? ?? '',
+          r['option_b_hi'] as String? ?? '',
+          r['option_c_hi'] as String? ?? '',
+          r['option_d_hi'] as String? ?? '',
+        ];
+        Map<String, dynamic>? visualData;
+        final vdRaw = r['visual_data'] as String?;
+        if (vdRaw != null && vdRaw.isNotEmpty) {
+          try {
+            visualData = jsonDecode(vdRaw) as Map<String, dynamic>;
+          } catch (_) {}
+        }
+
         list.add(ReasoningQuestion(
           id: r['id'] as String,
           question: r['question'] as String,
+          questionHi: r['question_hi'] as String? ?? '',
           options: [
             r['option_a'] as String,
             r['option_b'] as String,
             r['option_c'] as String,
             r['option_d'] as String,
           ],
+          optionsHi: optsHi.every((e) => e.trim().isNotEmpty) ? optsHi : const [],
           correctIndex: (r['correct_index'] as num).toInt(),
           explanation: r['explanation'] as String? ?? '',
+          explanationHi: r['explanation_hi'] as String? ?? '',
           hint: r['hint'] as String? ?? 'Eliminate options that violate the rule.',
+          hintHi: r['hint_hi'] as String? ?? '',
+          trick: r['trick'] as String?,
+          trickHi: r['trick_hi'] as String? ?? '',
           category: cat,
           difficulty: diff,
           examType: exam,
           timeLimitSeconds: (r['time_limit'] as num?)?.toInt() ?? 40,
+          language: r['language'] as String? ?? 'both',
+          isImported: true,
+          createdAt: (r['created_at'] as num?)?.toInt() ?? 0,
+          visualType: r['visual_type'] as String?,
+          visualData: visualData,
         ));
       }
       return list;

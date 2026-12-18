@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../providers/settings_provider.dart';
 import '../database/flashcard_repo.dart';
 import '../models/flashcard.dart';
+import '../theme/app_design.dart';
 import '../widgets/ai_flashcard_modal.dart';
 
 class FlashcardsScreen extends StatefulWidget {
@@ -225,7 +226,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Scheduled for review today! Switched to Review tab.'),
-          backgroundColor: Colors.indigo,
+          backgroundColor: AppDesign.primary,
           duration: Duration(seconds: 2),
         ),
       );
@@ -246,7 +247,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
         actions: [
           if (canUseAi && settings.canEdit)
             IconButton(
-              icon: const Icon(Icons.auto_awesome, color: Colors.purple),
+              icon: const Icon(Icons.auto_awesome, color: AppDesign.primaryLight),
               tooltip: 'Generate Flashcards with AI',
               onPressed: () {
                 showDialog(
@@ -347,7 +348,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
                   if (canUseAi && settings.canEdit)
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.purple,
+                        backgroundColor: AppDesign.primary,
                         foregroundColor: Colors.white,
                       ),
                       onPressed: () {
@@ -750,7 +751,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildStatItem('Total Saved', '${_stats["total"] ?? 0}', Colors.indigo),
+              _buildStatItem('Total Saved', '${_stats["total"] ?? 0}', AppDesign.primary),
               _buildStatItem('Due Today', '${_stats["due"] ?? 0}', Colors.orange),
               _buildStatItem('Mastered', '${_stats["mastered"] ?? 0}', Colors.green),
               _buildStatItem('Learning', '${_stats["learning"] ?? 0}', Colors.blue),

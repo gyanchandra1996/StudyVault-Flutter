@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../theme/app_design.dart';
 
 enum _SimonPhase { idle, showing, input, cleared, gameOver }
 
@@ -387,7 +388,7 @@ class _SimonSequenceGameState extends State<SimonSequenceGame> {
                             : 'Start Sequence Challenge',
                       ),
                       style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF4F46E5),
+                        backgroundColor: AppDesign.primary,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
