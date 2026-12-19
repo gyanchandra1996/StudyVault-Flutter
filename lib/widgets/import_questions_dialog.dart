@@ -540,9 +540,13 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
                             ],
                           ),
                           const SizedBox(height: 6),
-                          const Text(
+                          Text(
                             'Need the format? Download or copy the official sample template with Question, 4 Options, Answer & Category columns.',
-                            style: TextStyle(fontSize: 12, color: Colors.black87, height: 1.3),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.85),
+                              height: 1.3,
+                            ),
                           ),
                           const SizedBox(height: 10),
                           Wrap(
@@ -826,7 +830,10 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
                                     _importResult!.detectedCategories.isEmpty
                                         ? 'Categories detected: None'
                                         : 'Target categories: ${_importResult!.detectedCategories.join(", ")}',
-                                    style: const TextStyle(fontSize: 11, color: Colors.black87),
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.85),
+                                    ),
                                   ),
                                   if (_autoDetectCategory && _importResult!.missingCategoryCount > 0)
                                     Text(

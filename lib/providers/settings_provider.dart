@@ -46,6 +46,7 @@ class SettingsProvider extends ChangeNotifier {
   bool _isTestingApiKey = false;
   String? _apiTestResult;
   UserProfile _userProfile = UserProfile();
+  List<UserProfile> _allProfiles = [];
   final String _assistantName = 'Aarna';
   bool _isEditMode = true;
   bool _isInitialized = false;
@@ -57,6 +58,7 @@ class SettingsProvider extends ChangeNotifier {
   String _appLocaleCode = 'en';
 
   UserProfile get userProfile => _userProfile;
+  List<UserProfile> get allProfiles => List.unmodifiable(_allProfiles);
   String get assistantName => _assistantName;
   bool get isEditMode => _isEditMode;
   bool get isInitialized => _isInitialized;
@@ -260,7 +262,12 @@ class SettingsProvider extends ChangeNotifier {
     _categoryViewMode = prefs.getString('categoryViewMode') ?? 'grid';
     _isAppUnlocked = !_isLockEnabled;
     try {
-      _userProfile = await UserProfileRepo().getProfile();
+      final repo = UserProfileRepo();
+      _allProfiles = await repo.getAllProfiles();
+      _userProfile = await repo.getProfile();
+      if (_userProfile.pin.isNotEmpty) {
+        _lockPin = _userProfile.pin;
+      }
     } catch (_) {}
     final migratedEditDefault = prefs.getBool('master_control_edit_default_v2') ?? false;
     if (!migratedEditDefault) {
@@ -352,24 +359,65 @@ class SettingsProvider extends ChangeNotifier {
     String pin = masterPin,
     String? profilePicturePath,
     String? targetExam,
+    bool createNew = false,
   }) async {
     final pinToSave = pin.trim().isNotEmpty ? pin.trim() : masterPin;
-    await setLockPin(true, pinToSave);
-    final updated = _userProfile.copyWith(
+    final repo = UserProfileRepo();
+    final shouldCreateNew = createNew || _userProfile.name.trim().isNotEmpty;
+    final profileId = shouldCreateNew
+        ? 'profile_${DateTime.now().millisecondsSinceEpoch}'
+        : (_userProfile.id.isNotEmpty ? _userProfile.id : 'default');
+
+    final exams = targetExam != null && targetExam.trim().isNotEmpty
+        ? [targetExam.trim(), ..._userProfile.targetExams.where((e) => e != targetExam.trim())]
+        : _userProfile.targetExams;
+
+    final newProfile = (shouldCreateNew ? UserProfile() : _userProfile).copyWith(
+      id: profileId,
+      pin: pinToSave,
       name: name.trim().isNotEmpty ? name.trim() : 'Scholar',
       email: email.trim(),
       mobile: mobile.trim(),
       gender: gender.trim(),
-      profilePicturePath: profilePicturePath ?? _userProfile.profilePicturePath,
+      profilePicturePath: profilePicturePath ?? (shouldCreateNew ? '' : _userProfile.profilePicturePath),
       isRegistered: true,
-      targetExams: targetExam != null && targetExam.trim().isNotEmpty
-          ? [targetExam.trim(), ..._userProfile.targetExams]
-          : _userProfile.targetExams,
+      targetExams: exams,
       lastUpdated: DateTime.now().millisecondsSinceEpoch,
     );
-    await updateUserProfile(updated);
+
+    await repo.upsertProfile(newProfile, makeActive: true);
+    _allProfiles = await repo.getAllProfiles();
+    _userProfile = newProfile;
+    await setLockPin(true, pinToSave);
+    _isAppUnlocked = true;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('isRegistered', true);
+    notifyListeners();
+  }
+
+  Future<void> switchProfile(String profileId) async {
+    final repo = UserProfileRepo();
+    final next = await repo.setActiveProfile(profileId);
+    _allProfiles = await repo.getAllProfiles();
+    _userProfile = next;
+    if (next.pin.isNotEmpty) {
+      _lockPin = next.pin;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('lockPin', next.pin);
+    }
+    notifyListeners();
+  }
+
+  Future<void> deleteProfile(String profileId) async {
+    if (_allProfiles.length <= 1) return;
+    final repo = UserProfileRepo();
+    _allProfiles = await repo.deleteProfile(profileId);
+    _userProfile = await repo.getProfile();
+    if (_userProfile.pin.isNotEmpty) {
+      _lockPin = _userProfile.pin;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('lockPin', _userProfile.pin);
+    }
     notifyListeners();
   }
 
@@ -384,6 +432,7 @@ class SettingsProvider extends ChangeNotifier {
   Future<void> logout() async {
     await UserProfileRepo().logout();
     _userProfile = _userProfile.copyWith(isRegistered: false);
+    _allProfiles = await UserProfileRepo().getAllProfiles();
     _isAppUnlocked = false;
     notifyListeners();
   }
@@ -391,13 +440,16 @@ class SettingsProvider extends ChangeNotifier {
   Future<void> clearRegistration() async {
     await UserProfileRepo().clearProfile();
     _userProfile = UserProfile(isRegistered: false);
+    _allProfiles = [];
     _isAppUnlocked = false;
     notifyListeners();
   }
 
   Future<void> updateUserProfile(UserProfile newProfile) async {
+    final repo = UserProfileRepo();
     _userProfile = newProfile;
-    await UserProfileRepo().saveProfile(newProfile);
+    await repo.upsertProfile(newProfile, makeActive: true);
+    _allProfiles = await repo.getAllProfiles();
     notifyListeners();
   }
 
@@ -540,8 +592,11 @@ class SettingsProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  String get _effectivePin => _userProfile.pin.isNotEmpty ? _userProfile.pin : _lockPin;
+
   bool unlockWithPin(String pin) {
-    if (pin == _lockPin || pin == masterPin || (_lockPin.isEmpty && pin == masterPin)) {
+    final expected = _effectivePin;
+    if (pin == expected || pin == masterPin || (expected.isEmpty && pin == masterPin)) {
       _isAppUnlocked = true;
       notifyListeners();
       return true;
@@ -550,7 +605,8 @@ class SettingsProvider extends ChangeNotifier {
   }
 
   Future<bool> loginWithPin(String pin) async {
-    if (pin == _lockPin || pin == masterPin || (_lockPin.isEmpty && pin == masterPin)) {
+    final expected = _effectivePin;
+    if (pin == expected || pin == masterPin || (expected.isEmpty && pin == masterPin)) {
       _isAppUnlocked = true;
       final updated = _userProfile.copyWith(isRegistered: true);
       await updateUserProfile(updated);
@@ -588,6 +644,13 @@ class SettingsProvider extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('isLockEnabled', enabled);
     await prefs.setString('lockPin', pin);
+    if (enabled && pin.trim().isNotEmpty) {
+      final updated = _userProfile.copyWith(pin: pin.trim());
+      _userProfile = updated;
+      final repo = UserProfileRepo();
+      await repo.upsertProfile(updated, makeActive: true);
+      _allProfiles = await repo.getAllProfiles();
+    }
     if (!enabled && _isBiometricEnabled) {
       _isBiometricEnabled = false;
       await prefs.setBool('isBiometricEnabled', false);

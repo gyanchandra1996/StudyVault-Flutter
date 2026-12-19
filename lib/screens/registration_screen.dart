@@ -11,8 +11,13 @@ import 'main_screen.dart';
 
 class RegistrationScreen extends StatefulWidget {
   final VoidCallback? onRegistered;
+  final bool isAddingNewProfile;
 
-  const RegistrationScreen({Key? key, this.onRegistered}) : super(key: key);
+  const RegistrationScreen({
+    Key? key,
+    this.onRegistered,
+    this.isAddingNewProfile = false,
+  }) : super(key: key);
 
   @override
   State<RegistrationScreen> createState() => _RegistrationScreenState();
@@ -53,6 +58,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
   @override
   void initState() {
     super.initState();
+    _showFormStep = widget.isAddingNewProfile;
     _floatCtrl = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 3),
@@ -163,6 +169,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
       pin: _pinController.text.trim(),
       profilePicturePath: _profileImagePath,
       targetExam: _selectedStream,
+      createNew: widget.isAddingNewProfile,
     );
 
     if (mounted) {

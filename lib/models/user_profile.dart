@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 class UserProfile {
+  final String id;
+  final String pin; // Optional per-profile 4-digit PIN (empty falls back to app lockPin)
   final String name;
   final String email;
   final String mobile;
@@ -17,6 +19,8 @@ class UserProfile {
   final int lastUpdated;
 
   UserProfile({
+    this.id = 'default',
+    this.pin = '',
     this.name = '',
     this.email = '',
     this.mobile = '',
@@ -35,6 +39,8 @@ class UserProfile {
 
   Map<String, dynamic> toMap() {
     return {
+      'id': id,
+      'pin': pin,
       'name': name,
       'email': email,
       'mobile': mobile,
@@ -65,8 +71,11 @@ class UserProfile {
 
     final isRegVal = map['isRegistered'];
     final bool isReg = isRegVal == true || isRegVal == 1 || isRegVal == '1';
+    final rawId = (map['id'] as String?)?.trim();
 
     return UserProfile(
+      id: (rawId != null && rawId.isNotEmpty) ? rawId : 'default',
+      pin: (map['pin'] as String?)?.trim() ?? '',
       name: (map['name'] as String?)?.trim().isNotEmpty == true ? map['name'] as String : '',
       email: (map['email'] as String?) ?? '',
       mobile: (map['mobile'] as String?) ?? '',
@@ -85,6 +94,8 @@ class UserProfile {
   }
 
   UserProfile copyWith({
+    String? id,
+    String? pin,
     String? name,
     String? email,
     String? mobile,
@@ -101,6 +112,8 @@ class UserProfile {
     int? lastUpdated,
   }) {
     return UserProfile(
+      id: id ?? this.id,
+      pin: pin ?? this.pin,
       name: name ?? this.name,
       email: email ?? this.email,
       mobile: mobile ?? this.mobile,
