@@ -15,6 +15,7 @@ import '../widgets/exam_analytics_modal.dart';
 import '../widgets/quick_revision_handbook_modal.dart';
 import '../widgets/study_utility_tools_dialogs.dart';
 import 'camera_to_pdf_screen.dart';
+import 'qr_scanner_screen.dart';
 import 'brain_games/brain_games_hub_screen.dart';
 import 'brain_games/tic_tac_toe_game.dart';
 import 'brain_games/study_spinner_game.dart';
@@ -59,6 +60,16 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
       'color': const Color(0xFF5B3DF5),
       'description': 'Record lectures and oral revision notes with quality options, pause/resume, live waveform, playback & sharing.',
       'badge': 'VOICE NOTES',
+    },
+    {
+      'id': 'qr_scanner',
+      'title': 'QR Code Scanner',
+      'hindi': 'क्यूआर कोड स्कैनर',
+      'category': 'study',
+      'icon': Icons.qr_code_scanner_rounded,
+      'color': const Color(0xFF0284C7),
+      'description': 'Scan QR codes from books, admit cards & posters with flash, camera switch, copy, open link & scan history.',
+      'badge': 'SCANNER',
     },
     {
       'id': 'snap_solve_doubt',
@@ -293,6 +304,12 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
         break;
       case 'audio_recorder':
         showAudioRecorderSheet(context);
+        break;
+      case 'qr_scanner':
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const QrScannerScreen()),
+        );
         break;
       case 'passport_photo':
         _showPassportPhotoModal();

@@ -41,7 +41,8 @@ class _AudioRecorderSheet extends StatefulWidget {
 class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBindingObserver {
   final AudioRecorderService _audio = AudioRecorderService.instance;
   late bool _showLibrary;
-  Timer? _uiTickTimer;
+  Timer? _clockTimer;
+  Timer? _ampTimer;
   Timer? _playbackTimer;
   bool _isPollingAmp = false;
   final List<double> _waveBars = List.filled(28, 0.12);
@@ -86,7 +87,7 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _audio.removeListener(_onServiceChanged);
-    _uiTickTimer?.cancel();
+    _stopRecordingTimers();
     _playbackTimer?.cancel();
     // Only stop playback UI polling; keep active Foreground Service recording alive if running!
     _audio.stopPlayback();
@@ -100,31 +101,53 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
     if (mounted) setState(() {});
   }
 
+  void _stopRecordingTimers() {
+    _clockTimer?.cancel();
+    _clockTimer = null;
+    _ampTimer?.cancel();
+    _ampTimer = null;
+    _isPollingAmp = false;
+  }
+
   void _ensureTimerSynced() {
     if (_audio.state == AudioRecordingState.recording) {
-      _uiTickTimer ??= Timer.periodic(const Duration(milliseconds: 120), (_) async {
+      // Dedicated lightweight clock timer decoupled from platform channel calls
+      // so the HH:MM:SS display always ticks live every second.
+      _clockTimer ??= Timer.periodic(const Duration(milliseconds: 250), (_) {
         if (!mounted || _audio.state != AudioRecordingState.recording) {
-          _uiTickTimer?.cancel();
-          _uiTickTimer = null;
+          _stopRecordingTimers();
+          return;
+        }
+        setState(() {});
+      });
+
+      // Separate amplitude polling timer with timeout so a slow native call
+      // can never freeze the timer display.
+      _ampTimer ??= Timer.periodic(const Duration(milliseconds: 140), (_) async {
+        if (!mounted || _audio.state != AudioRecordingState.recording) {
+          _stopRecordingTimers();
           return;
         }
         if (_isPollingAmp) return;
         _isPollingAmp = true;
         try {
-          final amp = await _audio.getMaxAmplitude();
+          final amp = await _audio
+              .getMaxAmplitude()
+              .timeout(const Duration(milliseconds: 400), onTimeout: () => 0);
           if (!mounted || _audio.state != AudioRecordingState.recording) return;
           final norm = (amp / 18000.0).clamp(0.10, 1.0);
           setState(() {
             _waveBars.removeAt(0);
             _waveBars.add(norm);
           });
+        } catch (_) {
+          // Ignore amplitude errors so timer continues ticking smoothly.
         } finally {
           _isPollingAmp = false;
         }
       });
     } else {
-      _uiTickTimer?.cancel();
-      _uiTickTimer = null;
+      _stopRecordingTimers();
     }
   }
 
@@ -180,14 +203,12 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
   }
 
   Future<void> _stopAndPreview() async {
-    _uiTickTimer?.cancel();
-    _uiTickTimer = null;
+    _stopRecordingTimers();
     await _audio.stopSession();
   }
 
   Future<void> _discardDraft() async {
-    _uiTickTimer?.cancel();
-    _uiTickTimer = null;
+    _stopRecordingTimers();
     await _stopPlayback();
     await _audio.discardSession();
     if (mounted) {
@@ -548,8 +569,14 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                   ),
                   onPressed: _pauseOrResumeRecording,
-                  icon: Icon(recState == AudioRecordingState.recording ? Icons.pause_rounded : Icons.play_arrow_rounded),
-                  label: Text(recState == AudioRecordingState.recording ? context.l10n.stopwatchPause : context.l10n.stopwatchResume),
+                  icon: Icon(
+                    recState == AudioRecordingState.recording ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                    color: Colors.white,
+                  ),
+                  label: Text(
+                    recState == AudioRecordingState.recording ? context.l10n.stopwatchPause : context.l10n.stopwatchResume,
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                  ),
                 ),
                 const SizedBox(width: 18),
                 ElevatedButton.icon(
@@ -560,8 +587,11 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                   ),
                   onPressed: _stopAndPreview,
-                  icon: const Icon(Icons.stop_rounded),
-                  label: Text(isHi ? 'समाप्त' : 'Finish'),
+                  icon: const Icon(Icons.stop_rounded, color: Colors.white),
+                  label: Text(
+                    isHi ? 'समाप्त' : 'Finish',
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                  ),
                 ),
               ],
             ),

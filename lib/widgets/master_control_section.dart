@@ -174,7 +174,8 @@ class MasterEditViewControlSection extends StatelessWidget {
                 style: const TextStyle(fontSize: 11.5),
               ),
               value: settings.isEditMode,
-              activeColor: Colors.orange.shade800,
+              activeColor: Colors.white,
+              activeTrackColor: AppDesign.primary,
               onChanged: (val) => settings.setEditMode(val),
             ),
 
@@ -227,7 +228,7 @@ class MasterEditViewControlSection extends StatelessWidget {
                   ? 'Caution: Delete buttons visible across categories, PDFs, vault, notes & quizzes'
                   : 'Safe: All delete buttons hidden across the app to prevent accidental deletion',
               value: settings.showDeleteActions,
-              activeColor: Colors.red,
+              activeTrackColor: Colors.red.shade600,
               onChanged: (val) => settings.setShowDeleteActions(val),
             ),
             const Divider(height: 12),
@@ -240,7 +241,6 @@ class MasterEditViewControlSection extends StatelessWidget {
               title: 'File & Import Controls',
               subtitle: 'Import PDFs, add ID Vault docs, import CSV quizzes & save PDF notes',
               value: settings.allowFileControls,
-              activeColor: AppDesign.greenAccent,
               onChanged: (val) => settings.setAllowFileControls(val),
             ),
             const Divider(height: 12),
@@ -253,7 +253,6 @@ class MasterEditViewControlSection extends StatelessWidget {
               title: 'Folder & Category Controls',
               subtitle: 'Create new subjects, categories, subfolders & nested topic folders',
               value: settings.allowFolderControls,
-              activeColor: AppDesign.primaryLight,
               onChanged: (val) => settings.setAllowFolderControls(val),
             ),
           ],
@@ -336,7 +335,7 @@ class MasterEditViewControlSection extends StatelessWidget {
     required String subtitle,
     required bool value,
     required ValueChanged<bool> onChanged,
-    Color? activeColor,
+    Color? activeTrackColor,
   }) {
     return Opacity(
       opacity: isMasterOn ? 1.0 : 0.65,
@@ -350,7 +349,8 @@ class MasterEditViewControlSection extends StatelessWidget {
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
         subtitle: Text(subtitle, style: const TextStyle(fontSize: 11.5)),
         value: value,
-        activeColor: activeColor ?? const Color(0xFF5B3DF5),
+        activeColor: Colors.white,
+        activeTrackColor: activeTrackColor ?? AppDesign.primary,
         onChanged: onChanged,
       ),
     );

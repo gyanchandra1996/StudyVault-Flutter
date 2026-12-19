@@ -29,6 +29,7 @@ import 'brain_games/brain_games_hub_screen.dart';
 import 'flashcards_screen.dart';
 import 'digi_profile_screen.dart';
 import 'all_in_one_file_viewer_screen.dart';
+import 'qr_scanner_screen.dart';
 
 class DigiHomeScreen extends StatefulWidget {
   final Function(int)? onNavigateToTab;
@@ -1481,9 +1482,9 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
 
                           const SizedBox(height: 5),
 
-                          // ==================== 8. INSTANT STUDY ACTIONS (4-Column Single Row) ====================
+                          // ==================== 8. INSTANT STUDY ACTIONS (Horizontally Scrollable) ====================
                           Container(
-                            padding: const EdgeInsets.fromLTRB(12, 7, 12, 7),
+                            padding: const EdgeInsets.fromLTRB(12, 8, 12, 9),
                             decoration: AppDesign.cardDecoration(isDark),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1493,93 +1494,219 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                   children: [
                                     const Icon(Icons.bolt_rounded, color: Colors.amber, size: 17),
                                     const SizedBox(width: 5),
-                                    Text(
-                                      l10n.instantStudyActions,
-                                      style: AppDesign.sectionTitle(isDark).copyWith(fontSize: 13.2),
+                                    Expanded(
+                                      child: Text(
+                                        l10n.instantStudyActions,
+                                        style: AppDesign.sectionTitle(isDark).copyWith(fontSize: 13.2),
+                                      ),
+                                    ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: Theme.of(context).colorScheme.primary.withOpacity(0.10),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            'Swipe',
+                                            style: TextStyle(
+                                              fontSize: 9.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: Theme.of(context).colorScheme.primary,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 2),
+                                          Icon(
+                                            Icons.arrow_forward_rounded,
+                                            size: 11,
+                                            color: Theme.of(context).colorScheme.primary,
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 6),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: _buildHomeActionSquare(
-                                        icon: Icons.mic_rounded,
-                                        bgColor: AppDesign.greenBg,
-                                        iconColor: AppDesign.greenAccent,
-                                        title: l10n.actionAudioRecorder,
-                                        subtitle: l10n.actionAudioRecorderSub,
-                                        isDark: isDark,
-                                        onTap: () => showAudioRecorderSheet(context),
+                                const SizedBox(height: 7),
+                                SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  physics: const BouncingScrollPhysics(),
+                                  child: Row(
+                                    children: [
+                                      SizedBox(
+                                        width: 82,
+                                        child: _buildHomeActionSquare(
+                                          icon: Icons.mic_rounded,
+                                          bgColor: AppDesign.greenBg,
+                                          iconColor: AppDesign.greenAccent,
+                                          title: l10n.actionAudioRecorder,
+                                          subtitle: l10n.actionAudioRecorderSub,
+                                          isDark: isDark,
+                                          onTap: () => showAudioRecorderSheet(context),
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(width: 7),
-                                    Expanded(
-                                      child: _buildHomeActionSquare(
-                                        icon: Icons.auto_awesome_rounded,
-                                        bgColor: AppDesign.purpleBg,
-                                        iconColor: AppDesign.primary,
-                                        title: l10n.actionAiCreateQuiz,
-                                        subtitle: settingsState.canEdit ? l10n.actionAiCreateQuizSub : 'Locked',
-                                        isDark: isDark,
-                                        isLocked: !settingsState.canEdit,
-                                        onTap: () {
-                                          if (!settingsState.canEdit) {
-                                            ScaffoldMessenger.of(context).showSnackBar(
-                                              SnackBar(
-                                                content: const Text('View-Only Mode: Enable Edit Mode in Master Control to create quizzes.'),
-                                                action: SnackBarAction(
-                                                  label: 'Controls',
-                                                  onPressed: () => showMasterControlModal(context),
+                                      const SizedBox(width: 8),
+                                      SizedBox(
+                                        width: 82,
+                                        child: _buildHomeActionSquare(
+                                          icon: Icons.auto_awesome_rounded,
+                                          bgColor: AppDesign.purpleBg,
+                                          iconColor: AppDesign.primary,
+                                          title: l10n.actionAiCreateQuiz,
+                                          subtitle: settingsState.canEdit ? l10n.actionAiCreateQuizSub : 'Locked',
+                                          isDark: isDark,
+                                          isLocked: !settingsState.canEdit,
+                                          onTap: () {
+                                            if (!settingsState.canEdit) {
+                                              ScaffoldMessenger.of(context).showSnackBar(
+                                                SnackBar(
+                                                  content: const Text('View-Only Mode: Enable Edit Mode in Master Control to create quizzes.'),
+                                                  action: SnackBarAction(
+                                                    label: 'Controls',
+                                                    onPressed: () => showMasterControlModal(context),
+                                                  ),
                                                 ),
+                                              );
+                                              return;
+                                            }
+                                            showDialog(
+                                              context: context,
+                                              builder: (_) => AiQuizModal(
+                                                examId: studyState.selectedExamId,
+                                                onGenerated: _loadAssessmentData,
                                               ),
                                             );
-                                            return;
-                                          }
-                                          showDialog(
-                                            context: context,
-                                            builder: (_) => AiQuizModal(
-                                              examId: studyState.selectedExamId,
-                                              onGenerated: _loadAssessmentData,
-                                            ),
-                                          );
-                                        },
+                                          },
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(width: 7),
-                                    Expanded(
-                                      child: _buildHomeActionSquare(
-                                        icon: Icons.account_balance_rounded,
-                                        bgColor: AppDesign.blueBg,
-                                        iconColor: AppDesign.blueAccent,
-                                        title: l10n.actionImportCsv,
-                                        subtitle: l10n.actionImportCsvSub,
-                                        isDark: isDark,
-                                        onTap: () {
-                                          Provider.of<StudyProvider>(context, listen: false).requestEduSpaceTab(1);
-                                          if (widget.onNavigateToTab != null) widget.onNavigateToTab!(1);
-                                        },
+                                      const SizedBox(width: 8),
+                                      SizedBox(
+                                        width: 82,
+                                        child: _buildHomeActionSquare(
+                                          icon: Icons.account_balance_rounded,
+                                          bgColor: AppDesign.blueBg,
+                                          iconColor: AppDesign.blueAccent,
+                                          title: l10n.actionImportCsv,
+                                          subtitle: l10n.actionImportCsvSub,
+                                          isDark: isDark,
+                                          onTap: () {
+                                            Provider.of<StudyProvider>(context, listen: false).requestEduSpaceTab(1);
+                                            if (widget.onNavigateToTab != null) widget.onNavigateToTab!(1);
+                                          },
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(width: 7),
-                                    Expanded(
-                                      child: _buildHomeActionSquare(
-                                        icon: Icons.file_present_rounded,
-                                        bgColor: AppDesign.orangeBg,
-                                        iconColor: AppDesign.orangeAccent,
-                                        title: l10n.actionFileViewer,
-                                        subtitle: l10n.actionFileViewerSub,
-                                        isDark: isDark,
-                                        customIconWidget: _buildFourFileFormatIcons(),
-                                        onTap: () {
-                                          Navigator.push(
-                                            context,
-                                            MaterialPageRoute(builder: (_) => const AllInOneFileViewerScreen()),
-                                          ).then((_) => ContinueReadingService.instance.refresh());
-                                        },
+                                      const SizedBox(width: 8),
+                                      SizedBox(
+                                        width: 82,
+                                        child: _buildHomeActionSquare(
+                                          icon: Icons.file_present_rounded,
+                                          bgColor: AppDesign.orangeBg,
+                                          iconColor: AppDesign.orangeAccent,
+                                          title: l10n.actionFileViewer,
+                                          subtitle: l10n.actionFileViewerSub,
+                                          isDark: isDark,
+                                          customIconWidget: _buildFourFileFormatIcons(),
+                                          onTap: () {
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(builder: (_) => const AllInOneFileViewerScreen()),
+                                            ).then((_) => ContinueReadingService.instance.refresh());
+                                          },
+                                        ),
                                       ),
-                                    ),
-                                  ],
+                                      const SizedBox(width: 8),
+                                      SizedBox(
+                                        width: 82,
+                                        child: _buildHomeActionSquare(
+                                          icon: Icons.qr_code_scanner_rounded,
+                                          bgColor: const Color(0xFFE0F2FE),
+                                          iconColor: const Color(0xFF0284C7),
+                                          title: 'QR Scanner',
+                                          subtitle: 'Scan & Open',
+                                          isDark: isDark,
+                                          onTap: () {
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(builder: (_) => const QrScannerScreen()),
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      SizedBox(
+                                        width: 82,
+                                        child: _buildHomeActionSquare(
+                                          icon: Icons.style_rounded,
+                                          bgColor: AppDesign.purpleBg,
+                                          iconColor: AppDesign.primaryMid,
+                                          title: 'Flashcards',
+                                          subtitle: 'Quick Revise',
+                                          isDark: isDark,
+                                          onTap: () {
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(builder: (_) => const FlashcardsScreen()),
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      SizedBox(
+                                        width: 82,
+                                        child: _buildHomeActionSquare(
+                                          icon: Icons.shield_rounded,
+                                          bgColor: const Color(0xFFEDE9FE),
+                                          iconColor: AppDesign.primaryDeep,
+                                          title: 'ID Vault',
+                                          subtitle: 'DigiLocker',
+                                          isDark: isDark,
+                                          onTap: () {
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(builder: (_) => const DocumentVaultScreen()),
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      SizedBox(
+                                        width: 82,
+                                        child: _buildHomeActionSquare(
+                                          icon: Icons.menu_book_rounded,
+                                          bgColor: AppDesign.greenBg,
+                                          iconColor: const Color(0xFF0D9488),
+                                          title: 'E-Books',
+                                          subtitle: 'Read Library',
+                                          isDark: isDark,
+                                          onTap: () {
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(builder: (_) => const EbookLibraryScreen()),
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      SizedBox(
+                                        width: 82,
+                                        child: _buildHomeActionSquare(
+                                          icon: Icons.psychology_rounded,
+                                          bgColor: const Color(0xFFFEF3C7),
+                                          iconColor: const Color(0xFFD97706),
+                                          title: 'Brain Games',
+                                          subtitle: 'Focus & Speed',
+                                          isDark: isDark,
+                                          onTap: () {
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(builder: (_) => const BrainGamesHubScreen()),
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ],
                             ),

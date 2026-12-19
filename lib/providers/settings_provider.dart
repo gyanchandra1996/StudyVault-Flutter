@@ -150,7 +150,7 @@ class SettingsProvider extends ChangeNotifier {
   bool get isAppUnlocked => _isAppUnlocked;
   String get categoryViewMode => _categoryViewMode;
   bool get isCategoryGridView => _categoryViewMode == 'grid';
-  bool get isDarkMode => _themeStyle == 'dark' || _themeStyle == 'amoled';
+  bool get isDarkMode => _themeStyle == 'dark' || _themeStyle == 'amoled' || _themeStyle == 'midnight' || _themeStyle == 'twilight';
   bool get isAmoled => _themeStyle == 'amoled';
   bool get isSepia => _themeStyle == 'sepia';
   bool get isTestingApiKey => _isTestingApiKey;
@@ -172,6 +172,14 @@ class SettingsProvider extends ChangeNotifier {
         return const Color(0xFFF43F5E);
       case 'cobalt':
         return const Color(0xFF2563EB);
+      case 'teal':
+        return const Color(0xFF0D9488);
+      case 'magenta':
+        return const Color(0xFFD946EF);
+      case 'lime':
+        return const Color(0xFF65A30D);
+      case 'slate':
+        return const Color(0xFF475569);
       case 'indigo':
       default:
         return const Color(0xFF5B3DF5);
@@ -591,7 +599,7 @@ class SettingsProvider extends ChangeNotifier {
     _themeStyle = style;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('themeStyle', style);
-    await prefs.setBool('isDarkMode', style == 'dark' || style == 'amoled');
+    await prefs.setBool('isDarkMode', style == 'dark' || style == 'amoled' || style == 'midnight' || style == 'twilight');
     notifyListeners();
   }
 

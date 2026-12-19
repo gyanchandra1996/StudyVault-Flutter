@@ -172,6 +172,25 @@ class StudyVaultApp extends StatelessWidget {
             textStyle: const TextStyle(fontSize: 11.8, fontWeight: FontWeight.w700),
           ),
         ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+            backgroundColor: accent,
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            textStyle: const TextStyle(fontSize: 11.8, fontWeight: FontWeight.w700),
+          ),
+        ),
+        segmentedButtonTheme: SegmentedButtonThemeData(
+          style: ButtonStyle(
+            backgroundColor: WidgetStateProperty.resolveWith(
+              (states) => states.contains(WidgetState.selected) ? accent.withOpacity(0.18) : cardBg,
+            ),
+            foregroundColor: WidgetStateProperty.resolveWith(
+              (states) => states.contains(WidgetState.selected) ? accent : textColor,
+            ),
+            side: WidgetStateProperty.all(BorderSide(color: borderColor)),
+          ),
+        ),
         textButtonTheme: TextButtonThemeData(
           style: TextButton.styleFrom(
             foregroundColor: accent,
@@ -205,6 +224,21 @@ class StudyVaultApp extends StatelessWidget {
             (states) => states.contains(WidgetState.selected) ? accent : null,
           ),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+        ),
+        radioTheme: RadioThemeData(
+          fillColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected) ? accent : textColor.withOpacity(0.55),
+          ),
+        ),
+        sliderTheme: SliderThemeData(
+          activeTrackColor: accent,
+          thumbColor: accent,
+          inactiveTrackColor: accent.withOpacity(0.2),
+          overlayColor: accent.withOpacity(0.14),
+        ),
+        badgeTheme: BadgeThemeData(
+          backgroundColor: accent,
+          textColor: Colors.white,
         ),
         chipTheme: ChipThemeData(
           backgroundColor: isDark ? cardBg : Colors.white,
@@ -337,6 +371,47 @@ class StudyVaultApp extends StatelessWidget {
           borderColor: const Color(0xFF383131),
           textColor: const Color(0xFFF5EFE6),
           navOpacity: 0.25,
+        );
+        break;
+      case 'ocean':
+        result = makeTheme(
+          brightness: Brightness.light,
+          scaffoldBg: const Color(0xFFEEF9FC),
+          appBarBg: const Color(0xFFFFFFFF),
+          cardBg: const Color(0xFFFFFFFF),
+          borderColor: const Color(0xFFC7E6F0),
+          textColor: const Color(0xFF0F2F42),
+        );
+        break;
+      case 'lavender':
+        result = makeTheme(
+          brightness: Brightness.light,
+          scaffoldBg: const Color(0xFFF5F0FF),
+          appBarBg: const Color(0xFFFFFFFF),
+          cardBg: const Color(0xFFFFFFFF),
+          borderColor: const Color(0xFFDFD2FF),
+          textColor: const Color(0xFF241645),
+        );
+        break;
+      case 'midnight':
+        result = makeTheme(
+          brightness: Brightness.dark,
+          scaffoldBg: const Color(0xFF0B1026),
+          appBarBg: const Color(0xFF131A3A),
+          cardBg: const Color(0xFF131A3A),
+          borderColor: const Color(0xFF273262),
+          textColor: const Color(0xFFE8EDFF),
+          navOpacity: 0.28,
+        );
+        break;
+      case 'rose':
+        result = makeTheme(
+          brightness: Brightness.light,
+          scaffoldBg: const Color(0xFFFFF1F5),
+          appBarBg: const Color(0xFFFFFFFF),
+          cardBg: const Color(0xFFFFFFFF),
+          borderColor: const Color(0xFFF9CEDC),
+          textColor: const Color(0xFF3F1625),
         );
         break;
       case 'light':

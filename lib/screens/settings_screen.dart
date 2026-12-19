@@ -309,20 +309,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     TextButton.icon(
-                      style: TextButton.styleFrom(foregroundColor: Colors.white),
-                      icon: const Icon(Icons.lock_reset, size: 16),
-                      label: const Text('Change App PIN', style: TextStyle(fontSize: 12)),
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        backgroundColor: Colors.white.withOpacity(0.14),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          side: BorderSide(color: Colors.white.withOpacity(0.28)),
+                        ),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      icon: const Icon(Icons.lock_reset_rounded, size: 16, color: Colors.white),
+                      label: const Text(
+                        'Change App PIN',
+                        style: TextStyle(fontSize: 12, color: Colors.white, fontWeight: FontWeight.w600),
+                      ),
                       onPressed: () => _showSetPinDialog(context, settings),
                     ),
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.white,
-                        side: const BorderSide(color: Colors.white70),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        backgroundColor: Colors.white.withOpacity(0.14),
+                        side: BorderSide(color: Colors.white.withOpacity(0.55)),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         visualDensity: VisualDensity.compact,
                       ),
-                      icon: const Icon(Icons.logout, size: 16),
-                      label: const Text('Logout', style: TextStyle(fontSize: 12)),
+                      icon: const Icon(Icons.logout_rounded, size: 16, color: Colors.white),
+                      label: const Text(
+                        'Logout',
+                        style: TextStyle(fontSize: 12, color: Colors.white, fontWeight: FontWeight.w600),
+                      ),
                       onPressed: () async {
                         await settings.logout();
                         if (context.mounted) {
@@ -405,7 +422,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     child: const Row(
                       children: [
-                        Icon(Icons.shield_rounded, color: AppDesign.primary, size: 22),
+                        Icon(Icons.shield_rounded, color: AppDesign.primary, size: 20),
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -413,6 +430,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                           ),
                         ),
+                        Icon(Icons.chevron_right_rounded, color: AppDesign.primary, size: 18),
                       ],
                     ),
                   ),
@@ -439,7 +457,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     child: const Row(
                       children: [
-                        Icon(Icons.handyman_rounded, color: AppDesign.greenAccent, size: 22),
+                        Icon(Icons.handyman_rounded, color: AppDesign.greenAccent, size: 20),
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -447,6 +465,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                           ),
                         ),
+                        Icon(Icons.chevron_right_rounded, color: AppDesign.greenAccent, size: 18),
                       ],
                     ),
                   ),
@@ -915,6 +934,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           if (val) settings.setThemeStyle('twilight');
                         },
                       ),
+                      ChoiceChip(
+                        label: const Text('Ocean Breeze'),
+                        selected: settings.themeStyle == 'ocean',
+                        onSelected: (val) {
+                          if (val) settings.setThemeStyle('ocean');
+                        },
+                      ),
+                      ChoiceChip(
+                        label: const Text('Royal Lavender'),
+                        selected: settings.themeStyle == 'lavender',
+                        onSelected: (val) {
+                          if (val) settings.setThemeStyle('lavender');
+                        },
+                      ),
+                      ChoiceChip(
+                        label: const Text('Midnight Indigo'),
+                        selected: settings.themeStyle == 'midnight',
+                        onSelected: (val) {
+                          if (val) settings.setThemeStyle('midnight');
+                        },
+                      ),
+                      ChoiceChip(
+                        label: const Text('Rose Petal'),
+                        selected: settings.themeStyle == 'rose',
+                        onSelected: (val) {
+                          if (val) settings.setThemeStyle('rose');
+                        },
+                      ),
                     ],
                   ),
                   const SizedBox(height: 16),
@@ -932,6 +979,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       _buildAccentCircle(context, settings, 'cyan', const Color(0xFF06B6D4), 'Cyan'),
                       _buildAccentCircle(context, settings, 'coral', const Color(0xFFF43F5E), 'Coral'),
                       _buildAccentCircle(context, settings, 'cobalt', const Color(0xFF2563EB), 'Cobalt'),
+                      _buildAccentCircle(context, settings, 'teal', const Color(0xFF0D9488), 'Teal'),
+                      _buildAccentCircle(context, settings, 'magenta', const Color(0xFFD946EF), 'Magenta'),
+                      _buildAccentCircle(context, settings, 'lime', const Color(0xFF65A30D), 'Lime'),
+                      _buildAccentCircle(context, settings, 'slate', const Color(0xFF475569), 'Slate'),
                     ],
                   ),
                   const SizedBox(height: 18),

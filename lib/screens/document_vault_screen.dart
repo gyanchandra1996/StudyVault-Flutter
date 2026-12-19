@@ -25,16 +25,16 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
   bool _isLoading = true;
   bool _hasLoadedOnce = false;
   String _selectedType = 'all';
-  bool _isGridView = true;
+  bool _isGridView = false;
 
-  final List<Map<String, String>> _typeFilters = [
-    {'id': 'all', 'label': 'All Vault'},
-    {'id': 'aadhaar', 'label': 'Aadhaar Card'},
-    {'id': 'pan', 'label': 'PAN Card'},
-    {'id': 'admit_card', 'label': 'Admit Cards'},
-    {'id': 'marksheet', 'label': 'Marksheets'},
-    {'id': 'certificate', 'label': 'Certificates'},
-    {'id': 'other', 'label': 'Other IDs'},
+  final List<Map<String, dynamic>> _typeFilters = const [
+    {'id': 'all', 'label': 'All Vault', 'icon': Icons.check_rounded},
+    {'id': 'aadhaar', 'label': 'Aadhaar Card', 'icon': Icons.fingerprint_rounded},
+    {'id': 'pan', 'label': 'PAN Card', 'icon': Icons.credit_card_rounded},
+    {'id': 'admit_card', 'label': 'Admit Cards', 'icon': Icons.school_rounded},
+    {'id': 'marksheet', 'label': 'Marksheets', 'icon': Icons.assignment_outlined},
+    {'id': 'certificate', 'label': 'Certificates', 'icon': Icons.card_membership_outlined},
+    {'id': 'other', 'label': 'Other IDs', 'icon': Icons.folder_outlined},
   ];
 
   @override
@@ -248,34 +248,56 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
   Color _getDocColor(String type) {
     switch (type) {
       case 'aadhaar':
-        return AppDesign.orangeAccent;
+        return const Color(0xFFF97316);
       case 'pan':
-        return AppDesign.blueAccent;
+        return const Color(0xFF5B3DF5);
       case 'admit_card':
-        return AppDesign.primaryLight;
+        return const Color(0xFF7C3AED);
       case 'marksheet':
-        return AppDesign.greenAccent;
+        return const Color(0xFF059669);
       case 'certificate':
-        return AppDesign.orangeAccent;
+        return const Color(0xFFF97316);
       default:
-        return AppDesign.primary;
+        return const Color(0xFF5B3DF5);
     }
   }
 
   IconData _getDocIcon(String type) {
     switch (type) {
       case 'aadhaar':
-        return Icons.badge_outlined;
+        return Icons.fingerprint_rounded;
       case 'pan':
-        return Icons.credit_card;
+        return Icons.credit_card_rounded;
       case 'admit_card':
-        return Icons.confirmation_number_outlined;
+        return Icons.school_rounded;
       case 'marksheet':
         return Icons.assignment_outlined;
       case 'certificate':
         return Icons.card_membership_outlined;
       default:
-        return Icons.description_outlined;
+        return Icons.badge_outlined;
+    }
+  }
+
+  Future<void> _confirmAndDelete(PersonalDocument doc) async {
+    final del = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Delete Document?'),
+        content: Text('Do you want to delete "${doc.title}"?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (del == true && doc.id != null) {
+      await _docRepo.deleteDocument(doc.id!);
+      _loadDocuments();
     }
   }
 
@@ -284,416 +306,763 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
     final settings = Provider.of<SettingsProvider>(context);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final topPadding = MediaQuery.of(context).padding.top;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'DigiLocker ID Vault',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16.5, color: Colors.white),
-        ),
-        backgroundColor: AppDesign.primary,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        actions: [
-          IconButton(
-            icon: Icon(_isGridView ? Icons.view_list_rounded : Icons.grid_view_rounded),
-            tooltip: _isGridView ? 'Switch to List View' : 'Switch to Grid View (3 Cards/Row)',
-            onPressed: () => setState(() => _isGridView = !_isGridView),
-          ),
-          if (settings.canManageFiles)
-            IconButton(
-              icon: const Icon(Icons.add_circle_outline),
-              tooltip: 'Add Document',
-              onPressed: _pickAndAddDocument,
-            ),
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Refresh',
-            onPressed: _loadDocuments,
-          ),
-        ],
-      ),
       body: SmartDeskBackdrop(
         forceDark: isDark,
-        child: Column(
-        children: [
-          // Security header banner
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            color: const Color(0xFF5B3DF5).withOpacity(0.08),
-            child: Row(
-              children: [
-                const Icon(Icons.verified_user, size: 18, color: Color(0xFF5B3DF5)),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    settings.isLockEnabled
-                        ? 'Protected by App PIN • 100% Offline Encrypted Vault'
-                        : 'DigiLocker Secure ID Vault • 100% Offline Encrypted',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Color(0xFF5B3DF5),
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+        child: Stack(
+          children: [
+            // Subtle bottom-right shield watermark
+            Positioned(
+              right: -12,
+              bottom: 12,
+              child: IgnorePointer(
+                child: Icon(
+                  Icons.verified_user_outlined,
+                  size: 110,
+                  color: AppDesign.primary.withOpacity(isDark ? 0.08 : 0.09),
                 ),
-              ],
+              ),
             ),
-          ),
-
-          // Filter category chips
-          SizedBox(
-            height: 48,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              itemCount: _typeFilters.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
-              itemBuilder: (ctx, idx) {
-                final f = _typeFilters[idx];
-                final isSelected = _selectedType == f['id'];
-                return ChoiceChip(
-                  label: Text(f['label']!),
-                  selected: isSelected,
-                  onSelected: (val) {
-                    if (val) {
-                      setState(() => _selectedType = f['id']!);
-                      _loadDocuments();
-                    }
-                  },
-                );
-              },
-            ),
-          ),
-
-          // Document List
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : _documents.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.shield_outlined, size: 64, color: Colors.grey.shade400),
-                            const SizedBox(height: 12),
-                            const Text(
-                              'ID Vault is Empty',
-                              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+            Column(
+              children: [
+                // Wavy Purple Gradient Header + Overlapping PIN Pill Banner
+                SizedBox(
+                  height: topPadding + 126,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      ClipPath(
+                        clipper: _DigiLockerHeaderClipper(),
+                        child: Container(
+                          height: topPadding + 114,
+                          width: double.infinity,
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                Color(0xFF4F46E5),
+                                Color(0xFF6D28D9),
+                                Color(0xFF8B5CF6),
+                              ],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
                             ),
-                            const SizedBox(height: 6),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 32),
-                              child: Text(
-                                'Scan or save your Aadhaar card, PAN card, exam admit cards, and certificates offline safely.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
-                              ),
+                          ),
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              Navigator.canPop(context) ? 6 : 18,
+                              topPadding + 10,
+                              10,
+                              24,
                             ),
-                            if (settings.canManageFiles) ...[
-                              const SizedBox(height: 16),
-                              ElevatedButton.icon(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppDesign.primary,
-                                  foregroundColor: Colors.white,
-                                ),
-                                icon: const Icon(Icons.add_photo_alternate),
-                                label: const Text('Add First Document'),
-                                onPressed: _pickAndAddDocument,
-                              ),
-                            ],
-                          ],
-                        ),
-                      )
-                    : _isGridView
-                        ? GridView.builder(
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
-                            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 3,
-                              crossAxisSpacing: 10,
-                              mainAxisSpacing: 10,
-                              childAspectRatio: 0.85,
-                            ),
-                            itemCount: _documents.length,
-                            itemBuilder: (ctx, idx) {
-                              final doc = _documents[idx];
-                              final docColor = _getDocColor(doc.docType);
-                              final docIcon = _getDocIcon(doc.docType);
-
-                              return InkWell(
-                                borderRadius: BorderRadius.circular(16),
-                                onTap: () => _openDocument(doc),
-                                onLongPress: settings.canDelete
-                                    ? () async {
-                                        final del = await showDialog<bool>(
-                                          context: context,
-                                          builder: (c) => AlertDialog(
-                                            title: const Text('Delete Document?'),
-                                            content: Text('Do you want to delete "${doc.title}"?'),
-                                            actions: [
-                                              TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
-                                              ElevatedButton(
-                                                style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
-                                                onPressed: () => Navigator.pop(c, true),
-                                                child: const Text('Delete'),
-                                              ),
-                                            ],
-                                          ),
-                                        );
-                                        if (del == true && doc.id != null) {
-                                          await _docRepo.deleteDocument(doc.id!);
-                                          _loadDocuments();
-                                        }
-                                      }
-                                    : null,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                if (Navigator.canPop(context))
+                                  IconButton(
+                                    icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
+                                    onPressed: () => Navigator.pop(context),
+                                  ),
+                                // White DigiLocker Folder-Lock Logo Tile
+                                Container(
+                                  width: 48,
+                                  height: 48,
                                   decoration: BoxDecoration(
-                                    color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                                    borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(
-                                      color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
-                                      width: 1.2,
-                                    ),
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(14),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: Colors.black.withOpacity(0.03),
-                                        blurRadius: 6,
-                                        offset: const Offset(0, 2),
+                                        color: Colors.black.withOpacity(0.14),
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 4),
                                       ),
                                     ],
                                   ),
+                                  child: const Icon(
+                                    Icons.folder_special_rounded,
+                                    color: Color(0xFF5B3DF5),
+                                    size: 28,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                const Expanded(
                                   child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Container(
-                                        width: 44,
-                                        height: 44,
-                                        alignment: Alignment.center,
-                                        decoration: BoxDecoration(
-                                          color: docColor.withOpacity(0.12),
-                                          borderRadius: BorderRadius.circular(12),
-                                        ),
-                                        child: Icon(docIcon, color: docColor, size: 24),
-                                      ),
-                                      const SizedBox(height: 8),
                                       Text(
-                                        doc.title,
-                                        maxLines: 2,
-                                        textAlign: TextAlign.center,
-                                        overflow: TextOverflow.ellipsis,
+                                        'DigiLocker',
                                         style: TextStyle(
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: 11,
-                                          height: 1.2,
-                                          color: isDark ? Colors.white : const Color(0xFF1E293B),
+                                          color: Colors.white,
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.w800,
+                                          height: 1.1,
                                         ),
                                       ),
-                                      const SizedBox(height: 3),
                                       Text(
-                                        (doc.docNumber != null && doc.docNumber!.isNotEmpty)
-                                            ? doc.docNumber!
-                                            : doc.docType.toUpperCase(),
-                                        maxLines: 1,
-                                        textAlign: TextAlign.center,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(fontSize: 9.5, color: Colors.grey),
+                                        'ID Vault',
+                                        style: TextStyle(
+                                          color: Colors.white70,
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w600,
+                                        ),
                                       ),
                                     ],
                                   ),
                                 ),
-                              );
-                            },
-                          )
-                        : ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
-                        itemCount: _documents.length,
-                        itemBuilder: (ctx, idx) {
-                          final doc = _documents[idx];
-                          final docColor = _getDocColor(doc.docType);
-                          final docIcon = _getDocIcon(doc.docType);
-
-                          return Container(
-                            margin: const EdgeInsets.only(bottom: 14),
-                            decoration: BoxDecoration(
-                              color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(
-                                color: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
-                                width: 1.2,
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withOpacity(0.04),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 3),
+                                IconButton(
+                                  icon: Icon(
+                                    _isGridView ? Icons.view_agenda_rounded : Icons.grid_view_rounded,
+                                    color: Colors.white,
+                                    size: 22,
+                                  ),
+                                  tooltip: _isGridView ? 'Switch to Card View' : 'Switch to Grid View',
+                                  onPressed: () => setState(() => _isGridView = !_isGridView),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.refresh_rounded, color: Colors.white, size: 22),
+                                  tooltip: 'Refresh',
+                                  onPressed: _loadDocuments,
                                 ),
                               ],
                             ),
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(18),
-                              onTap: () => _openDocument(doc),
-                              child: Padding(
-                                padding: const EdgeInsets.all(16),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    // Header: Icon + Title + Category Chip
-                                    Row(
-                                      crossAxisAlignment: CrossAxisAlignment.center,
-                                      children: [
-                                        Container(
-                                          width: 44,
-                                          height: 44,
-                                          decoration: BoxDecoration(
-                                            color: docColor.withOpacity(0.12),
-                                            borderRadius: BorderRadius.circular(12),
-                                          ),
-                                          child: Icon(docIcon, color: docColor, size: 24),
-                                        ),
-                                        const SizedBox(width: 12),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                doc.title,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
-                                                  fontWeight: FontWeight.bold,
-                                                  fontSize: 16,
-                                                  letterSpacing: 0.2,
-                                                ),
-                                              ),
-                                              const SizedBox(height: 2),
-                                              Text(
-                                                (doc.docNumber != null && doc.docNumber!.isNotEmpty)
-                                                    ? doc.docNumber!
-                                                    : 'Verified Offline Credential',
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: TextStyle(
-                                                  fontSize: 12,
-                                                  fontWeight: FontWeight.w600,
-                                                  letterSpacing: 0.8,
-                                                  color: isDark ? Colors.white70 : const Color(0xFF64748B),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                          decoration: BoxDecoration(
-                                            color: docColor.withOpacity(0.12),
-                                            borderRadius: BorderRadius.circular(8),
-                                          ),
-                                          child: Text(
-                                            doc.docTypeDisplayName,
-                                            style: TextStyle(
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.bold,
-                                              color: docColor,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-
-                                    // Authority / Notes Section (DigiLocker style)
-                                    const SizedBox(height: 12),
-                                    Container(
-                                      width: double.infinity,
-                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                      decoration: BoxDecoration(
-                                        color: isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
-                                        borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(
-                                          color: isDark ? Colors.white10 : const Color(0xFFEDF2F7),
-                                        ),
-                                      ),
-                                      child: Text(
-                                        (doc.notes != null && doc.notes!.isNotEmpty)
-                                            ? doc.notes!
-                                            : 'Official Document • Verified & Secured in SmartDesk ID Vault',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
-                                        ),
-                                      ),
-                                    ),
-
-                                    // Footer Actions Row
-                                    const SizedBox(height: 12),
-                                    Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            IconButton(
-                                              icon: const Icon(Icons.share_outlined, size: 20, color: AppDesign.textSecondary),
-                                              tooltip: 'Share Document',
-                                              constraints: const BoxConstraints(),
-                                              padding: const EdgeInsets.all(6),
-                                              onPressed: () => ShareService.sharePdf(doc.filePath, title: doc.title),
-                                            ),
-                                            if (settings.canDelete) ...[
-                                              const SizedBox(width: 8),
-                                              IconButton(
-                                                icon: const Icon(Icons.delete_outline, size: 20, color: Colors.redAccent),
-                                                tooltip: 'Delete Document',
-                                                constraints: const BoxConstraints(),
-                                                padding: const EdgeInsets.all(6),
-                                                onPressed: () async {
-                                                  if (doc.id != null) {
-                                                    await _docRepo.deleteDocument(doc.id!);
-                                                    _loadDocuments();
-                                                  }
-                                                },
-                                              ),
-                                            ],
-                                          ],
-                                        ),
-                                        ElevatedButton.icon(
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: docColor,
-                                            foregroundColor: Colors.white,
-                                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                            elevation: 0,
-                                          ),
-                                          icon: Icon(
-                                            doc.fileType == 'pdf' ? Icons.picture_as_pdf : Icons.visibility,
-                                            size: 16,
-                                          ),
-                                          label: const Text('View Document', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                                          onPressed: () => _openDocument(doc),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
+                          ),
+                        ),
+                      ),
+                      // Floating Security Pill Banner
+                      Positioned(
+                        left: 18,
+                        right: 18,
+                        bottom: 0,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFF5B3DF5), Color(0xFF7C3AED)],
+                              begin: Alignment.centerLeft,
+                              end: Alignment.centerRight,
+                            ),
+                            borderRadius: BorderRadius.circular(30),
+                            border: Border.all(color: Colors.white.withOpacity(0.35), width: 1.1),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF5B3DF5).withOpacity(0.28),
+                                blurRadius: 12,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(3),
+                                decoration: const BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(Icons.verified_user_rounded, size: 13, color: Color(0xFF5B3DF5)),
+                              ),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  settings.isLockEnabled
+                                      ? 'Protected by App PIN • 100% Offline Encrypted Vault'
+                                      : 'DigiLocker Secure ID Vault • 100% Offline Encrypted',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ),
-                            ),
-                          );
-                        },
+                            ],
+                          ),
+                        ),
                       ),
-          ),
-        ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // Pill Filter Category Chips
+                SizedBox(
+                  height: 44,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                    itemCount: _typeFilters.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 8),
+                    itemBuilder: (ctx, idx) {
+                      final f = _typeFilters[idx];
+                      final id = f['id'] as String;
+                      final label = f['label'] as String;
+                      final icon = f['icon'] as IconData;
+                      final isSelected = _selectedType == id;
+                      return GestureDetector(
+                        onTap: () {
+                          if (!isSelected) {
+                            setState(() => _selectedType = id);
+                            _loadDocuments();
+                          }
+                        },
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                          decoration: BoxDecoration(
+                            gradient: isSelected
+                                ? const LinearGradient(colors: [Color(0xFF4F46E5), Color(0xFF6D28D9)])
+                                : null,
+                            color: isSelected
+                                ? null
+                                : (isDark ? const Color(0xFF1E293B) : Colors.white),
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(
+                              color: isSelected
+                                  ? Colors.transparent
+                                  : (isDark ? Colors.white12 : const Color(0xFFE2DEFA)),
+                              width: 1.1,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: isSelected
+                                    ? const Color(0xFF5B3DF5).withOpacity(0.28)
+                                    : Colors.black.withOpacity(0.03),
+                                blurRadius: isSelected ? 8 : 4,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                icon,
+                                size: 16,
+                                color: isSelected ? Colors.white : const Color(0xFF5B3DF5),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                label,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                                  color: isSelected
+                                      ? Colors.white
+                                      : (isDark ? Colors.white : const Color(0xFF1E1B4B)),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+
+                // Document List / Grid
+                Expanded(
+                  child: _isLoading
+                      ? const Center(child: CircularProgressIndicator())
+                      : _documents.isEmpty
+                          ? Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(20),
+                                    decoration: BoxDecoration(
+                                      color: AppDesign.primary.withOpacity(0.1),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(Icons.shield_outlined, size: 52, color: AppDesign.primary),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  const Text(
+                                    'ID Vault is Empty',
+                                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 36),
+                                    child: Text(
+                                      'Scan or save your Aadhaar card, PAN card, exam admit cards, and certificates offline safely.',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                                    ),
+                                  ),
+                                  if (settings.canManageFiles) ...[
+                                    const SizedBox(height: 18),
+                                    ElevatedButton.icon(
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: AppDesign.primary,
+                                        foregroundColor: Colors.white,
+                                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                                      ),
+                                      icon: const Icon(Icons.add_circle_outline_rounded, color: Colors.white),
+                                      label: const Text('Add First Document', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                                      onPressed: _pickAndAddDocument,
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            )
+                          : _isGridView
+                              ? GridView.builder(
+                                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 100),
+                                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: 3,
+                                    crossAxisSpacing: 10,
+                                    mainAxisSpacing: 10,
+                                    childAspectRatio: 0.85,
+                                  ),
+                                  itemCount: _documents.length,
+                                  itemBuilder: (ctx, idx) {
+                                    final doc = _documents[idx];
+                                    final docColor = _getDocColor(doc.docType);
+                                    final docIcon = _getDocIcon(doc.docType);
+
+                                    return InkWell(
+                                      borderRadius: BorderRadius.circular(16),
+                                      onTap: () => _openDocument(doc),
+                                      onLongPress: settings.canDelete ? () => _confirmAndDelete(doc) : null,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+                                        decoration: BoxDecoration(
+                                          color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                                          borderRadius: BorderRadius.circular(16),
+                                          border: Border.all(
+                                            color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
+                                            width: 1.2,
+                                          ),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: Colors.black.withOpacity(0.04),
+                                              blurRadius: 8,
+                                              offset: const Offset(0, 2),
+                                            ),
+                                          ],
+                                        ),
+                                        child: Column(
+                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          children: [
+                                            Container(
+                                              width: 44,
+                                              height: 44,
+                                              alignment: Alignment.center,
+                                              decoration: BoxDecoration(
+                                                color: docColor.withOpacity(0.12),
+                                                borderRadius: BorderRadius.circular(12),
+                                              ),
+                                              child: Icon(docIcon, color: docColor, size: 24),
+                                            ),
+                                            const SizedBox(height: 8),
+                                            Text(
+                                              doc.title,
+                                              maxLines: 2,
+                                              textAlign: TextAlign.center,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w600,
+                                                fontSize: 11,
+                                                height: 1.2,
+                                                color: isDark ? Colors.white : const Color(0xFF1E293B),
+                                              ),
+                                            ),
+                                            const SizedBox(height: 3),
+                                            Text(
+                                              (doc.docNumber != null && doc.docNumber!.isNotEmpty)
+                                                  ? doc.docNumber!
+                                                  : doc.docType.toUpperCase(),
+                                              maxLines: 1,
+                                              textAlign: TextAlign.center,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(fontSize: 9.5, color: Colors.grey),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                )
+                              : ListView.builder(
+                                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 104),
+                                  itemCount: _documents.length,
+                                  itemBuilder: (ctx, idx) {
+                                    final doc = _documents[idx];
+                                    // Alternate visually crisp purple / orange accent stripes matching mockup
+                                    final accentColor = _getDocColor(doc.docType);
+                                    final docIcon = _getDocIcon(doc.docType);
+
+                                    return Container(
+                                      margin: const EdgeInsets.only(bottom: 14),
+                                      decoration: BoxDecoration(
+                                        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                                        borderRadius: BorderRadius.circular(20),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: accentColor.withOpacity(isDark ? 0.14 : 0.10),
+                                            blurRadius: 16,
+                                            offset: const Offset(0, 6),
+                                          ),
+                                        ],
+                                      ),
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(20),
+                                        child: Container(
+                                          decoration: BoxDecoration(
+                                            border: Border(
+                                              left: BorderSide(color: accentColor, width: 5),
+                                            ),
+                                          ),
+                                          child: InkWell(
+                                            onTap: () => _openDocument(doc),
+                                            child: Padding(
+                                              padding: const EdgeInsets.fromLTRB(14, 14, 12, 12),
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  // Top Card Section: Tinted Icon Badge + Title/Subtitle + 3-dot Menu
+                                                  Row(
+                                                    crossAxisAlignment: CrossAxisAlignment.center,
+                                                    children: [
+                                                      // Styled Icon Container with Verified Check Badge
+                                                      SizedBox(
+                                                        width: 72,
+                                                        height: 72,
+                                                        child: Stack(
+                                                          clipBehavior: Clip.none,
+                                                          children: [
+                                                            Container(
+                                                              width: 68,
+                                                              height: 68,
+                                                              decoration: BoxDecoration(
+                                                                color: accentColor.withOpacity(isDark ? 0.22 : 0.11),
+                                                                borderRadius: BorderRadius.circular(20),
+                                                              ),
+                                                              child: Center(
+                                                                child: Transform.rotate(
+                                                                  angle: -0.10,
+                                                                  child: Container(
+                                                                    padding: const EdgeInsets.all(8),
+                                                                    decoration: BoxDecoration(
+                                                                      color: isDark ? const Color(0xFF0F172A) : Colors.white,
+                                                                      borderRadius: BorderRadius.circular(10),
+                                                                      border: Border.all(
+                                                                        color: accentColor.withOpacity(0.85),
+                                                                        width: 1.6,
+                                                                      ),
+                                                                    ),
+                                                                    child: Icon(docIcon, color: accentColor, size: 24),
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                            ),
+                                                            Positioned(
+                                                              right: 0,
+                                                              bottom: 0,
+                                                              child: Container(
+                                                                padding: const EdgeInsets.all(3),
+                                                                decoration: BoxDecoration(
+                                                                  color: const Color(0xFF059669),
+                                                                  shape: BoxShape.circle,
+                                                                  border: Border.all(
+                                                                    color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                                                                    width: 2,
+                                                                  ),
+                                                                ),
+                                                                child: const Icon(
+                                                                  Icons.verified_user_rounded,
+                                                                  color: Colors.white,
+                                                                  size: 13,
+                                                                ),
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                      const SizedBox(width: 12),
+                                                      Expanded(
+                                                        child: Column(
+                                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                                          children: [
+                                                            Row(
+                                                              children: [
+                                                                Expanded(
+                                                                  child: Text(
+                                                                    doc.title,
+                                                                    maxLines: 1,
+                                                                    overflow: TextOverflow.ellipsis,
+                                                                    style: TextStyle(
+                                                                      fontWeight: FontWeight.w800,
+                                                                      fontSize: 15.5,
+                                                                      color: isDark ? Colors.white : const Color(0xFF1E1B4B),
+                                                                    ),
+                                                                  ),
+                                                                ),
+                                                                PopupMenuButton<String>(
+                                                                  padding: EdgeInsets.zero,
+                                                                  constraints: const BoxConstraints(),
+                                                                  icon: Icon(
+                                                                    Icons.more_vert_rounded,
+                                                                    size: 20,
+                                                                    color: isDark ? Colors.white70 : const Color(0xFF5B3DF5),
+                                                                  ),
+                                                                  onSelected: (val) {
+                                                                    if (val == 'open') {
+                                                                      _openDocument(doc);
+                                                                    } else if (val == 'share') {
+                                                                      ShareService.sharePdf(doc.filePath, title: doc.title);
+                                                                    } else if (val == 'delete') {
+                                                                      _confirmAndDelete(doc);
+                                                                    }
+                                                                  },
+                                                                  itemBuilder: (_) => [
+                                                                    const PopupMenuItem(value: 'open', child: Text('View Document')),
+                                                                    const PopupMenuItem(value: 'share', child: Text('Share')),
+                                                                    if (settings.canDelete)
+                                                                      const PopupMenuItem(
+                                                                        value: 'delete',
+                                                                        child: Text('Delete', style: TextStyle(color: Colors.red)),
+                                                                      ),
+                                                                  ],
+                                                                ),
+                                                              ],
+                                                            ),
+                                                            const SizedBox(height: 3),
+                                                            Row(
+                                                              children: [
+                                                                const Icon(
+                                                                  Icons.check_circle_rounded,
+                                                                  size: 14,
+                                                                  color: Color(0xFF059669),
+                                                                ),
+                                                                const SizedBox(width: 5),
+                                                                Expanded(
+                                                                  child: Text(
+                                                                    (doc.docNumber != null && doc.docNumber!.isNotEmpty)
+                                                                        ? doc.docNumber!
+                                                                        : 'Verified Offline Credential',
+                                                                    maxLines: 1,
+                                                                    overflow: TextOverflow.ellipsis,
+                                                                    style: TextStyle(
+                                                                      fontSize: 11.5,
+                                                                      fontWeight: FontWeight.w600,
+                                                                      color: isDark ? Colors.white70 : const Color(0xFF334155),
+                                                                    ),
+                                                                  ),
+                                                                ),
+                                                              ],
+                                                            ),
+                                                            const SizedBox(height: 6),
+                                                            Container(
+                                                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                                                              decoration: BoxDecoration(
+                                                                color: isDark
+                                                                    ? AppDesign.primary.withOpacity(0.18)
+                                                                    : const Color(0xFFEDE9FE),
+                                                                borderRadius: BorderRadius.circular(9),
+                                                              ),
+                                                              child: Row(
+                                                                mainAxisSize: MainAxisSize.min,
+                                                                children: [
+                                                                  Icon(
+                                                                    Icons.description_outlined,
+                                                                    size: 13,
+                                                                    color: isDark ? const Color(0xFFC4B5FD) : const Color(0xFF5B3DF5),
+                                                                  ),
+                                                                  const SizedBox(width: 5),
+                                                                  Flexible(
+                                                                    child: Text(
+                                                                      (doc.notes != null && doc.notes!.isNotEmpty)
+                                                                          ? doc.notes!
+                                                                          : 'Official Document • Verified & Secured in SmartDesk',
+                                                                      maxLines: 1,
+                                                                      overflow: TextOverflow.ellipsis,
+                                                                      style: TextStyle(
+                                                                        fontSize: 10,
+                                                                        fontWeight: FontWeight.w600,
+                                                                        color: isDark ? const Color(0xFFDDD6FE) : const Color(0xFF3730A3),
+                                                                      ),
+                                                                    ),
+                                                                  ),
+                                                                ],
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  const SizedBox(height: 12),
+
+                                                  // Bottom Action Strip inside Card
+                                                  Container(
+                                                    padding: const EdgeInsets.fromLTRB(6, 5, 5, 5),
+                                                    decoration: BoxDecoration(
+                                                      color: isDark
+                                                          ? Colors.white.withOpacity(0.05)
+                                                          : accentColor.withOpacity(0.06),
+                                                      borderRadius: BorderRadius.circular(30),
+                                                    ),
+                                                    child: Row(
+                                                      children: [
+                                                        TextButton.icon(
+                                                          style: TextButton.styleFrom(
+                                                            foregroundColor: const Color(0xFF5B3DF5),
+                                                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                                            visualDensity: VisualDensity.compact,
+                                                          ),
+                                                          icon: const Icon(Icons.share_rounded, size: 17, color: Color(0xFF5B3DF5)),
+                                                          label: const Text(
+                                                            'Share',
+                                                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                                          ),
+                                                          onPressed: () => ShareService.sharePdf(doc.filePath, title: doc.title),
+                                                        ),
+                                                        if (settings.canDelete) ...[
+                                                          Container(
+                                                            height: 18,
+                                                            width: 1,
+                                                            color: isDark ? Colors.white24 : const Color(0xFFCBD5E1),
+                                                          ),
+                                                          TextButton.icon(
+                                                            style: TextButton.styleFrom(
+                                                              foregroundColor: const Color(0xFFDC2626),
+                                                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                                              visualDensity: VisualDensity.compact,
+                                                            ),
+                                                            icon: const Icon(Icons.delete_outline_rounded, size: 17, color: Color(0xFFDC2626)),
+                                                            label: const Text(
+                                                              'Delete',
+                                                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                                            ),
+                                                            onPressed: () => _confirmAndDelete(doc),
+                                                          ),
+                                                        ],
+                                                        const Spacer(),
+                                                        ElevatedButton(
+                                                          style: ElevatedButton.styleFrom(
+                                                            backgroundColor: accentColor,
+                                                            foregroundColor: Colors.white,
+                                                            elevation: 0,
+                                                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                                                            shape: RoundedRectangleBorder(
+                                                              borderRadius: BorderRadius.circular(24),
+                                                            ),
+                                                          ),
+                                                          onPressed: () => _openDocument(doc),
+                                                          child: const Row(
+                                                            mainAxisSize: MainAxisSize.min,
+                                                            children: [
+                                                              Icon(Icons.visibility_rounded, size: 16, color: Colors.white),
+                                                              SizedBox(width: 6),
+                                                              Text(
+                                                                'View Document',
+                                                                style: TextStyle(
+                                                                  fontSize: 11.5,
+                                                                  fontWeight: FontWeight.w700,
+                                                                  color: Colors.white,
+                                                                ),
+                                                              ),
+                                                              SizedBox(width: 4),
+                                                              Icon(Icons.arrow_forward_rounded, size: 14, color: Colors.white),
+                                                            ],
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
-      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton: settings.canManageFiles
-          ? FloatingActionButton.extended(
-              backgroundColor: AppDesign.primary,
-              foregroundColor: Colors.white,
-              icon: const Icon(Icons.add_a_photo),
-              label: const Text('Add Document'),
-              onPressed: _pickAndAddDocument,
+          ? Container(
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF4F46E5), Color(0xFF7C3AED)],
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                ),
+                borderRadius: BorderRadius.circular(32),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF5B3DF5).withOpacity(0.38),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(32),
+                  onTap: _pickAndAddDocument,
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 24, vertical: 13),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.add_circle_outline_rounded, color: Colors.white, size: 22),
+                        SizedBox(width: 8),
+                        Text(
+                          'Add Document',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             )
           : null,
     );
   }
+}
+
+class _DigiLockerHeaderClipper extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) {
+    final path = Path()
+      ..lineTo(0, size.height - 26)
+      ..quadraticBezierTo(
+        size.width * 0.25,
+        size.height,
+        size.width * 0.55,
+        size.height - 14,
+      )
+      ..quadraticBezierTo(
+        size.width * 0.82,
+        size.height - 28,
+        size.width,
+        size.height - 10,
+      )
+      ..lineTo(size.width, 0)
+      ..close();
+    return path;
+  }
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
 }
