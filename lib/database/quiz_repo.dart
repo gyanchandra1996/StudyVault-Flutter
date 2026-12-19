@@ -254,10 +254,11 @@ class QuizRepo {
   }
 
   static const String _categoryQuizzesPrefsKey = 'category_quizzes_v1';
+  static String get _scopedCategoryQuizzesKey => AppDatabase.profileScopedKey(_categoryQuizzesPrefsKey);
 
   Future<List<CategoryQuizItem>> getAllCategoryQuizItems() async {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_categoryQuizzesPrefsKey);
+    final raw = prefs.getString(_scopedCategoryQuizzesKey);
     if (raw == null || raw.isEmpty) return [];
     try {
       final list = jsonDecode(raw) as List<dynamic>;
@@ -281,7 +282,7 @@ class QuizRepo {
     }
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
-      _categoryQuizzesPrefsKey,
+      _scopedCategoryQuizzesKey,
       jsonEncode(all.map((e) => e.toJson()).toList()),
     );
   }
@@ -291,7 +292,7 @@ class QuizRepo {
     all.removeWhere((e) => e.id == id);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
-      _categoryQuizzesPrefsKey,
+      _scopedCategoryQuizzesKey,
       jsonEncode(all.map((e) => e.toJson()).toList()),
     );
   }

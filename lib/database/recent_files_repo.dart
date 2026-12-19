@@ -14,6 +14,7 @@ class RecentFilesRepo {
   static const String _migratedPrefsFlag = 'recent_files_migrated_sql_v12';
 
   Future<void> migrateLegacyIfNeeded() async {
+    if (!AppDatabase.isDefaultProfile) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       final done = prefs.getBool(_migratedPrefsFlag) ?? false;

@@ -7,12 +7,51 @@ class AppDatabase {
   static final AppDatabase instance = AppDatabase._init();
   static Database? _database;
   static Completer<Database>? _initCompleter;
+  static String _activeProfileId = 'default';
+  static String _activeDbFileName = 'study_vault_v2.db';
+  static bool _isTestDatabase = false;
 
   AppDatabase._init();
+
+  static String get activeProfileId => _activeProfileId;
+  static bool get isDefaultProfile => _activeProfileId.isEmpty || _activeProfileId == 'default';
+
+  static String dbFileNameForProfile(String profileId) {
+    final clean = profileId.trim();
+    if (clean.isEmpty || clean == 'default') {
+      return 'study_vault_v2.db';
+    }
+    final safe = clean.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+    return 'study_vault_profile_$safe.db';
+  }
+
+  static String profileScopedKey(String baseKey) {
+    if (isDefaultProfile) return baseKey;
+    final safe = _activeProfileId.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+    return '${baseKey}__profile_$safe';
+  }
+
+  Future<void> switchForProfile(String profileId) async {
+    final normalized = profileId.trim().isEmpty ? 'default' : profileId.trim();
+    final nextFile = dbFileNameForProfile(normalized);
+    if (_activeProfileId == normalized && _activeDbFileName == nextFile) {
+      return;
+    }
+    _activeProfileId = normalized;
+    _activeDbFileName = nextFile;
+    if (_isTestDatabase) return;
+    if (_initCompleter != null) {
+      try {
+        await _initCompleter!.future;
+      } catch (_) {}
+    }
+    await close();
+  }
 
   @visibleForTesting
   static void setTestDatabase(Database? db) {
     _database = db;
+    _isTestDatabase = db != null;
   }
 
   Future<Database> get database async {
@@ -21,7 +60,7 @@ class AppDatabase {
     final completer = Completer<Database>();
     _initCompleter = completer;
     try {
-      _database = await _initDB('study_vault_v2.db');
+      _database = await _initDB(_activeDbFileName);
       completer.complete(_database!);
     } catch (e, st) {
       completer.completeError(e, st);

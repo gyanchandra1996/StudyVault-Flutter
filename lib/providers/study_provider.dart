@@ -43,6 +43,20 @@ class StudyProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> resetAndReloadForProfile() async {
+    _inFlightLoad = null;
+    _exams = [];
+    _selectedExam = null;
+    _categories = [];
+    _categoryPdfCounts = {};
+    _categoryStats = {};
+    _recentPdfs = [];
+    _isLoading = true;
+    _dataVersion++;
+    notifyListeners();
+    await loadInitialData(force: true);
+  }
+
   Future<void> loadInitialData({bool force = false}) {
     if (_inFlightLoad != null && !force) return _inFlightLoad!;
     final future = _performLoadInitialData(force: force);

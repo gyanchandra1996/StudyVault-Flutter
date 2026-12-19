@@ -42,6 +42,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
   String? _profileImagePath;
   bool _isSaving = false;
   bool _obscurePin = false;
+  bool _enablePinLock = false;
   final List<String> _selectedDailyTopics = ['Motivation', 'Indian Polity', 'Science & Tech'];
 
   final List<String> _streams = [
@@ -170,6 +171,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
       profilePicturePath: _profileImagePath,
       targetExam: _selectedStream,
       createNew: widget.isAddingNewProfile,
+      enablePinLock: _enablePinLock,
     );
 
     if (mounted) {
@@ -177,8 +179,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
       if (widget.onRegistered != null) {
         widget.onRegistered!();
       } else {
-        Navigator.of(context).pushReplacement(
+        Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(builder: (_) => const MainScreen()),
+          (route) => false,
         );
       }
     }
@@ -977,6 +980,18 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
     final l10n = context.l10n;
     final isHi = settings.appLocaleCode == 'hi';
 
+    final headingColor = isDark ? Colors.white : const Color(0xFF1E1B4B);
+    final labelColor = isDark ? const Color(0xFFE2E8F0) : const Color(0xFF1E1B4B);
+    final inputTextColor = isDark ? Colors.white : const Color(0xFF0F172A);
+    final hintColor = isDark ? Colors.white54 : const Color(0xFF64748B);
+    final fieldFillColor = isDark ? const Color(0xFF0F172A) : _softLavenderBg;
+    final fieldBorderColor = isDark ? const Color(0xFF334155) : const Color(0xFFD8D0FA);
+
+    OutlineInputBorder fieldBorder(Color color, {double width = 1.0}) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: color, width: width),
+        );
+
     return Scaffold(
       backgroundColor: isDark ? const Color(0xFF0F172A) : _softLavenderBg,
       body: Stack(
@@ -1012,7 +1027,13 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                         Row(
                           children: [
                             IconButton(
-                              onPressed: () => setState(() => _showFormStep = false),
+                              onPressed: () {
+                                if (widget.isAddingNewProfile && Navigator.canPop(context)) {
+                                  Navigator.pop(context);
+                                } else {
+                                  setState(() => _showFormStep = false);
+                                }
+                              },
                               icon: Icon(
                                 Icons.arrow_back_rounded,
                                 color: isDark ? Colors.white : const Color(0xFF1E1B4B),
@@ -1092,48 +1113,60 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                                 Center(
                                   child: Text(
                                     l10n.regCreateProfile,
-                                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: headingColor),
                                   ),
                                 ),
                                 const SizedBox(height: 12),
 
-                                Text(l10n.regFullName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5)),
+                                Text(l10n.regFullName, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5, color: labelColor)),
                                 const SizedBox(height: 4),
                                 TextFormField(
                                   controller: _nameController,
                                   textCapitalization: TextCapitalization.words,
+                                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: inputTextColor),
                                   decoration: InputDecoration(
                                     hintText: isHi ? 'अपना पूरा नाम लिखें' : 'Enter your full name',
+                                    hintStyle: TextStyle(fontSize: 12.5, color: hintColor),
                                     isDense: true,
                                     prefixIcon: const Icon(Icons.person_rounded, color: _purple, size: 18),
                                     filled: true,
-                                    fillColor: isDark ? const Color(0xFF0F172A) : _softLavenderBg,
-                                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                    fillColor: fieldFillColor,
+                                    border: fieldBorder(fieldBorderColor),
+                                    enabledBorder: fieldBorder(fieldBorderColor),
+                                    focusedBorder: fieldBorder(_purple, width: 1.5),
                                   ),
                                   validator: (val) =>
                                       (val == null || val.trim().isEmpty) ? 'Please enter your full name' : null,
                                 ),
                                 const SizedBox(height: 10),
 
-                                Text(l10n.regPinLabel, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5)),
+                                Text(l10n.regPinLabel, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5, color: labelColor)),
                                 const SizedBox(height: 4),
                                 TextFormField(
                                   controller: _pinController,
                                   keyboardType: TextInputType.number,
                                   maxLength: 4,
                                   obscureText: _obscurePin,
+                                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: inputTextColor),
                                   decoration: InputDecoration(
                                     hintText: '••••',
+                                    hintStyle: TextStyle(fontSize: 13, color: hintColor),
                                     counterText: '',
                                     isDense: true,
                                     prefixIcon: const Icon(Icons.lock_rounded, color: _purple, size: 18),
                                     suffixIcon: IconButton(
-                                      icon: Icon(_obscurePin ? Icons.visibility_off_rounded : Icons.visibility_rounded, size: 18),
+                                      icon: Icon(
+                                        _obscurePin ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+                                        size: 18,
+                                        color: _purple,
+                                      ),
                                       onPressed: () => setState(() => _obscurePin = !_obscurePin),
                                     ),
                                     filled: true,
-                                    fillColor: isDark ? const Color(0xFF0F172A) : _softLavenderBg,
-                                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                    fillColor: fieldFillColor,
+                                    border: fieldBorder(fieldBorderColor),
+                                    enabledBorder: fieldBorder(fieldBorderColor),
+                                    focusedBorder: fieldBorder(_purple, width: 1.5),
                                   ),
                                   validator: (val) {
                                     if (val == null || val.trim().isEmpty) return 'Please enter 4-digit PIN';
@@ -1141,27 +1174,67 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                                     return null;
                                   },
                                 ),
+                                const SizedBox(height: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: fieldFillColor,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: fieldBorderColor),
+                                  ),
+                                  child: SwitchListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    dense: true,
+                                    visualDensity: VisualDensity.compact,
+                                    title: Text(
+                                      isHi ? 'इस प्रोफ़ाइल के लिए PIN लॉक चालू करें' : 'Enable PIN lock for this profile',
+                                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: labelColor),
+                                    ),
+                                    subtitle: Text(
+                                      isHi ? 'आप इसे बाद में सेटिंग्स से भी ON/OFF कर सकते हैं' : 'You can toggle PIN & Biometric ON/OFF anytime in Settings',
+                                      style: TextStyle(fontSize: 9.8, color: hintColor),
+                                    ),
+                                    value: _enablePinLock,
+                                    activeColor: _purple,
+                                    onChanged: (v) => setState(() => _enablePinLock = v),
+                                  ),
+                                ),
                                 const SizedBox(height: 10),
 
-                                Text(l10n.regStreamLabel, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5)),
+                                Text(l10n.regStreamLabel, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5, color: labelColor)),
                                 const SizedBox(height: 4),
                                 DropdownButtonFormField<String>(
                                   value: _selectedStream,
                                   isExpanded: true,
                                   isDense: true,
+                                  dropdownColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+                                  iconEnabledColor: _purple,
+                                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: inputTextColor),
                                   decoration: InputDecoration(
                                     filled: true,
-                                    fillColor: isDark ? const Color(0xFF0F172A) : _softLavenderBg,
-                                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                    fillColor: fieldFillColor,
+                                    border: fieldBorder(fieldBorderColor),
+                                    enabledBorder: fieldBorder(fieldBorderColor),
+                                    focusedBorder: fieldBorder(_purple, width: 1.5),
                                   ),
-                                  items: _streams.map((s) => DropdownMenuItem(value: s, child: Text(s, style: const TextStyle(fontSize: 12.5)))).toList(),
+                                  items: _streams
+                                      .map(
+                                        (s) => DropdownMenuItem(
+                                          value: s,
+                                          child: Text(s, style: TextStyle(fontSize: 12.5, color: inputTextColor)),
+                                        ),
+                                      )
+                                      .toList(),
                                   onChanged: (val) {
                                     if (val != null) setState(() => _selectedStream = val);
                                   },
                                 ),
                                 const SizedBox(height: 10),
 
-                                const Text('Daily Quotes & GK Topics (On Startup):', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5)),
+                                Text(
+                                  isHi ? 'दैनिक सुविचार और GK विषय (शुरुआत में):' : 'Daily Quotes & GK Topics (On Startup):',
+                                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5, color: labelColor),
+                                ),
                                 const SizedBox(height: 6),
                                 Wrap(
                                   spacing: 6,
@@ -1169,8 +1242,19 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                                   children: DailyBriefingService.allTopics.map((topic) {
                                     final sel = _selectedDailyTopics.contains(topic);
                                     return FilterChip(
-                                      label: Text(topic, style: const TextStyle(fontSize: 10.5)),
+                                      label: Text(
+                                        topic,
+                                        style: TextStyle(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: sel ? Colors.white : labelColor,
+                                        ),
+                                      ),
                                       selected: sel,
+                                      selectedColor: _purple,
+                                      backgroundColor: fieldFillColor,
+                                      checkmarkColor: Colors.white,
+                                      side: BorderSide(color: sel ? _purple : fieldBorderColor),
                                       visualDensity: VisualDensity.compact,
                                       onSelected: (v) {
                                         setState(() {

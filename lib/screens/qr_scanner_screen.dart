@@ -3,9 +3,11 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../database/app_database.dart';
 
 class _QrScanHistoryItem {
   final String value;
@@ -40,11 +42,14 @@ class QrScannerScreen extends StatefulWidget {
 
 class _QrScannerScreenState extends State<QrScannerScreen> {
   static const String _historyPrefsKey = 'smartdesk_qr_scan_history_v1';
+  static String get _scopedHistoryKey => AppDatabase.profileScopedKey(_historyPrefsKey);
 
   MobileScannerController? _controller;
+  final ImagePicker _imagePicker = ImagePicker();
   bool _isTorchOn = false;
   bool _isFrontCamera = false;
   bool _isResultSheetOpen = false;
+  bool _isAnalyzingGallery = false;
   String? _lastScannedValue;
   List<_QrScanHistoryItem> _history = [];
 
@@ -72,7 +77,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
   Future<void> _loadHistory() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_historyPrefsKey);
+      final raw = prefs.getString(_scopedHistoryKey);
       if (raw == null || raw.isEmpty) return;
       final list = (jsonDecode(raw) as List<dynamic>)
           .map((e) => _QrScanHistoryItem.fromJson(Map<String, dynamic>.from(e as Map)))
@@ -98,7 +103,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(
-        _historyPrefsKey,
+        _scopedHistoryKey,
         jsonEncode(updated.map((e) => e.toJson()).toList()),
       );
     } catch (_) {}
@@ -108,7 +113,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
     setState(() => _history = []);
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_historyPrefsKey);
+      await prefs.remove(_scopedHistoryKey);
     } catch (_) {}
   }
 
@@ -130,9 +135,15 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
   }
 
   Future<void> _onDetect(BarcodeCapture capture) async {
-    if (_isResultSheetOpen) return;
-    final code = capture.barcodes.firstOrNull;
-    final raw = code?.rawValue?.trim();
+    if (_isResultSheetOpen || _isAnalyzingGallery) return;
+    String? raw;
+    for (final code in capture.barcodes) {
+      final val = code.rawValue?.trim();
+      if (val != null && val.isNotEmpty) {
+        raw = val;
+        break;
+      }
+    }
     if (raw == null || raw.isEmpty) return;
 
     _isResultSheetOpen = true;
@@ -150,6 +161,82 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
         _lastScannedValue = null;
       });
       await _controller?.start();
+    }
+  }
+
+  Future<void> _scanFromGallery() async {
+    if (_isAnalyzingGallery || _isResultSheetOpen) return;
+    if (!_isCameraSupported || _controller == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Gallery QR scanning is supported on Android & iOS devices.')),
+      );
+      return;
+    }
+
+    setState(() => _isAnalyzingGallery = true);
+    try {
+      await _controller?.stop();
+      final picked = await _imagePicker.pickImage(source: ImageSource.gallery);
+      if (picked == null) {
+        if (mounted) {
+          setState(() => _isAnalyzingGallery = false);
+          await _controller?.start();
+        }
+        return;
+      }
+
+      final capture = await _controller?.analyzeImage(picked.path);
+      String? raw;
+      if (capture != null) {
+        for (final code in capture.barcodes) {
+          final val = code.rawValue?.trim();
+          if (val != null && val.isNotEmpty) {
+            raw = val;
+            break;
+          }
+        }
+      }
+
+      if (!mounted) return;
+
+      if (raw != null && raw.isNotEmpty) {
+        _isResultSheetOpen = true;
+        setState(() {
+          _isAnalyzingGallery = false;
+          _lastScannedValue = raw;
+        });
+        await HapticFeedback.mediumImpact();
+        await _saveToHistory(raw);
+        if (!mounted) return;
+        await _showResultSheet(raw);
+        if (mounted) {
+          setState(() {
+            _isResultSheetOpen = false;
+            _lastScannedValue = null;
+          });
+          await _controller?.start();
+        }
+      } else {
+        setState(() => _isAnalyzingGallery = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('No QR code found in the selected image. Please try another photo.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        await _controller?.start();
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isAnalyzingGallery = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not scan image from gallery: $e'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        await _controller?.start();
+      }
     }
   }
 
@@ -424,6 +511,11 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
               },
             ),
             IconButton(
+              icon: const Icon(Icons.photo_library_rounded, color: Colors.white),
+              tooltip: 'Choose from Gallery',
+              onPressed: _isAnalyzingGallery ? null : _scanFromGallery,
+            ),
+            IconButton(
               icon: const Icon(Icons.cameraswitch_rounded, color: Colors.white),
               tooltip: 'Switch Camera',
               onPressed: () async {
@@ -514,38 +606,65 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                     ),
                   ),
                 ),
-                // Bottom Hint Pill
+                // Bottom Controls: Choose from Gallery + Hint Pill
                 Positioned(
                   left: 24,
                   right: 24,
-                  bottom: 36,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.68),
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: Colors.white24),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.qr_code_scanner_rounded, color: accent, size: 18),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            _lastScannedValue != null
-                                ? 'QR Code Detected!'
-                                : 'Point camera at any QR code to scan',
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
+                  bottom: 32,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: accent,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                          elevation: 4,
                         ),
-                      ],
-                    ),
+                        icon: _isAnalyzingGallery
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                              )
+                            : const Icon(Icons.photo_library_rounded, size: 19, color: Colors.white),
+                        label: Text(
+                          _isAnalyzingGallery ? 'Scanning Image...' : 'Choose from Gallery',
+                          style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w700),
+                        ),
+                        onPressed: _isAnalyzingGallery ? null : _scanFromGallery,
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withOpacity(0.68),
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(color: Colors.white24),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.qr_code_scanner_rounded, color: accent, size: 18),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                _lastScannedValue != null
+                                    ? 'QR Code Detected!'
+                                    : 'Point camera at any QR code or choose from gallery',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12.0,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],

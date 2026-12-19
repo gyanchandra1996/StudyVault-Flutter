@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../database/app_database.dart';
 import '../models/gamification_data.dart';
 
 class BadgeInfo {
@@ -22,7 +23,12 @@ class BadgeInfo {
 
 class GamificationService {
   static const String _prefKey = 'medhavi_gamification_v1';
+  static String get _scopedPrefKey => AppDatabase.profileScopedKey(_prefKey);
   static GamificationData? _cachedData;
+
+  static void clearCache() {
+    _cachedData = null;
+  }
 
   static const List<BadgeInfo> allBadges = [
     BadgeInfo(
@@ -79,7 +85,7 @@ class GamificationService {
   static Future<GamificationData> getData() async {
     if (_cachedData != null) return _cachedData!;
     final prefs = await SharedPreferences.getInstance();
-    final jsonStr = prefs.getString(_prefKey);
+    final jsonStr = prefs.getString(_scopedPrefKey);
     if (jsonStr != null) {
       try {
         final map = jsonDecode(jsonStr);
@@ -124,7 +130,7 @@ class GamificationService {
   static Future<void> saveData(GamificationData data) async {
     _cachedData = data;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_prefKey, jsonEncode(data.toMap()));
+    await prefs.setString(_scopedPrefKey, jsonEncode(data.toMap()));
   }
 
   static Future<void> recordActivity({

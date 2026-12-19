@@ -62,6 +62,31 @@ class AiService {
     }
   }
 
+  static bool _isInvalidApiKeyError(int statusCode, String body) {
+    if (statusCode == 401 || statusCode == 403) return true;
+    if (statusCode == 400) {
+      final lower = body.toLowerCase();
+      return lower.contains('api_key_invalid') ||
+          lower.contains('api key not valid') ||
+          lower.contains('invalid api key') ||
+          lower.contains('api key expired');
+    }
+    return false;
+  }
+
+  static String _formatGeminiError(int? statusCode, String? body) {
+    if (statusCode != null && _isInvalidApiKeyError(statusCode, body ?? '')) {
+      return 'Invalid or expired Gemini API key. Tap "Add Key" to paste a valid free key from aistudio.google.com, or use Offline Generator.';
+    }
+    if (statusCode == 429) {
+      return 'Gemini rate limit reached. Please wait a few seconds and retry, or use Offline Generator.';
+    }
+    if (statusCode == null) {
+      return 'Could not connect to AI server. Check your internet connection or use Offline Generator.';
+    }
+    return 'Gemini API error ($statusCode). Please check your API key/model or use Offline Generator.';
+  }
+
   static List<String> _getGeminiEndpoints(String model, String apiKey) {
     final key = apiKey.trim();
     final candidateModels = <String>[];
@@ -74,8 +99,6 @@ class AiService {
       'gemini-2.5-flash-lite',
       'gemini-2.0-flash',
       'gemini-flash-lite-latest',
-      'gemini-3.5-flash',
-      'gemini-3.5-flash-lite',
     ]);
     final seen = <String>{};
     return candidateModels.where((m) => seen.add(m)).map((m) =>
@@ -162,7 +185,7 @@ class AiService {
                 }),
               ).timeout(const Duration(seconds: 15));
               if (response.statusCode == 200) return true;
-              if (response.statusCode == 400 || response.statusCode == 401 || response.statusCode == 403) {
+              if (_isInvalidApiKeyError(response.statusCode, response.body)) {
                 return false;
               }
             } catch (_) {}
@@ -335,7 +358,7 @@ Do not wrap with commentary. Return raw valid JSON.
             if (response.statusCode == 200) {
               break;
             }
-            if (response.statusCode == 400 || response.statusCode == 401 || response.statusCode == 403) {
+            if (_isInvalidApiKeyError(response.statusCode, response.body)) {
               break;
             }
           } catch (_) {
@@ -344,7 +367,7 @@ Do not wrap with commentary. Return raw valid JSON.
         }
 
         if (lastResponse == null || lastResponse.statusCode != 200) {
-          throw Exception('Gemini API error (${lastResponse?.statusCode ?? "Timeout"}): ${lastResponse?.body ?? "No response"}');
+          throw Exception(_formatGeminiError(lastResponse?.statusCode, lastResponse?.body));
         }
 
         final Map<String, dynamic> data = jsonDecode(lastResponse.body);
@@ -361,55 +384,169 @@ Do not wrap with commentary. Return raw valid JSON.
         break;
     }
 
-    final cleanedJson = responseText.replaceAll(RegExp(r'```json|```'), '').trim();
-    final firstBracket = cleanedJson.indexOf('[');
-    if (firstBracket == -1) {
-      throw Exception('AI did not return a valid quiz JSON array.');
-    }
+    return parseQuizQuestionsFromResponse(
+      responseText,
+      fallbackSubject: cleanCat,
+      count: count,
+      examId: examId,
+      categoryId: categoryId,
+    );
+  }
 
-    String candidateJson = cleanedJson.substring(firstBracket);
-    final lastBracket = candidateJson.lastIndexOf(']');
-    if (lastBracket != -1) {
-      candidateJson = candidateJson.substring(0, lastBracket + 1);
-    } else {
-      final lastBrace = candidateJson.lastIndexOf('}');
-      if (lastBrace != -1) {
-        candidateJson = '${candidateJson.substring(0, lastBrace + 1)}]';
-      }
+  static int _parseCorrectIndex(dynamic raw) {
+    if (raw is int) return raw.clamp(0, 3);
+    if (raw is num) return raw.toInt().clamp(0, 3);
+    if (raw is String) {
+      final t = raw.trim().toUpperCase();
+      final asInt = int.tryParse(t);
+      if (asInt != null) return asInt.clamp(0, 3);
+      if (t == 'A' || t == 'OPTION A' || t == 'OPTIONA') return 0;
+      if (t == 'B' || t == 'OPTION B' || t == 'OPTIONB') return 1;
+      if (t == 'C' || t == 'OPTION C' || t == 'OPTIONC') return 2;
+      if (t == 'D' || t == 'OPTION D' || t == 'OPTIOND') return 3;
+    }
+    return 0;
+  }
+
+  static List<QuizQuestion> parseQuizQuestionsFromResponse(
+    String responseText, {
+    String fallbackSubject = 'General',
+    int count = 5,
+    int? examId,
+    int? categoryId,
+  }) {
+    final cleaned = responseText
+        .replaceAll(RegExp(r'```(?:json)?', caseSensitive: false), '')
+        .replaceAll('```', '')
+        .trim();
+
+    if (cleaned.isEmpty) {
+      throw Exception('AI returned an empty response. Please try again.');
     }
 
     List<dynamic> parsedList = [];
+
+    // 1. Direct JSON decode (handles raw array or wrapper object {"questions": [...]})
     try {
-      parsedList = jsonDecode(candidateJson) as List<dynamic>;
-    } catch (_) {
-      final objectMatches = RegExp(r'\{[^{}]*"question"[^{}]*\}', dotAll: true).allMatches(candidateJson);
-      for (final m in objectMatches) {
+      final direct = jsonDecode(cleaned);
+      if (direct is List) {
+        parsedList = direct;
+      } else if (direct is Map) {
+        for (final key in ['questions', 'quiz', 'items', 'data']) {
+          if (direct[key] is List) {
+            parsedList = direct[key] as List<dynamic>;
+            break;
+          }
+        }
+      }
+    } catch (_) {}
+
+    // 2. Substring extraction from first '[' to last ']' (or repair truncated array)
+    if (parsedList.isEmpty) {
+      final firstBracket = cleaned.indexOf('[');
+      if (firstBracket != -1) {
+        String candidate = cleaned.substring(firstBracket);
+        final lastBracket = candidate.lastIndexOf(']');
+        if (lastBracket != -1) {
+          candidate = candidate.substring(0, lastBracket + 1);
+        } else {
+          final lastBrace = candidate.lastIndexOf('}');
+          if (lastBrace != -1) {
+            candidate = '${candidate.substring(0, lastBrace + 1)}]';
+          }
+        }
         try {
-          final obj = jsonDecode(m.group(0)!) as Map<String, dynamic>;
-          if (obj.containsKey('question')) parsedList.add(obj);
-        } catch (_) {}
+          parsedList = jsonDecode(candidate) as List<dynamic>;
+        } catch (_) {
+          // 3. Balanced-brace object recovery (handles truncated responses and nested braces)
+          int depth = 0;
+          int start = -1;
+          bool inString = false;
+          bool escaped = false;
+          for (int i = 0; i < candidate.length; i++) {
+            final ch = candidate[i];
+            if (escaped) {
+              escaped = false;
+              continue;
+            }
+            if (ch == '\\' && inString) {
+              escaped = true;
+              continue;
+            }
+            if (ch == '"') {
+              inString = !inString;
+              continue;
+            }
+            if (inString) continue;
+            if (ch == '{') {
+              if (depth == 0) start = i;
+              depth++;
+            } else if (ch == '}' && depth > 0) {
+              depth--;
+              if (depth == 0 && start != -1) {
+                final objStr = candidate.substring(start, i + 1);
+                try {
+                  final obj = jsonDecode(objStr);
+                  if (obj is Map && (obj.containsKey('question') || obj.containsKey('question_text') || obj.containsKey('questionText'))) {
+                    parsedList.add(obj);
+                  }
+                } catch (_) {}
+                start = -1;
+              }
+            }
+          }
+        }
       }
     }
 
     if (parsedList.isEmpty) {
-      throw Exception('AI returned empty or unparseable quiz questions.');
+      throw Exception('AI did not return valid quiz questions. Please retry or use Offline Generator.');
     }
 
-    final result = parsedList.map((item) {
-      final map = item as Map<String, dynamic>;
-      return QuizQuestion(
-        questionText: map['question']?.toString() ?? 'Question',
-        optionA: map['optionA']?.toString() ?? 'Option A',
-        optionB: map['optionB']?.toString() ?? 'Option B',
-        optionC: map['optionC']?.toString() ?? 'Option C',
-        optionD: map['optionD']?.toString() ?? 'Option D',
-        correctOptionIndex: map['correctIndex'] is int ? map['correctIndex'] as int : 0,
-        explanation: map['explanation']?.toString() ?? '',
-        subject: map['subject']?.toString() ?? cleanCat,
+    final result = <QuizQuestion>[];
+    for (final item in parsedList) {
+      if (item is! Map) continue;
+      final map = Map<String, dynamic>.from(item);
+      final qText = (map['question'] ?? map['question_text'] ?? map['questionText'] ?? '').toString().trim();
+      if (qText.isEmpty) continue;
+
+      String optA = (map['optionA'] ?? map['option_a'] ?? '').toString().trim();
+      String optB = (map['optionB'] ?? map['option_b'] ?? '').toString().trim();
+      String optC = (map['optionC'] ?? map['option_c'] ?? '').toString().trim();
+      String optD = (map['optionD'] ?? map['option_d'] ?? '').toString().trim();
+      if (optA.isEmpty && map['options'] is List) {
+        final opts = (map['options'] as List).map((e) => e.toString().trim()).toList();
+        if (opts.isNotEmpty) optA = opts[0];
+        if (opts.length > 1) optB = opts[1];
+        if (opts.length > 2) optC = opts[2];
+        if (opts.length > 3) optD = opts[3];
+      }
+      if (optA.isEmpty) optA = 'Option A';
+      if (optB.isEmpty) optB = 'Option B';
+      if (optC.isEmpty) optC = 'Option C';
+      if (optD.isEmpty) optD = 'Option D';
+
+      final rawIdx = map['correctIndex'] ?? map['correctOptionIndex'] ?? map['correct_index'] ?? map['answer'];
+
+      result.add(QuizQuestion(
+        questionText: qText,
+        optionA: optA,
+        optionB: optB,
+        optionC: optC,
+        optionD: optD,
+        correctOptionIndex: _parseCorrectIndex(rawIdx),
+        explanation: (map['explanation'] ?? '').toString().trim(),
+        subject: (map['subject'] ?? fallbackSubject).toString().trim().isNotEmpty
+            ? (map['subject'] ?? fallbackSubject).toString().trim()
+            : fallbackSubject,
         examId: examId,
         categoryId: categoryId,
-      );
-    }).toList();
+      ));
+    }
+
+    if (result.isEmpty) {
+      throw Exception('AI returned empty quiz questions. Please retry or use Offline Generator.');
+    }
 
     return result.take(count).toList();
   }

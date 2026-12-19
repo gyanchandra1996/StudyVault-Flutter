@@ -234,14 +234,15 @@ class _ExamAnalyticsModalState extends State<ExamAnalyticsModal> {
                               ),
                               child: const Text('Revise', style: TextStyle(fontSize: 11)),
                               onPressed: () {
+                                final nav = Navigator.of(context, rootNavigator: true);
+                                final onRefresh = widget.onRefresh;
                                 Navigator.pop(context);
                                 showDialog(
-                                  context: context,
+                                  context: nav.context,
                                   builder: (_) => AiQuizModal(
                                     initialCategory: weakestSubject,
                                     onGenerated: () {
-                                      _loadData();
-                                      widget.onRefresh?.call();
+                                      onRefresh?.call();
                                     },
                                   ),
                                 );

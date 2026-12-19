@@ -2,7 +2,9 @@ import 'dart:convert';
 
 class UserProfile {
   final String id;
-  final String pin; // Optional per-profile 4-digit PIN (empty falls back to app lockPin)
+  final String pin; // Per-profile 4-digit PIN
+  final bool isLockEnabled; // Per-profile PIN lock ON/OFF
+  final bool isBiometricEnabled; // Per-profile Biometric unlock ON/OFF
   final String name;
   final String email;
   final String mobile;
@@ -21,6 +23,8 @@ class UserProfile {
   UserProfile({
     this.id = 'default',
     this.pin = '',
+    this.isLockEnabled = false,
+    this.isBiometricEnabled = false,
     this.name = '',
     this.email = '',
     this.mobile = '',
@@ -41,6 +45,8 @@ class UserProfile {
     return {
       'id': id,
       'pin': pin,
+      'isLockEnabled': isLockEnabled ? 1 : 0,
+      'isBiometricEnabled': isBiometricEnabled ? 1 : 0,
       'name': name,
       'email': email,
       'mobile': mobile,
@@ -71,11 +77,17 @@ class UserProfile {
 
     final isRegVal = map['isRegistered'];
     final bool isReg = isRegVal == true || isRegVal == 1 || isRegVal == '1';
+    final isLockVal = map['isLockEnabled'];
+    final bool isLock = isLockVal == true || isLockVal == 1 || isLockVal == '1';
+    final isBioVal = map['isBiometricEnabled'];
+    final bool isBio = isBioVal == true || isBioVal == 1 || isBioVal == '1';
     final rawId = (map['id'] as String?)?.trim();
 
     return UserProfile(
       id: (rawId != null && rawId.isNotEmpty) ? rawId : 'default',
       pin: (map['pin'] as String?)?.trim() ?? '',
+      isLockEnabled: isLock,
+      isBiometricEnabled: isBio,
       name: (map['name'] as String?)?.trim().isNotEmpty == true ? map['name'] as String : '',
       email: (map['email'] as String?) ?? '',
       mobile: (map['mobile'] as String?) ?? '',
@@ -96,6 +108,8 @@ class UserProfile {
   UserProfile copyWith({
     String? id,
     String? pin,
+    bool? isLockEnabled,
+    bool? isBiometricEnabled,
     String? name,
     String? email,
     String? mobile,
@@ -114,6 +128,8 @@ class UserProfile {
     return UserProfile(
       id: id ?? this.id,
       pin: pin ?? this.pin,
+      isLockEnabled: isLockEnabled ?? this.isLockEnabled,
+      isBiometricEnabled: isBiometricEnabled ?? this.isBiometricEnabled,
       name: name ?? this.name,
       email: email ?? this.email,
       mobile: mobile ?? this.mobile,

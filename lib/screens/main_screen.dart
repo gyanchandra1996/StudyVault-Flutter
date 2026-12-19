@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../l10n/l10n_ext.dart';
 import '../providers/settings_provider.dart';
+import '../providers/study_provider.dart';
 import '../providers/pomodoro_provider.dart';
 import 'digi_home_screen.dart';
 import 'digi_profile_screen.dart';
@@ -36,6 +37,7 @@ import 'pin_login_screen.dart';
 import 'lock_screen.dart';
 import '../widgets/floating_pip_overlay.dart';
 import '../widgets/ai_assistant_modal.dart';
+import '../widgets/ai_quiz_modal.dart';
 import '../widgets/pomodoro_settings_sheet.dart';
 import '../widgets/quick_revision_handbook_modal.dart';
 import '../widgets/reading_tracker_card.dart';
@@ -79,6 +81,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   final TextEditingController _drawerSearchCtrl = TextEditingController();
   final Set<String> _expandedDrawerGroups = {'home', 'study'};
   String _activeDrawerItemKey = 'home_dashboard';
+  String? _lastSyncedProfileId;
 
   @override
   void initState() {
@@ -147,7 +150,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     if (path == null || path.isEmpty || !mounted) return;
     final settings = Provider.of<SettingsProvider>(context, listen: false);
     if (!settings.isInitialized || !settings.isRegistered) return;
-    if (settings.isLockEnabled && !settings.isAppUnlocked) return;
+    if (settings.hasAnyLock && !settings.isAppUnlocked) return;
     _pendingIncomingFilePath = null;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -498,13 +501,21 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final gateState = context.select<SettingsProvider,
-        ({bool isInitialized, bool isRegistered, bool hasProfileName, bool isLockEnabled, bool isAppUnlocked})>(
+        ({
+          bool isInitialized,
+          bool isRegistered,
+          bool hasAnyProfile,
+          bool hasAnyLock,
+          bool isAppUnlocked,
+          String profileId,
+        })>(
       (s) => (
         isInitialized: s.isInitialized,
         isRegistered: s.isRegistered,
-        hasProfileName: s.userProfile.name.trim().isNotEmpty,
-        isLockEnabled: s.isLockEnabled,
+        hasAnyProfile: s.allProfiles.any((p) => p.name.trim().isNotEmpty) || s.userProfile.name.trim().isNotEmpty,
+        hasAnyLock: s.hasAnyLock,
         isAppUnlocked: s.isAppUnlocked,
+        profileId: s.userProfile.id,
       ),
     );
     const primaryBlue = Color(0xFF5B3DF5);
@@ -536,9 +547,9 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       );
     }
 
-    // 1. Mandatory First Time Registration / Accidental Logout PIN Login
+    // 1. Mandatory First Time Registration / Logout Profile Login
     if (!gateState.isRegistered) {
-      if (gateState.hasProfileName) {
+      if (gateState.hasAnyProfile) {
         return PinLoginScreen(
           onLoggedIn: () => setState(() {}),
         );
@@ -548,9 +559,20 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       );
     }
 
-    // 2. Lock screen check
-    if (gateState.isLockEnabled && !gateState.isAppUnlocked) {
+    // 2. Per-profile lock screen check (shown ONLY when PIN or Biometric is enabled for active profile)
+    if (gateState.hasAnyLock && !gateState.isAppUnlocked) {
       return const LockScreen();
+    }
+
+    if (_lastSyncedProfileId != gateState.profileId) {
+      final previous = _lastSyncedProfileId;
+      _lastSyncedProfileId = gateState.profileId;
+      if (previous != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          Provider.of<StudyProvider>(context, listen: false).resetAndReloadForProfile();
+        });
+      }
     }
 
     _scheduleStartupFlowsIfReady();
@@ -921,7 +943,16 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             icon: Icons.auto_awesome_rounded,
             color: brightBlue,
             title: l10n.menuAiCreateQuiz,
-            onTap: () => showDialog(context: context, builder: (_) => const AiAssistantModal()),
+            onTap: () {
+              final study = Provider.of<StudyProvider>(context, listen: false);
+              showDialog(
+                context: context,
+                builder: (_) => AiQuizModal(
+                  examId: study.selectedExam?.id,
+                  onGenerated: () => study.loadCategoriesForSelectedExam(),
+                ),
+              );
+            },
           ),
           (
             key: 'question_bank',

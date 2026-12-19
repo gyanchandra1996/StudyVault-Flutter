@@ -436,7 +436,8 @@ class CategoryRepo {
     // Clean up saved CategoryQuizItems linked to any deleted category
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString('category_quizzes_v1');
+      final quizKey = AppDatabase.profileScopedKey('category_quizzes_v1');
+      final raw = prefs.getString(quizKey);
       if (raw != null && raw.isNotEmpty) {
         final list = jsonDecode(raw) as List<dynamic>;
         final filtered = list.where((item) {
@@ -446,7 +447,7 @@ class CategoryRepo {
           return true;
         }).toList();
         if (filtered.length != list.length) {
-          await prefs.setString('category_quizzes_v1', jsonEncode(filtered));
+          await prefs.setString(quizKey, jsonEncode(filtered));
         }
       }
     } catch (_) {}

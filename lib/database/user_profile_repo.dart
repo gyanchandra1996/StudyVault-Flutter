@@ -20,9 +20,20 @@ class UserProfileRepo {
     if (rawList != null && rawList.isNotEmpty) {
       try {
         final decoded = jsonDecode(rawList) as List<dynamic>;
-        final list = decoded
-            .map((e) => UserProfile.fromMap(Map<String, dynamic>.from(e as Map)))
-            .toList();
+        final legacyLock = prefs.getBool('isLockEnabled') ?? false;
+        final legacyBio = prefs.getBool('isBiometricEnabled') ?? false;
+        final list = <UserProfile>[];
+        for (int i = 0; i < decoded.length; i++) {
+          final map = Map<String, dynamic>.from(decoded[i] as Map);
+          var parsed = UserProfile.fromMap(map);
+          if (i == 0 && !map.containsKey('isLockEnabled') && !map.containsKey('isBiometricEnabled')) {
+            parsed = parsed.copyWith(
+              isLockEnabled: legacyLock,
+              isBiometricEnabled: legacyBio,
+            );
+          }
+          list.add(parsed);
+        }
         if (list.isNotEmpty) {
           _cachedProfiles = list;
           return List.unmodifiable(list);
@@ -34,6 +45,8 @@ class UserProfileRepo {
     final jsonStr = prefs.getString(_key);
     final isReg = prefs.getBool(_registeredKey) ?? false;
     final legacyPin = prefs.getString('lockPin') ?? '';
+    final legacyLock = prefs.getBool('isLockEnabled') ?? false;
+    final legacyBio = prefs.getBool('isBiometricEnabled') ?? false;
     UserProfile initial;
     if (jsonStr != null && jsonStr.isNotEmpty) {
       try {
@@ -42,13 +55,27 @@ class UserProfileRepo {
         initial = parsed.copyWith(
           id: parsed.id.isNotEmpty ? parsed.id : 'default',
           pin: parsed.pin.isNotEmpty ? parsed.pin : legacyPin,
+          isLockEnabled: map.containsKey('isLockEnabled') ? parsed.isLockEnabled : legacyLock,
+          isBiometricEnabled: map.containsKey('isBiometricEnabled') ? parsed.isBiometricEnabled : legacyBio,
           isRegistered: isReg ? true : parsed.isRegistered,
         );
       } catch (_) {
-        initial = UserProfile(id: 'default', pin: legacyPin, isRegistered: isReg);
+        initial = UserProfile(
+          id: 'default',
+          pin: legacyPin,
+          isLockEnabled: legacyLock,
+          isBiometricEnabled: legacyBio,
+          isRegistered: isReg,
+        );
       }
     } else {
-      initial = UserProfile(id: 'default', pin: legacyPin, isRegistered: isReg);
+      initial = UserProfile(
+        id: 'default',
+        pin: legacyPin,
+        isLockEnabled: legacyLock,
+        isBiometricEnabled: legacyBio,
+        isRegistered: isReg,
+      );
     }
 
     _cachedProfiles = [initial];
@@ -77,7 +104,7 @@ class UserProfileRepo {
       (p) => p.id == activeId,
       orElse: () => list.first,
     );
-    _cachedProfile = isReg ? match.copyWith(isRegistered: true) : match;
+    _cachedProfile = match.copyWith(isRegistered: isReg);
     return _cachedProfile!;
   }
 
@@ -106,13 +133,15 @@ class UserProfileRepo {
     return true;
   }
 
-  Future<UserProfile> setActiveProfile(String profileId) async {
+  Future<UserProfile> setActiveProfile(String profileId, {bool? isRegisteredOverride}) async {
     final prefs = await SharedPreferences.getInstance();
     final list = await getAllProfiles();
-    final target = list.firstWhere(
+    final match = list.firstWhere(
       (p) => p.id == profileId,
       orElse: () => list.first,
     );
+    final effectiveReg = isRegisteredOverride ?? (prefs.getBool(_registeredKey) ?? false);
+    final target = match.copyWith(isRegistered: effectiveReg);
     _cachedProfile = target;
     await prefs.setString(_activeProfileIdKey, target.id);
     await prefs.setBool(_registeredKey, target.isRegistered);

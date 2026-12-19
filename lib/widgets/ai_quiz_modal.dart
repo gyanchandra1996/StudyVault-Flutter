@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/study_provider.dart';
@@ -224,16 +225,15 @@ class _AiQuizModalState extends State<AiQuizModal> {
       )).toList();
 
       await _quizRepo.insertQuestionsDeduplicated(taggedQuestions, updateUnlinkedCategory: true);
-      if (mounted) {
-        await Provider.of<StudyProvider>(context, listen: false).loadCategoriesForSelectedExam();
-      }
+      if (!mounted) return;
+      final nav = Navigator.of(context);
+      await Provider.of<StudyProvider>(context, listen: false).loadCategoriesForSelectedExam();
       widget.onGenerated();
 
       if (!mounted) return;
-      Navigator.pop(context);
+      nav.pop();
 
-      Navigator.push(
-        context,
+      nav.push(
         MaterialPageRoute(
           builder: (_) => QuizRunnerScreen(
             questions: taggedQuestions,
@@ -280,16 +280,15 @@ class _AiQuizModalState extends State<AiQuizModal> {
       );
 
       await _quizRepo.insertQuestionsDeduplicated(questions, updateUnlinkedCategory: true);
-      if (mounted) {
-        await Provider.of<StudyProvider>(context, listen: false).loadCategoriesForSelectedExam();
-      }
+      if (!mounted) return;
+      final nav = Navigator.of(context);
+      await Provider.of<StudyProvider>(context, listen: false).loadCategoriesForSelectedExam();
       widget.onGenerated();
 
       if (!mounted) return;
-      Navigator.pop(context);
+      nav.pop();
 
-      Navigator.push(
-        context,
+      nav.push(
         MaterialPageRoute(
           builder: (_) => QuizRunnerScreen(
             questions: questions,
@@ -303,10 +302,12 @@ class _AiQuizModalState extends State<AiQuizModal> {
         ),
       ).then((_) => widget.onGenerated());
     } catch (e) {
-      setState(() {
-        _isLoading = false;
-        _errorMessage = 'Offline generation error: $e';
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _errorMessage = 'Offline generation error: $e';
+        });
+      }
     }
   }
 
@@ -334,11 +335,21 @@ class _AiQuizModalState extends State<AiQuizModal> {
             const SizedBox(height: 12),
             TextField(
               controller: keyController,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'API Key',
                 hintText: 'AIzaSy...',
-                border: OutlineInputBorder(),
+                border: const OutlineInputBorder(),
                 isDense: true,
+                suffixIcon: IconButton(
+                  icon: const Icon(Icons.content_paste_rounded, size: 18),
+                  tooltip: 'Paste from clipboard',
+                  onPressed: () async {
+                    final data = await Clipboard.getData(Clipboard.kTextPlain);
+                    if (data?.text != null && data!.text!.trim().isNotEmpty) {
+                      keyController.text = data.text!.trim();
+                    }
+                  },
+                ),
               ),
             ),
           ],
@@ -353,13 +364,14 @@ class _AiQuizModalState extends State<AiQuizModal> {
               backgroundColor: AppDesign.primary,
               foregroundColor: Colors.white,
             ),
-            onPressed: () {
+            onPressed: () async {
               final newKey = keyController.text.trim();
               if (newKey.isNotEmpty) {
-                settings.setProviderApiKey(settings.aiProvider, newKey);
-                Navigator.pop(ctx);
-                setState(() => _errorMessage = null);
-                ScaffoldMessenger.of(context).showSnackBar(
+                final messenger = ScaffoldMessenger.of(context);
+                await settings.setProviderApiKey(settings.aiProvider, newKey);
+                if (ctx.mounted) Navigator.pop(ctx);
+                if (mounted) setState(() => _errorMessage = null);
+                messenger.showSnackBar(
                   const SnackBar(content: Text('API Key saved successfully!')),
                 );
               }
@@ -478,9 +490,15 @@ class _AiQuizModalState extends State<AiQuizModal> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade50,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0xFF0F172A)
+                      : Colors.grey.shade50,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.grey.shade300),
+                  border: Border.all(
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? const Color(0xFF334155)
+                        : Colors.grey.shade300,
+                  ),
                 ),
                 child: Row(
                   children: [
@@ -608,7 +626,9 @@ class _AiQuizModalState extends State<AiQuizModal> {
                       padding: const EdgeInsets.only(right: 6),
                       child: ActionChip(
                         label: Text(item['label']!, style: const TextStyle(fontSize: 11)),
-                        backgroundColor: Colors.grey.shade100,
+                        backgroundColor: Theme.of(context).brightness == Brightness.dark
+                            ? const Color(0xFF1E293B)
+                            : Colors.grey.shade100,
                         visualDensity: VisualDensity.compact,
                         onPressed: () {
                           setState(() {
@@ -765,9 +785,15 @@ class _AiQuizModalState extends State<AiQuizModal> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.red.shade50,
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? Colors.red.withOpacity(0.14)
+                        : Colors.red.shade50,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.red.shade200),
+                    border: Border.all(
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.red.withOpacity(0.4)
+                          : Colors.red.shade200,
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -775,12 +801,23 @@ class _AiQuizModalState extends State<AiQuizModal> {
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(Icons.error_outline, size: 18, color: Colors.red.shade700),
+                          Icon(
+                            Icons.error_outline,
+                            size: 18,
+                            color: Theme.of(context).brightness == Brightness.dark
+                                ? Colors.redAccent
+                                : Colors.red.shade700,
+                          ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               _errorMessage!,
-                              style: TextStyle(color: Colors.red.shade900, fontSize: 12),
+                              style: TextStyle(
+                                color: Theme.of(context).brightness == Brightness.dark
+                                    ? Colors.red.shade100
+                                    : Colors.red.shade900,
+                                fontSize: 12,
+                              ),
                             ),
                           ),
                         ],

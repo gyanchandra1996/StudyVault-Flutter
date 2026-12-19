@@ -7,10 +7,13 @@ import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 import '../providers/settings_provider.dart';
-import '../models/user_profile.dart';
+import '../providers/study_provider.dart';
+import '../services/biometric_service.dart';
 import '../theme/app_design.dart';
 import '../widgets/backup_restore_modal.dart';
 import '../widgets/master_control_section.dart';
+import 'main_screen.dart';
+import 'registration_screen.dart';
 import 'settings_screen.dart';
 import 'favorites_screen.dart';
 
@@ -192,8 +195,13 @@ class DigiProfileScreen extends StatelessWidget {
             icon: const Icon(Icons.logout_rounded, size: 18),
             label: const Text('Log Out', style: TextStyle(fontWeight: FontWeight.bold)),
             onPressed: () async {
+              final nav = Navigator.of(context);
               Navigator.pop(ctx);
               await settings.logout();
+              nav.pushAndRemoveUntil(
+                MaterialPageRoute(builder: (_) => const MainScreen()),
+                (route) => false,
+              );
             },
           ),
         ],
@@ -273,13 +281,15 @@ class DigiProfileScreen extends StatelessWidget {
                 ),
                 onPressed: () async {
                   if (nameCtrl.text.trim().isNotEmpty) {
-                    await settings.registerUser(
+                    final updated = profile.copyWith(
                       name: nameCtrl.text.trim(),
                       email: emailCtrl.text.trim(),
                       mobile: mobileCtrl.text.trim(),
                       gender: selectedGender,
+                      lastUpdated: DateTime.now().millisecondsSinceEpoch,
                     );
-                    Navigator.pop(ctx);
+                    await settings.updateUserProfile(updated);
+                    if (ctx.mounted) Navigator.pop(ctx);
                   }
                 },
                 child: const Text('Save Details'),
@@ -287,6 +297,151 @@ class DigiProfileScreen extends StatelessWidget {
             ],
           );
         },
+      ),
+    );
+  }
+
+  void _showSetPinDialog(BuildContext context, SettingsProvider settings) {
+    final pinController = TextEditingController();
+    String error = '';
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text('Set PIN for ${settings.userProfile.name.isNotEmpty ? settings.userProfile.name : 'Profile'}'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Enter a 4-digit numeric PIN for this profile:'),
+              const SizedBox(height: 12),
+              TextField(
+                controller: pinController,
+                keyboardType: TextInputType.number,
+                maxLength: 4,
+                obscureText: true,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 24, letterSpacing: 10, fontWeight: FontWeight.bold),
+                decoration: InputDecoration(
+                  counterText: '',
+                  errorText: error.isNotEmpty ? error : null,
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            ElevatedButton(
+              onPressed: () async {
+                final pin = pinController.text.trim();
+                if (pin.length != 4 || int.tryParse(pin) == null) {
+                  setDialogState(() => error = 'Please enter exactly 4 digits');
+                } else {
+                  await settings.setLockPin(true, pin);
+                  if (ctx.mounted) Navigator.pop(ctx);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('PIN lock enabled for this profile!')),
+                    );
+                  }
+                }
+              },
+              child: const Text('Save PIN'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showSwitchProfileSheet(BuildContext context, SettingsProvider settings) {
+    final profiles = settings.allProfiles;
+    final activeId = settings.userProfile.id;
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Switch Profile',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 10),
+              ...profiles.map((p) {
+                final isCurrent = p.id == activeId;
+                final hasPic = p.profilePicturePath.isNotEmpty &&
+                    !kIsWeb &&
+                    File(p.profilePicturePath).existsSync();
+                final locked = p.isLockEnabled || p.isBiometricEnabled;
+                return ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: AppDesign.primary.withOpacity(0.14),
+                    backgroundImage: hasPic ? FileImage(File(p.profilePicturePath)) : null,
+                    child: !hasPic
+                        ? Text(
+                            p.name.isNotEmpty ? p.name[0].toUpperCase() : 'S',
+                            style: const TextStyle(fontWeight: FontWeight.bold, color: AppDesign.primary),
+                          )
+                        : null,
+                  ),
+                  title: Text(p.name.isNotEmpty ? p.name : 'Student', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: Text(
+                    isCurrent
+                        ? 'Currently active'
+                        : (locked ? 'Protected • Login required' : 'Tap to switch'),
+                    style: const TextStyle(fontSize: 11.5),
+                  ),
+                  trailing: isCurrent
+                      ? const Icon(Icons.check_circle_rounded, color: Colors.green)
+                      : Icon(locked ? Icons.lock_rounded : Icons.chevron_right_rounded, color: AppDesign.primary),
+                  onTap: () async {
+                    if (isCurrent) {
+                      Navigator.pop(ctx);
+                      return;
+                    }
+                    final nav = Navigator.of(context);
+                    final study = Provider.of<StudyProvider>(context, listen: false);
+                    Navigator.pop(ctx);
+                    if (locked) {
+                      await settings.switchProfile(p.id, keepLoggedOut: true);
+                    } else {
+                      await settings.switchProfile(p.id);
+                      await study.resetAndReloadForProfile();
+                    }
+                    nav.pushAndRemoveUntil(
+                      MaterialPageRoute(builder: (_) => const MainScreen()),
+                      (route) => false,
+                    );
+                  },
+                );
+              }),
+              const Divider(height: 16),
+              ListTile(
+                leading: const CircleAvatar(
+                  backgroundColor: Color(0xFFEDE9FE),
+                  child: Icon(Icons.person_add_alt_1_rounded, color: AppDesign.primary),
+                ),
+                title: const Text('Create New Profile', style: TextStyle(fontWeight: FontWeight.w700, color: AppDesign.primary)),
+                subtitle: const Text('Each profile has its own separate study data & lock settings', style: TextStyle(fontSize: 11)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const RegistrationScreen(isAddingNewProfile: true)),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -558,6 +713,103 @@ class DigiProfileScreen extends StatelessWidget {
             ),
 
             const SizedBox(height: 16),
+
+            // Per-Profile Security (PIN & Biometric ON/OFF)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Card(
+                elevation: 1,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                child: Column(
+                  children: [
+                    SwitchListTile(
+                      secondary: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Colors.amber.withOpacity(0.14),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(Icons.pin_rounded, color: Colors.amber),
+                      ),
+                      title: const Text('PIN Lock (This Profile)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+                      subtitle: Text(
+                        settings.isLockEnabled ? '4-digit PIN required to open this profile' : 'Off • Tap to enable PIN lock',
+                        style: const TextStyle(fontSize: 11.5),
+                      ),
+                      value: settings.isLockEnabled,
+                      activeColor: const Color(0xFF5B3DF5),
+                      onChanged: (val) {
+                        if (val) {
+                          _showSetPinDialog(context, settings);
+                        } else {
+                          settings.setLockPin(false, settings.userProfile.pin);
+                        }
+                      },
+                    ),
+                    const Divider(height: 1),
+                    FutureBuilder<bool>(
+                      future: BiometricService.isSupported(),
+                      builder: (context, snap) {
+                        final supported = snap.data ?? false;
+                        return SwitchListTile(
+                          secondary: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: AppDesign.primary.withOpacity(0.12),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Icon(Icons.fingerprint_rounded, color: supported ? AppDesign.primary : Colors.grey),
+                          ),
+                          title: const Text('Biometric Lock (This Profile)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+                          subtitle: Text(
+                            supported
+                                ? (settings.isBiometricEnabled ? 'Fingerprint / Face enabled for this profile' : 'Off • Tap to enable Fingerprint / Face')
+                                : 'Biometric not available on this device',
+                            style: const TextStyle(fontSize: 11.5),
+                          ),
+                          value: settings.isBiometricEnabled && supported,
+                          activeColor: const Color(0xFF5B3DF5),
+                          onChanged: supported
+                              ? (val) async {
+                                  if (val) {
+                                    final ok = await BiometricService.authenticate(
+                                      reason: 'Confirm biometrics for ${profile.name.isNotEmpty ? profile.name : 'this profile'}',
+                                    );
+                                    if (ok) await settings.setBiometricEnabled(true);
+                                  } else {
+                                    await settings.setBiometricEnabled(false);
+                                  }
+                                }
+                              : null,
+                        );
+                      },
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: Colors.blue.withOpacity(0.12),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(Icons.switch_account_rounded, color: Colors.blue),
+                      ),
+                      title: Text(
+                        settings.allProfiles.length > 1
+                            ? 'Switch Profile (${settings.allProfiles.length} profiles)'
+                            : 'Add / Switch Profile',
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+                      ),
+                      subtitle: const Text('Each profile keeps its own separate study data', style: TextStyle(fontSize: 11.5)),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => _showSwitchProfileSheet(context, settings),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 14),
 
             // Clearly Visible Logout Section
             Padding(

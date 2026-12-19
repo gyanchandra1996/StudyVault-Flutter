@@ -114,29 +114,36 @@ class ReasoningProgressService extends ChangeNotifier {
   static final ReasoningProgressService instance = ReasoningProgressService._();
 
   static const String _prefsKey = 'medhavi_reasoning_stats_v1';
+  static String get _scopedPrefsKey => AppDatabase.profileScopedKey(_prefsKey);
   ReasoningStats _stats = const ReasoningStats();
   bool _loaded = false;
   final Set<String> _submittedSessions = {};
 
   ReasoningStats get stats => _stats;
 
-  Future<void> initialize() async {
-    if (_loaded) return;
+  Future<void> reload() async {
     _loaded = true;
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_prefsKey);
+      final raw = prefs.getString(_scopedPrefsKey);
       if (raw != null && raw.isNotEmpty) {
         _stats = ReasoningStats.fromMap(jsonDecode(raw) as Map<String, dynamic>);
+      } else {
+        _stats = const ReasoningStats();
       }
       notifyListeners();
     } catch (_) {}
   }
 
+  Future<void> initialize() async {
+    if (_loaded) return;
+    await reload();
+  }
+
   Future<void> _save() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_prefsKey, jsonEncode(_stats.toMap()));
+      await prefs.setString(_scopedPrefsKey, jsonEncode(_stats.toMap()));
     } catch (_) {}
   }
 

@@ -12,6 +12,7 @@ class GkProgressService extends ChangeNotifier {
   static final GkProgressService instance = GkProgressService._();
 
   static const String prefsKey = 'medhavi_gk_stats_v1';
+  static String get _scopedPrefsKey => AppDatabase.profileScopedKey(prefsKey);
   GkStats _stats = const GkStats();
   bool _loaded = false;
   final Set<String> _submittedSessions = {};
@@ -27,10 +28,13 @@ class GkProgressService extends ChangeNotifier {
   Future<void> reload() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(prefsKey);
+      final raw = prefs.getString(_scopedPrefsKey);
       if (raw != null && raw.isNotEmpty) {
         _stats = GkStats.fromMap(jsonDecode(raw) as Map<String, dynamic>);
+      } else {
+        _stats = const GkStats();
       }
+      _submittedSessions.clear();
       notifyListeners();
     } catch (_) {}
   }
@@ -38,7 +42,7 @@ class GkProgressService extends ChangeNotifier {
   Future<void> _saveStats() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(prefsKey, jsonEncode(_stats.toMap()));
+      await prefs.setString(_scopedPrefsKey, jsonEncode(_stats.toMap()));
     } catch (_) {}
   }
 

@@ -7,9 +7,11 @@ import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 import '../l10n/l10n_ext.dart';
 import '../providers/settings_provider.dart';
+import '../providers/study_provider.dart';
 import '../services/ai_service.dart';
 import '../services/biometric_service.dart';
 import 'flashcards_screen.dart';
+import 'main_screen.dart';
 import 'notes_screen.dart';
 import 'recent_screen.dart';
 import 'storage_screen.dart';
@@ -18,7 +20,7 @@ import 'document_vault_screen.dart';
 import 'tools_hub_screen.dart';
 import 'brain_games/brain_games_hub_screen.dart';
 import 'user_manual_screen.dart';
-import 'pin_login_screen.dart';
+import 'registration_screen.dart';
 import '../widgets/ai_assistant_modal.dart';
 import '../widgets/aarna_profile_dialog.dart';
 import '../widgets/ai_notes_generator_modal.dart';
@@ -289,7 +291,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            settings.isLockEnabled ? 'Protected with 4-Digit PIN' : 'Local Offline Security Active',
+                            settings.isLockEnabled && settings.isBiometricEnabled
+                                ? 'Protected with PIN & Biometric'
+                                : (settings.isLockEnabled
+                                    ? 'Protected with 4-Digit PIN'
+                                    : (settings.isBiometricEnabled
+                                        ? 'Protected with Biometric Unlock'
+                                        : 'No Lock Enabled (Direct Login)')),
                             style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 10.0),
                           ),
                         ],
@@ -341,14 +349,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         style: TextStyle(fontSize: 12, color: Colors.white, fontWeight: FontWeight.w600),
                       ),
                       onPressed: () async {
+                        final nav = Navigator.of(context);
                         await settings.logout();
-                        if (context.mounted) {
-                          Navigator.pushAndRemoveUntil(
-                            context,
-                            MaterialPageRoute(builder: (_) => const PinLoginScreen()),
-                            (route) => false,
-                          );
-                        }
+                        nav.pushAndRemoveUntil(
+                          MaterialPageRoute(builder: (_) => const MainScreen()),
+                          (route) => false,
+                        );
                       },
                     ),
                   ],
@@ -487,18 +493,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
-                    children: const [
-                      Icon(Icons.lock_outline_rounded, color: Colors.amber),
-                      SizedBox(width: 8),
-                      Text(
-                        'App Security & PIN Lock',
-                        style: TextStyle(fontSize: 13.2, fontWeight: FontWeight.bold),
+                    children: [
+                      const Icon(Icons.lock_outline_rounded, color: Colors.amber),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Security for ${userProfile.name.isNotEmpty ? userProfile.name : 'This Profile'}',
+                          style: const TextStyle(fontSize: 13.2, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      TextButton.icon(
+                        icon: const Icon(Icons.person_add_alt_1_rounded, size: 15),
+                        label: const Text('Add Profile', style: TextStyle(fontSize: 11.5)),
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const RegistrationScreen(isAddingNewProfile: true)),
+                        ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   const Text(
-                    'Lock StudyVault with a 4-digit PIN code to secure your study notes, questions, and revision material from unauthorized access.',
+                    'Turn PIN lock or Biometric unlock ON/OFF separately for this profile. Only the selected profile\'s lock will be asked on login.',
                     style: TextStyle(fontSize: 11.0, color: Colors.grey),
                   ),
                   const SizedBox(height: 12),
@@ -506,7 +522,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Enable 4-Digit PIN Lock'),
                     subtitle: Text(
-                      settings.isLockEnabled ? 'App is protected with PIN' : 'No PIN required',
+                      settings.isLockEnabled ? 'PIN required to open this profile' : 'Off • PIN not required',
                       style: const TextStyle(fontSize: 12),
                     ),
                     value: settings.isLockEnabled,
@@ -514,12 +530,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       if (val) {
                         _showSetPinDialog(context, settings);
                       } else {
-                        settings.setLockPin(false, '');
+                        settings.setLockPin(false, settings.userProfile.pin);
                       }
                     },
                   ),
                   if (settings.isLockEnabled) ...[
-                    const Divider(height: 16),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -534,37 +549,74 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ],
                     ),
-                    const Divider(height: 16),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      secondary: Icon(
-                        Icons.fingerprint_rounded,
-                        color: _biometricSupported ? settings.activeAccentColor : Colors.grey,
-                      ),
-                      title: const Text('Fingerprint / Face Unlock'),
-                      subtitle: Text(
-                        _biometricSupported
-                            ? (settings.isBiometricEnabled
-                                ? 'Biometric unlock active alongside PIN'
-                                : 'Use device fingerprint or face to unlock')
-                            : 'Biometric hardware not available or not enrolled',
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                      value: settings.isBiometricEnabled && _biometricSupported,
-                      onChanged: _biometricSupported
-                          ? (val) async {
-                              if (val) {
-                                final ok = await BiometricService.authenticate(
-                                  reason: 'Confirm biometrics to enable Fingerprint / Face Unlock',
-                                );
-                                if (ok) {
-                                  await settings.setBiometricEnabled(true);
-                                }
-                              } else {
-                                await settings.setBiometricEnabled(false);
+                  ],
+                  const Divider(height: 16),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: Icon(
+                      Icons.fingerprint_rounded,
+                      color: _biometricSupported ? settings.activeAccentColor : Colors.grey,
+                    ),
+                    title: const Text('Fingerprint / Face Unlock'),
+                    subtitle: Text(
+                      _biometricSupported
+                          ? (settings.isBiometricEnabled
+                              ? 'Biometric unlock ON for this profile'
+                              : 'Off • Use device fingerprint or face to unlock')
+                          : 'Biometric hardware not available or not enrolled',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                    value: settings.isBiometricEnabled && _biometricSupported,
+                    onChanged: _biometricSupported
+                        ? (val) async {
+                            if (val) {
+                              final ok = await BiometricService.authenticate(
+                                reason: 'Confirm biometrics to enable Fingerprint / Face Unlock',
+                              );
+                              if (ok) {
+                                await settings.setBiometricEnabled(true);
                               }
+                            } else {
+                              await settings.setBiometricEnabled(false);
                             }
-                          : null,
+                          }
+                        : null,
+                  ),
+                  if (settings.allProfiles.length > 1) ...[
+                    const Divider(height: 16),
+                    const Text('Switch Saved Profile', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.grey)),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: settings.allProfiles.map((p) {
+                        final isCurrent = p.id == userProfile.id;
+                        final locked = p.isLockEnabled || p.isBiometricEnabled;
+                        return ChoiceChip(
+                          avatar: Icon(
+                            isCurrent ? Icons.check_circle_rounded : (locked ? Icons.lock_rounded : Icons.person_rounded),
+                            size: 15,
+                            color: isCurrent ? Colors.white : settings.activeAccentColor,
+                          ),
+                          label: Text(p.name.isNotEmpty ? p.name : 'Student'),
+                          selected: isCurrent,
+                          onSelected: (_) async {
+                            if (isCurrent) return;
+                            final nav = Navigator.of(context);
+                            final study = Provider.of<StudyProvider>(context, listen: false);
+                            if (locked) {
+                              await settings.switchProfile(p.id, keepLoggedOut: true);
+                            } else {
+                              await settings.switchProfile(p.id);
+                              await study.resetAndReloadForProfile();
+                            }
+                            nav.pushAndRemoveUntil(
+                              MaterialPageRoute(builder: (_) => const MainScreen()),
+                              (route) => false,
+                            );
+                          },
+                        );
+                      }).toList(),
                     ),
                   ],
                 ],
