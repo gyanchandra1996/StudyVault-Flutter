@@ -16,6 +16,8 @@ import '../widgets/audio_recorder_sheet.dart';
 import '../widgets/master_control_section.dart';
 import '../widgets/task_reminder_sheet.dart';
 import '../widgets/study_calendar_sheet.dart';
+import '../widgets/syllabus_tracker_modal.dart';
+import '../widgets/study_utility_tools_dialogs.dart';
 import '../widgets/app_logo.dart';
 import '../services/alarm_service.dart';
 import '../services/continue_reading_service.dart';
@@ -26,6 +28,8 @@ import 'continue_reading_screen.dart';
 import 'document_vault_screen.dart';
 import 'ebook_library_screen.dart';
 import 'brain_games/brain_games_hub_screen.dart';
+import 'brain_games/reasoning_zone_screen.dart';
+import 'stopwatch_screen.dart';
 import 'flashcards_screen.dart';
 import 'digi_profile_screen.dart';
 import 'all_in_one_file_viewer_screen.dart';
@@ -1631,6 +1635,99 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                               MaterialPageRoute(builder: (_) => const QrScannerScreen()),
                                             );
                                           },
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      SizedBox(
+                                        width: 82,
+                                        child: _buildHomeActionSquare(
+                                          icon: Icons.qr_code_2_rounded,
+                                          bgColor: const Color(0xFFEDE9FE),
+                                          iconColor: AppDesign.primary,
+                                          title: 'QR Generator',
+                                          subtitle: 'Create QR',
+                                          isDark: isDark,
+                                          onTap: () => showQrCodeToolDialog(context),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      SizedBox(
+                                        width: 82,
+                                        child: _buildHomeActionSquare(
+                                          icon: Icons.checklist_rtl_rounded,
+                                          bgColor: AppDesign.blueBg,
+                                          iconColor: AppDesign.blueAccent,
+                                          title: 'Syllabus',
+                                          subtitle: 'Track Topics',
+                                          isDark: isDark,
+                                          onTap: () {
+                                            showDialog(
+                                              context: context,
+                                              builder: (_) => const SyllabusTrackerModal(),
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      SizedBox(
+                                        width: 82,
+                                        child: _buildHomeActionSquare(
+                                          icon: Icons.extension_rounded,
+                                          bgColor: const Color(0xFFF3E8FF),
+                                          iconColor: const Color(0xFF7E22CE),
+                                          title: 'Reasoning',
+                                          subtitle: 'Play Games',
+                                          isDark: isDark,
+                                          onTap: () {
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(builder: (_) => const ReasoningZoneScreen()),
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      SizedBox(
+                                        width: 82,
+                                        child: _buildHomeActionSquare(
+                                          icon: Icons.timer_rounded,
+                                          bgColor: AppDesign.orangeBg,
+                                          iconColor: AppDesign.orangeAccent,
+                                          title: 'Stopwatch',
+                                          subtitle: 'Laps & Time',
+                                          isDark: isDark,
+                                          onTap: () {
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(builder: (_) => const StopwatchScreen()),
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      SizedBox(
+                                        width: 82,
+                                        child: _buildHomeActionSquare(
+                                          icon: Icons.cake_rounded,
+                                          bgColor: const Color(0xFFFFE4E6),
+                                          iconColor: const Color(0xFFE11D48),
+                                          title: 'Age Calc',
+                                          subtitle: 'Exact Age',
+                                          isDark: isDark,
+                                          onTap: () => showScientificCalculatorDialog(context, initialTab: 1),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      SizedBox(
+                                        width: 82,
+                                        child: _buildHomeActionSquare(
+                                          icon: Icons.currency_exchange_rounded,
+                                          bgColor: AppDesign.greenBg,
+                                          iconColor: AppDesign.greenAccent,
+                                          title: 'Currency',
+                                          subtitle: 'Convert FX',
+                                          isDark: isDark,
+                                          onTap: () => showUnitConverterDialog(context, initialTab: 3),
                                         ),
                                       ),
                                       const SizedBox(width: 8),
