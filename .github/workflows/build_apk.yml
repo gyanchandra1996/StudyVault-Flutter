@@ -32,6 +32,49 @@ jobs:
           channel: 'stable'
           cache: false
 
+      - name: Configure Gradle Cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('android/gradle/wrapper/gradle-wrapper.properties', 'android/settings.gradle', 'android/build.gradle', 'android/app/build.gradle') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: Configure Maven Central Mirror (Avoid HTTP 429 Rate Limit)
+        shell: bash
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat <<'EOF' > ~/.gradle/init.d/maven-mirror.gradle
+          import java.net.URI
+
+          def gcsMirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+
+          def rewriteRepos = { repos ->
+              if (repos == null) return
+              repos.all { repo ->
+                  if (repo instanceof org.gradle.api.artifacts.repositories.MavenArtifactRepository) {
+                      def u = repo.url?.toString() ?: ''
+                      if (u.startsWith('https://repo.maven.apache.org/maven2') ||
+                          u.startsWith('https://repo1.maven.org/maven2')) {
+                          repo.setUrl(URI.create(gcsMirror))
+                      }
+                  }
+              }
+          }
+
+          gradle.settingsEvaluated { settings ->
+              rewriteRepos(settings.pluginManagement.repositories)
+              rewriteRepos(settings.dependencyResolutionManagement.repositories)
+          }
+
+          gradle.allprojects { project ->
+              rewriteRepos(project.buildscript.repositories)
+              rewriteRepos(project.repositories)
+          }
+          EOF
+
       - name: Verify Flutter Installation
         run: flutter --version
 
