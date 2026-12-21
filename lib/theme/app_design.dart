@@ -189,7 +189,7 @@ class SmartDeskBackdrop extends StatelessWidget {
           end: Alignment.bottomCenter,
           colors: isDark
               ? const [Color(0xFF0F172A), Color(0xFF141C33), Color(0xFF0F172A)]
-              : const [Color(0xFFEDE9FF), Color(0xFFF5F3FF), Color(0xFFFAF9FF)],
+              : const [Color(0xFFE7E0FF), Color(0xFFF2EDFF), Color(0xFFFAF8FF)],
         ),
       ),
       child: Stack(

@@ -16,6 +16,7 @@ import '../models/pdf_document.dart';
 import '../services/continue_reading_service.dart';
 import '../services/office_document_parser.dart';
 import '../services/share_service.dart';
+import '../widgets/document_viewer_art.dart';
 import '../widgets/markdown_viewer_widget.dart';
 import '../widgets/pdf_tools_modal.dart';
 import 'camera_to_pdf_screen.dart';
@@ -595,6 +596,82 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     return '${(bytes / (1024 * 1024)).toStringAsFixed(2)} MB';
   }
 
+  String _formatCountAndSize(List<String> paths, bool isHi) {
+    int totalBytes = 0;
+    for (final path in paths) {
+      try {
+        final f = File(path);
+        if (f.existsSync()) totalBytes += f.lengthSync();
+      } catch (_) {}
+    }
+    final count = paths.length;
+    final unit = isHi ? 'फ़ाइलें' : (count == 1 ? 'File' : 'Files');
+    return '$count $unit • ${_formatBytes(totalBytes)}';
+  }
+
+  void _showFormatFilterSheet(
+    List<String> allFiles,
+    List<String> pdfFiles,
+    List<String> excelFiles,
+    List<String> pptFiles,
+    List<String> wordFiles,
+    List<String> txtFiles,
+    bool isHi,
+  ) {
+    showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.tune_rounded, color: _purple),
+                const SizedBox(width: 8),
+                Text(
+                  isHi ? 'फ़ाइल प्रकार से फ़िल्टर करें' : 'Filter by File Format',
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final entry in [
+                  ('all', isHi ? 'सभी (${allFiles.length})' : 'All (${allFiles.length})'),
+                  ('pdf', 'PDF (${pdfFiles.length})'),
+                  ('excel', 'Excel (${excelFiles.length})'),
+                  ('ppt', 'PPT (${pptFiles.length})'),
+                  ('word', 'DOC (${wordFiles.length})'),
+                  ('txt', 'TXT (${txtFiles.length})'),
+                ])
+                  ChoiceChip(
+                    label: Text(entry.$2, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    selected: _formatFilter == entry.$1,
+                    selectedColor: _purple,
+                    labelStyle: TextStyle(
+                      color: _formatFilter == entry.$1 ? Colors.white : null,
+                    ),
+                    onSelected: (_) {
+                      setState(() => _formatFilter = entry.$1);
+                      Navigator.pop(ctx);
+                    },
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   static List<List<String>> _parseDelimitedRows(String text, {String delimiter = ','}) {
     final lines = const LineSplitter().convert(text);
     final rows = <List<String>>[];
@@ -766,110 +843,135 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final viewingActive = _currentPath != null && !_isMinimized;
 
+    final isHi = Localizations.localeOf(context).languageCode == 'hi';
+
     if (viewingActive && _isPptxFullscreen && _pptxSlides.isNotEmpty) {
       return _buildPptxFullscreenView();
     }
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF121417) : const Color(0xFFF6F5FF),
-      appBar: AppBar(
-        backgroundColor: isDark ? const Color(0xFF1B1E23) : Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: isDark ? Colors.white10 : const Color(0xFFEDE9FE),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.arrow_back_rounded,
-              size: 19,
-              color: isDark ? Colors.white : _purple,
-            ),
-          ),
-          onPressed: () {
-            if (_currentPath != null && !_isMinimized) {
-              setState(() {
-                _currentPath = null;
-                _currentName = null;
-                _error = null;
-                _isMinimized = false;
-                _isPptxFullscreen = false;
-              });
-            } else {
-              Navigator.pop(context);
-            }
-          },
-        ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              viewingActive ? (_currentName ?? 'Document Viewer') : 'Document Viewer',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontWeight: FontWeight.w800,
-                fontSize: 16.5,
-                color: isDark ? Colors.white : const Color(0xFF1E293B),
-              ),
-            ),
-            if (viewingActive)
-              Text(
-                '${_currentExt.replaceFirst('.', '').toUpperCase()} • ${_formatBytes(_fileSizeBytes)}',
-                style: const TextStyle(fontSize: 9.5, color: Colors.grey),
-              ),
-          ],
-        ),
-        actions: [
-          if (viewingActive) ...[
-            if (_pptxSlides.isNotEmpty)
-              IconButton(
-                icon: Icon(Icons.fullscreen_rounded, color: isDark ? Colors.white : _purple),
-                tooltip: 'Presentation Fullscreen',
-                onPressed: () => setState(() => _isPptxFullscreen = true),
-              ),
-            IconButton(
-              icon: Icon(
-                _favoritePaths.contains(_currentPath) ? Icons.star_rounded : Icons.star_outline_rounded,
-                color: _favoritePaths.contains(_currentPath)
-                    ? const Color(0xFFF59E0B)
-                    : (isDark ? Colors.white70 : _purple),
-              ),
-              tooltip: 'Favourite',
-              onPressed: () {
-                if (_currentPath != null) _toggleFavoritePath(_currentPath!);
-              },
-            ),
-            IconButton(
-              icon: Icon(Icons.share_rounded, color: isDark ? Colors.white70 : _purple),
-              tooltip: 'Share File',
-              onPressed: () => _shareCurrentFile(),
-            ),
-            IconButton(
-              icon: Icon(Icons.minimize_rounded, color: isDark ? Colors.white70 : _purple),
-              tooltip: 'Minimize File',
-              onPressed: () => setState(() => _isMinimized = true),
-            ),
-            IconButton(
-              icon: Icon(Icons.open_in_new_rounded, color: isDark ? Colors.white70 : _purple),
-              tooltip: 'Open in External App',
-              onPressed: () => _openExternal(),
-            ),
-          ] else
-            IconButton(
-              icon: Icon(Icons.folder_open_rounded, color: isDark ? Colors.white : _purple),
-              tooltip: 'Browse Any File',
+      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F3FF),
+      floatingActionButton: !viewingActive
+          ? FloatingActionButton(
               onPressed: () => _pickFile(),
-            ),
-        ],
-      ),
+              backgroundColor: const Color(0xFF5B34EF),
+              foregroundColor: Colors.white,
+              elevation: 6,
+              shape: const CircleBorder(),
+              tooltip: isHi ? 'फ़ाइल खोलें / जोड़ें' : 'Open / Add Document',
+              child: const Icon(Icons.add_rounded, size: 30),
+            )
+          : null,
+      appBar: viewingActive
+          ? AppBar(
+              backgroundColor: isDark ? const Color(0xFF1B1E23) : Colors.white,
+              elevation: 0,
+              leading: IconButton(
+                icon: Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: isDark ? Colors.white10 : const Color(0xFFEDE9FE),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.arrow_back_rounded,
+                    size: 19,
+                    color: isDark ? Colors.white : _purple,
+                  ),
+                ),
+                onPressed: () {
+                  setState(() {
+                    _currentPath = null;
+                    _currentName = null;
+                    _error = null;
+                    _isMinimized = false;
+                    _isPptxFullscreen = false;
+                  });
+                },
+              ),
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _currentName ?? 'Document Viewer',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16.5,
+                      color: isDark ? Colors.white : const Color(0xFF1E293B),
+                    ),
+                  ),
+                  Text(
+                    '${_currentExt.replaceFirst('.', '').toUpperCase()} • ${_formatBytes(_fileSizeBytes)}',
+                    style: const TextStyle(fontSize: 9.5, color: Colors.grey),
+                  ),
+                ],
+              ),
+              actions: [
+                if (_pptxSlides.isNotEmpty)
+                  IconButton(
+                    icon: Icon(Icons.fullscreen_rounded, color: isDark ? Colors.white : _purple),
+                    tooltip: 'Presentation Fullscreen',
+                    onPressed: () => setState(() => _isPptxFullscreen = true),
+                  ),
+                IconButton(
+                  icon: Icon(
+                    _favoritePaths.contains(_currentPath) ? Icons.star_rounded : Icons.star_outline_rounded,
+                    color: _favoritePaths.contains(_currentPath)
+                        ? const Color(0xFFF59E0B)
+                        : (isDark ? Colors.white70 : _purple),
+                  ),
+                  tooltip: 'Favourite',
+                  onPressed: () {
+                    if (_currentPath != null) _toggleFavoritePath(_currentPath!);
+                  },
+                ),
+                IconButton(
+                  icon: Icon(Icons.share_rounded, color: isDark ? Colors.white70 : _purple),
+                  tooltip: 'Share File',
+                  onPressed: () => _shareCurrentFile(),
+                ),
+                IconButton(
+                  icon: Icon(Icons.minimize_rounded, color: isDark ? Colors.white70 : _purple),
+                  tooltip: 'Minimize File',
+                  onPressed: () => setState(() => _isMinimized = true),
+                ),
+                IconButton(
+                  icon: Icon(Icons.open_in_new_rounded, color: isDark ? Colors.white70 : _purple),
+                  tooltip: 'Open in External App',
+                  onPressed: () => _openExternal(),
+                ),
+              ],
+            )
+          : null,
       body: Stack(
         children: [
+          if (!viewingActive)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: IgnorePointer(
+                child: DocumentViewerBottomWave(isDark: isDark),
+              ),
+            ),
           Column(
             children: [
+              if (!viewingActive)
+                DocumentViewerWavyHeader(
+                  title: isHi ? 'मेरा डॉक्यूमेंट व्यूअर' : 'My Document Viewer',
+                  isDark: isDark,
+                  onBack: () => Navigator.pop(context),
+                  actions: [
+                    IconButton(
+                      icon: const Icon(Icons.folder_rounded, color: Colors.white, size: 25),
+                      tooltip: isHi ? 'डिवाइस से फ़ाइल खोलें' : 'Browse Any File',
+                      onPressed: () => _pickFile(),
+                    ),
+                  ],
+                ),
               if (viewingActive && !_isLoading && _error == null)
                 _buildViewerControlsBar(isDark),
               if (viewingActive && _showInDocSearch)
@@ -1118,14 +1220,14 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     );
   }
 
-  // ==================== REDESIGNED DOCUMENT VIEWER HOME (MATCHES SCREENSHOT 2) ====================
+  // ==================== REDESIGNED DOCUMENT VIEWER HOME (EXACT REFERENCE DESIGN) ====================
 
   Widget _buildDocumentViewerHome(bool isDark) {
+    final isHi = Localizations.localeOf(context).languageCode == 'hi';
     final cardBg = isDark ? const Color(0xFF1E2229) : Colors.white;
-    final searchBg = isDark ? const Color(0xFF252932) : Colors.white;
-    final titleColor = isDark ? Colors.white : const Color(0xFF1E293B);
+    final titleColor = isDark ? Colors.white : const Color(0xFF171636);
     final subColor = isDark ? Colors.white60 : const Color(0xFF64748B);
-    final borderCol = isDark ? Colors.white10 : const Color(0xFFE9E5FF);
+    final borderCol = isDark ? Colors.white10 : const Color(0xFFE7E2FF);
 
     final allFiles = _filesForExtensions(null);
     final pdfFiles = _filesForExtensions(['pdf']);
@@ -1152,67 +1254,268 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     }).toList();
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 90),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Search Bar
+          // 1. Hello Welcome Hero Card + Purple "All Files" Counter Badge
           Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
             decoration: BoxDecoration(
-              color: searchBg,
-              borderRadius: BorderRadius.circular(26),
-              border: Border.all(color: borderCol),
-            ),
-            child: TextField(
-              controller: _searchCtrl,
-              onChanged: (v) => setState(() => _searchQuery = v),
-              style: TextStyle(color: titleColor, fontSize: 12.5),
-              decoration: InputDecoration(
-                hintText: 'Search',
-                hintStyle: TextStyle(color: subColor, fontSize: 12.5),
-                prefixIcon: Icon(Icons.search_rounded, color: isDark ? Colors.white70 : _purple),
-                suffixIcon: _searchQuery.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 19),
-                        onPressed: () {
-                          _searchCtrl.clear();
-                          setState(() => _searchQuery = '');
-                        },
-                      )
-                    : null,
-                border: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+              gradient: LinearGradient(
+                colors: isDark
+                    ? const [Color(0xFF1E1B4B), Color(0xFF2E1E6B)]
+                    : const [Color(0xFFEDE7FF), Color(0xFFE1D6FF)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(
+                color: isDark ? Colors.white12 : Colors.white.withOpacity(0.85),
+                width: 1.0,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: _purple.withOpacity(isDark ? 0.20 : 0.12),
+                  blurRadius: 14,
+                  offset: const Offset(0, 5),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: 10),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                for (final item in [
-                  ('all', 'All (${allFiles.length})', _purple),
-                  ('pdf', 'PDF (${pdfFiles.length})', const Color(0xFFEF4444)),
-                  ('excel', 'Excel (${excelFiles.length})', const Color(0xFF10B981)),
-                  ('ppt', 'PPT (${pptFiles.length})', const Color(0xFFF97316)),
-                  ('word', 'DOC (${wordFiles.length})', const Color(0xFF2563EB)),
-                  ('txt', 'TXT (${txtFiles.length})', const Color(0xFF64748B)),
-                ])
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      label: Text(item.$2, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
-                      selected: _formatFilter == item.$1,
-                      selectedColor: item.$3,
-                      labelStyle: TextStyle(
-                        color: _formatFilter == item.$1 ? Colors.white : titleColor,
+                const DocumentViewerFolderMagnifierArt(size: 62),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              isHi ? 'नमस्ते!' : 'Hello!',
+                              style: TextStyle(
+                                fontSize: 18.5,
+                                fontWeight: FontWeight.w900,
+                                color: isDark ? Colors.white : const Color(0xFF171636),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            const Text('👋', style: TextStyle(fontSize: 17)),
+                          ],
+                        ),
                       ),
-                      backgroundColor: cardBg,
-                      side: BorderSide(color: borderCol),
-                      visualDensity: VisualDensity.compact,
-                      onSelected: (_) => setState(() => _formatFilter = item.$1),
+                      const SizedBox(height: 2),
+                      Text(
+                        isHi
+                            ? 'अपने दस्तावेज़ आसानी से खोजें और प्रबंधित करें'
+                            : 'Find and manage your documents easily',
+                        maxLines: 2,
+                        style: TextStyle(
+                          fontSize: 10.8,
+                          fontWeight: FontWeight.w600,
+                          color: isDark ? Colors.white70 : const Color(0xFF334155),
+                          height: 1.25,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                InkWell(
+                  onTap: () => _openCategorySheet(
+                    title: isHi ? 'सभी फ़ाइलें' : 'All files',
+                    extensions: null,
+                    badgeColor: _purple,
+                  ),
+                  borderRadius: BorderRadius.circular(18),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF5D34F5), Color(0xFF7B42FA)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(18),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF5B3DF5).withOpacity(0.32),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          isHi ? 'सभी फ़ाइलें' : 'All Files',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10.2,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.description_rounded, color: Colors.white70, size: 17),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${allFiles.length}',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 19,
+                                fontWeight: FontWeight.w900,
+                                height: 1.0,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          // 2. Search Bar + Filter Tune Button
+          Row(
+            children: [
+              Expanded(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: cardBg,
+                    borderRadius: BorderRadius.circular(28),
+                    border: Border.all(color: borderCol, width: 1.1),
+                    boxShadow: [
+                      BoxShadow(
+                        color: _purple.withOpacity(0.06),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: TextField(
+                    controller: _searchCtrl,
+                    onChanged: (v) => setState(() => _searchQuery = v),
+                    style: TextStyle(color: titleColor, fontSize: 13),
+                    decoration: InputDecoration(
+                      hintText: isHi ? 'दस्तावेज़ खोजें...' : 'Search documents...',
+                      hintStyle: TextStyle(color: subColor, fontSize: 13, fontWeight: FontWeight.w500),
+                      prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF4B37A8), size: 22),
+                      suffixIcon: _searchQuery.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.close_rounded, size: 19),
+                              onPressed: () {
+                                _searchCtrl.clear();
+                                setState(() => _searchQuery = '');
+                              },
+                            )
+                          : null,
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              InkWell(
+                onTap: () => _showFormatFilterSheet(
+                  allFiles,
+                  pdfFiles,
+                  excelFiles,
+                  pptFiles,
+                  wordFiles,
+                  txtFiles,
+                  isHi,
+                ),
+                borderRadius: BorderRadius.circular(18),
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF28204A) : const Color(0xFFECE6FF),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: borderCol),
+                  ),
+                  child: const Icon(Icons.tune_rounded, color: _purple, size: 22),
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 11),
+
+          // 3. Horizontal Format Pills with Mini Colored Badges
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            child: Row(
+              children: [
+                _buildFormatPillChip(
+                  id: 'all',
+                  label: isHi ? 'सभी (${allFiles.length})' : 'All (${allFiles.length})',
+                  isDark: isDark,
+                  titleColor: titleColor,
+                  borderCol: borderCol,
+                ),
+                const SizedBox(width: 7),
+                _buildFormatPillChip(
+                  id: 'pdf',
+                  label: 'PDF (${pdfFiles.length})',
+                  badgeType: 'pdf',
+                  isDark: isDark,
+                  titleColor: titleColor,
+                  borderCol: borderCol,
+                ),
+                const SizedBox(width: 7),
+                _buildFormatPillChip(
+                  id: 'excel',
+                  label: 'Excel (${excelFiles.length})',
+                  badgeType: 'excel',
+                  isDark: isDark,
+                  titleColor: titleColor,
+                  borderCol: borderCol,
+                ),
+                const SizedBox(width: 7),
+                _buildFormatPillChip(
+                  id: 'ppt',
+                  label: 'PPT (${pptFiles.length})',
+                  badgeType: 'ppt',
+                  isDark: isDark,
+                  titleColor: titleColor,
+                  borderCol: borderCol,
+                ),
+                const SizedBox(width: 7),
+                _buildFormatPillChip(
+                  id: 'word',
+                  label: 'DOC (${wordFiles.length})',
+                  badgeType: 'word',
+                  isDark: isDark,
+                  titleColor: titleColor,
+                  borderCol: borderCol,
+                ),
+                const SizedBox(width: 7),
+                _buildFormatPillChip(
+                  id: 'txt',
+                  label: 'TXT (${txtFiles.length})',
+                  badgeType: 'txt',
+                  isDark: isDark,
+                  titleColor: titleColor,
+                  borderCol: borderCol,
+                ),
               ],
             ),
           ),
@@ -1220,23 +1523,30 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
           if (query.isNotEmpty) ...[
             const SizedBox(height: 16),
             Text(
-              'Search Results (${searchMatches.length})',
-              style: TextStyle(fontSize: 13.2, fontWeight: FontWeight.bold, color: titleColor),
+              isHi
+                  ? 'खोज परिणाम (${searchMatches.length})'
+                  : 'Search Results (${searchMatches.length})',
+              style: TextStyle(fontSize: 13.8, fontWeight: FontWeight.w800, color: titleColor),
             ),
             const SizedBox(height: 10),
             if (searchMatches.isEmpty)
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(16)),
+                decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(18)),
                 child: Column(
                   children: [
-                    Text('No indexed files matching "$_searchQuery"', style: TextStyle(color: subColor)),
+                    Text(
+                      isHi
+                          ? '"$_searchQuery" से मिलती कोई फ़ाइल नहीं मिली'
+                          : 'No indexed files matching "$_searchQuery"',
+                      style: TextStyle(color: subColor),
+                    ),
                     const SizedBox(height: 10),
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(backgroundColor: _purple, foregroundColor: Colors.white),
                       icon: const Icon(Icons.folder_open_rounded, size: 17),
-                      label: const Text('Browse Device Storage'),
+                      label: Text(isHi ? 'डिवाइस स्टोरेज ब्राउज़ करें' : 'Browse Device Storage'),
                       onPressed: () => _pickFile(),
                     ),
                   ],
@@ -1245,267 +1555,376 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
             else
               ...searchMatches.map((path) => _buildFileItemTile(path, isDark)),
           ] else ...[
-            const SizedBox(height: 20),
-            Text(
-              'Categories',
-              style: TextStyle(fontSize: 13.2, fontWeight: FontWeight.bold, color: titleColor),
-            ),
-            const SizedBox(height: 12),
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              childAspectRatio: 2.35,
-              children: [
-                _buildCategoryTile(
-                  label: 'All files',
-                  countText: '${allFiles.length} files',
-                  badgeText: 'ALL',
-                  badgeColor: const Color(0xFF38BDF8),
-                  cardBg: cardBg,
-                  borderCol: borderCol,
-                  titleColor: titleColor,
-                  subColor: subColor,
-                  onTap: () => _openCategorySheet(
-                    title: 'All files',
-                    extensions: null,
-                    badgeColor: const Color(0xFF38BDF8),
-                  ),
-                ),
-                _buildCategoryTile(
-                  label: 'PDF files',
-                  countText: '${pdfFiles.length} files',
-                  badgeText: 'PDF',
-                  badgeColor: const Color(0xFFEF4444),
-                  cardBg: cardBg,
-                  borderCol: borderCol,
-                  titleColor: titleColor,
-                  subColor: subColor,
-                  onTap: () => _openCategorySheet(
-                    title: 'PDF files',
-                    extensions: ['pdf'],
-                    badgeColor: const Color(0xFFEF4444),
-                  ),
-                ),
-                _buildCategoryTile(
-                  label: 'Word files',
-                  countText: '${wordFiles.length} files',
-                  badgeText: 'DOC',
-                  badgeColor: const Color(0xFF2563EB),
-                  cardBg: cardBg,
-                  borderCol: borderCol,
-                  titleColor: titleColor,
-                  subColor: subColor,
-                  onTap: () => _openCategorySheet(
-                    title: 'Word files',
-                    extensions: ['doc', 'docx'],
-                    badgeColor: const Color(0xFF2563EB),
-                  ),
-                ),
-                _buildCategoryTile(
-                  label: 'Excel files',
-                  countText: '${excelFiles.length} files',
-                  badgeText: 'XLS',
-                  badgeColor: const Color(0xFF10B981),
-                  cardBg: cardBg,
-                  borderCol: borderCol,
-                  titleColor: titleColor,
-                  subColor: subColor,
-                  onTap: () => _openCategorySheet(
-                    title: 'Excel files',
-                    extensions: ['xls', 'xlsx', 'csv', 'tsv'],
-                    badgeColor: const Color(0xFF10B981),
-                  ),
-                ),
-                _buildCategoryTile(
-                  label: 'PPT files',
-                  countText: '${pptFiles.length} files',
-                  badgeText: 'PPT',
-                  badgeColor: const Color(0xFFF97316),
-                  cardBg: cardBg,
-                  borderCol: borderCol,
-                  titleColor: titleColor,
-                  subColor: subColor,
-                  onTap: () => _openCategorySheet(
-                    title: 'PPT files',
-                    extensions: ['ppt', 'pptx'],
-                    badgeColor: const Color(0xFFF97316),
-                  ),
-                ),
-                _buildCategoryTile(
-                  label: 'TXT files',
-                  countText: '${txtFiles.length} files',
-                  badgeText: 'TXT',
-                  badgeColor: const Color(0xFF64748B),
-                  cardBg: cardBg,
-                  borderCol: borderCol,
-                  titleColor: titleColor,
-                  subColor: subColor,
-                  onTap: () => _openCategorySheet(
-                    title: 'TXT files',
-                    extensions: ['txt', 'md', 'json', 'xml', 'log'],
-                    badgeColor: const Color(0xFF64748B),
-                  ),
-                ),
-              ],
-            ),
+            const SizedBox(height: 16),
 
-            const SizedBox(height: 22),
-            Text(
-              'Places',
-              style: TextStyle(fontSize: 13.2, fontWeight: FontWeight.bold, color: titleColor),
+            // 4. "My Documents" Header + 2x2 Soft Pastel Cards
+            _buildSectionHeaderRow(
+              title: isHi ? 'मेरे दस्तावेज़' : 'My Documents',
+              actionLabel: isHi ? 'सभी देखें' : 'View All',
+              titleColor: titleColor,
+              onTap: () => _openCategorySheet(
+                title: isHi ? 'सभी फ़ाइलें' : 'All files',
+                extensions: null,
+                badgeColor: _purple,
+              ),
             ),
-            const SizedBox(height: 12),
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              childAspectRatio: 2.55,
+            const SizedBox(height: 10),
+            Row(
               children: [
-                _buildPlaceTile(
-                  label: 'Folder files',
-                  icon: Icons.folder_rounded,
-                  iconColor: const Color(0xFFFBBF24),
-                  cardBg: cardBg,
-                  borderCol: borderCol,
-                  titleColor: titleColor,
-                  onTap: () => _pickFile(),
-                ),
-                _buildPlaceTile(
-                  label: 'Recent files',
-                  icon: Icons.access_time_filled_rounded,
-                  iconColor: const Color(0xFF3B82F6),
-                  cardBg: cardBg,
-                  borderCol: borderCol,
-                  titleColor: titleColor,
-                  onTap: () => _openCustomListSheet(
-                    title: 'Recent files',
-                    paths: _recentPaths,
-                    emptyText: 'No recently opened files yet.',
-                  ),
-                ),
-                _buildPlaceTile(
-                  label: 'Favourites',
-                  icon: Icons.star_rounded,
-                  iconColor: const Color(0xFFA78BFA),
-                  cardBg: cardBg,
-                  borderCol: borderCol,
-                  titleColor: titleColor,
-                  onTap: () {
-                    if (_favoritePaths.isNotEmpty) {
-                      _openCustomListSheet(
-                        title: 'Favourites',
-                        paths: _favoritePaths,
-                        emptyText: 'No favourite documents yet.',
-                      );
-                    } else {
-                      Navigator.push(context, MaterialPageRoute(builder: (_) => const FavoritesScreen()));
-                    }
-                  },
-                ),
-                _buildPlaceTile(
-                  label: 'My Creation',
-                  icon: Icons.article_rounded,
-                  iconColor: const Color(0xFFF97316),
-                  cardBg: cardBg,
-                  borderCol: borderCol,
-                  titleColor: titleColor,
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const DocumentVaultScreen()),
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 22),
-            Text(
-              'PDF Operation',
-              style: TextStyle(fontSize: 13.2, fontWeight: FontWeight.bold, color: titleColor),
-            ),
-            const SizedBox(height: 12),
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              childAspectRatio: 2.55,
-              children: [
-                _buildPlaceTile(
-                  label: 'Images to PDF',
-                  icon: Icons.photo_library_rounded,
-                  iconColor: const Color(0xFFEF4444),
-                  cardBg: cardBg,
-                  borderCol: borderCol,
-                  titleColor: titleColor,
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const CameraToPdfScreen()),
-                  ),
-                ),
-                _buildPlaceTile(
-                  label: 'PDF Tools',
-                  icon: Icons.picture_as_pdf_rounded,
-                  iconColor: const Color(0xFF94A3B8),
-                  cardBg: cardBg,
-                  borderCol: borderCol,
-                  titleColor: titleColor,
-                  onTap: () => showDialog(
-                    context: context,
-                    builder: (_) => PdfToolsModal(onUpdated: _loadViewerIndex),
-                  ),
-                ),
-                _buildPlaceTile(
-                  label: 'Merge PDF',
-                  icon: Icons.merge_type_rounded,
-                  iconColor: const Color(0xFF3B82F6),
-                  cardBg: cardBg,
-                  borderCol: borderCol,
-                  titleColor: titleColor,
-                  onTap: () => showDialog(
-                    context: context,
-                    builder: (_) => PdfToolsModal(onUpdated: _loadViewerIndex),
-                  ),
-                ),
-                _buildPlaceTile(
-                  label: 'Compress PDF',
-                  icon: Icons.compress_rounded,
-                  iconColor: const Color(0xFF10B981),
-                  cardBg: cardBg,
-                  borderCol: borderCol,
-                  titleColor: titleColor,
-                  onTap: () => showDialog(
-                    context: context,
-                    builder: (_) => PdfToolsModal(onUpdated: _loadViewerIndex),
-                  ),
-                ),
-              ],
-            ),
-
-            if (filteredRecent.isNotEmpty) ...[
-              const SizedBox(height: 22),
-              Row(
-                children: [
-                  Text(
-                    _formatFilter == 'all' ? 'Quick Recent' : 'Filtered Recent',
-                    style: TextStyle(fontSize: 13.2, fontWeight: FontWeight.bold, color: titleColor),
-                  ),
-                  const Spacer(),
-                  TextButton(
-                    onPressed: () => _openCustomListSheet(
-                      title: 'Recent files',
-                      paths: filteredRecent,
-                      emptyText: 'No recent files.',
+                Expanded(
+                  child: _buildPastelDocCard(
+                    type: 'pdf',
+                    title: isHi ? 'अध्ययन सामग्री' : 'Study Material',
+                    subtitle: _formatCountAndSize(pdfFiles, isHi),
+                    bgStart: isDark ? const Color(0xFF2B1A22) : const Color(0xFFFFF1F2),
+                    bgEnd: isDark ? const Color(0xFF22151C) : const Color(0xFFFCE4E8),
+                    accentColor: const Color(0xFFE11D2A),
+                    titleColor: titleColor,
+                    subColor: subColor,
+                    onTap: () => _openCategorySheet(
+                      title: isHi ? 'PDF फ़ाइलें' : 'PDF files',
+                      extensions: ['pdf'],
+                      badgeColor: const Color(0xFFEF4444),
                     ),
-                    child: const Text('See All', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold)),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _buildPastelDocCard(
+                    type: 'excel',
+                    title: isHi ? 'एक्सेल शीट्स' : 'Excel Sheets',
+                    subtitle: _formatCountAndSize(excelFiles, isHi),
+                    bgStart: isDark ? const Color(0xFF142921) : const Color(0xFFECFBF2),
+                    bgEnd: isDark ? const Color(0xFF10201A) : const Color(0xFFD9F5E5),
+                    accentColor: const Color(0xFF15803D),
+                    titleColor: titleColor,
+                    subColor: subColor,
+                    onTap: () => _openCategorySheet(
+                      title: isHi ? 'एक्सेल फ़ाइलें' : 'Excel files',
+                      extensions: ['xls', 'xlsx', 'csv', 'tsv'],
+                      badgeColor: const Color(0xFF10B981),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: _buildPastelDocCard(
+                    type: 'ppt',
+                    title: isHi ? 'प्रस्तुतियाँ' : 'Presentations',
+                    subtitle: _formatCountAndSize(pptFiles, isHi),
+                    bgStart: isDark ? const Color(0xFF2B2016) : const Color(0xFFFFF5E8),
+                    bgEnd: isDark ? const Color(0xFF211810) : const Color(0xFFFCEAD4),
+                    accentColor: const Color(0xFFEA580C),
+                    titleColor: titleColor,
+                    subColor: subColor,
+                    onTap: () => _openCategorySheet(
+                      title: isHi ? 'PPT फ़ाइलें' : 'PPT files',
+                      extensions: ['ppt', 'pptx'],
+                      badgeColor: const Color(0xFFF97316),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _buildPastelDocCard(
+                    type: 'word',
+                    title: isHi ? 'दस्तावेज़' : 'Documents',
+                    subtitle: _formatCountAndSize(wordFiles, isHi),
+                    bgStart: isDark ? const Color(0xFF162136) : const Color(0xFFEEF4FF),
+                    bgEnd: isDark ? const Color(0xFF111A2B) : const Color(0xFFDCE8FF),
+                    accentColor: const Color(0xFF2563EB),
+                    titleColor: titleColor,
+                    subColor: subColor,
+                    onTap: () => _openCategorySheet(
+                      title: isHi ? 'वर्ड फ़ाइलें' : 'Word files',
+                      extensions: ['doc', 'docx'],
+                      badgeColor: const Color(0xFF2563EB),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 18),
+
+            // 5. "Quick Access" Header + 4 Equal Square Pastel Tiles
+            _buildSectionHeaderRow(
+              title: isHi ? 'त्वरित पहुँच' : 'Quick Access',
+              actionLabel: isHi ? 'सभी देखें' : 'View All',
+              titleColor: titleColor,
+              onTap: () => _openCustomListSheet(
+                title: isHi ? 'हालिया फ़ाइलें' : 'Recent files',
+                paths: _recentPaths,
+                emptyText: isHi ? 'अभी कोई हालिया फ़ाइल नहीं है।' : 'No recently opened files yet.',
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: _buildQuickAccessSquare(
+                    icon: Icons.folder_rounded,
+                    iconColor: const Color(0xFFFBBF24),
+                    bgColor: isDark ? const Color(0xFF2B2416) : const Color(0xFFFFF5E3),
+                    label: isHi ? 'फ़ोल्डर' : 'Folders',
+                    titleColor: titleColor,
+                    onTap: () => _pickFile(),
+                  ),
+                ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: _buildQuickAccessSquare(
+                    icon: Icons.schedule_rounded,
+                    iconColor: const Color(0xFF2563EB),
+                    bgColor: isDark ? const Color(0xFF17223B) : const Color(0xFFECF3FF),
+                    label: isHi ? 'हालिया' : 'Recent Files',
+                    titleColor: titleColor,
+                    onTap: () => _openCustomListSheet(
+                      title: isHi ? 'हालिया फ़ाइलें' : 'Recent files',
+                      paths: _recentPaths,
+                      emptyText: isHi ? 'अभी कोई हालिया फ़ाइल नहीं है।' : 'No recently opened files yet.',
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: _buildQuickAccessSquare(
+                    icon: Icons.favorite_rounded,
+                    iconColor: const Color(0xFFEC4899),
+                    bgColor: isDark ? const Color(0xFF2E1A26) : const Color(0xFFFFEFF3),
+                    label: isHi ? 'पसंदीदा' : 'Favourites',
+                    titleColor: titleColor,
+                    onTap: () {
+                      if (_favoritePaths.isNotEmpty) {
+                        _openCustomListSheet(
+                          title: isHi ? 'पसंदीदा' : 'Favourites',
+                          paths: _favoritePaths,
+                          emptyText: isHi ? 'अभी कोई पसंदीदा फ़ाइल नहीं है।' : 'No favourite documents yet.',
+                        );
+                      } else {
+                        Navigator.push(context, MaterialPageRoute(builder: (_) => const FavoritesScreen()));
+                      }
+                    },
+                  ),
+                ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: _buildQuickAccessSquare(
+                    icon: Icons.add_rounded,
+                    iconColor: Colors.white,
+                    filledCircleColor: const Color(0xFF6B39F5),
+                    bgColor: isDark ? const Color(0xFF241B40) : const Color(0xFFF2EDFF),
+                    label: isHi ? 'मेरी रचना' : 'My Creation',
+                    titleColor: titleColor,
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const DocumentVaultScreen()),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 16),
+
+            // 6. Featured "Images to PDF" Promo Card
+            InkWell(
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const CameraToPdfScreen()),
+              ),
+              borderRadius: BorderRadius.circular(22),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: isDark
+                        ? const [Color(0xFF24194D), Color(0xFF311F68)]
+                        : const [Color(0xFFF1ECFF), Color(0xFFE3D8FF)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(
+                    color: isDark ? Colors.white12 : const Color(0xFFE0D5FF),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: _purple.withOpacity(isDark ? 0.18 : 0.10),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF5D34F5),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.grid_view_rounded, color: Colors.white, size: 12),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    isHi ? 'PDF ऑपरेशन्स' : 'PDF Operations',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 9.8,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            isHi ? 'इमेज से PDF' : 'Images to PDF',
+                            style: TextStyle(
+                              fontSize: 19,
+                              fontWeight: FontWeight.w900,
+                              color: isDark ? Colors.white : const Color(0xFF171636),
+                              height: 1.1,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            isHi
+                                ? 'अपनी तस्वीरों को आसानी से PDF में बदलें'
+                                : 'Convert your images to PDF easily',
+                            style: TextStyle(
+                              fontSize: 11.2,
+                              fontWeight: FontWeight.w500,
+                              color: isDark ? Colors.white70 : const Color(0xFF475569),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7.5),
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFF5D34F5), Color(0xFF7B3FF6)],
+                              ),
+                              borderRadius: BorderRadius.circular(20),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: _purple.withOpacity(0.28),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  isHi ? 'शुरू करें' : 'Start Now',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                                const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 15),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const DocumentViewerImagesToPdfArt(width: 112, height: 78),
+                  ],
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            // Keep all PDF tools (Merge, Compress, Split/Tools) accessible cleanly
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  _buildCompactToolChip(
+                    icon: Icons.picture_as_pdf_rounded,
+                    label: isHi ? 'PDF टूल्स' : 'PDF Tools',
+                    color: _purple,
+                    isDark: isDark,
+                    onTap: () => showDialog(
+                      context: context,
+                      builder: (_) => PdfToolsModal(onUpdated: _loadViewerIndex),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  _buildCompactToolChip(
+                    icon: Icons.merge_type_rounded,
+                    label: isHi ? 'PDF जोड़ें' : 'Merge PDF',
+                    color: const Color(0xFF2563EB),
+                    isDark: isDark,
+                    onTap: () => showDialog(
+                      context: context,
+                      builder: (_) => PdfToolsModal(onUpdated: _loadViewerIndex),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  _buildCompactToolChip(
+                    icon: Icons.compress_rounded,
+                    label: isHi ? 'कम्प्रेस PDF' : 'Compress PDF',
+                    color: const Color(0xFF059669),
+                    isDark: isDark,
+                    onTap: () => showDialog(
+                      context: context,
+                      builder: (_) => PdfToolsModal(onUpdated: _loadViewerIndex),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  _buildCompactToolChip(
+                    icon: Icons.text_snippet_rounded,
+                    label: 'TXT (${txtFiles.length})',
+                    color: const Color(0xFF64748B),
+                    isDark: isDark,
+                    onTap: () => _openCategorySheet(
+                      title: isHi ? 'TXT फ़ाइलें' : 'TXT files',
+                      extensions: ['txt', 'md', 'json', 'xml', 'log'],
+                      badgeColor: const Color(0xFF64748B),
+                    ),
                   ),
                 ],
               ),
+            ),
+
+            if (filteredRecent.isNotEmpty) ...[
+              const SizedBox(height: 18),
+              _buildSectionHeaderRow(
+                title: _formatFilter == 'all'
+                    ? (isHi ? 'हाल की फ़ाइलें' : 'Quick Recent')
+                    : (isHi ? 'फ़िल्टर की गई फ़ाइलें' : 'Filtered Recent'),
+                actionLabel: isHi ? 'सभी देखें' : 'See All',
+                titleColor: titleColor,
+                onTap: () => _openCustomListSheet(
+                  title: isHi ? 'हालिया फ़ाइलें' : 'Recent files',
+                  paths: filteredRecent,
+                  emptyText: isHi ? 'कोई हालिया फ़ाइल नहीं।' : 'No recent files.',
+                ),
+              ),
+              const SizedBox(height: 8),
               ...filteredRecent.take(4).map((path) => _buildFileItemTile(path, isDark)),
             ],
           ],
@@ -1514,67 +1933,105 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     );
   }
 
-  Widget _buildCategoryTile({
-    required String label,
-    required String countText,
-    required String badgeText,
-    required Color badgeColor,
-    required Color cardBg,
-    required Color borderCol,
+  Widget _buildSectionHeaderRow({
+    required String title,
+    required String actionLabel,
     required Color titleColor,
-    required Color subColor,
     required VoidCallback onTap,
   }) {
+    return Row(
+      children: [
+        Container(
+          width: 3.8,
+          height: 19,
+          decoration: BoxDecoration(
+            color: const Color(0xFF4F2EE5),
+            borderRadius: BorderRadius.circular(3),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            title,
+            style: TextStyle(fontSize: 15.8, fontWeight: FontWeight.w900, color: titleColor),
+          ),
+        ),
+        InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(8),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  actionLabel,
+                  style: const TextStyle(
+                    fontSize: 12.2,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF4F2EE5),
+                  ),
+                ),
+                const SizedBox(width: 3),
+                const Icon(Icons.arrow_forward_rounded, size: 15, color: Color(0xFF4F2EE5)),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFormatPillChip({
+    required String id,
+    required String label,
+    String? badgeType,
+    required bool isDark,
+    required Color titleColor,
+    required Color borderCol,
+  }) {
+    final selected = _formatFilter == id;
     return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
+      onTap: () => setState(() => _formatFilter = id),
+      borderRadius: BorderRadius.circular(18),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7.5),
         decoration: BoxDecoration(
-          color: cardBg,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: borderCol),
+          gradient: selected
+              ? const LinearGradient(colors: [Color(0xFF5D34F5), Color(0xFF7B42FA)])
+              : null,
+          color: selected ? null : (isDark ? const Color(0xFF1E2229) : Colors.white),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: selected ? Colors.transparent : borderCol,
+            width: 1.0,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: selected ? _purple.withOpacity(0.24) : Colors.black.withOpacity(0.03),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
         child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: badgeColor.withOpacity(0.16),
-                borderRadius: BorderRadius.circular(12),
+            if (badgeType != null)
+              DocFormatBadge(type: badgeType, size: 18)
+            else
+              Icon(
+                Icons.grid_view_rounded,
+                size: 16,
+                color: selected ? Colors.white : _purple,
               ),
-              alignment: Alignment.center,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                decoration: BoxDecoration(
-                  color: badgeColor,
-                  borderRadius: BorderRadius.circular(7),
-                ),
-                child: Text(
-                  badgeText,
-                  style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800),
-                ),
-              ),
-            ),
-            const SizedBox(width: 11),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12.0, fontWeight: FontWeight.w700, color: titleColor),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    countText,
-                    style: TextStyle(fontSize: 9.5, color: subColor),
-                  ),
-                ],
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11.4,
+                fontWeight: FontWeight.w800,
+                color: selected ? Colors.white : titleColor,
               ),
             ),
           ],
@@ -1583,43 +2040,176 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     );
   }
 
-  Widget _buildPlaceTile({
-    required String label,
+  Widget _buildPastelDocCard({
+    required String type,
+    required String title,
+    required String subtitle,
+    required Color bgStart,
+    required Color bgEnd,
+    required Color accentColor,
+    required Color titleColor,
+    required Color subColor,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [bgStart, bgEnd],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: accentColor.withOpacity(0.14), width: 0.9),
+          boxShadow: [
+            BoxShadow(
+              color: accentColor.withOpacity(0.07),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            DocFormatBadge(type: type, size: 42),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.2,
+                      fontWeight: FontWeight.w800,
+                      color: titleColor,
+                    ),
+                  ),
+                  const SizedBox(height: 2.5),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 9.8,
+                      fontWeight: FontWeight.w600,
+                      color: subColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, size: 18, color: titleColor.withOpacity(0.75)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQuickAccessSquare({
     required IconData icon,
     required Color iconColor,
-    required Color cardBg,
-    required Color borderCol,
+    required Color bgColor,
+    Color? filledCircleColor,
+    required String label,
     required Color titleColor,
     required VoidCallback onTap,
   }) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(18),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        height: 88,
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
         decoration: BoxDecoration(
-          color: cardBg,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: borderCol),
+          color: bgColor,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: (filledCircleColor ?? iconColor).withOpacity(0.14),
+            width: 0.9,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.03),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (filledCircleColor != null)
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: filledCircleColor,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: filledCircleColor.withOpacity(0.32),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Icon(icon, color: iconColor, size: 24),
+              )
+            else
+              Icon(icon, color: iconColor, size: 36),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 10.6,
+                fontWeight: FontWeight.w800,
+                color: titleColor,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCompactToolChip({
+    required IconData icon,
+    required String label,
+    required Color color,
+    required bool isDark,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF1E2229) : Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: color.withOpacity(0.22)),
         ),
         child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: iconColor.withOpacity(0.16),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: iconColor, size: 22),
-            ),
-            const SizedBox(width: 11),
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: titleColor),
+            Icon(icon, size: 15, color: color),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11.2,
+                fontWeight: FontWeight.w700,
+                color: isDark ? Colors.white : const Color(0xFF1E293B),
               ),
             ),
           ],

@@ -547,10 +547,10 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                       children: [
                         // ==================== 1. TOP HEADER BAR ====================
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                          padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
                           child: MediaQuery.withClampedTextScaling(
                             minScaleFactor: 0.90,
-                            maxScaleFactor: 1.05,
+                            maxScaleFactor: 1.02,
                             child: Row(
                               children: [
                                 if (widget.onOpenDrawer != null) ...[
@@ -558,18 +558,18 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                     onTap: widget.onOpenDrawer,
                                     borderRadius: BorderRadius.circular(10),
                                     child: Padding(
-                                      padding: const EdgeInsets.all(3),
+                                      padding: const EdgeInsets.all(2),
                                       child: Icon(
                                         Icons.menu_rounded,
                                         color: isDark ? Colors.white : const Color(0xFF1E1B4B),
-                                        size: 22,
+                                        size: 21,
                                       ),
                                     ),
                                   ),
-                                  const SizedBox(width: 5),
+                                  const SizedBox(width: 4),
                                 ],
-                                SmartDeskBooksCapIcon(size: 34, isDark: isDark),
-                                const SizedBox(width: 8),
+                                SmartDeskBooksCapIcon(size: 32, isDark: isDark),
+                                const SizedBox(width: 6),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -577,28 +577,30 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                     children: [
                                       Text(
                                         l10n.appTitle,
+                                        maxLines: 1,
+                                        softWrap: false,
                                         style: AppDesign.appTitle(isDark).copyWith(
-                                          fontSize: 16.5,
+                                          fontSize: 15.6,
                                           height: 1.08,
                                           color: isDark ? Colors.white : const Color(0xFF171636),
                                         ),
-                                        overflow: TextOverflow.ellipsis,
                                       ),
                                       Text(
                                         l10n.appSubtitle,
+                                        maxLines: 1,
+                                        softWrap: false,
                                         style: TextStyle(
-                                          fontSize: 7.4,
+                                          fontSize: 6.8,
                                           fontWeight: FontWeight.w700,
-                                          letterSpacing: 0.55,
+                                          letterSpacing: 0.25,
                                           color: isDark ? Colors.white60 : const Color(0xFF64748B),
                                         ),
-                                        overflow: TextOverflow.ellipsis,
                                       ),
                                     ],
                                   ),
                                 ),
                                 const SizedBox(width: 4),
-                                // Top Language Switcher Pill (EN / हिं)
+                                // Compact Top Language Switcher Circle (EN / हिं)
                                 PopupMenuButton<String>(
                                   tooltip: l10n.switchLanguage,
                                   onSelected: (code) {
@@ -639,47 +641,42 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                     ),
                                   ],
                                   child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+                                    width: 26,
+                                    height: 26,
+                                    alignment: Alignment.center,
                                     decoration: BoxDecoration(
                                       color: isDark ? AppDesign.cardDark : Colors.white,
-                                      borderRadius: BorderRadius.circular(18),
+                                      shape: BoxShape.circle,
                                       border: Border.all(
                                         color: isDark
-                                            ? Colors.white.withOpacity(0.12)
-                                            : AppDesign.primary.withOpacity(0.24),
+                                            ? Colors.white.withOpacity(0.14)
+                                            : AppDesign.primary.withOpacity(0.28),
                                       ),
                                       boxShadow: [
                                         BoxShadow(
-                                          color: const Color(0xFF5B3DF5).withOpacity(0.06),
-                                          blurRadius: 8,
+                                          color: const Color(0xFF5B3DF5).withOpacity(0.08),
+                                          blurRadius: 6,
                                           offset: const Offset(0, 2),
                                         ),
                                       ],
                                     ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const Icon(Icons.translate_rounded, size: 11.5, color: AppDesign.primary),
-                                        const SizedBox(width: 2),
-                                        Text(
-                                          settingsState.appLocaleCode == 'hi' ? 'हिं' : 'EN',
-                                          style: TextStyle(
-                                            fontSize: 9.5,
-                                            fontWeight: FontWeight.w800,
-                                            color: isDark ? Colors.white : AppDesign.primary,
-                                          ),
-                                        ),
-                                      ],
+                                    child: Text(
+                                      settingsState.appLocaleCode == 'hi' ? 'हिं' : 'EN',
+                                      style: TextStyle(
+                                        fontSize: 9.0,
+                                        fontWeight: FontWeight.w800,
+                                        color: isDark ? Colors.white : AppDesign.primary,
+                                      ),
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 5),
+                                const SizedBox(width: 4),
                                 // Top Location Pill (e.g. 📍 New Delhi)
                                 InkWell(
                                   onTap: _showWeatherCityDialog,
                                   borderRadius: BorderRadius.circular(20),
                                   child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5.5),
+                                    padding: const EdgeInsets.symmetric(horizontal: 6.5, vertical: 5),
                                     decoration: BoxDecoration(
                                       color: isDark ? AppDesign.cardDark : Colors.white,
                                       borderRadius: BorderRadius.circular(20),
@@ -688,7 +685,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                       ),
                                       boxShadow: [
                                         BoxShadow(
-                                          color: const Color(0xFF5B3DF5).withOpacity(0.07),
+                                          color: const Color(0xFF5B3DF5).withOpacity(0.08),
                                           blurRadius: 8,
                                           offset: const Offset(0, 2),
                                         ),
@@ -699,25 +696,25 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                       children: [
                                         if (_isWeatherLoading && w == null)
                                           const SizedBox(
-                                            width: 12,
-                                            height: 12,
+                                            width: 11,
+                                            height: 11,
                                             child: CircularProgressIndicator(strokeWidth: 1.8, color: AppDesign.primary),
                                           )
                                         else
                                           const Icon(
                                             Icons.location_on_rounded,
-                                            size: 14.5,
+                                            size: 13.5,
                                             color: Color(0xFF6D3DF5),
                                           ),
-                                        const SizedBox(width: 2.5),
+                                        const SizedBox(width: 2),
                                         ConstrainedBox(
-                                          constraints: const BoxConstraints(maxWidth: 74),
+                                          constraints: const BoxConstraints(maxWidth: 66),
                                           child: Text(
                                             w?.city ?? 'Delhi',
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
-                                              fontSize: 10.6,
+                                              fontSize: 10.1,
                                               fontWeight: FontWeight.w700,
                                               color: isDark ? Colors.white : const Color(0xFF171636),
                                             ),
@@ -727,7 +724,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 5),
+                                const SizedBox(width: 4),
                                 // Notification Bell with Live Reminder Badge
                                 AnimatedBuilder(
                                   animation: TaskReminderService.instance,
@@ -737,7 +734,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                       onTap: () => showTaskReminderSheet(context),
                                       borderRadius: BorderRadius.circular(18),
                                       child: Container(
-                                        padding: const EdgeInsets.all(6.5),
+                                        padding: const EdgeInsets.all(5.5),
                                         decoration: BoxDecoration(
                                           color: isDark ? AppDesign.cardDark : Colors.white,
                                           shape: BoxShape.circle,
@@ -746,7 +743,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                           ),
                                           boxShadow: [
                                             BoxShadow(
-                                              color: const Color(0xFF5B3DF5).withOpacity(0.07),
+                                              color: const Color(0xFF5B3DF5).withOpacity(0.08),
                                               blurRadius: 8,
                                               offset: const Offset(0, 2),
                                             ),
@@ -758,7 +755,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                             Icon(
                                               Icons.notifications_none_rounded,
                                               color: isDark ? Colors.white : const Color(0xFF171636),
-                                              size: 19,
+                                              size: 18,
                                             ),
                                             if (count > 0)
                                               Positioned(
@@ -786,7 +783,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                     );
                                   },
                                 ),
-                                const SizedBox(width: 5),
+                                const SizedBox(width: 4),
                                 // Profile Avatar
                                 InkWell(
                                   onTap: () {
@@ -796,7 +793,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                     );
                                   },
                                   child: CircleAvatar(
-                                    radius: 15.5,
+                                    radius: 14.5,
                                     backgroundColor: isDark
                                         ? AppDesign.primary.withOpacity(0.28)
                                         : const Color(0xFFDDD2FE),
@@ -804,8 +801,8 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                         ? ClipOval(
                                             child: Image.file(
                                               File(settingsState.pic),
-                                              width: 31,
-                                              height: 31,
+                                              width: 29,
+                                              height: 29,
                                               fit: BoxFit.cover,
                                               cacheWidth: 96,
                                               errorBuilder: (_, __, ___) => Text(
@@ -813,7 +810,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                                 style: TextStyle(
                                                   color: isDark ? Colors.white : const Color(0xFF311B92),
                                                   fontWeight: FontWeight.w800,
-                                                  fontSize: 13.5,
+                                                  fontSize: 13,
                                                 ),
                                               ),
                                             ),
@@ -823,7 +820,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                             style: TextStyle(
                                               color: isDark ? Colors.white : const Color(0xFF311B92),
                                               fontWeight: FontWeight.w800,
-                                              fontSize: 13.5,
+                                              fontSize: 13,
                                             ),
                                           ),
                                   ),

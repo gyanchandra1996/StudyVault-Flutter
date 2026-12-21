@@ -10,6 +10,7 @@ import 'package:study_vault_flutter/l10n/app_localizations.dart';
 import 'package:study_vault_flutter/providers/pomodoro_provider.dart';
 import 'package:study_vault_flutter/providers/settings_provider.dart';
 import 'package:study_vault_flutter/providers/study_provider.dart';
+import 'package:study_vault_flutter/screens/all_in_one_file_viewer_screen.dart';
 import 'package:study_vault_flutter/screens/digi_home_screen.dart';
 import 'package:study_vault_flutter/screens/qr_scanner_screen.dart';
 import 'package:study_vault_flutter/services/daily_briefing_service.dart';
@@ -173,5 +174,31 @@ void main() {
     final appBar = tester.widget<AppBar>(find.byType(AppBar));
     expect(appBar.backgroundColor, Colors.transparent);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('AllInOneFileViewerScreen renders exact reference layout cleanly', (tester) async {
+    for (final size in [const Size(360, 800), const Size(412, 915)]) {
+      await tester.binding.setSurfaceSize(size);
+      await tester.pumpWidget(const MaterialApp(home: AllInOneFileViewerScreen()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('My Document Viewer'), findsOneWidget);
+      expect(find.text('Hello!'), findsOneWidget);
+      expect(find.text('All Files'), findsOneWidget);
+      expect(find.text('My Documents'), findsOneWidget);
+      expect(find.text('Study Material'), findsOneWidget);
+      expect(find.text('Excel Sheets'), findsOneWidget);
+      expect(find.text('Presentations'), findsOneWidget);
+      expect(find.text('Documents'), findsOneWidget);
+      expect(find.text('Quick Access'), findsOneWidget);
+      expect(find.text('Folders'), findsOneWidget);
+      expect(find.text('Recent Files'), findsOneWidget);
+      expect(find.text('Favourites'), findsOneWidget);
+      expect(find.text('My Creation'), findsOneWidget);
+      expect(find.text('Images to PDF'), findsOneWidget);
+      expect(find.text('Start Now'), findsOneWidget);
+      expect(tester.takeException(), isNull, reason: 'Overflow or error at $size');
+    }
+    addTearDown(() => tester.binding.setSurfaceSize(null));
   });
 }
