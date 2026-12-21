@@ -231,55 +231,146 @@ class _SmartDeskAmbientWavesPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
 
-    final topWave = Paint()
-      ..color = (isDark ? AppDesign.primary : const Color(0xFFC4B5FD))
-          .withOpacity(isDark ? 0.14 : 0.28)
-      ..style = PaintingStyle.fill;
-
-    final topPath = Path()
-      ..moveTo(w * 0.42, 0)
+    // 1. Lush top-right lavender cloud wave behind status bar & header pills
+    final topRightPath = Path()
+      ..moveTo(w * 0.26, 0)
       ..lineTo(w, 0)
       ..lineTo(w, h * 0.24)
-      ..cubicTo(w * 0.84, h * 0.22, w * 0.72, h * 0.12, w * 0.56, h * 0.08)
-      ..quadraticBezierTo(w * 0.46, h * 0.05, w * 0.42, 0)
+      ..cubicTo(w * 0.82, h * 0.20, w * 0.68, h * 0.10, w * 0.48, h * 0.06)
+      ..quadraticBezierTo(w * 0.34, h * 0.03, w * 0.26, 0)
       ..close();
-    canvas.drawPath(topPath, topWave);
+    canvas.drawPath(
+      topRightPath,
+      Paint()
+        ..shader = LinearGradient(
+          colors: isDark
+              ? [
+                  AppDesign.primary.withOpacity(0.18),
+                  AppDesign.primaryLight.withOpacity(0.10),
+                ]
+              : [
+                  const Color(0xFFBCA8FE).withOpacity(0.46),
+                  const Color(0xFFDAD0FF).withOpacity(0.34),
+                ],
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+        ).createShader(Offset.zero & size),
+    );
 
-    final midWave = Paint()
-      ..color = (isDark ? AppDesign.primaryLight : const Color(0xFFDDD6FE))
-          .withOpacity(isDark ? 0.09 : 0.34)
-      ..style = PaintingStyle.fill;
-
-    final midPath = Path()
-      ..moveTo(0, h * 0.28)
-      ..quadraticBezierTo(w * 0.18, h * 0.35, w * 0.12, h * 0.47)
-      ..quadraticBezierTo(w * 0.07, h * 0.56, 0, h * 0.62)
+    // Subtle upper-left translucent crest wave peeking behind menu/logo
+    final topLeftPath = Path()
+      ..moveTo(0, 0)
+      ..lineTo(w * 0.34, 0)
+      ..cubicTo(w * 0.22, h * 0.05, w * 0.10, h * 0.09, 0, h * 0.14)
       ..close();
-    canvas.drawPath(midPath, midWave);
+    canvas.drawPath(
+      topLeftPath,
+      Paint()
+        ..color = (isDark ? AppDesign.primaryLight : const Color(0xFFD6C8FF))
+            .withOpacity(isDark ? 0.10 : 0.42),
+    );
 
-    final bottomLeft = Paint()
-      ..color = (isDark ? AppDesign.primary : const Color(0xFFC4B5FD))
-          .withOpacity(isDark ? 0.12 : 0.28)
-      ..style = PaintingStyle.fill;
+    // 2. Flowing mid-left multi-layered lavender silk ribbon along card margin
+    final leftRibbon = Path()
+      ..moveTo(0, h * 0.18)
+      ..cubicTo(w * 0.14, h * 0.26, w * 0.20, h * 0.40, w * 0.10, h * 0.54)
+      ..cubicTo(w * 0.04, h * 0.62, w * 0.14, h * 0.72, 0, h * 0.80)
+      ..close();
+    canvas.drawPath(
+      leftRibbon,
+      Paint()
+        ..shader = LinearGradient(
+          colors: isDark
+              ? [
+                  AppDesign.primary.withOpacity(0.14),
+                  AppDesign.primaryLight.withOpacity(0.08),
+                ]
+              : [
+                  const Color(0xFFCBB9FE).withOpacity(0.48),
+                  const Color(0xFFDFD5FF).withOpacity(0.40),
+                ],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ).createShader(Offset.zero & size),
+    );
 
-    final blPath = Path()
-      ..moveTo(0, h * 0.84)
-      ..quadraticBezierTo(w * 0.18, h * 0.87, w * 0.36, h)
+    // 3. Flowing mid-right violet silk wave flanking cards top-to-bottom
+    final rightRibbon = Path()
+      ..moveTo(w, h * 0.28)
+      ..cubicTo(w * 0.84, h * 0.34, w * 0.80, h * 0.48, w * 0.90, h * 0.60)
+      ..cubicTo(w * 0.96, h * 0.68, w * 0.84, h * 0.76, w, h * 0.84)
+      ..close();
+    canvas.drawPath(
+      rightRibbon,
+      Paint()
+        ..shader = LinearGradient(
+          colors: isDark
+              ? [
+                  AppDesign.primaryLight.withOpacity(0.12),
+                  AppDesign.primary.withOpacity(0.14),
+                ]
+              : [
+                  const Color(0xFFC2AEFE).withOpacity(0.44),
+                  const Color(0xFFE3DAFF).withOpacity(0.38),
+                ],
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+        ).createShader(Offset.zero & size),
+    );
+
+    // 4. Prominent bottom sweeping multi-layered lavender-violet silk swirls
+    final bottomBack = Path()
+      ..moveTo(0, h * 0.80)
+      ..cubicTo(w * 0.24, h * 0.76, w * 0.44, h * 0.92, w * 0.70, h * 0.82)
+      ..cubicTo(w * 0.84, h * 0.76, w * 0.94, h * 0.80, w, h * 0.76)
+      ..lineTo(w, h)
       ..lineTo(0, h)
       ..close();
-    canvas.drawPath(blPath, bottomLeft);
+    canvas.drawPath(
+      bottomBack,
+      Paint()
+        ..shader = LinearGradient(
+          colors: isDark
+              ? [
+                  AppDesign.primary.withOpacity(0.18),
+                  AppDesign.primaryMid.withOpacity(0.12),
+                  AppDesign.primaryLight.withOpacity(0.18),
+                ]
+              : [
+                  const Color(0xFFB59EFE).withOpacity(0.48),
+                  const Color(0xFFD9CCFF).withOpacity(0.52),
+                  const Color(0xFFA78BFA).withOpacity(0.46),
+                ],
+          begin: Alignment.bottomLeft,
+          end: Alignment.topRight,
+        ).createShader(Offset.zero & size),
+    );
 
-    final bottomRight = Paint()
-      ..color = (isDark ? AppDesign.primaryLight : const Color(0xFFD8CCFF))
-          .withOpacity(isDark ? 0.10 : 0.32)
-      ..style = PaintingStyle.fill;
-
-    final brPath = Path()
-      ..moveTo(w, h * 0.79)
-      ..quadraticBezierTo(w * 0.82, h * 0.86, w * 0.68, h)
+    final bottomFront = Path()
+      ..moveTo(0, h * 0.88)
+      ..cubicTo(w * 0.22, h * 0.94, w * 0.46, h * 0.82, w * 0.72, h * 0.90)
+      ..cubicTo(w * 0.86, h * 0.94, w * 0.95, h * 0.86, w, h * 0.84)
       ..lineTo(w, h)
+      ..lineTo(0, h)
       ..close();
-    canvas.drawPath(brPath, bottomRight);
+    canvas.drawPath(
+      bottomFront,
+      Paint()
+        ..color = (isDark ? const Color(0xFF4F46E5) : const Color(0xFF9F84FD))
+            .withOpacity(isDark ? 0.14 : 0.34),
+    );
+
+    // Subtle crisp glossy silk highlight curve across lower band
+    final highlightStroke = Path()
+      ..moveTo(0, h * 0.86)
+      ..cubicTo(w * 0.28, h * 0.92, w * 0.56, h * 0.78, w, h * 0.84);
+    canvas.drawPath(
+      highlightStroke,
+      Paint()
+        ..color = Colors.white.withOpacity(isDark ? 0.08 : 0.46)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6,
+    );
   }
 
   @override

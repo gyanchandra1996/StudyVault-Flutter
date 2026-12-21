@@ -121,7 +121,7 @@ void main() {
   });
 
   testWidgets(
-      'Home Instant Study Actions order is File Viewer, Audio Recorder, QR Scanner',
+      'Home Instant Study Actions sits above Reminder and orders File Viewer, Audio Recorder, QR Scanner first',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(412, 915));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -144,6 +144,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+
+    final actionsDy = tester.getTopLeft(find.text('Instant Study Actions')).dy;
+    final reminderDy = tester.getTopLeft(find.text('Reminder')).dy;
+    expect(actionsDy, lessThan(reminderDy));
 
     final fileViewerDx = tester.getTopLeft(find.text('File Viewer')).dx;
     final audioDx = tester.getTopLeft(find.text('Audio Recorder')).dx;

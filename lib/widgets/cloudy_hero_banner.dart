@@ -22,11 +22,11 @@ class SmartDeskBooksCapIcon extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: isDark ? const Color(0xFFF8FAFC) : Colors.white,
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
           color:
-              isDark ? Colors.white.withOpacity(0.12) : const Color(0xFFECEAF8),
+              isDark ? Colors.white.withOpacity(0.18) : const Color(0xFFECEAF8),
           width: 0.9,
         ),
         boxShadow: [
@@ -37,10 +37,19 @@ class SmartDeskBooksCapIcon extends StatelessWidget {
           ),
         ],
       ),
-      child: Padding(
-        padding: EdgeInsets.all(size * 0.10),
-        child: CustomPaint(
-          painter: _BooksAndCapPainter(),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius - 0.8),
+        child: Padding(
+          padding: EdgeInsets.all(size * 0.04),
+          child: Image.asset(
+            'assets/images/gyansetu_logo.png',
+            width: size,
+            height: size,
+            fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => CustomPaint(
+              painter: _BooksAndCapPainter(),
+            ),
+          ),
         ),
       ),
     );
@@ -1025,74 +1034,74 @@ class _CloudyHeroPainter extends CustomPainter {
   Path _buildMainCloudPath(Size size) {
     final w = size.width;
     final h = size.height;
-    final left = w * 0.024;
-    final right = w * 0.976;
+    final left = w * 0.022;
+    final right = w * 0.978;
 
     return Path()
-      // Start at mid-left
-      ..moveTo(left, h * 0.45)
-      // Upper-left rounded pill shoulder sweeping HIGH to pronounced left cloud crest
+      // Left capsule midpoint
+      ..moveTo(left, h * 0.50)
+      // Smooth rounded upper-left shoulder rising to a sleek high left crest
       ..cubicTo(
-        left - w * 0.005,
-        h * 0.14,
-        w * 0.065,
-        h * 0.055,
-        w * 0.215,
-        h * 0.095,
+        left - w * 0.004,
+        h * 0.16,
+        w * 0.080,
+        h * 0.075,
+        w * 0.235,
+        h * 0.125,
       )
-      // Bold downward wave dipping smoothly across center-right
+      // Graceful continuous wave dipping gently across center
       ..cubicTo(
-        w * 0.365,
-        h * 0.135,
-        w * 0.465,
-        h * 0.265,
-        w * 0.655,
-        h * 0.235,
+        w * 0.370,
+        h * 0.170,
+        w * 0.455,
+        h * 0.255,
+        w * 0.625,
+        h * 0.230,
       )
-      // Gentle crest swelling softly on the right before rounding into right edge
+      // Soft right crest before rounding into right end cap
       ..cubicTo(
-        w * 0.795,
-        h * 0.215,
-        w * 0.925,
-        h * 0.165,
-        right - w * 0.025,
-        h * 0.265,
+        w * 0.765,
+        h * 0.210,
+        w * 0.900,
+        h * 0.145,
+        right - w * 0.022,
+        h * 0.245,
       )
-      // Right rounded capsule shoulder
+      // Sleek rounded right edge cap
       ..cubicTo(
         right + w * 0.005,
-        h * 0.34,
+        h * 0.320,
         right + w * 0.005,
-        h * 0.70,
-        right - w * 0.030,
-        h * 0.80,
+        h * 0.690,
+        right - w * 0.024,
+        h * 0.785,
       )
-      // Bottom-right gentle wave swelling down then gliding up toward center
+      // Smooth lower-right double-wave swelling softly beneath AQI & Greeting
       ..cubicTo(
-        w * 0.865,
-        h * 0.905,
-        w * 0.725,
-        h * 0.835,
-        w * 0.565,
-        h * 0.78,
-      )
-      // Bold lush bottom wave dipping deep under weather & date
-      ..cubicTo(
-        w * 0.395,
-        h * 0.725,
-        w * 0.265,
-        h * 0.96,
-        w * 0.105,
+        w * 0.875,
+        h * 0.885,
+        w * 0.730,
         h * 0.895,
+        w * 0.565,
+        h * 0.800,
       )
-      // Lower-left rounded pill shoulder back up to mid-left
+      // Graceful wave curving down beneath weather & date
       ..cubicTo(
-        left + w * 0.005,
-        h * 0.855,
-        left - w * 0.005,
-        h * 0.62,
+        w * 0.415,
+        h * 0.715,
+        w * 0.265,
+        h * 0.935,
+        w * 0.110,
+        h * 0.880,
+      )
+      // Smooth rounded lower-left shoulder returning to midpoint
+      ..cubicTo(
+        left + w * 0.006,
+        h * 0.845,
+        left - w * 0.004,
+        h * 0.660,
         left,
-        h * 0.45,
+        h * 0.50,
       )
       ..close();
   }
@@ -1102,14 +1111,14 @@ class _CloudyHeroPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
 
-    // 1. Soft full-bleed top-to-bottom periwinkle cloud wash framing the hero band
+    // 1. Broad soft periwinkle halo sweeping behind the entire hero band
     final backWash = Path()
-      ..moveTo(0, h * 0.14)
-      ..cubicTo(w * 0.16, -h * 0.06, w * 0.36, -h * 0.02, w * 0.54, h * 0.14)
-      ..cubicTo(w * 0.70, h * 0.26, w * 0.84, h * 0.00, w, h * 0.06)
-      ..lineTo(w, h * 0.90)
-      ..cubicTo(w * 0.84, h * 1.04, w * 0.62, h * 0.82, w * 0.40, h * 0.94)
-      ..cubicTo(w * 0.20, h * 1.04, w * 0.08, h * 0.96, 0, h * 0.88)
+      ..moveTo(0, h * 0.22)
+      ..cubicTo(w * 0.14, -h * 0.05, w * 0.38, -h * 0.04, w * 0.56, h * 0.12)
+      ..cubicTo(w * 0.74, h * 0.26, w * 0.88, -h * 0.02, w, h * 0.05)
+      ..lineTo(w, h * 0.92)
+      ..cubicTo(w * 0.82, h * 1.05, w * 0.60, h * 0.84, w * 0.38, h * 0.96)
+      ..cubicTo(w * 0.18, h * 1.06, w * 0.06, h * 0.94, 0, h * 0.86)
       ..close();
     canvas.drawPath(
       backWash,
@@ -1117,28 +1126,28 @@ class _CloudyHeroPainter extends CustomPainter {
         ..shader = LinearGradient(
           colors: isDark
               ? [
-                  const Color(0xFF4C1D95).withOpacity(0.36),
-                  const Color(0xFF6D28D9).withOpacity(0.24),
-                  const Color(0xFF4F46E5).withOpacity(0.34),
+                  const Color(0xFF4C1D95).withOpacity(0.32),
+                  const Color(0xFF6D28D9).withOpacity(0.22),
+                  const Color(0xFF4F46E5).withOpacity(0.30),
                 ]
               : [
-                  const Color(0xFFB6A0FE).withOpacity(0.58),
-                  const Color(0xFFD5C7FF).withOpacity(0.42),
-                  const Color(0xFFA78BFA).withOpacity(0.56),
+                  const Color(0xFFB5A0FE).withOpacity(0.56),
+                  const Color(0xFFD9CCFF).withOpacity(0.46),
+                  const Color(0xFFAC92FD).withOpacity(0.54),
                 ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ).createShader(Offset.zero & size),
     );
 
-    // 2. Prominent sweeping translucent violet ribbon peeking above right & below left
+    // 2. Signature glossy lavender silk ribbon arching above left crest & sweeping off right edge
     final backRibbon = Path()
-      ..moveTo(0, h * 0.34)
-      ..cubicTo(w * 0.18, h * 0.04, w * 0.46, h * 0.24, w * 0.74, h * 0.10)
-      ..cubicTo(w * 0.88, h * 0.03, w * 0.95, h * 0.12, w, h * 0.20)
-      ..lineTo(w, h * 0.78)
-      ..cubicTo(w * 0.86, h * 0.94, w * 0.66, h * 0.72, w * 0.44, h * 0.92)
-      ..cubicTo(w * 0.22, h * 1.06, w * 0.08, h * 0.90, 0, h * 0.78)
+      ..moveTo(0, h * 0.28)
+      ..cubicTo(w * 0.16, -h * 0.03, w * 0.44, h * 0.20, w * 0.72, h * 0.06)
+      ..cubicTo(w * 0.88, -h * 0.02, w * 0.96, h * 0.10, w, h * 0.18)
+      ..lineTo(w, h * 0.82)
+      ..cubicTo(w * 0.86, h * 0.98, w * 0.64, h * 0.76, w * 0.42, h * 0.94)
+      ..cubicTo(w * 0.20, h * 1.08, w * 0.06, h * 0.88, 0, h * 0.76)
       ..close();
     canvas.drawPath(
       backRibbon,
@@ -1147,102 +1156,124 @@ class _CloudyHeroPainter extends CustomPainter {
           colors: isDark
               ? [
                   const Color(0xFF5B21B6).withOpacity(0.28),
-                  const Color(0xFF7C3AED).withOpacity(0.20),
+                  const Color(0xFF7C3AED).withOpacity(0.22),
                   const Color(0xFF6366F1).withOpacity(0.26),
                 ]
               : [
-                  const Color(0xFF9E82FD).withOpacity(0.44),
-                  const Color(0xFFC4B5FD).withOpacity(0.56),
-                  const Color(0xFF8B5CF6).withOpacity(0.42),
+                  const Color(0xFF9E84FD).withOpacity(0.50),
+                  const Color(0xFFCBB9FE).withOpacity(0.58),
+                  const Color(0xFF936DFB).withOpacity(0.48),
                 ],
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
         ).createShader(Offset.zero & size),
     );
 
-    // 3. Soft purple ambient shadow clinging beneath the wavy cloud shape
+    // Extra delicate upper-right silky translucent lip peeking behind right crest
+    final upperAccent = Path()
+      ..moveTo(w * 0.56, h * 0.20)
+      ..cubicTo(w * 0.72, h * 0.00, w * 0.88, h * 0.04, w, h * 0.14)
+      ..lineTo(w, h * 0.36)
+      ..cubicTo(w * 0.86, h * 0.22, w * 0.70, h * 0.26, w * 0.56, h * 0.20)
+      ..close();
+    canvas.drawPath(
+      upperAccent,
+      Paint()
+        ..color = (isDark ? const Color(0xFF7C3AED) : const Color(0xFFE9E0FF))
+            .withOpacity(isDark ? 0.18 : 0.60),
+    );
+
+    // 3. Soft purple ambient elevation shadow beneath the floating silk banner
     final cloudPath = _buildMainCloudPath(size);
     canvas.drawPath(
-      cloudPath.shift(const Offset(0, 6)),
+      cloudPath.shift(const Offset(0, 5)),
       Paint()
-        ..color = (isDark ? Colors.black : const Color(0xFF3B12B5))
-            .withOpacity(isDark ? 0.44 : 0.30)
+        ..color = (isDark ? Colors.black : const Color(0xFF4320C8))
+            .withOpacity(isDark ? 0.42 : 0.24)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9),
     );
 
-    // 4. Deep rich royal-indigo-to-electric-violet gradient body
+    // 4. Target cobalt-indigo -> royal blue-violet -> vivid orchid-violet silky gradient
     final bodyPaint = Paint()
       ..shader = const LinearGradient(
         colors: [
-          Color(0xFF1D1496),
-          Color(0xFF361CD1),
-          Color(0xFF5722EA),
-          Color(0xFF722EF7),
-          Color(0xFF5020DE),
+          Color(0xFF26249E),
+          Color(0xFF3729CF),
+          Color(0xFF4E2FE3),
+          Color(0xFF6F32F2),
+          Color(0xFF7C3AED),
         ],
-        stops: [0.0, 0.22, 0.52, 0.80, 1.0],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
+        stops: [0.0, 0.24, 0.50, 0.78, 1.0],
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
       ).createShader(Offset.zero & size);
     canvas.drawPath(cloudPath, bodyPaint);
 
-    // 5. Lush layered internal cloud waves & luminous sky glows
+    // 5. Smooth glossy overlapping silk wave sheets inside banner (no dots / harsh dark pockets)
     canvas.save();
     canvas.clipPath(cloudPath);
 
-    // Ambient blue-gold glow behind weather icon on left
+    // Soft cool sky-blue luminous glow behind weather icon on the left
     canvas.drawCircle(
-      Offset(w * 0.14, h * 0.46),
-      w * 0.19,
+      Offset(w * 0.13, h * 0.48),
+      w * 0.20,
       Paint()
         ..shader = RadialGradient(
           colors: [
             const Color(0xFF60A5FA).withOpacity(0.28),
-            const Color(0xFFFDE047).withOpacity(0.10),
+            const Color(0xFF818CF8).withOpacity(0.10),
             Colors.transparent,
           ],
-          stops: const [0.0, 0.45, 1.0],
+          stops: const [0.0, 0.48, 1.0],
         ).createShader(Rect.fromCircle(
-            center: Offset(w * 0.14, h * 0.46), radius: w * 0.19)),
+            center: Offset(w * 0.13, h * 0.48), radius: w * 0.20)),
     );
 
-    // Upper-left bright silky violet crest swoosh
-    final innerTopLeft = Path()
+    // Silky luminous lavender-blue wave sweeping across top-left & center
+    final innerTopWave = Path()
       ..moveTo(0, 0)
-      ..lineTo(w * 0.58, 0)
-      ..cubicTo(w * 0.45, h * 0.32, w * 0.26, h * 0.18, w * 0.10, h * 0.42)
-      ..cubicTo(w * 0.04, h * 0.50, 0, h * 0.56, 0, h * 0.56)
+      ..lineTo(w * 0.62, 0)
+      ..cubicTo(w * 0.46, h * 0.36, w * 0.26, h * 0.16, w * 0.08, h * 0.42)
+      ..lineTo(0, h * 0.48)
       ..close();
     canvas.drawPath(
-      innerTopLeft,
+      innerTopWave,
       Paint()
         ..shader = LinearGradient(
           colors: [
-            const Color(0xFF8B5CF6).withOpacity(0.42),
-            const Color(0xFF6366F1).withOpacity(0.18),
+            const Color(0xFF818CF8).withOpacity(0.32),
+            const Color(0xFFA78BFA).withOpacity(0.14),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ).createShader(Offset.zero & size),
     );
 
-    // Luminous orchid-lavender cloud crest on the upper-right
+    // Bright translucent orchid silk crest across upper-right
     final innerTopRight = Path()
-      ..moveTo(w * 0.52, h * 0.18)
-      ..cubicTo(w * 0.68, h * 0.42, w * 0.84, h * 0.10, w, h * 0.34)
+      ..moveTo(w * 0.48, h * 0.16)
+      ..cubicTo(w * 0.66, h * 0.42, w * 0.84, h * 0.08, w, h * 0.30)
       ..lineTo(w, 0)
-      ..lineTo(w * 0.52, 0)
+      ..lineTo(w * 0.48, 0)
       ..close();
     canvas.drawPath(
       innerTopRight,
-      Paint()..color = const Color(0xFFC4B5FD).withOpacity(0.28),
+      Paint()
+        ..shader = LinearGradient(
+          colors: [
+            const Color(0xFFC4B5FD).withOpacity(0.24),
+            const Color(0xFFE9D5FF).withOpacity(0.20),
+          ],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomRight,
+        ).createShader(Offset.zero & size),
     );
 
-    // Deep indigo swirling rolling wave along bottom-left to right
+    // Gentle cobalt-violet silk wave along the bottom contour (airy, never black)
     final innerBottomWave = Path()
-      ..moveTo(0, h * 0.60)
-      ..cubicTo(w * 0.18, h * 0.46, w * 0.38, h * 0.78, w * 0.60, h * 0.56)
-      ..cubicTo(w * 0.76, h * 0.40, w * 0.88, h * 0.68, w, h * 0.50)
+      ..moveTo(0, h * 0.66)
+      ..cubicTo(w * 0.20, h * 0.50, w * 0.40, h * 0.78, w * 0.62, h * 0.58)
+      ..cubicTo(w * 0.78, h * 0.44, w * 0.90, h * 0.66, w, h * 0.52)
       ..lineTo(w, h)
       ..lineTo(0, h)
       ..close();
@@ -1251,55 +1282,63 @@ class _CloudyHeroPainter extends CustomPainter {
       Paint()
         ..shader = LinearGradient(
           colors: [
-            const Color(0xFF150E6E).withOpacity(0.44),
-            const Color(0xFF2B1696).withOpacity(0.28),
-            const Color(0xFF4C1D95).withOpacity(0.36),
+            const Color(0xFF231B96).withOpacity(0.28),
+            const Color(0xFF3B24C9).withOpacity(0.20),
+            const Color(0xFF5B2AE0).withOpacity(0.22),
           ],
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
         ).createShader(Offset.zero & size),
     );
 
-    // Crisp bright silky highlight wave undulating near bottom-center to right
-    final brightRibbon = Path()
-      ..moveTo(w * 0.28, h * 0.96)
-      ..cubicTo(w * 0.48, h * 0.62, w * 0.68, h * 0.76, w * 0.98, h * 0.44)
-      ..lineTo(w, h)
+    // Sweeping silky highlight ribbon gliding cleanly from lower-center to right edge
+    final silkSweep = Path()
+      ..moveTo(w * 0.26, h * 1.02)
+      ..cubicTo(w * 0.48, h * 0.64, w * 0.72, h * 0.80, w * 1.02, h * 0.40)
+      ..lineTo(w * 1.02, h * 1.02)
       ..close();
     canvas.drawPath(
-      brightRibbon,
-      Paint()..color = const Color(0xFFD8B4FE).withOpacity(0.22),
+      silkSweep,
+      Paint()
+        ..shader = LinearGradient(
+          colors: [
+            const Color(0xFFD8B4FE).withOpacity(0.08),
+            const Color(0xFFC4B5FD).withOpacity(0.26),
+            const Color(0xFFE9D5FF).withOpacity(0.28),
+          ],
+          begin: Alignment.bottomLeft,
+          end: Alignment.topRight,
+        ).createShader(Offset.zero & size),
     );
 
-    // Soft floating translucent cloud puffs on bottom-right corner
-    canvas.drawCircle(
-      Offset(w * 0.88, h * 0.86),
-      h * 0.24,
-      Paint()..color = const Color(0xFFC4B5FD).withOpacity(0.20),
-    );
-    canvas.drawCircle(
-      Offset(w * 0.78, h * 0.88),
-      h * 0.16,
-      Paint()..color = const Color(0xFFA78BFA).withOpacity(0.20),
+    // Subtle secondary translucent silk sheen ribbon on right flank
+    final silkSheen = Path()
+      ..moveTo(w * 0.60, h * 1.02)
+      ..cubicTo(w * 0.74, h * 0.70, w * 0.88, h * 0.66, w * 1.02, h * 0.58)
+      ..lineTo(w * 1.02, h * 1.02)
+      ..close();
+    canvas.drawPath(
+      silkSheen,
+      Paint()..color = const Color(0xFFE0D4FF).withOpacity(0.20),
     );
 
     canvas.restore();
 
-    // 6. Delicate glossy upper glass-cloud rim stroke
+    // 6. Crisp glossy rim highlight tracing the silk wave silhouette
     canvas.drawPath(
       cloudPath,
       Paint()
         ..shader = LinearGradient(
           colors: [
-            Colors.white.withOpacity(0.36),
-            Colors.white.withOpacity(0.10),
-            Colors.white.withOpacity(0.30),
+            Colors.white.withOpacity(0.38),
+            Colors.white.withOpacity(0.14),
+            Colors.white.withOpacity(0.34),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ).createShader(Offset.zero & size)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.1,
+        ..strokeWidth = 1.0,
     );
   }
 

@@ -811,10 +811,24 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? AppDesign.cardDark : Colors.white,
+        gradient: LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: isDark
+              ? const [
+                  Color(0xFF1E293B),
+                  Color(0xFF212842),
+                  Color(0xFF1E293B),
+                ]
+              : const [
+                  Color(0xFFF3EEFF),
+                  Color(0xFFFCFBFF),
+                  Color(0xFFF1EBFF),
+                ],
+        ),
         border: Border(
           top: BorderSide(
-            color: isDark ? Colors.white10 : AppDesign.borderLight,
+            color: isDark ? Colors.white10 : const Color(0xFFE3DCFF),
             width: 0.9,
           ),
         ),
@@ -822,117 +836,122 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
           BoxShadow(
             color: isDark
                 ? Colors.black.withOpacity(0.28)
-                : AppDesign.primary.withOpacity(0.08),
+                : AppDesign.primary.withOpacity(0.10),
             blurRadius: 14,
             offset: const Offset(0, -3),
           ),
         ],
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            // 0: Home
-            _buildNavItem(
-              index: 0,
-              icon: Icons.home_rounded,
-              label: l10n.navHome,
-              isActive: _currentIndex == 0,
-              activeColor: activeColor,
-              inactiveColor: inactiveColor,
-            ),
-
-            // 1: Study
-            _buildNavItem(
-              index: 1,
-              icon: Icons.school_rounded,
-              label: l10n.navStudy,
-              isActive: _currentIndex == 1,
-              activeColor: activeColor,
-              inactiveColor: inactiveColor,
-            ),
-
-            // 2: AI Tutor (Raised Glowing Circular Purple Orb with Robot Icon matching Screenshot)
-            InkWell(
-              onTap: () {
-                showDialog(
-                  context: context,
-                  builder: (_) => const AiAssistantModal(),
-                );
-              },
-              borderRadius: BorderRadius.circular(28),
-              child: Transform.translate(
-                offset: const Offset(0, -10),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 52,
-                      height: 52,
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF7C3AED), Color(0xFF5B3DF5)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: isDark
-                              ? AppDesign.cardDark
-                              : const Color(0xFFEDE9FE),
-                          width: 3,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppDesign.primary.withOpacity(0.42),
-                            blurRadius: 14,
-                            spreadRadius: 1,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: const Icon(
-                        Icons.smart_toy_rounded,
-                        color: Colors.white,
-                        size: 25,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      l10n.navAiTutor,
-                      style: const TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
-                        color: AppDesign.primary,
-                      ),
-                    ),
-                  ],
+      child: CustomPaint(
+        painter: _BottomBarWavesPainter(isDark: isDark),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: SafeArea(
+            top: false,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                // 0: Home
+                _buildNavItem(
+                  index: 0,
+                  icon: Icons.home_rounded,
+                  label: l10n.navHome,
+                  isActive: _currentIndex == 0,
+                  activeColor: activeColor,
+                  inactiveColor: inactiveColor,
                 ),
-              ),
-            ),
 
-            // 3: Utility Tools
-            _buildNavItem(
-              index: 2,
-              icon: Icons.handyman_rounded,
-              label: l10n.navUtility,
-              isActive: _currentIndex == 2,
-              activeColor: activeColor,
-              inactiveColor: inactiveColor,
-            ),
+                // 1: Study
+                _buildNavItem(
+                  index: 1,
+                  icon: Icons.school_rounded,
+                  label: l10n.navStudy,
+                  isActive: _currentIndex == 1,
+                  activeColor: activeColor,
+                  inactiveColor: inactiveColor,
+                ),
 
-            // 4: Settings
-            _buildNavItem(
-              index: 4,
-              icon: Icons.settings_rounded,
-              label: l10n.navSettings,
-              isActive: _currentIndex == 4,
-              activeColor: activeColor,
-              inactiveColor: inactiveColor,
+                // 2: AI Tutor (Raised Glowing Circular Purple Orb with Robot Icon matching Screenshot)
+                InkWell(
+                  onTap: () {
+                    showDialog(
+                      context: context,
+                      builder: (_) => const AiAssistantModal(),
+                    );
+                  },
+                  borderRadius: BorderRadius.circular(28),
+                  child: Transform.translate(
+                    offset: const Offset(0, -10),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 52,
+                          height: 52,
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFF7C3AED), Color(0xFF5B3DF5)],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: isDark
+                                  ? AppDesign.cardDark
+                                  : const Color(0xFFEDE9FE),
+                              width: 3,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppDesign.primary.withOpacity(0.42),
+                                blurRadius: 14,
+                                spreadRadius: 1,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: const Icon(
+                            Icons.smart_toy_rounded,
+                            color: Colors.white,
+                            size: 25,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          l10n.navAiTutor,
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            color: AppDesign.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // 3: Utility Tools
+                _buildNavItem(
+                  index: 2,
+                  icon: Icons.handyman_rounded,
+                  label: l10n.navUtility,
+                  isActive: _currentIndex == 2,
+                  activeColor: activeColor,
+                  inactiveColor: inactiveColor,
+                ),
+
+                // 4: Settings
+                _buildNavItem(
+                  index: 4,
+                  icon: Icons.settings_rounded,
+                  label: l10n.navSettings,
+                  isActive: _currentIndex == 4,
+                  activeColor: activeColor,
+                  inactiveColor: inactiveColor,
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -1809,4 +1828,56 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       ),
     );
   }
+}
+
+class _BottomBarWavesPainter extends CustomPainter {
+  final bool isDark;
+  const _BottomBarWavesPainter({required this.isDark});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    final leftWave = Path()
+      ..moveTo(0, h * 0.16)
+      ..cubicTo(w * 0.16, h * 0.04, w * 0.28, h * 0.62, w * 0.44, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(
+      leftWave,
+      Paint()
+        ..color = (isDark ? AppDesign.primary : const Color(0xFFBFA9FE))
+            .withOpacity(isDark ? 0.18 : 0.34),
+    );
+
+    final rightWave = Path()
+      ..moveTo(w, h * 0.12)
+      ..cubicTo(w * 0.84, h * 0.02, w * 0.72, h * 0.58, w * 0.58, h)
+      ..lineTo(w, h)
+      ..close();
+    canvas.drawPath(
+      rightWave,
+      Paint()
+        ..color = (isDark ? AppDesign.primaryLight : const Color(0xFFCBB9FE))
+            .withOpacity(isDark ? 0.16 : 0.34),
+    );
+
+    final softRibbon = Path()
+      ..moveTo(0, h * 0.66)
+      ..cubicTo(w * 0.30, h * 0.32, w * 0.68, h * 0.92, w, h * 0.48)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(
+      softRibbon,
+      Paint()
+        ..color = (isDark ? const Color(0xFF4F46E5) : const Color(0xFFA78BFA))
+            .withOpacity(isDark ? 0.12 : 0.18),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _BottomBarWavesPainter oldDelegate) =>
+      oldDelegate.isDark != isDark;
 }

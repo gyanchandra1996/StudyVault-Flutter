@@ -1115,529 +1115,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
 
                               const SizedBox(height: 5),
 
-                              // ==================== 5. REMINDER CARD (Fresh Mint Green Reference Style) ====================
-                              AnimatedBuilder(
-                                animation: TaskReminderService.instance,
-                                builder: (context, _) {
-                                  final active = TaskReminderService
-                                      .instance.reminders
-                                      .where((r) => !r.isCompleted)
-                                      .toList();
-                                  final first =
-                                      active.isNotEmpty ? active.first : null;
-                                  final badgeDate =
-                                      first?.scheduledAt ?? DateTime.now();
-                                  return Container(
-                                    padding:
-                                        const EdgeInsets.fromLTRB(12, 7, 12, 8),
-                                    decoration:
-                                        AppDesign.cardDecoration(isDark),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            Icon(
-                                              Icons.notifications_rounded,
-                                              color: isDark
-                                                  ? Colors.white
-                                                  : const Color(0xFF1E1B4B),
-                                              size: 16,
-                                            ),
-                                            const SizedBox(width: 6),
-                                            Text(
-                                              l10n.reminderSectionTitle,
-                                              style:
-                                                  AppDesign.sectionTitle(isDark)
-                                                      .copyWith(fontSize: 13.2),
-                                            ),
-                                            const Spacer(),
-                                            InkWell(
-                                              onTap: () =>
-                                                  showTaskReminderSheet(
-                                                      context),
-                                              child: Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  Text(l10n.seeAll,
-                                                      style: const TextStyle(
-                                                          fontSize: 10.5,
-                                                          fontWeight:
-                                                              FontWeight.w600,
-                                                          color: AppDesign
-                                                              .primary)),
-                                                  const SizedBox(width: 2),
-                                                  const Icon(
-                                                      Icons
-                                                          .arrow_forward_rounded,
-                                                      size: 12,
-                                                      color: AppDesign.primary),
-                                                ],
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 6),
-                                        InkWell(
-                                          onTap: () =>
-                                              showTaskReminderSheet(context),
-                                          borderRadius: BorderRadius.circular(
-                                              AppDesign.innerRadius),
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                                horizontal: 9, vertical: 7),
-                                            decoration: BoxDecoration(
-                                              gradient: isDark
-                                                  ? const LinearGradient(
-                                                      colors: [
-                                                        Color(0xFF112622),
-                                                        Color(0xFF162F29)
-                                                      ],
-                                                    )
-                                                  : const LinearGradient(
-                                                      begin:
-                                                          Alignment.centerLeft,
-                                                      end:
-                                                          Alignment.centerRight,
-                                                      colors: [
-                                                        Color(0xFFE7FBEF),
-                                                        Color(0xFFD1F7E2)
-                                                      ],
-                                                    ),
-                                              borderRadius:
-                                                  BorderRadius.circular(
-                                                      AppDesign.innerRadius),
-                                              border: Border.all(
-                                                color: isDark
-                                                    ? AppDesign.greenVivid
-                                                        .withOpacity(0.24)
-                                                    : AppDesign.greenVivid
-                                                        .withOpacity(0.18),
-                                                width: 0.9,
-                                              ),
-                                            ),
-                                            child: Row(
-                                              children: [
-                                                Container(
-                                                  width: 39,
-                                                  height: 39,
-                                                  decoration: BoxDecoration(
-                                                    color: isDark
-                                                        ? const Color(
-                                                            0xFF065F46)
-                                                        : const Color(
-                                                            0xFFA7F3D0),
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                            11),
-                                                  ),
-                                                  child: Column(
-                                                    mainAxisAlignment:
-                                                        MainAxisAlignment
-                                                            .center,
-                                                    children: [
-                                                      Text(
-                                                        DateFormat('MMM')
-                                                            .format(badgeDate)
-                                                            .toUpperCase(),
-                                                        style: TextStyle(
-                                                          fontSize: 8.2,
-                                                          fontWeight:
-                                                              FontWeight.w800,
-                                                          color: isDark
-                                                              ? const Color(
-                                                                  0xFFA7F3D0)
-                                                              : const Color(
-                                                                  0xFF065F46),
-                                                        ),
-                                                      ),
-                                                      Text(
-                                                        DateFormat('dd')
-                                                            .format(badgeDate),
-                                                        style: TextStyle(
-                                                          fontSize: 13.5,
-                                                          fontWeight:
-                                                              FontWeight.w800,
-                                                          color: isDark
-                                                              ? Colors.white
-                                                              : const Color(
-                                                                  0xFF064E3B),
-                                                          height: 1.05,
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 9),
-                                                Expanded(
-                                                  child: Column(
-                                                    crossAxisAlignment:
-                                                        CrossAxisAlignment
-                                                            .start,
-                                                    mainAxisSize:
-                                                        MainAxisSize.min,
-                                                    children: [
-                                                      Text(
-                                                        first != null
-                                                            ? first.title
-                                                            : 'Set Task Reminder & AI Alarm',
-                                                        maxLines: 1,
-                                                        overflow: TextOverflow
-                                                            .ellipsis,
-                                                        style:
-                                                            AppDesign.cardTitle(
-                                                                    isDark)
-                                                                .copyWith(
-                                                                    fontSize:
-                                                                        11.8),
-                                                      ),
-                                                      const SizedBox(height: 2),
-                                                      Row(
-                                                        children: [
-                                                          Icon(
-                                                            Icons
-                                                                .access_time_rounded,
-                                                            size: 10.5,
-                                                            color: isDark
-                                                                ? Colors.white60
-                                                                : const Color(
-                                                                    0xFF475569),
-                                                          ),
-                                                          const SizedBox(
-                                                              width: 4),
-                                                          Expanded(
-                                                            child: Text(
-                                                              first != null
-                                                                  ? '${DateFormat('dd MMM • hh:mm a').format(first.scheduledAt)}${active.length > 1 ? " (+${active.length - 1})" : ""}'
-                                                                  : 'Tap to schedule your study task with alarm',
-                                                              maxLines: 1,
-                                                              overflow:
-                                                                  TextOverflow
-                                                                      .ellipsis,
-                                                              style: TextStyle(
-                                                                fontSize: 9.4,
-                                                                fontWeight:
-                                                                    FontWeight
-                                                                        .w500,
-                                                                color: isDark
-                                                                    ? Colors
-                                                                        .white60
-                                                                    : const Color(
-                                                                        0xFF475569),
-                                                              ),
-                                                            ),
-                                                          ),
-                                                        ],
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 8),
-                                                InkWell(
-                                                  onTap: () =>
-                                                      showTaskReminderSheet(
-                                                          context,
-                                                          initialTab: 1),
-                                                  borderRadius:
-                                                      BorderRadius.circular(20),
-                                                  child: Container(
-                                                    padding: const EdgeInsets
-                                                        .symmetric(
-                                                        horizontal: 10,
-                                                        vertical: 6.5),
-                                                    decoration: BoxDecoration(
-                                                      gradient:
-                                                          const LinearGradient(
-                                                        colors: [
-                                                          Color(0xFF10B981),
-                                                          Color(0xFF059669)
-                                                        ],
-                                                      ),
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              20),
-                                                      boxShadow: [
-                                                        BoxShadow(
-                                                          color: const Color(
-                                                                  0xFF059669)
-                                                              .withOpacity(
-                                                                  0.28),
-                                                          blurRadius: 6,
-                                                          offset: const Offset(
-                                                              0, 2),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                    child: Row(
-                                                      mainAxisSize:
-                                                          MainAxisSize.min,
-                                                      children: [
-                                                        const Icon(
-                                                            Icons.alarm_rounded,
-                                                            color: Colors.white,
-                                                            size: 13),
-                                                        const SizedBox(
-                                                            width: 4),
-                                                        Text(
-                                                          l10n.setAlarm,
-                                                          style:
-                                                              const TextStyle(
-                                                            color: Colors.white,
-                                                            fontSize: 10,
-                                                            fontWeight:
-                                                                FontWeight.w700,
-                                                          ),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                        AnimatedBuilder(
-                                          animation: AlarmService.instance,
-                                          builder: (context, _) {
-                                            final enabledAlarms = AlarmService
-                                                .instance.enabledAlarms;
-                                            final nextAlarm = AlarmService
-                                                .instance.nextUpcomingAlarm;
-                                            final nextTrigger =
-                                                nextAlarm?.computeNextTrigger();
-                                            return Padding(
-                                              padding:
-                                                  const EdgeInsets.only(top: 6),
-                                              child: InkWell(
-                                                onTap: () =>
-                                                    showTaskReminderSheet(
-                                                        context,
-                                                        initialTab: 1),
-                                                borderRadius:
-                                                    BorderRadius.circular(10),
-                                                child: Container(
-                                                  padding: const EdgeInsets
-                                                      .symmetric(
-                                                      horizontal: 10,
-                                                      vertical: 6),
-                                                  decoration: BoxDecoration(
-                                                    color: isDark
-                                                        ? Colors.white
-                                                            .withOpacity(0.05)
-                                                        : AppDesign.purpleBg
-                                                            .withOpacity(0.55),
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                            10),
-                                                    border: Border.all(
-                                                      color: AppDesign.primary
-                                                          .withOpacity(isDark
-                                                              ? 0.25
-                                                              : 0.16),
-                                                      width: 0.8,
-                                                    ),
-                                                  ),
-                                                  child: Row(
-                                                    children: [
-                                                      Icon(
-                                                        nextAlarm != null
-                                                            ? Icons
-                                                                .alarm_on_rounded
-                                                            : Icons
-                                                                .alarm_add_rounded,
-                                                        size: 14,
-                                                        color:
-                                                            AppDesign.primary,
-                                                      ),
-                                                      const SizedBox(width: 6),
-                                                      Expanded(
-                                                        child: Text(
-                                                          nextAlarm != null &&
-                                                                  nextTrigger !=
-                                                                      null
-                                                              ? '${l10n.nextAlarm}: ${DateFormat('hh:mm a', 'en_US').format(nextTrigger)} • ${nextAlarm.label}${enabledAlarms.length > 1 ? ' (+${enabledAlarms.length - 1})' : ''}'
-                                                              : l10n
-                                                                  .noActiveAlarms,
-                                                          maxLines: 1,
-                                                          overflow: TextOverflow
-                                                              .ellipsis,
-                                                          style: TextStyle(
-                                                            fontSize: 10.5,
-                                                            fontWeight:
-                                                                FontWeight.w600,
-                                                            color: isDark
-                                                                ? Colors.white70
-                                                                : const Color(
-                                                                    0xFF312E81),
-                                                          ),
-                                                        ),
-                                                      ),
-                                                      if (enabledAlarms
-                                                          .isNotEmpty)
-                                                        Container(
-                                                          padding:
-                                                              const EdgeInsets
-                                                                  .symmetric(
-                                                                  horizontal: 6,
-                                                                  vertical:
-                                                                      1.5),
-                                                          decoration:
-                                                              BoxDecoration(
-                                                            color: AppDesign
-                                                                .primary
-                                                                .withOpacity(
-                                                                    0.14),
-                                                            borderRadius:
-                                                                BorderRadius
-                                                                    .circular(
-                                                                        8),
-                                                          ),
-                                                          child: Text(
-                                                            '${enabledAlarms.length} ${l10n.activeAlarmsTitle.split(' ').first}',
-                                                            style:
-                                                                const TextStyle(
-                                                              fontSize: 9,
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .w700,
-                                                              color: AppDesign
-                                                                  .primary,
-                                                            ),
-                                                          ),
-                                                        )
-                                                      else
-                                                        const Icon(
-                                                            Icons
-                                                                .chevron_right_rounded,
-                                                            size: 15,
-                                                            color: AppDesign
-                                                                .primary),
-                                                    ],
-                                                  ),
-                                                ),
-                                              ),
-                                            );
-                                          },
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                },
-                              ),
-
-                              const SizedBox(height: 5),
-
-                              // ==================== 6. WEEKLY READING REPORT ====================
-                              ReadingTrackerCard(
-                                refreshSignal: _readingRefreshSignal,
-                                showCurrentlyReading: false,
-                                compact: true,
-                              ),
-
-                              const SizedBox(height: 5),
-
-                              // ==================== 7. VAULT, E BOOK, BRAIN GAMES, FLASHCARDS (2x2) ====================
-                              Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: _buildHomeFeaturePill(
-                                          icon: Icons.lock_rounded,
-                                          bgColor: AppDesign.purpleBg,
-                                          bgEndColor: AppDesign.purpleBgEnd,
-                                          iconColor: AppDesign.primary,
-                                          title: l10n.vaultTitle,
-                                          subtitle: l10n.vaultSubtitle,
-                                          isDark: isDark,
-                                          onTap: () {
-                                            Navigator.push(
-                                              context,
-                                              MaterialPageRoute(
-                                                  builder: (_) =>
-                                                      const DocumentVaultScreen()),
-                                            ).then(
-                                                (_) => _loadAssessmentData());
-                                          },
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: _buildHomeFeaturePill(
-                                          icon: Icons.menu_book_rounded,
-                                          bgColor: AppDesign.greenBg,
-                                          bgEndColor: AppDesign.greenBgEnd,
-                                          iconColor: AppDesign.greenAccent,
-                                          title: l10n.ebookTitle,
-                                          subtitle: l10n.ebookSubtitle,
-                                          isDark: isDark,
-                                          onTap: () {
-                                            Navigator.push(
-                                              context,
-                                              MaterialPageRoute(
-                                                  builder: (_) =>
-                                                      const EbookLibraryScreen()),
-                                            ).then((_) => ContinueReadingService
-                                                .instance
-                                                .refresh());
-                                          },
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: _buildHomeFeaturePill(
-                                          icon: Icons.sports_esports_rounded,
-                                          bgColor: AppDesign.orangeBg,
-                                          bgEndColor: AppDesign.orangeBgEnd,
-                                          iconColor: AppDesign.orangeAccent,
-                                          title: l10n.brainGamesTitle,
-                                          subtitle: l10n.brainGamesSubtitle,
-                                          isDark: isDark,
-                                          onTap: () {
-                                            Navigator.push(
-                                              context,
-                                              MaterialPageRoute(
-                                                  builder: (_) =>
-                                                      const BrainGamesHubScreen()),
-                                            );
-                                          },
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: _buildHomeFeaturePill(
-                                          icon: Icons.style_rounded,
-                                          bgColor: AppDesign.blueBg,
-                                          bgEndColor: AppDesign.blueBgEnd,
-                                          iconColor: AppDesign.blueAccent,
-                                          title: l10n.flashcardsTitle,
-                                          subtitle: l10n.flashcardsSubtitle,
-                                          isDark: isDark,
-                                          onTap: () {
-                                            Navigator.push(
-                                              context,
-                                              MaterialPageRoute(
-                                                  builder: (_) =>
-                                                      const FlashcardsScreen()),
-                                            );
-                                          },
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-
-                              const SizedBox(height: 5),
-
-                              // ==================== 8. INSTANT STUDY ACTIONS (Horizontally Scrollable) ====================
+                              // ==================== 4. INSTANT STUDY ACTIONS (Horizontally Scrollable) ====================
                               Container(
                                 padding:
                                     const EdgeInsets.fromLTRB(12, 8, 12, 9),
@@ -2120,9 +1598,531 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                 ),
                               ),
 
+                              const SizedBox(height: 5),
+
+                              // ==================== 5. WEEKLY READING REPORT ====================
+                              ReadingTrackerCard(
+                                refreshSignal: _readingRefreshSignal,
+                                showCurrentlyReading: false,
+                                compact: true,
+                              ),
+
+                              const SizedBox(height: 5),
+
+                              // ==================== 6. VAULT, E BOOK, BRAIN GAMES, FLASHCARDS (2x2) ====================
+                              Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: _buildHomeFeaturePill(
+                                          icon: Icons.lock_rounded,
+                                          bgColor: AppDesign.purpleBg,
+                                          bgEndColor: AppDesign.purpleBgEnd,
+                                          iconColor: AppDesign.primary,
+                                          title: l10n.vaultTitle,
+                                          subtitle: l10n.vaultSubtitle,
+                                          isDark: isDark,
+                                          onTap: () {
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(
+                                                  builder: (_) =>
+                                                      const DocumentVaultScreen()),
+                                            ).then(
+                                                (_) => _loadAssessmentData());
+                                          },
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: _buildHomeFeaturePill(
+                                          icon: Icons.menu_book_rounded,
+                                          bgColor: AppDesign.greenBg,
+                                          bgEndColor: AppDesign.greenBgEnd,
+                                          iconColor: AppDesign.greenAccent,
+                                          title: l10n.ebookTitle,
+                                          subtitle: l10n.ebookSubtitle,
+                                          isDark: isDark,
+                                          onTap: () {
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(
+                                                  builder: (_) =>
+                                                      const EbookLibraryScreen()),
+                                            ).then((_) => ContinueReadingService
+                                                .instance
+                                                .refresh());
+                                          },
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: _buildHomeFeaturePill(
+                                          icon: Icons.sports_esports_rounded,
+                                          bgColor: AppDesign.orangeBg,
+                                          bgEndColor: AppDesign.orangeBgEnd,
+                                          iconColor: AppDesign.orangeAccent,
+                                          title: l10n.brainGamesTitle,
+                                          subtitle: l10n.brainGamesSubtitle,
+                                          isDark: isDark,
+                                          onTap: () {
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(
+                                                  builder: (_) =>
+                                                      const BrainGamesHubScreen()),
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: _buildHomeFeaturePill(
+                                          icon: Icons.style_rounded,
+                                          bgColor: AppDesign.blueBg,
+                                          bgEndColor: AppDesign.blueBgEnd,
+                                          iconColor: AppDesign.blueAccent,
+                                          title: l10n.flashcardsTitle,
+                                          subtitle: l10n.flashcardsSubtitle,
+                                          isDark: isDark,
+                                          onTap: () {
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(
+                                                  builder: (_) =>
+                                                      const FlashcardsScreen()),
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+
+                              const SizedBox(height: 5),
+
+                              // ==================== 7. REMINDER CARD (Fresh Mint Green Reference Style) ====================
+                              AnimatedBuilder(
+                                animation: TaskReminderService.instance,
+                                builder: (context, _) {
+                                  final active = TaskReminderService
+                                      .instance.reminders
+                                      .where((r) => !r.isCompleted)
+                                      .toList();
+                                  final first =
+                                      active.isNotEmpty ? active.first : null;
+                                  final badgeDate =
+                                      first?.scheduledAt ?? DateTime.now();
+                                  return Container(
+                                    padding:
+                                        const EdgeInsets.fromLTRB(12, 7, 12, 8),
+                                    decoration:
+                                        AppDesign.cardDecoration(isDark),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Icon(
+                                              Icons.notifications_rounded,
+                                              color: isDark
+                                                  ? Colors.white
+                                                  : const Color(0xFF1E1B4B),
+                                              size: 16,
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Text(
+                                              l10n.reminderSectionTitle,
+                                              style:
+                                                  AppDesign.sectionTitle(isDark)
+                                                      .copyWith(fontSize: 13.2),
+                                            ),
+                                            const Spacer(),
+                                            InkWell(
+                                              onTap: () =>
+                                                  showTaskReminderSheet(
+                                                      context),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Text(l10n.seeAll,
+                                                      style: const TextStyle(
+                                                          fontSize: 10.5,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                          color: AppDesign
+                                                              .primary)),
+                                                  const SizedBox(width: 2),
+                                                  const Icon(
+                                                      Icons
+                                                          .arrow_forward_rounded,
+                                                      size: 12,
+                                                      color: AppDesign.primary),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 6),
+                                        InkWell(
+                                          onTap: () =>
+                                              showTaskReminderSheet(context),
+                                          borderRadius: BorderRadius.circular(
+                                              AppDesign.innerRadius),
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 9, vertical: 7),
+                                            decoration: BoxDecoration(
+                                              gradient: isDark
+                                                  ? const LinearGradient(
+                                                      colors: [
+                                                        Color(0xFF112622),
+                                                        Color(0xFF162F29)
+                                                      ],
+                                                    )
+                                                  : const LinearGradient(
+                                                      begin:
+                                                          Alignment.centerLeft,
+                                                      end:
+                                                          Alignment.centerRight,
+                                                      colors: [
+                                                        Color(0xFFE7FBEF),
+                                                        Color(0xFFD1F7E2)
+                                                      ],
+                                                    ),
+                                              borderRadius:
+                                                  BorderRadius.circular(
+                                                      AppDesign.innerRadius),
+                                              border: Border.all(
+                                                color: isDark
+                                                    ? AppDesign.greenVivid
+                                                        .withOpacity(0.24)
+                                                    : AppDesign.greenVivid
+                                                        .withOpacity(0.18),
+                                                width: 0.9,
+                                              ),
+                                            ),
+                                            child: Row(
+                                              children: [
+                                                Container(
+                                                  width: 39,
+                                                  height: 39,
+                                                  decoration: BoxDecoration(
+                                                    color: isDark
+                                                        ? const Color(
+                                                            0xFF065F46)
+                                                        : const Color(
+                                                            0xFFA7F3D0),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            11),
+                                                  ),
+                                                  child: Column(
+                                                    mainAxisAlignment:
+                                                        MainAxisAlignment
+                                                            .center,
+                                                    children: [
+                                                      Text(
+                                                        DateFormat('MMM')
+                                                            .format(badgeDate)
+                                                            .toUpperCase(),
+                                                        style: TextStyle(
+                                                          fontSize: 8.2,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          color: isDark
+                                                              ? const Color(
+                                                                  0xFFA7F3D0)
+                                                              : const Color(
+                                                                  0xFF065F46),
+                                                        ),
+                                                      ),
+                                                      Text(
+                                                        DateFormat('dd')
+                                                            .format(badgeDate),
+                                                        style: TextStyle(
+                                                          fontSize: 13.5,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          color: isDark
+                                                              ? Colors.white
+                                                              : const Color(
+                                                                  0xFF064E3B),
+                                                          height: 1.05,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 9),
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    children: [
+                                                      Text(
+                                                        first != null
+                                                            ? first.title
+                                                            : 'Set Task Reminder & AI Alarm',
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                        style:
+                                                            AppDesign.cardTitle(
+                                                                    isDark)
+                                                                .copyWith(
+                                                                    fontSize:
+                                                                        11.8),
+                                                      ),
+                                                      const SizedBox(height: 2),
+                                                      Row(
+                                                        children: [
+                                                          Icon(
+                                                            Icons
+                                                                .access_time_rounded,
+                                                            size: 10.5,
+                                                            color: isDark
+                                                                ? Colors.white60
+                                                                : const Color(
+                                                                    0xFF475569),
+                                                          ),
+                                                          const SizedBox(
+                                                              width: 4),
+                                                          Expanded(
+                                                            child: Text(
+                                                              first != null
+                                                                  ? '${DateFormat('dd MMM • hh:mm a').format(first.scheduledAt)}${active.length > 1 ? " (+${active.length - 1})" : ""}'
+                                                                  : 'Tap to schedule your study task with alarm',
+                                                              maxLines: 1,
+                                                              overflow:
+                                                                  TextOverflow
+                                                                      .ellipsis,
+                                                              style: TextStyle(
+                                                                fontSize: 9.4,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w500,
+                                                                color: isDark
+                                                                    ? Colors
+                                                                        .white60
+                                                                    : const Color(
+                                                                        0xFF475569),
+                                                              ),
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 8),
+                                                InkWell(
+                                                  onTap: () =>
+                                                      showTaskReminderSheet(
+                                                          context,
+                                                          initialTab: 1),
+                                                  borderRadius:
+                                                      BorderRadius.circular(20),
+                                                  child: Container(
+                                                    padding: const EdgeInsets
+                                                        .symmetric(
+                                                        horizontal: 10,
+                                                        vertical: 6.5),
+                                                    decoration: BoxDecoration(
+                                                      gradient:
+                                                          const LinearGradient(
+                                                        colors: [
+                                                          Color(0xFF10B981),
+                                                          Color(0xFF059669)
+                                                        ],
+                                                      ),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              20),
+                                                      boxShadow: [
+                                                        BoxShadow(
+                                                          color: const Color(
+                                                                  0xFF059669)
+                                                              .withOpacity(
+                                                                  0.28),
+                                                          blurRadius: 6,
+                                                          offset: const Offset(
+                                                              0, 2),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                    child: Row(
+                                                      mainAxisSize:
+                                                          MainAxisSize.min,
+                                                      children: [
+                                                        const Icon(
+                                                            Icons.alarm_rounded,
+                                                            color: Colors.white,
+                                                            size: 13),
+                                                        const SizedBox(
+                                                            width: 4),
+                                                        Text(
+                                                          l10n.setAlarm,
+                                                          style:
+                                                              const TextStyle(
+                                                            color: Colors.white,
+                                                            fontSize: 10,
+                                                            fontWeight:
+                                                                FontWeight.w700,
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                        AnimatedBuilder(
+                                          animation: AlarmService.instance,
+                                          builder: (context, _) {
+                                            final enabledAlarms = AlarmService
+                                                .instance.enabledAlarms;
+                                            final nextAlarm = AlarmService
+                                                .instance.nextUpcomingAlarm;
+                                            final nextTrigger =
+                                                nextAlarm?.computeNextTrigger();
+                                            return Padding(
+                                              padding:
+                                                  const EdgeInsets.only(top: 6),
+                                              child: InkWell(
+                                                onTap: () =>
+                                                    showTaskReminderSheet(
+                                                        context,
+                                                        initialTab: 1),
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                                child: Container(
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                      horizontal: 10,
+                                                      vertical: 6),
+                                                  decoration: BoxDecoration(
+                                                    color: isDark
+                                                        ? Colors.white
+                                                            .withOpacity(0.05)
+                                                        : AppDesign.purpleBg
+                                                            .withOpacity(0.55),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            10),
+                                                    border: Border.all(
+                                                      color: AppDesign.primary
+                                                          .withOpacity(isDark
+                                                              ? 0.25
+                                                              : 0.16),
+                                                      width: 0.8,
+                                                    ),
+                                                  ),
+                                                  child: Row(
+                                                    children: [
+                                                      Icon(
+                                                        nextAlarm != null
+                                                            ? Icons
+                                                                .alarm_on_rounded
+                                                            : Icons
+                                                                .alarm_add_rounded,
+                                                        size: 14,
+                                                        color:
+                                                            AppDesign.primary,
+                                                      ),
+                                                      const SizedBox(width: 6),
+                                                      Expanded(
+                                                        child: Text(
+                                                          nextAlarm != null &&
+                                                                  nextTrigger !=
+                                                                      null
+                                                              ? '${l10n.nextAlarm}: ${DateFormat('hh:mm a', 'en_US').format(nextTrigger)} • ${nextAlarm.label}${enabledAlarms.length > 1 ? ' (+${enabledAlarms.length - 1})' : ''}'
+                                                              : l10n
+                                                                  .noActiveAlarms,
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                          style: TextStyle(
+                                                            fontSize: 10.5,
+                                                            fontWeight:
+                                                                FontWeight.w600,
+                                                            color: isDark
+                                                                ? Colors.white70
+                                                                : const Color(
+                                                                    0xFF312E81),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                      if (enabledAlarms
+                                                          .isNotEmpty)
+                                                        Container(
+                                                          padding:
+                                                              const EdgeInsets
+                                                                  .symmetric(
+                                                                  horizontal: 6,
+                                                                  vertical:
+                                                                      1.5),
+                                                          decoration:
+                                                              BoxDecoration(
+                                                            color: AppDesign
+                                                                .primary
+                                                                .withOpacity(
+                                                                    0.14),
+                                                            borderRadius:
+                                                                BorderRadius
+                                                                    .circular(
+                                                                        8),
+                                                          ),
+                                                          child: Text(
+                                                            '${enabledAlarms.length} ${l10n.activeAlarmsTitle.split(' ').first}',
+                                                            style:
+                                                                const TextStyle(
+                                                              fontSize: 9,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w700,
+                                                              color: AppDesign
+                                                                  .primary,
+                                                            ),
+                                                          ),
+                                                        )
+                                                      else
+                                                        const Icon(
+                                                            Icons
+                                                                .chevron_right_rounded,
+                                                            size: 15,
+                                                            color: AppDesign
+                                                                .primary),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ),
+                                            );
+                                          },
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                              ),
+
                               const SizedBox(height: 6),
 
-                              // ==================== 9. CONTINUE READING ====================
+                              // ==================== 8. CONTINUE READING ====================
                               AnimatedBuilder(
                                 animation: ContinueReadingService.instance,
                                 builder: (context, _) {
