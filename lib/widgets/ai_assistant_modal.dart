@@ -117,6 +117,7 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
       final picker = ImagePicker();
       final picked = await picker.pickImage(source: source, imageQuality: 85);
       if (picked != null) {
+        if (!mounted) return;
         setState(() {
           _attachedImage = File(picked.path);
         });
@@ -129,6 +130,7 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
         );
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Could not open camera/gallery: $e')),
       );
@@ -476,105 +478,174 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
         constraints: const BoxConstraints(maxWidth: 580, maxHeight: 760),
         child: Column(
           children: [
-            // Header Bar
+            // Header Bar (clean, zero-overlap responsive layout across all widths & dark mode)
             Container(
-              padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+              padding: const EdgeInsets.fromLTRB(12, 11, 8, 10),
               decoration: BoxDecoration(
-                color: accent.withOpacity(0.08),
+                color: accent.withOpacity(isDark ? 0.16 : 0.08),
                 borderRadius:
                     const BorderRadius.vertical(top: Radius.circular(20)),
-                border:
-                    Border(bottom: BorderSide(color: accent.withOpacity(0.2))),
+                border: Border(
+                  bottom: BorderSide(
+                      color: isDark
+                          ? AppDesign.borderDark
+                          : accent.withOpacity(0.20)),
+                ),
               ),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  CircleAvatar(
-                    backgroundColor: accent,
-                    radius: 20,
-                    child: const Icon(Icons.psychology_rounded,
-                        color: Colors.white, size: 22),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      CircleAvatar(
+                        backgroundColor: accent,
+                        radius: 19,
+                        child: const Icon(Icons.psychology_rounded,
+                            color: Colors.white, size: 21),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Text(
+                            Text(
                               'Aarna (आर्ना)',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                  fontWeight: FontWeight.bold, fontSize: 16),
+                                fontWeight: FontWeight.w800,
+                                fontSize: 15.5,
+                                color: isDark
+                                    ? Colors.white
+                                    : const Color(0xFF171636),
+                              ),
                             ),
-                            const SizedBox(width: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: isOnlineLinked
-                                    ? Colors.green.shade50
-                                    : Colors.blue.shade50,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: isOnlineLinked
-                                      ? Colors.green.shade300
-                                      : Colors.blue.shade300,
-                                ),
+                            Text(
+                              settings.userProfile.targetExams.isNotEmpty
+                                  ? 'Mentor for $userName • ${settings.userProfile.targetExams.join(", ")}'
+                                  : 'Personal Study Mentor for $userName',
+                              style: TextStyle(
+                                fontSize: 10.8,
+                                color: AppDesign.subtitleColor(isDark),
                               ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    isOnlineLinked
-                                        ? Icons.cloud_done_rounded
-                                        : Icons.offline_bolt_rounded,
-                                    size: 11,
-                                    color: isOnlineLinked
-                                        ? Colors.green.shade800
-                                        : Colors.blue.shade800,
-                                  ),
-                                  const SizedBox(width: 3),
-                                  Text(
-                                    isOnlineLinked
-                                        ? '${settings.activeProviderDisplayName.split('(').first.trim()} Online'
-                                        : 'Built-in Offline',
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
-                                      color: isOnlineLinked
-                                          ? Colors.green.shade800
-                                          : Colors.blue.shade800,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ],
                         ),
-                        Text(
-                          'Mentor for $userName • Target: ${settings.userProfile.targetExams.join(", ")}',
-                          style: TextStyle(
-                              fontSize: 11, color: Colors.grey.shade600),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                      ),
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.all(6),
+                        constraints:
+                            const BoxConstraints(minWidth: 34, minHeight: 34),
+                        icon: Icon(
+                          Icons.record_voice_over_outlined,
+                          size: 20,
+                          color:
+                              isDark ? Colors.white : const Color(0xFF334155),
                         ),
-                      ],
+                        tooltip: 'Voice & Speech Settings',
+                        onPressed: () => showVoiceSettingsSheet(context),
+                      ),
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.all(6),
+                        constraints:
+                            const BoxConstraints(minWidth: 34, minHeight: 34),
+                        icon: Icon(
+                          Icons.person_pin,
+                          size: 21,
+                          color:
+                              isDark ? Colors.white : const Color(0xFF334155),
+                        ),
+                        tooltip: 'About Me & Memory',
+                        onPressed: _openProfileEditor,
+                      ),
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.all(6),
+                        constraints:
+                            const BoxConstraints(minWidth: 34, minHeight: 34),
+                        icon: Icon(
+                          Icons.close_rounded,
+                          size: 21,
+                          color:
+                              isDark ? Colors.white : const Color(0xFF334155),
+                        ),
+                        tooltip: 'Close',
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 48),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 2.5),
+                      decoration: BoxDecoration(
+                        color: isOnlineLinked
+                            ? (isDark
+                                ? const Color(0xFF064E3B).withOpacity(0.55)
+                                : Colors.green.shade50)
+                            : (isDark
+                                ? const Color(0xFF1E3A8A).withOpacity(0.45)
+                                : Colors.blue.shade50),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: isOnlineLinked
+                              ? (isDark
+                                  ? const Color(0xFF34D399)
+                                  : Colors.green.shade300)
+                              : (isDark
+                                  ? const Color(0xFF60A5FA)
+                                  : Colors.blue.shade300),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            isOnlineLinked
+                                ? Icons.cloud_done_rounded
+                                : Icons.offline_bolt_rounded,
+                            size: 11.5,
+                            color: isOnlineLinked
+                                ? (isDark
+                                    ? const Color(0xFF6EE7B7)
+                                    : Colors.green.shade800)
+                                : (isDark
+                                    ? const Color(0xFF93C5FD)
+                                    : Colors.blue.shade800),
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              isOnlineLinked
+                                  ? '${settings.activeProviderDisplayName.split('(').first.trim()} Online'
+                                  : 'Built-in Offline',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: isOnlineLinked
+                                    ? (isDark
+                                        ? const Color(0xFF6EE7B7)
+                                        : Colors.green.shade800)
+                                    : (isDark
+                                        ? const Color(0xFF93C5FD)
+                                        : Colors.blue.shade800),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  IconButton(
-                    icon:
-                        const Icon(Icons.record_voice_over_outlined, size: 21),
-                    tooltip: 'Voice & Speech Settings',
-                    onPressed: () => showVoiceSettingsSheet(context),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.person_pin, size: 22),
-                    tooltip: 'About Me & Memory',
-                    onPressed: _openProfileEditor,
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.pop(context),
                   ),
                 ],
               ),
@@ -595,24 +666,36 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
                     padding: const EdgeInsets.only(right: 6),
                     child: ActionChip(
                       avatar: isCam
-                          ? const Icon(Icons.camera_alt,
-                              size: 14, color: Colors.deepOrange)
+                          ? Icon(Icons.camera_alt,
+                              size: 14,
+                              color: isDark
+                                  ? const Color(0xFFFDBA74)
+                                  : Colors.deepOrange)
                           : null,
                       backgroundColor: isCam
-                          ? Colors.orange.shade50
-                          : Theme.of(context).cardColor,
+                          ? (isDark
+                              ? const Color(0xFF431407).withOpacity(0.55)
+                              : Colors.orange.shade50)
+                          : (isDark ? AppDesign.cardDark : Colors.white),
                       side: BorderSide(
                         color: isCam
-                            ? Colors.deepOrange.shade300
-                            : Colors.grey.withOpacity(0.3),
+                            ? (isDark
+                                ? const Color(0xFFFB923C)
+                                : Colors.deepOrange.shade300)
+                            : (isDark
+                                ? AppDesign.borderDark
+                                : Colors.grey.withOpacity(0.3)),
                       ),
                       label: Text(
                         q['label']!,
                         style: TextStyle(
                           fontSize: 11,
-                          fontWeight:
-                              isCam ? FontWeight.bold : FontWeight.normal,
-                          color: isCam ? Colors.deepOrange.shade900 : null,
+                          fontWeight: isCam ? FontWeight.bold : FontWeight.w500,
+                          color: isCam
+                              ? (isDark
+                                  ? const Color(0xFFFED7AA)
+                                  : Colors.deepOrange.shade900)
+                              : (isDark ? Colors.white : null),
                         ),
                       ),
                       onPressed: () {
@@ -634,20 +717,22 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
             Expanded(
               child: _messages.isEmpty
                   ? Center(
-                      child: Padding(
+                      child: SingleChildScrollView(
                         padding: const EdgeInsets.all(24),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             CircleAvatar(
                               radius: 36,
-                              backgroundColor: accent.withOpacity(0.12),
+                              backgroundColor: accent.withOpacity(0.14),
                               child: Icon(Icons.auto_awesome,
-                                  size: 36, color: accent),
+                                  size: 36, color: AppDesign.accentFor(isDark)),
                             ),
                             const SizedBox(height: 14),
                             Text(
                               'Namaste, $userName! I am Aarna (आर्ना).',
+                              textAlign: TextAlign.center,
                               style: const TextStyle(
                                   fontWeight: FontWeight.bold, fontSize: 16),
                             ),
@@ -660,19 +745,26 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                   fontSize: 12,
-                                  color: Colors.grey.shade600,
+                                  color: AppDesign.subtitleColor(isDark),
                                   height: 1.4),
                             ),
                             const SizedBox(height: 16),
                             OutlinedButton.icon(
-                              icon: const Icon(Icons.camera_enhance,
-                                  size: 18, color: Colors.deepOrange),
-                              label: const Text(
-                                  'Snap & Solve Doubt with Camera',
-                                  style: TextStyle(color: Colors.deepOrange)),
+                              icon: Icon(Icons.camera_enhance,
+                                  size: 18,
+                                  color: isDark
+                                      ? const Color(0xFFFDBA74)
+                                      : Colors.deepOrange),
+                              label: Text('Snap & Solve Doubt with Camera',
+                                  style: TextStyle(
+                                      color: isDark
+                                          ? const Color(0xFFFED7AA)
+                                          : Colors.deepOrange)),
                               style: OutlinedButton.styleFrom(
                                 side: BorderSide(
-                                    color: Colors.deepOrange.shade300),
+                                    color: isDark
+                                        ? const Color(0xFFFB923C)
+                                        : Colors.deepOrange.shade300),
                                 shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(20)),
                               ),
@@ -920,9 +1012,11 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
                                                   _saveToNotes(content),
                                               borderRadius:
                                                   BorderRadius.circular(4),
-                                              child: const Padding(
-                                                padding: EdgeInsets.symmetric(
-                                                    horizontal: 4, vertical: 2),
+                                              child: Padding(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 4,
+                                                        vertical: 2),
                                                 child: Row(
                                                   mainAxisSize:
                                                       MainAxisSize.min,
@@ -931,13 +1025,15 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
                                                         Icons.note_add_outlined,
                                                         size: 14,
                                                         color:
-                                                            AppDesign.primary),
-                                                    SizedBox(width: 4),
+                                                            AppDesign.accentFor(
+                                                                isDark)),
+                                                    const SizedBox(width: 4),
                                                     Text('Save Note',
                                                         style: TextStyle(
                                                             fontSize: 11,
                                                             color: AppDesign
-                                                                .primary)),
+                                                                .accentFor(
+                                                                    isDark))),
                                                   ],
                                                 ),
                                               ),
@@ -1001,7 +1097,9 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                color: Colors.orange.shade50.withOpacity(0.5),
+                color: isDark
+                    ? const Color(0xFF431407).withOpacity(0.45)
+                    : Colors.orange.shade50.withOpacity(0.7),
                 child: Row(
                   children: [
                     ClipRRect(
@@ -1072,7 +1170,7 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
                         ),
                         filled: true,
                         fillColor: isDark
-                            ? const Color(0xFF1E293B)
+                            ? AppDesign.cardDark
                             : const Color(0xFFF6F5FF),
                       ),
                       textCapitalization: TextCapitalization.sentences,

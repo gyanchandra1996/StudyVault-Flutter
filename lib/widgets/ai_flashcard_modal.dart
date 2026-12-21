@@ -201,7 +201,10 @@ class _AiFlashcardModalState extends State<AiFlashcardModal> {
                             Text(
                               'Spaced repetition cards (${settings.activeProviderDisplayName})',
                               style: TextStyle(
-                                  fontSize: 11, color: Colors.grey.shade600),
+                                  fontSize: 11,
+                                  color: AppDesign.subtitleColor(
+                                      Theme.of(context).brightness ==
+                                          Brightness.dark)),
                             ),
                           ],
                         ),

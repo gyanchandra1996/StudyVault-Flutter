@@ -114,21 +114,23 @@ class _AarnaProfileDialogState extends State<AarnaProfileDialog> {
                     backgroundColor: accent.withOpacity(0.18),
                     child: Text('आ',
                         style: TextStyle(
-                            color: accent,
+                            color: AppDesign.accentFor(isDark),
                             fontWeight: FontWeight.bold,
                             fontSize: 18)),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('About Me • Aarna Memory',
+                        const Text('About Me • Aarna Memory',
                             style: TextStyle(
                                 fontWeight: FontWeight.bold, fontSize: 17)),
                         Text(
                             'Aarna uses this local info to personalize replies',
-                            style: TextStyle(fontSize: 11, color: Colors.grey)),
+                            style: TextStyle(
+                                fontSize: 11,
+                                color: AppDesign.subtitleColor(isDark))),
                       ],
                     ),
                   ),
@@ -213,7 +215,8 @@ class _AarnaProfileDialogState extends State<AarnaProfileDialog> {
                       style: TextStyle(fontWeight: FontWeight.w600)),
                   Text('$_dailyGoalHours Hours / Day',
                       style: TextStyle(
-                          fontWeight: FontWeight.bold, color: accent)),
+                          fontWeight: FontWeight.bold,
+                          color: AppDesign.accentFor(isDark))),
                 ],
               ),
               Slider(

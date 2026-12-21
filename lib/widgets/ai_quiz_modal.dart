@@ -531,8 +531,16 @@ class _AiQuizModalState extends State<AiQuizModal> {
                               style: TextStyle(
                                 fontSize: 12,
                                 color: settings.isAiEnabled
-                                    ? Colors.green.shade700
-                                    : Colors.orange.shade800,
+                                    ? AppDesign.brightenForDark(
+                                        Colors.green.shade700,
+                                        Theme.of(context).brightness ==
+                                            Brightness.dark,
+                                        0.38)
+                                    : AppDesign.brightenForDark(
+                                        Colors.orange.shade800,
+                                        Theme.of(context).brightness ==
+                                            Brightness.dark,
+                                        0.38),
                                 fontWeight: FontWeight.w600,
                               ),
                             ),

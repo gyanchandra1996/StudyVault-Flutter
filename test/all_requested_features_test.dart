@@ -15,6 +15,7 @@ import 'package:study_vault_flutter/screens/all_in_one_file_viewer_screen.dart';
 import 'package:study_vault_flutter/screens/digi_home_screen.dart';
 import 'package:study_vault_flutter/screens/qr_scanner_screen.dart';
 import 'package:study_vault_flutter/services/daily_briefing_service.dart';
+import 'package:study_vault_flutter/widgets/ai_assistant_modal.dart';
 import 'package:study_vault_flutter/widgets/daily_briefing_dialog.dart';
 import 'package:study_vault_flutter/widgets/quick_revision_handbook_modal.dart';
 import 'package:study_vault_flutter/widgets/study_utility_tools_dialogs.dart';
@@ -190,6 +191,44 @@ void main() {
 
     expect(find.text('Create with AI'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'AiAssistantModal header keeps status badge separate from action buttons on 360dp light & dark',
+      (tester) async {
+    for (final brightness in [Brightness.light, Brightness.dark]) {
+      await tester.binding.setSurfaceSize(const Size(360, 800));
+      final settings = SettingsProvider();
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: settings,
+          child: MaterialApp(
+            theme: ThemeData(brightness: brightness),
+            home: const Scaffold(body: AiAssistantModal()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final badgeFinder = find.textContaining(
+        RegExp(r'Online|Built-in Offline'),
+      );
+      expect(badgeFinder, findsOneWidget);
+      final badgeRect = tester.getRect(badgeFinder);
+      final voiceRect =
+          tester.getRect(find.byTooltip('Voice & Speech Settings'));
+      final profileRect = tester.getRect(find.byTooltip('About Me & Memory'));
+      final closeRect = tester.getRect(find.byTooltip('Close'));
+
+      expect(badgeRect.overlaps(voiceRect), isFalse,
+          reason: 'Status badge overlaps Voice button in $brightness');
+      expect(badgeRect.overlaps(profileRect), isFalse,
+          reason: 'Status badge overlaps Profile button in $brightness');
+      expect(badgeRect.overlaps(closeRect), isFalse,
+          reason: 'Status badge overlaps Close button in $brightness');
+      expect(tester.takeException(), isNull);
+    }
+    addTearDown(() => tester.binding.setSurfaceSize(null));
   });
 
   testWidgets('QuickRevisionHandbookModal renders bilingual Hindi mode cleanly',
