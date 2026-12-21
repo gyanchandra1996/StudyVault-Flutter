@@ -1514,9 +1514,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ListTile(
                       dense: true,
                       leading: const Icon(Icons.tune_rounded, color: Color(0xFF5B3DF5)),
-                      title: const Text('Customize Quotes, GK & Daily Checklist', style: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w600)),
+                      title: Text(
+                        isHi ? 'कोट्स, GK और दैनिक लक्ष्य सेट करें' : 'Customize Quotes, GK & Daily Checklist',
+                        style: const TextStyle(fontSize: 12.2, fontWeight: FontWeight.w600),
+                      ),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => showDailyBriefingDialog(context),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      dense: true,
+                      leading: const Icon(Icons.format_quote_rounded, color: Color(0xFF5B3DF5)),
+                      title: Text(
+                        isHi ? 'स्टार्टअप कोट्स जोड़ें / प्रबंधित करें' : 'Add & Manage Startup Quotes',
+                        style: const TextStyle(fontSize: 12.2, fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: Text(
+                        isHi
+                            ? '${db.customItems.length} कस्टम कोट्स • बल्क पेस्ट, एडिट व डिलीट'
+                            : '${db.customItems.length} custom quotes • bulk import, edit & delete',
+                        style: const TextStyle(fontSize: 10.2),
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => showManageQuotesSheet(context),
                     ),
                     const Divider(height: 1),
                     ListTile(

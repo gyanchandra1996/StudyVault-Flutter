@@ -461,13 +461,8 @@ class SettingsProvider extends ChangeNotifier {
   }
 
   Future<void> deleteProfile(String profileId) async {
-    if (_allProfiles.length <= 1) return;
-    final repo = UserProfileRepo();
-    _allProfiles = await repo.deleteProfile(profileId);
-    _userProfile = await repo.getProfile();
-    await _syncLockPrefsFromProfile(_userProfile);
-    await _activateProfileStorage(_userProfile.id);
-    notifyListeners();
+    // Profile removal is intentionally disabled to prevent accidental data loss.
+    return;
   }
 
   Future<void> updateProfilePicture(String path) async {

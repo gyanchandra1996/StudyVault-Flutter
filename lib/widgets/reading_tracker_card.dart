@@ -247,28 +247,37 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard> with AutomaticK
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        if (widget.compact)
-                          const Icon(Icons.bar_chart_rounded, size: 17, color: AppDesign.primary)
-                        else
-                          Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: isDark ? const Color(0xFF312E81) : AppDesign.primarySoft,
-                              borderRadius: BorderRadius.circular(10),
+                    Expanded(
+                      child: Row(
+                        children: [
+                          if (widget.compact)
+                            const Icon(Icons.bar_chart_rounded, size: 17, color: AppDesign.primary)
+                          else
+                            Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: isDark ? const Color(0xFF312E81) : AppDesign.primarySoft,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Icon(Icons.bar_chart_rounded, size: 15, color: AppDesign.primary),
                             ),
-                            child: const Icon(Icons.bar_chart_rounded, size: 15, color: AppDesign.primary),
+                          SizedBox(width: widget.compact ? 6 : 8),
+                          Flexible(
+                            child: Text(
+                              Localizations.localeOf(context).languageCode == 'hi'
+                                  ? 'साप्ताहिक पठन रिपोर्ट'
+                                  : 'Weekly Reading Report',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: widget.compact
+                                  ? AppDesign.sectionTitle(isDark).copyWith(fontSize: 13.2)
+                                  : AppDesign.sectionTitle(isDark),
+                            ),
                           ),
-                        SizedBox(width: widget.compact ? 6 : 8),
-                        Text(
-                          'Weekly Reading Report',
-                          style: widget.compact
-                              ? AppDesign.sectionTitle(isDark).copyWith(fontSize: 13.2)
-                              : AppDesign.sectionTitle(isDark),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
+                    const SizedBox(width: 6),
                     Container(
                       padding: EdgeInsets.symmetric(
                         horizontal: widget.compact ? 8 : 9,

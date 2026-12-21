@@ -1349,6 +1349,25 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                       SizedBox(
                                         width: 82,
                                         child: _buildHomeActionSquare(
+                                          icon: Icons.file_present_rounded,
+                                          bgColor: AppDesign.orangeBg,
+                                          iconColor: AppDesign.orangeAccent,
+                                          title: l10n.actionFileViewer,
+                                          subtitle: l10n.actionFileViewerSub,
+                                          isDark: isDark,
+                                          customIconWidget: _buildFourFileFormatIcons(),
+                                          onTap: () {
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(builder: (_) => const AllInOneFileViewerScreen()),
+                                            ).then((_) => ContinueReadingService.instance.refresh());
+                                          },
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      SizedBox(
+                                        width: 82,
+                                        child: _buildHomeActionSquare(
                                           icon: Icons.mic_rounded,
                                           bgColor: AppDesign.greenBg,
                                           iconColor: AppDesign.greenAccent,
@@ -1362,20 +1381,44 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                       SizedBox(
                                         width: 82,
                                         child: _buildHomeActionSquare(
+                                          icon: Icons.qr_code_scanner_rounded,
+                                          bgColor: const Color(0xFFE0F2FE),
+                                          iconColor: const Color(0xFF0284C7),
+                                          title: settingsState.appLocaleCode == 'hi' ? 'QR स्कैनर' : 'QR Scanner',
+                                          subtitle: settingsState.appLocaleCode == 'hi' ? 'स्कैन करें' : 'Scan & Open',
+                                          isDark: isDark,
+                                          onTap: () {
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(builder: (_) => const QrScannerScreen()),
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      SizedBox(
+                                        width: 82,
+                                        child: _buildHomeActionSquare(
                                           icon: Icons.auto_awesome_rounded,
                                           bgColor: AppDesign.purpleBg,
                                           iconColor: AppDesign.primary,
                                           title: l10n.actionAiCreateQuiz,
-                                          subtitle: settingsState.canEdit ? l10n.actionAiCreateQuizSub : 'Locked',
+                                          subtitle: settingsState.canEdit
+                                              ? l10n.actionAiCreateQuizSub
+                                              : (settingsState.appLocaleCode == 'hi' ? 'लॉक्ड' : 'Locked'),
                                           isDark: isDark,
                                           isLocked: !settingsState.canEdit,
                                           onTap: () {
                                             if (!settingsState.canEdit) {
                                               ScaffoldMessenger.of(context).showSnackBar(
                                                 SnackBar(
-                                                  content: const Text('View-Only Mode: Enable Edit Mode in Master Control to create quizzes.'),
+                                                  content: Text(
+                                                    settingsState.appLocaleCode == 'hi'
+                                                        ? 'व्यू-ओनली मोड: क्विज़ बनाने के लिए मास्टर कंट्रोल में एडिट मोड चालू करें।'
+                                                        : 'View-Only Mode: Enable Edit Mode in Master Control to create quizzes.',
+                                                  ),
                                                   action: SnackBarAction(
-                                                    label: 'Controls',
+                                                    label: settingsState.appLocaleCode == 'hi' ? 'कंट्रोल' : 'Controls',
                                                     onPressed: () => showMasterControlModal(context),
                                                   ),
                                                 ),
@@ -1412,48 +1455,11 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                       SizedBox(
                                         width: 82,
                                         child: _buildHomeActionSquare(
-                                          icon: Icons.file_present_rounded,
-                                          bgColor: AppDesign.orangeBg,
-                                          iconColor: AppDesign.orangeAccent,
-                                          title: l10n.actionFileViewer,
-                                          subtitle: l10n.actionFileViewerSub,
-                                          isDark: isDark,
-                                          customIconWidget: _buildFourFileFormatIcons(),
-                                          onTap: () {
-                                            Navigator.push(
-                                              context,
-                                              MaterialPageRoute(builder: (_) => const AllInOneFileViewerScreen()),
-                                            ).then((_) => ContinueReadingService.instance.refresh());
-                                          },
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      SizedBox(
-                                        width: 82,
-                                        child: _buildHomeActionSquare(
-                                          icon: Icons.qr_code_scanner_rounded,
-                                          bgColor: const Color(0xFFE0F2FE),
-                                          iconColor: const Color(0xFF0284C7),
-                                          title: 'QR Scanner',
-                                          subtitle: 'Scan & Open',
-                                          isDark: isDark,
-                                          onTap: () {
-                                            Navigator.push(
-                                              context,
-                                              MaterialPageRoute(builder: (_) => const QrScannerScreen()),
-                                            );
-                                          },
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      SizedBox(
-                                        width: 82,
-                                        child: _buildHomeActionSquare(
                                           icon: Icons.qr_code_2_rounded,
                                           bgColor: const Color(0xFFEDE9FE),
                                           iconColor: AppDesign.primary,
-                                          title: 'QR Generator',
-                                          subtitle: 'Create QR',
+                                          title: settingsState.appLocaleCode == 'hi' ? 'QR जनरेटर' : 'QR Generator',
+                                          subtitle: settingsState.appLocaleCode == 'hi' ? 'QR बनाएं' : 'Create QR',
                                           isDark: isDark,
                                           onTap: () => showQrCodeToolDialog(context),
                                         ),
@@ -1465,8 +1471,8 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                           icon: Icons.checklist_rtl_rounded,
                                           bgColor: AppDesign.blueBg,
                                           iconColor: AppDesign.blueAccent,
-                                          title: 'Syllabus',
-                                          subtitle: 'Track Topics',
+                                          title: settingsState.appLocaleCode == 'hi' ? 'सिलेबस' : 'Syllabus',
+                                          subtitle: settingsState.appLocaleCode == 'hi' ? 'टॉपिक ट्रैक' : 'Track Topics',
                                           isDark: isDark,
                                           onTap: () {
                                             showDialog(
@@ -1483,8 +1489,8 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                           icon: Icons.extension_rounded,
                                           bgColor: const Color(0xFFF3E8FF),
                                           iconColor: const Color(0xFF7E22CE),
-                                          title: 'Reasoning',
-                                          subtitle: 'Play Games',
+                                          title: settingsState.appLocaleCode == 'hi' ? 'रीज़निंग' : 'Reasoning',
+                                          subtitle: settingsState.appLocaleCode == 'hi' ? 'गेम खेलें' : 'Play Games',
                                           isDark: isDark,
                                           onTap: () {
                                             Navigator.push(
@@ -1501,8 +1507,8 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                           icon: Icons.timer_rounded,
                                           bgColor: AppDesign.orangeBg,
                                           iconColor: AppDesign.orangeAccent,
-                                          title: 'Stopwatch',
-                                          subtitle: 'Laps & Time',
+                                          title: settingsState.appLocaleCode == 'hi' ? 'स्टॉपवॉच' : 'Stopwatch',
+                                          subtitle: settingsState.appLocaleCode == 'hi' ? 'लैप और समय' : 'Laps & Time',
                                           isDark: isDark,
                                           onTap: () {
                                             Navigator.push(
@@ -1519,8 +1525,8 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                           icon: Icons.cake_rounded,
                                           bgColor: const Color(0xFFFFE4E6),
                                           iconColor: const Color(0xFFE11D48),
-                                          title: 'Age Calc',
-                                          subtitle: 'Exact Age',
+                                          title: settingsState.appLocaleCode == 'hi' ? 'उम्र गणना' : 'Age Calc',
+                                          subtitle: settingsState.appLocaleCode == 'hi' ? 'सटीक उम्र' : 'Exact Age',
                                           isDark: isDark,
                                           onTap: () => showScientificCalculatorDialog(context, initialTab: 1),
                                         ),
@@ -1532,8 +1538,8 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                           icon: Icons.currency_exchange_rounded,
                                           bgColor: AppDesign.greenBg,
                                           iconColor: AppDesign.greenAccent,
-                                          title: 'Currency',
-                                          subtitle: 'Convert FX',
+                                          title: settingsState.appLocaleCode == 'hi' ? 'मुद्रा' : 'Currency',
+                                          subtitle: settingsState.appLocaleCode == 'hi' ? 'FX कन्वर्ट' : 'Convert FX',
                                           isDark: isDark,
                                           onTap: () => showUnitConverterDialog(context, initialTab: 3),
                                         ),
@@ -1545,8 +1551,8 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                           icon: Icons.style_rounded,
                                           bgColor: AppDesign.purpleBg,
                                           iconColor: AppDesign.primaryMid,
-                                          title: 'Flashcards',
-                                          subtitle: 'Quick Revise',
+                                          title: l10n.flashcardsTitle,
+                                          subtitle: settingsState.appLocaleCode == 'hi' ? 'त्वरित दोहराव' : 'Quick Revise',
                                           isDark: isDark,
                                           onTap: () {
                                             Navigator.push(
@@ -1563,8 +1569,8 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                           icon: Icons.shield_rounded,
                                           bgColor: const Color(0xFFEDE9FE),
                                           iconColor: AppDesign.primaryDeep,
-                                          title: 'ID Vault',
-                                          subtitle: 'DigiLocker',
+                                          title: settingsState.appLocaleCode == 'hi' ? 'ID वॉल्ट' : 'ID Vault',
+                                          subtitle: settingsState.appLocaleCode == 'hi' ? 'डिजीलॉकर' : 'DigiLocker',
                                           isDark: isDark,
                                           onTap: () {
                                             Navigator.push(
@@ -1581,8 +1587,8 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                           icon: Icons.menu_book_rounded,
                                           bgColor: AppDesign.greenBg,
                                           iconColor: const Color(0xFF0D9488),
-                                          title: 'E-Books',
-                                          subtitle: 'Read Library',
+                                          title: settingsState.appLocaleCode == 'hi' ? 'ई-बुक्स' : 'E-Books',
+                                          subtitle: settingsState.appLocaleCode == 'hi' ? 'लाइब्रेरी पढ़ें' : 'Read Library',
                                           isDark: isDark,
                                           onTap: () {
                                             Navigator.push(
@@ -1599,8 +1605,8 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                           icon: Icons.psychology_rounded,
                                           bgColor: const Color(0xFFFEF3C7),
                                           iconColor: const Color(0xFFD97706),
-                                          title: 'Brain Games',
-                                          subtitle: 'Focus & Speed',
+                                          title: l10n.brainGamesTitle,
+                                          subtitle: settingsState.appLocaleCode == 'hi' ? 'फोकस व स्पीड' : 'Focus & Speed',
                                           isDark: isDark,
                                           onTap: () {
                                             Navigator.push(

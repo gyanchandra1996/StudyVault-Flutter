@@ -53,6 +53,8 @@ import '../widgets/task_reminder_sheet.dart';
 import '../services/alarm_service.dart';
 import '../services/alarm_sound_service.dart';
 import '../services/audio_recorder_service.dart';
+import '../services/backup_service.dart';
+import '../services/continue_reading_service.dart';
 import '../services/daily_briefing_service.dart';
 import '../services/notification_service.dart';
 import '../services/task_reminder_service.dart';
@@ -78,6 +80,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   static const MethodChannel _fileIntentChannel = MethodChannel('com.studyvault.app/file_intent');
   String? _pendingIncomingFilePath;
   bool _hasHandledStartupBriefing = false;
+  bool _hasCheckedAutoRestore = false;
   final TextEditingController _drawerSearchCtrl = TextEditingController();
   final Set<String> _expandedDrawerGroups = {'home', 'study'};
   String _activeDrawerItemKey = 'home_dashboard';
@@ -121,6 +124,12 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       TaskReminderService.instance.reloadFromDb();
       AlarmService.instance.reloadFromDb();
       AudioRecorderService.instance.syncFromNative();
+    } else if (state == AppLifecycleState.paused) {
+      final settings = Provider.of<SettingsProvider>(context, listen: false);
+      if (settings.isRegistered) {
+        // Keep a rolling SmartDesk backup in Documents/SmartDesk/ so it survives uninstall.
+        BackupService.saveRollingAutoBackup();
+      }
     }
   }
 
@@ -185,6 +194,97 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     TaskReminderService.instance.removeListener(_onTaskReminderChanged);
     super.dispose();
+  }
+
+  Future<void> _checkForAutoRestoreBackup() async {
+    final found = await BackupService.findPublicAutoBackup();
+    if (found == null || !mounted) return;
+    final settings = Provider.of<SettingsProvider>(context, listen: false);
+    if (settings.isRegistered) return;
+    final isHi = settings.appLocaleCode == 'hi';
+    final info = found.inspection;
+    final total = info.totalRecords;
+    final dateStr = info.exportedAt.isNotEmpty
+        ? info.exportedAt.split('T').first
+        : '';
+
+    final shouldRestore = await showDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(
+          children: [
+            const Icon(Icons.restore_rounded, color: Color(0xFF5B3DF5)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                isHi ? 'SmartDesk बैकअप मिला!' : 'SmartDesk Backup Found!',
+                style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          isHi
+              ? 'पुराना डेटा ${found.location} में सुरक्षित मिला है'
+                  '${dateStr.isNotEmpty ? ' ($dateStr' : ''}'
+                  '${total > 0 ? ', $total रिकॉर्ड' : ''}'
+                  '${dateStr.isNotEmpty ? ')' : ''}।\n\nक्या आप अभी अपना पूरा डेटा रिस्टोर करना चाहते हैं?'
+              : 'Found a saved SmartDesk backup at ${found.location}'
+                  '${dateStr.isNotEmpty ? ' ($dateStr' : ''}'
+                  '${total > 0 ? ', $total records' : ''}'
+                  '${dateStr.isNotEmpty ? ')' : ''}.\n\nWould you like to restore your data now?',
+          style: const TextStyle(fontSize: 13),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(isHi ? 'बाद में' : 'Skip'),
+          ),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF5B3DF5),
+              foregroundColor: Colors.white,
+            ),
+            icon: const Icon(Icons.restore_rounded, size: 17),
+            label: Text(isHi ? 'रिस्टोर करें' : 'Restore Now'),
+            onPressed: () => Navigator.pop(ctx, true),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldRestore == true && mounted) {
+      try {
+        await BackupService.restoreBackup(found.path, replaceExisting: true);
+        if (!mounted) return;
+        await Provider.of<SettingsProvider>(context, listen: false).reloadFromPrefs();
+        if (!mounted) return;
+        await Provider.of<StudyProvider>(context, listen: false).loadInitialData();
+        await ContinueReadingService.instance.refresh();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                isHi ? 'SmartDesk डेटा सफलतापूर्वक रिस्टोर हो गया!' : 'SmartDesk data restored successfully!',
+              ),
+              backgroundColor: const Color(0xFF059669),
+            ),
+          );
+          setState(() {});
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(isHi ? 'रिस्टोर विफल: $e' : 'Restore failed: $e'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    }
   }
 
   void _onTaskReminderChanged() {
@@ -553,6 +653,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         return PinLoginScreen(
           onLoggedIn: () => setState(() {}),
         );
+      }
+      if (!_hasCheckedAutoRestore) {
+        _hasCheckedAutoRestore = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) => _checkForAutoRestoreBackup());
       }
       return RegistrationScreen(
         onRegistered: () => setState(() {}),

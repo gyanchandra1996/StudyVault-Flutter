@@ -385,6 +385,84 @@ class DailyBriefingService extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> updateCustomEntry({
+    required String id,
+    required String type,
+    required String topic,
+    required String text,
+    String subtitle = '',
+  }) async {
+    final clean = text.trim();
+    if (clean.isEmpty) return;
+    final idx = _customItems.indexWhere((e) => e.id == id);
+    if (idx == -1) return;
+    _customItems[idx] = DailyBriefingEntry(
+      id: id,
+      type: type,
+      topic: topic,
+      text: clean,
+      subtitle: subtitle.trim().isNotEmpty ? subtitle.trim() : 'My Saved Highlight',
+      isCustom: true,
+    );
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_customItemsKey, jsonEncode(_customItems.map((e) => e.toJson()).toList()));
+    notifyListeners();
+  }
+
+  Future<void> deleteCustomEntry(String id) async {
+    _customItems.removeWhere((e) => e.id == id);
+    _bookmarkedIds.remove(id);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_customItemsKey, jsonEncode(_customItems.map((e) => e.toJson()).toList()));
+    await prefs.setStringList(_bookmarksKey, _bookmarkedIds.toList());
+    notifyListeners();
+  }
+
+  /// Imports multiple custom quotes/GK entries from multi-line text.
+  /// Optional author/source can be separated with `|` (e.g. `Quote text | Author`).
+  Future<int> addBulkCustomEntries({
+    required String rawText,
+    required String type,
+    required String topic,
+  }) async {
+    final lines = rawText.split(RegExp(r'\r?\n')).map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
+    if (lines.isEmpty) return 0;
+    final existingTexts = _customItems.map((e) => e.text.toLowerCase()).toSet();
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    int added = 0;
+    for (int i = 0; i < lines.length; i++) {
+      final line = lines[i];
+      final parts = line.split('|');
+      final quoteText = parts.first.trim();
+      if (quoteText.isEmpty || existingTexts.contains(quoteText.toLowerCase())) continue;
+      final author = parts.length > 1 ? parts.sublist(1).join('|').trim() : 'My Saved Highlight';
+      _customItems.insert(
+        0,
+        DailyBriefingEntry(
+          id: 'custom_${nowMs}_$i',
+          type: type,
+          topic: topic,
+          text: quoteText,
+          subtitle: author.isNotEmpty ? author : 'My Saved Highlight',
+          isCustom: true,
+        ),
+      );
+      existingTexts.add(quoteText.toLowerCase());
+      added++;
+    }
+    if (added > 0) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_customItemsKey, jsonEncode(_customItems.map((e) => e.toJson()).toList()));
+      notifyListeners();
+    }
+    return added;
+  }
+
+  Future<void> reloadFromPrefs() async {
+    _loaded = false;
+    await initialize();
+  }
+
   Future<void> toggleBookmark(String id) async {
     if (_bookmarkedIds.contains(id)) {
       _bookmarkedIds.remove(id);

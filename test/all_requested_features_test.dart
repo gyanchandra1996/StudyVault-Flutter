@@ -1,0 +1,177 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:study_vault_flutter/data/handbook_data.dart';
+import 'package:study_vault_flutter/data/handbook_hi_data.dart';
+import 'package:study_vault_flutter/database/app_database.dart';
+import 'package:study_vault_flutter/l10n/app_localizations.dart';
+import 'package:study_vault_flutter/providers/pomodoro_provider.dart';
+import 'package:study_vault_flutter/providers/settings_provider.dart';
+import 'package:study_vault_flutter/providers/study_provider.dart';
+import 'package:study_vault_flutter/screens/digi_home_screen.dart';
+import 'package:study_vault_flutter/screens/qr_scanner_screen.dart';
+import 'package:study_vault_flutter/services/daily_briefing_service.dart';
+import 'package:study_vault_flutter/widgets/quick_revision_handbook_modal.dart';
+import 'package:study_vault_flutter/widgets/study_utility_tools_dialogs.dart';
+import 'helpers/fake_database_factory.dart';
+
+void main() {
+  setUpAll(() {
+    AppDatabase.setTestDatabase(FakeDatabase());
+  });
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  test('HandbookHiData translates every core entry across all 5 non-Hindi tabs', () {
+    final maps = {
+      'math': HandbookData.mathFormulas,
+      'english': HandbookData.englishGrammar,
+      'science': HandbookData.generalScience,
+      'polity': HandbookData.polityArticles,
+      'history': HandbookData.historyTimeline,
+    };
+
+    maps.forEach((tabId, entries) {
+      for (final item in entries) {
+        final title = item['title']!;
+        final desc = item['desc']!;
+        final hiTitle = HandbookHiData.translateTitle(tabId, title, true);
+        final hiDesc = HandbookHiData.translateDesc(tabId, title, desc, true);
+        expect(hiDesc, isNot(equals(desc)), reason: 'Missing Hindi desc for $tabId -> $title');
+        if (tabId != 'history') {
+          expect(hiTitle, isNot(equals(title)), reason: 'Missing Hindi title for $tabId -> $title');
+        }
+      }
+    });
+  });
+
+  test('DailyBriefingService supports add, bulk import with author, edit, and delete', () async {
+    await DailyBriefingService.instance.reloadFromPrefs();
+    final added = await DailyBriefingService.instance.addBulkCustomEntries(
+      rawText: 'Consistency wins exams | SmartDesk\nRevise daily to remember longer\nConsistency wins exams | Dup',
+      type: 'quote',
+      topic: 'Motivation',
+    );
+    expect(added, 2);
+    final items = DailyBriefingService.instance.customItems;
+    expect(items.length, greaterThanOrEqualTo(2));
+
+    final target = items.firstWhere((e) => e.text == 'Consistency wins exams');
+    expect(target.subtitle, 'SmartDesk');
+
+    await DailyBriefingService.instance.updateCustomEntry(
+      id: target.id,
+      type: 'quote',
+      topic: 'Motivation',
+      text: 'Discipline beats motivation',
+      subtitle: 'Updated Author',
+    );
+    final updated = DailyBriefingService.instance.customItems.firstWhere((e) => e.id == target.id);
+    expect(updated.text, 'Discipline beats motivation');
+    expect(updated.subtitle, 'Updated Author');
+
+    await DailyBriefingService.instance.deleteCustomEntry(target.id);
+    expect(DailyBriefingService.instance.customItems.any((e) => e.id == target.id), isFalse);
+  });
+
+  testWidgets('QR Code Generator handles long English and Hindi text', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (ctx) => Scaffold(
+            body: Center(
+              child: ElevatedButton(
+                onPressed: () => showQrCodeToolDialog(ctx),
+                child: const Text('Open QR'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open QR'));
+    await tester.pumpAndSettle();
+
+    final longHindiText = List.filled(
+      6,
+      'स्मार्टडेस्क अध्ययन ऐप में अब लंबा हिन्दी व अंग्रेज़ी टेक्स्ट QR कोड आसानी से बन सकता है। ',
+    ).join();
+    expect(utf8.encode(longHindiText).length, greaterThan(300));
+
+    await tester.enterText(find.byType(TextField).first, longHindiText);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Text too long'), findsNothing);
+    expect(find.textContaining('/ 2953 UTF-8 bytes'), findsOneWidget);
+  });
+
+  testWidgets('Home Instant Study Actions order is File Viewer, Audio Recorder, QR Scanner', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(412, 915));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final settings = SettingsProvider();
+    final study = StudyProvider();
+    final pomodoro = PomodoroProvider();
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: settings),
+          ChangeNotifierProvider.value(value: study),
+          ChangeNotifierProvider.value(value: pomodoro),
+        ],
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: DigiHomeScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final fileViewerDx = tester.getTopLeft(find.text('File Viewer')).dx;
+    final audioDx = tester.getTopLeft(find.text('Audio Recorder')).dx;
+    final qrScannerDx = tester.getTopLeft(find.text('QR Scanner')).dx;
+
+    expect(fileViewerDx, lessThan(audioDx));
+    expect(audioDx, lessThan(qrScannerDx));
+  });
+
+  testWidgets('QuickRevisionHandbookModal renders bilingual Hindi mode cleanly', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(412, 915));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    SharedPreferences.setMockInitialValues({'appLocaleCode': 'hi'});
+    final settings = SettingsProvider();
+    await settings.reloadFromPrefs();
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: settings,
+        child: const MaterialApp(
+          locale: Locale('hi'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: QuickRevisionHandbookModal(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('परीक्षा रिविज़न एवं हैंडबुक'), findsOneWidget);
+    expect(find.text('गणित सूत्र'), findsOneWidget);
+    expect(find.text('संख्या पद्धति एवं विभाज्यता नियम'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('QrScannerScreen uses transparent AppBar and renders cleanly', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: QrScannerScreen()));
+    await tester.pump();
+    final appBar = tester.widget<AppBar>(find.byType(AppBar));
+    expect(appBar.backgroundColor, Colors.transparent);
+    expect(tester.takeException(), isNull);
+  });
+}

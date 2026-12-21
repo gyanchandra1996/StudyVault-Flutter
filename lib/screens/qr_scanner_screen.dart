@@ -486,16 +486,34 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
   @override
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
+    final isHi = Localizations.localeOf(context).languageCode == 'hi';
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: _isCameraSupported
+          ? Colors.transparent
+          : (isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F5FF)),
+      extendBodyBehindAppBar: _isCameraSupported,
       appBar: AppBar(
-        backgroundColor: Colors.black.withOpacity(0.72),
-        foregroundColor: Colors.white,
-        iconTheme: const IconThemeData(color: Colors.white),
-        title: const Text(
-          'QR Code Scanner',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        foregroundColor: _isCameraSupported ? Colors.white : null,
+        iconTheme: _isCameraSupported
+            ? const IconThemeData(
+                color: Colors.white,
+                shadows: [Shadow(color: Colors.black54, blurRadius: 8)],
+              )
+            : null,
+        title: Text(
+          isHi ? 'QR कोड स्कैनर' : 'QR Code Scanner',
+          style: TextStyle(
+            color: _isCameraSupported ? Colors.white : null,
+            fontWeight: FontWeight.w800,
+            shadows: _isCameraSupported
+                ? const [Shadow(color: Colors.black54, blurRadius: 8)]
+                : null,
+          ),
         ),
         actions: [
           if (_isCameraSupported) ...[
@@ -504,7 +522,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                 _isTorchOn ? Icons.flash_on_rounded : Icons.flash_off_rounded,
                 color: _isTorchOn ? Colors.amber : Colors.white,
               ),
-              tooltip: 'Toggle Flash',
+              tooltip: isHi ? 'फ्लैश चालू/बंद' : 'Toggle Flash',
               onPressed: () async {
                 await _controller?.toggleTorch();
                 setState(() => _isTorchOn = !_isTorchOn);
@@ -512,12 +530,12 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
             ),
             IconButton(
               icon: const Icon(Icons.photo_library_rounded, color: Colors.white),
-              tooltip: 'Choose from Gallery',
+              tooltip: isHi ? 'गैलरी से चुनें' : 'Choose from Gallery',
               onPressed: _isAnalyzingGallery ? null : _scanFromGallery,
             ),
             IconButton(
               icon: const Icon(Icons.cameraswitch_rounded, color: Colors.white),
-              tooltip: 'Switch Camera',
+              tooltip: isHi ? 'कैमरा बदलें' : 'Switch Camera',
               onPressed: () async {
                 await _controller?.switchCamera();
                 setState(() => _isFrontCamera = !_isFrontCamera);
@@ -525,8 +543,8 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
             ),
           ],
           IconButton(
-            icon: const Icon(Icons.history_rounded, color: Colors.white),
-            tooltip: 'Scan History',
+            icon: Icon(Icons.history_rounded, color: _isCameraSupported ? Colors.white : null),
+            tooltip: isHi ? 'स्कैन इतिहास' : 'Scan History',
             onPressed: _showHistorySheet,
           ),
         ],
@@ -540,15 +558,20 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                   children: [
                     Icon(Icons.qr_code_scanner_rounded, size: 72, color: accent),
                     const SizedBox(height: 16),
-                    const Text(
-                      'QR Scanner is supported on Android & iOS devices.',
+                    Text(
+                      isHi
+                          ? 'QR स्कैनर Android और iOS डिवाइस पर उपलब्ध है।'
+                          : 'QR Scanner is supported on Android & iOS devices.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600),
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 12),
                     ElevatedButton.icon(
                       icon: const Icon(Icons.history_rounded, color: Colors.white),
-                      label: const Text('View Scan History', style: TextStyle(color: Colors.white)),
+                      label: Text(
+                        isHi ? 'स्कैन इतिहास देखें' : 'View Scan History',
+                        style: const TextStyle(color: Colors.white),
+                      ),
                       onPressed: _showHistorySheet,
                     ),
                   ],
@@ -556,6 +579,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
               ),
             )
           : Stack(
+              fit: StackFit.expand,
               children: [
                 if (_controller != null)
                   MobileScanner(
@@ -571,14 +595,16 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                               const Icon(Icons.videocam_off_rounded, color: Colors.white70, size: 52),
                               const SizedBox(height: 12),
                               Text(
-                                'Camera unavailable: ${error.errorCode.name}',
+                                isHi
+                                    ? 'कैमरा उपलब्ध नहीं है: ${error.errorCode.name}'
+                                    : 'Camera unavailable: ${error.errorCode.name}',
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(color: Colors.white, fontSize: 14),
                               ),
                               const SizedBox(height: 14),
                               ElevatedButton(
                                 onPressed: () => _controller?.start(),
-                                child: const Text('Retry Camera'),
+                                child: Text(isHi ? 'पुनः प्रयास करें' : 'Retry Camera'),
                               ),
                             ],
                           ),
@@ -586,31 +612,23 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                       );
                     },
                   ),
-                // Scan Frame Overlay
+                // Clean Minimal Corner-Bracket Scan Frame (no dark backdrop or opaque fill)
                 IgnorePointer(
                   child: Center(
-                    child: Container(
-                      width: 250,
-                      height: 250,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(color: accent, width: 3),
-                        boxShadow: [
-                          BoxShadow(
-                            color: accent.withOpacity(0.32),
-                            blurRadius: 18,
-                            spreadRadius: 2,
-                          ),
-                        ],
+                    child: SizedBox(
+                      width: 248,
+                      height: 248,
+                      child: CustomPaint(
+                        painter: _ScannerCornerBracketsPainter(color: accent),
                       ),
                     ),
                   ),
                 ),
-                // Bottom Controls: Choose from Gallery + Hint Pill
+                // Transparent Floating Bottom Controls (no opaque black bar)
                 Positioned(
                   left: 24,
                   right: 24,
-                  bottom: 32,
+                  bottom: 34,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -630,39 +648,44 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                               )
                             : const Icon(Icons.photo_library_rounded, size: 19, color: Colors.white),
                         label: Text(
-                          _isAnalyzingGallery ? 'Scanning Image...' : 'Choose from Gallery',
+                          _isAnalyzingGallery
+                              ? (isHi ? 'इमेज स्कैन हो रही है...' : 'Scanning Image...')
+                              : (isHi ? 'गैलरी से चुनें' : 'Choose from Gallery'),
                           style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w700),
                         ),
                         onPressed: _isAnalyzingGallery ? null : _scanFromGallery,
                       ),
                       const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withOpacity(0.68),
-                          borderRadius: BorderRadius.circular(24),
-                          border: Border.all(color: Colors.white24),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.qr_code_scanner_rounded, color: accent, size: 18),
-                            const SizedBox(width: 8),
-                            Flexible(
-                              child: Text(
-                                _lastScannedValue != null
-                                    ? 'QR Code Detected!'
-                                    : 'Point camera at any QR code or choose from gallery',
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12.0,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.qr_code_scanner_rounded,
+                            color: accent,
+                            size: 18,
+                            shadows: const [Shadow(color: Colors.black54, blurRadius: 6)],
+                          ),
+                          const SizedBox(width: 7),
+                          Flexible(
+                            child: Text(
+                              _lastScannedValue != null
+                                  ? (isHi ? 'QR कोड स्कैन हो गया!' : 'QR Code Detected!')
+                                  : (isHi
+                                      ? 'कैमरा QR कोड पर रखें या गैलरी से चुनें'
+                                      : 'Point camera at any QR code or choose from gallery'),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12.2,
+                                fontWeight: FontWeight.w700,
+                                shadows: [
+                                  Shadow(color: Colors.black87, blurRadius: 8),
+                                  Shadow(color: Colors.black54, blurRadius: 3),
+                                ],
                               ),
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -671,4 +694,51 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
             ),
     );
   }
+}
+
+class _ScannerCornerBracketsPainter extends CustomPainter {
+  final Color color;
+
+  const _ScannerCornerBracketsPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    const len = 36.0;
+    const r = 18.0;
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 4.2
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+
+    final path = Path()
+      // Top-left
+      ..moveTo(0, len)
+      ..lineTo(0, r)
+      ..quadraticBezierTo(0, 0, r, 0)
+      ..lineTo(len, 0)
+      // Top-right
+      ..moveTo(w - len, 0)
+      ..lineTo(w - r, 0)
+      ..quadraticBezierTo(w, 0, w, r)
+      ..lineTo(w, len)
+      // Bottom-right
+      ..moveTo(w, h - len)
+      ..lineTo(w, h - r)
+      ..quadraticBezierTo(w, h, w - r, h)
+      ..lineTo(w - len, h)
+      // Bottom-left
+      ..moveTo(len, h)
+      ..lineTo(r, h)
+      ..quadraticBezierTo(0, h, 0, h - r)
+      ..lineTo(0, h - len);
+
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _ScannerCornerBracketsPainter oldDelegate) =>
+      oldDelegate.color != color;
 }

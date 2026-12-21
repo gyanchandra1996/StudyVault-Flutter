@@ -2,7 +2,6 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../models/user_profile.dart';
 import '../providers/settings_provider.dart';
 import '../providers/study_provider.dart';
 import '../services/biometric_service.dart';
@@ -131,40 +130,6 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
         _pinInput = _pinInput.substring(0, _pinInput.length - 1);
         _errorMessage = '';
       });
-    }
-  }
-
-  Future<void> _confirmDeleteProfile(
-    BuildContext context,
-    SettingsProvider settings,
-    UserProfile profile,
-  ) async {
-    if (settings.allProfiles.length <= 1) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Remove Profile?'),
-        content: Text(
-          'Remove "${profile.name.isNotEmpty ? profile.name : 'Student'}" from saved profiles?',
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Remove'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed == true) {
-      await settings.deleteProfile(profile.id);
-      if (mounted) {
-        setState(() {
-          _pinInput = '';
-          _errorMessage = '';
-        });
-      }
     }
   }
 
@@ -310,7 +275,6 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
                               }
                             }
                           },
-                          onLongPress: () => _confirmDeleteProfile(context, settings, p),
                           child: SizedBox(
                             width: 72,
                             child: Column(
@@ -614,14 +578,6 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
                     );
                   },
                 ),
-                if (profiles.length > 1)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      'Tip: Long-press a profile avatar to remove it',
-                      style: TextStyle(fontSize: 10.5, color: mutedText),
-                    ),
-                  ),
               ],
             ),
           ),

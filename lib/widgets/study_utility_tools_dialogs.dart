@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:qr/qr.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../database/app_database.dart';
 import '../screens/stopwatch_screen.dart';
@@ -1731,25 +1732,25 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
 
   Future<Uint8List?> _renderQrPngBytes(List<List<bool>> matrix) async {
     try {
-      const double imageSize = 640;
-      const double padding = 48;
+      final n = matrix.length;
+      final double imageSize = n > 65 ? 1024 : (n > 45 ? 840 : 640);
+      final double padding = imageSize * 0.075;
       final recorder = ui.PictureRecorder();
-      final canvas = Canvas(recorder, const Rect.fromLTWH(0, 0, imageSize, imageSize));
+      final canvas = Canvas(recorder, Rect.fromLTWH(0, 0, imageSize, imageSize));
 
-      // White quiet-zone background
+      // White quiet-zone background for reliable scanning
       canvas.drawRect(
-        const Rect.fromLTWH(0, 0, imageSize, imageSize),
+        Rect.fromLTWH(0, 0, imageSize, imageSize),
         Paint()..color = Colors.white,
       );
 
-      final n = matrix.length;
       final cell = (imageSize - padding * 2) / n;
       final darkPaint = Paint()..color = const Color(0xFF1E1B4B);
       for (int r = 0; r < n; r++) {
         for (int c = 0; c < n; c++) {
           if (matrix[r][c]) {
             canvas.drawRect(
-              Rect.fromLTWH(padding + c * cell, padding + r * cell, cell + 0.4, cell + 0.4),
+              Rect.fromLTWH(padding + c * cell, padding + r * cell, cell + 0.35, cell + 0.35),
               darkPaint,
             );
           }
@@ -1861,8 +1862,11 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final isHi = Localizations.localeOf(context).languageCode == 'hi';
     final text = _ctrl.text.trim().isEmpty ? 'SmartDesk Study App' : _ctrl.text.trim();
+    final byteLen = utf8.encode(text).length;
     final matrix = _PureQrEncoder.encode(text);
+    final previewSize = (matrix != null && matrix.length > 45) ? 216.0 : 185.0;
 
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -1870,8 +1874,11 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
         children: [
           const Icon(Icons.qr_code_2_rounded, color: Color(0xFFEA580C)),
           const SizedBox(width: 8),
-          const Expanded(
-            child: Text('QR Code Generator', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+          Expanded(
+            child: Text(
+              isHi ? 'QR कोड जनरेटर' : 'QR Code Generator',
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+            ),
           ),
           TextButton.icon(
             style: TextButton.styleFrom(
@@ -1880,7 +1887,9 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
             ),
             icon: Icon(_showSavedList ? Icons.qr_code_rounded : Icons.bookmarks_outlined, size: 16),
             label: Text(
-              _showSavedList ? 'Create' : 'Saved (${_savedQrs.length})',
+              _showSavedList
+                  ? (isHi ? 'बनाएं' : 'Create')
+                  : (isHi ? 'सेव (${_savedQrs.length})' : 'Saved (${_savedQrs.length})'),
               style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
             ),
             onPressed: () => setState(() => _showSavedList = !_showSavedList),
@@ -1897,10 +1906,17 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
                   children: [
                     TextField(
                       controller: _ctrl,
-                      maxLines: 2,
+                      minLines: 2,
+                      maxLines: 4,
                       onChanged: (_) => setState(() {}),
                       decoration: InputDecoration(
-                        labelText: 'Enter Link, Note or Text (up to 78 bytes)',
+                        labelText: isHi
+                            ? 'लिंक, नोट या लंबा टेक्स्ट दर्ज करें'
+                            : 'Enter Link, Note or Long Text',
+                        helperText: isHi
+                            ? '$byteLen / 2953 बाइट्स • लंबे व हिन्दी टेक्स्ट सपोर्टेड'
+                            : '$byteLen / 2953 UTF-8 bytes • Long & Hindi text supported',
+                        helperStyle: const TextStyle(fontSize: 10.5),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                         isDense: true,
                       ),
@@ -1909,29 +1925,34 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
                     TextField(
                       controller: _labelCtrl,
                       decoration: InputDecoration(
-                        labelText: 'Label (Optional, for local save)',
-                        hintText: 'e.g. My Notes Link / WiFi',
+                        labelText: isHi ? 'लेबल (वैकल्पिक, लोकल सेव के लिए)' : 'Label (Optional, for local save)',
+                        hintText: isHi ? 'जैसे: मेरे नोट्स लिंक / WiFi' : 'e.g. My Notes Link / WiFi',
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                         isDense: true,
                       ),
                     ),
                     const SizedBox(height: 14),
                     if (matrix == null)
-                      const Padding(
-                        padding: EdgeInsets.all(16),
-                        child: Text('Text too long (max 78 UTF-8 bytes for offline QR).',
-                            style: TextStyle(color: Colors.redAccent, fontSize: 12)),
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Text(
+                          isHi
+                              ? 'टेक्स्ट बहुत लंबा है (अधिकतम 2953 UTF-8 बाइट्स)।'
+                              : 'Text too long (max 2953 UTF-8 bytes for QR code).',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: Colors.redAccent, fontSize: 12),
+                        ),
                       )
                     else ...[
                       Container(
-                        padding: const EdgeInsets.all(14),
+                        padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(18),
                           border: Border.all(color: const Color(0xFFE0DAFF)),
                         ),
                         child: CustomPaint(
-                          size: const Size(185, 185),
+                          size: Size(previewSize, previewSize),
                           painter: _QrMatrixPainter(matrix),
                         ),
                       ),
@@ -1947,7 +1968,10 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               ),
                               icon: const Icon(Icons.share_rounded, size: 16),
-                              label: const Text('Share', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                              label: Text(
+                                isHi ? 'शेयर' : 'Share',
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                              ),
                               onPressed: _isSavingOrSharing ? null : () => _shareQr(matrix, text),
                             ),
                           ),
@@ -1961,7 +1985,10 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               ),
                               icon: const Icon(Icons.download_rounded, size: 16),
-                              label: const Text('Download', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                              label: Text(
+                                isHi ? 'डाउनलोड' : 'Download',
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                              ),
                               onPressed: _isSavingOrSharing ? null : () => _downloadQr(matrix),
                             ),
                           ),
@@ -1977,7 +2004,10 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           ),
                           icon: const Icon(Icons.bookmark_add_outlined, size: 17),
-                          label: const Text('Save Locally in App', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
+                          label: Text(
+                            isHi ? 'ऐप में लोकल सेव करें' : 'Save Locally in App',
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
+                          ),
                           onPressed: () => _saveLocally(text),
                         ),
                       ),
@@ -1991,12 +2021,12 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
           onPressed: () {
             Clipboard.setData(ClipboardData(text: text));
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Text copied!')),
+              SnackBar(content: Text(isHi ? 'टेक्स्ट कॉपी हो गया!' : 'Text copied!')),
             );
           },
-          child: const Text('Copy Text'),
+          child: Text(isHi ? 'टेक्स्ट कॉपी' : 'Copy Text'),
         ),
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(isHi ? 'बंद करें' : 'Close')),
       ],
     );
   }
@@ -2120,204 +2150,26 @@ class _QrMatrixPainter extends CustomPainter {
   bool shouldRepaint(covariant _QrMatrixPainter oldDelegate) => oldDelegate.matrix != matrix;
 }
 
-/// Pure-Dart QR Code Encoder supporting Version 2 (25x25) & Version 4 (33x33), EC Level L, Byte Mode.
+/// Pure-Dart QR Code Encoder supporting all QR versions (V1–V40, up to 2,953 UTF-8 bytes)
+/// including long links, notes, and Hindi/Devanagari text completely offline.
 class _PureQrEncoder {
-  static final List<int> _exp = _buildExp();
-  static final List<int> _log = _buildLog(_exp);
-
-  static List<int> _buildExp() {
-    final exp = List<int>.filled(512, 0);
-    int x = 1;
-    for (int i = 0; i < 255; i++) {
-      exp[i] = x;
-      exp[i + 255] = x;
-      x <<= 1;
-      if ((x & 0x100) != 0) x ^= 0x11D;
-    }
-    return exp;
-  }
-
-  static List<int> _buildLog(List<int> exp) {
-    final log = List<int>.filled(256, 0);
-    for (int i = 0; i < 255; i++) {
-      log[exp[i]] = i;
-    }
-    return log;
-  }
-
-  static int _gfMul(int a, int b) => (a == 0 || b == 0) ? 0 : _exp[_log[a] + _log[b]];
-
-  static List<int> _rsGenerator(int degree) {
-    var gen = <int>[1];
-    for (int i = 0; i < degree; i++) {
-      final factor = [1, _exp[i]];
-      final next = List<int>.filled(gen.length + 1, 0);
-      for (int a = 0; a < gen.length; a++) {
-        for (int b = 0; b < factor.length; b++) {
-          next[a + b] ^= _gfMul(gen[a], factor[b]);
-        }
-      }
-      gen = next;
-    }
-    return gen;
-  }
-
-  static List<int> _rsRemainder(List<int> data, int ecLen) {
-    final gen = _rsGenerator(ecLen);
-    final res = List<int>.from(data)..addAll(List<int>.filled(ecLen, 0));
-    for (int i = 0; i < data.length; i++) {
-      final coef = res[i];
-      if (coef != 0) {
-        for (int j = 0; j < gen.length; j++) {
-          res[i + j] ^= _gfMul(gen[j], coef);
-        }
-      }
-    }
-    return res.sublist(data.length);
-  }
-
   static List<List<bool>>? encode(String text) {
-    final bytes = Uint8List.fromList(utf8.encode(text));
-    if (bytes.length > 78) return null;
-
-    final bool useV2 = bytes.length <= 32;
-    final int version = useV2 ? 2 : 4;
-    final int size = version * 4 + 17; // 25 or 33
-    final int dataCount = useV2 ? 34 : 80;
-    final int ecCount = useV2 ? 10 : 20;
-
-    // Bit buffer: Mode (0100) + Length (8 bits) + Bytes + Terminator + Pad
-    final bits = <int>[];
-    void addBits(int val, int len) {
-      for (int i = len - 1; i >= 0; i--) {
-        bits.add((val >> i) & 1);
-      }
+    final byteLen = utf8.encode(text).length;
+    if (byteLen > 2953) return null;
+    try {
+      final qrCode = QrCode.fromData(
+        data: text,
+        errorCorrectLevel: QrErrorCorrectLevel.L,
+      );
+      final qrImage = QrImage(qrCode);
+      final n = qrImage.moduleCount;
+      return List.generate(
+        n,
+        (r) => List.generate(n, (c) => qrImage.isDark(r, c)),
+      );
+    } catch (_) {
+      return null;
     }
-
-    addBits(4, 4); // Byte mode
-    addBits(bytes.length, 8);
-    for (final b in bytes) {
-      addBits(b, 8);
-    }
-    final maxBits = dataCount * 8;
-    final term = (maxBits - bits.length).clamp(0, 4);
-    addBits(0, term);
-    while (bits.length % 8 != 0) {
-      bits.add(0);
-    }
-    final dataCodewords = <int>[];
-    for (int i = 0; i < bits.length; i += 8) {
-      int byteVal = 0;
-      for (int j = 0; j < 8; j++) {
-        byteVal = (byteVal << 1) | bits[i + j];
-      }
-      dataCodewords.add(byteVal);
-    }
-    bool togglePad = true;
-    while (dataCodewords.length < dataCount) {
-      dataCodewords.add(togglePad ? 0xEC : 0x11);
-      togglePad = !togglePad;
-    }
-
-    final ecCodewords = _rsRemainder(dataCodewords, ecCount);
-    final allCodewords = [...dataCodewords, ...ecCodewords];
-    final finalBits = <int>[];
-    for (final cw in allCodewords) {
-      for (int i = 7; i >= 0; i--) {
-        finalBits.add((cw >> i) & 1);
-      }
-    }
-    // Remainder bits (7 for V2..V6)
-    finalBits.addAll(List<int>.filled(7, 0));
-
-    final matrix = List.generate(size, (_) => List<bool>.filled(size, false));
-    final isFunc = List.generate(size, (_) => List<bool>.filled(size, false));
-
-    void setFunc(int r, int c, bool val) {
-      if (r >= 0 && r < size && c >= 0 && c < size) {
-        matrix[r][c] = val;
-        isFunc[r][c] = true;
-      }
-    }
-
-    void drawFinder(int r0, int c0) {
-      for (int dr = -1; dr <= 7; dr++) {
-        for (int dc = -1; dc <= 7; dc++) {
-          final r = r0 + dr;
-          final c = c0 + dc;
-          if (r < 0 || r >= size || c < 0 || c >= size) continue;
-          final in7 = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
-          final dark = in7 &&
-              (dr == 0 || dr == 6 || dc == 0 || dc == 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
-          setFunc(r, c, dark);
-        }
-      }
-    }
-
-    drawFinder(0, 0);
-    drawFinder(0, size - 7);
-    drawFinder(size - 7, 0);
-
-    // Alignment pattern at (18, 18) for V2 or (26, 26) for V4
-    final align = useV2 ? 18 : 26;
-    for (int dr = -2; dr <= 2; dr++) {
-      for (int dc = -2; dc <= 2; dc++) {
-        final dark = dr == -2 || dr == 2 || dc == -2 || dc == 2 || (dr == 0 && dc == 0);
-        setFunc(align + dr, align + dc, dark);
-      }
-    }
-
-    // Timing patterns
-    for (int i = 8; i < size - 8; i++) {
-      setFunc(6, i, i % 2 == 0);
-      setFunc(i, 6, i % 2 == 0);
-    }
-
-    // Dark module
-    setFunc(size - 8, 8, true);
-
-    // Format info (Level L, Mask 0 -> 0x77C4)
-    const int fmt = 0x77C4;
-    for (int i = 0; i < 15; i++) {
-      final bit = ((fmt >> i) & 1) == 1;
-      if (i < 6) {
-        setFunc(i, 8, bit);
-      } else if (i < 8) {
-        setFunc(i + 1, 8, bit);
-      } else {
-        setFunc(size - 15 + i, 8, bit);
-      }
-      if (i < 8) {
-        setFunc(8, size - 1 - i, bit);
-      } else if (i < 9) {
-        setFunc(8, 15 - i, bit);
-      } else {
-        setFunc(8, 14 - i, bit);
-      }
-    }
-
-    // Data placement (zig-zag) with Mask 0: (r + c) % 2 == 0
-    int bitIdx = 0;
-    int col = size - 1;
-    bool upward = true;
-    while (col > 0) {
-      if (col == 6) col--;
-      for (int step = 0; step < size; step++) {
-        final r = upward ? (size - 1 - step) : step;
-        for (int dc = 0; dc < 2; dc++) {
-          final c = col - dc;
-          if (!isFunc[r][c]) {
-            final rawBit = bitIdx < finalBits.length ? finalBits[bitIdx++] : 0;
-            final masked = ((r + c) % 2 == 0) ? (rawBit == 0) : (rawBit == 1);
-            matrix[r][c] = masked;
-          }
-        }
-      }
-      col -= 2;
-      upward = !upward;
-    }
-
-    return matrix;
   }
 }
 

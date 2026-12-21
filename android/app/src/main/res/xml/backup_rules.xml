@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <include domain="database" path="." />
+    <include domain="sharedpref" path="." />
+    <include domain="file" path="StudyVault_Backups/" />
+    <include domain="file" path="voice_memos/" />
+    <exclude domain="cache" path="." />
+</full-backup-content>

@@ -17,6 +17,365 @@ Future<void> showDailyBriefingDialog(BuildContext context) async {
   );
 }
 
+/// Full management sheet to view, search, add, bulk-import, edit, and delete custom startup quotes & GK.
+Future<void> showManageQuotesSheet(BuildContext context) async {
+  await DailyBriefingService.instance.initialize();
+  if (!context.mounted) return;
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (_) => const _ManageQuotesSheet(),
+  );
+}
+
+class _ManageQuotesSheet extends StatefulWidget {
+  const _ManageQuotesSheet();
+
+  @override
+  State<_ManageQuotesSheet> createState() => _ManageQuotesSheetState();
+}
+
+class _ManageQuotesSheetState extends State<_ManageQuotesSheet> {
+  static const Color _purple = Color(0xFF5B3DF5);
+  final DailyBriefingService _service = DailyBriefingService.instance;
+  final TextEditingController _searchCtrl = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  void _openAddEditDialog({DailyBriefingEntry? existing}) {
+    final isHi = Localizations.localeOf(context).languageCode == 'hi';
+    final textCtrl = TextEditingController(text: existing?.text ?? '');
+    final authorCtrl = TextEditingController(
+      text: existing != null && existing.subtitle != 'My Saved Highlight' ? existing.subtitle : '',
+    );
+    String type = existing?.type ?? 'quote';
+    String topic = existing?.topic ?? 'Motivation';
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          title: Text(
+            existing != null
+                ? (isHi ? 'कोट / GK संपादित करें' : 'Edit Quote / GK')
+                : (isHi ? 'नया कोट / GK जोड़ें' : 'Add Quote / GK'),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    ChoiceChip(
+                      label: Text(isHi ? 'कोट' : 'Quote'),
+                      selected: type == 'quote',
+                      onSelected: (_) => setDlgState(() => type = 'quote'),
+                    ),
+                    const SizedBox(width: 8),
+                    ChoiceChip(
+                      label: Text(isHi ? 'GK / तथ्य' : 'GK / Fact'),
+                      selected: type == 'gk',
+                      onSelected: (_) => setDlgState(() => type = 'gk'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  value: DailyBriefingService.allTopics.contains(topic) ? topic : 'Motivation',
+                  decoration: InputDecoration(
+                    labelText: isHi ? 'विषय' : 'Topic',
+                    isDense: true,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  items: DailyBriefingService.allTopics
+                      .map((t) => DropdownMenuItem(value: t, child: Text(t)))
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) setDlgState(() => topic = v);
+                  },
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: textCtrl,
+                  maxLines: 3,
+                  decoration: InputDecoration(
+                    hintText: isHi ? 'कोट या GK लिखें...' : 'Enter quote or GK fact...',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: authorCtrl,
+                  decoration: InputDecoration(
+                    labelText: isHi ? 'लेखक / स्रोत (वैकल्पिक)' : 'Author / Source (Optional)',
+                    isDense: true,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(isHi ? 'रद्द करें' : 'Cancel')),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: _purple, foregroundColor: Colors.white),
+              onPressed: () async {
+                if (textCtrl.text.trim().isEmpty) return;
+                if (existing != null) {
+                  await _service.updateCustomEntry(
+                    id: existing.id,
+                    type: type,
+                    topic: topic,
+                    text: textCtrl.text,
+                    subtitle: authorCtrl.text,
+                  );
+                } else {
+                  await _service.addCustomEntry(
+                    type: type,
+                    topic: topic,
+                    text: textCtrl.text,
+                    subtitle: authorCtrl.text.trim().isNotEmpty
+                        ? authorCtrl.text.trim()
+                        : 'My Saved Highlight',
+                  );
+                }
+                if (ctx.mounted) Navigator.pop(ctx);
+              },
+              child: Text(isHi ? 'सेव करें' : 'Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openBulkImportDialog() {
+    final isHi = Localizations.localeOf(context).languageCode == 'hi';
+    final bulkCtrl = TextEditingController();
+    String type = 'quote';
+    String topic = 'Motivation';
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          title: Text(
+            isHi ? 'एक साथ कई कोट जोड़ें' : 'Bulk Import Quotes / GK',
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isHi
+                      ? 'हर लाइन में एक कोट लिखें (लेखक के लिए | लगाएं):\nउदाहरण: मेहनत सफलता की कुंजी है | APJ Abdul Kalam'
+                      : 'One quote per line (optional author after |):\nExample: Focus beats talent | Daily Study',
+                  style: const TextStyle(fontSize: 11.5, color: Colors.grey),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    ChoiceChip(
+                      label: Text(isHi ? 'कोट' : 'Quote'),
+                      selected: type == 'quote',
+                      onSelected: (_) => setDlgState(() => type = 'quote'),
+                    ),
+                    const SizedBox(width: 8),
+                    ChoiceChip(
+                      label: Text(isHi ? 'GK / तथ्य' : 'GK / Fact'),
+                      selected: type == 'gk',
+                      onSelected: (_) => setDlgState(() => type = 'gk'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  value: topic,
+                  decoration: InputDecoration(
+                    labelText: isHi ? 'विषय' : 'Topic',
+                    isDense: true,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  items: DailyBriefingService.allTopics
+                      .map((t) => DropdownMenuItem(value: t, child: Text(t)))
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) setDlgState(() => topic = v);
+                  },
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: bulkCtrl,
+                  maxLines: 6,
+                  decoration: InputDecoration(
+                    hintText: isHi ? 'यहाँ कोट्स पेस्ट करें...' : 'Paste multiple quotes here...',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(isHi ? 'रद्द करें' : 'Cancel')),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: _purple, foregroundColor: Colors.white),
+              onPressed: () async {
+                final count = await _service.addBulkCustomEntries(
+                  rawText: bulkCtrl.text,
+                  type: type,
+                  topic: topic,
+                );
+                if (ctx.mounted) Navigator.pop(ctx);
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        isHi ? '$count नए कोट / GK जोड़े गए!' : 'Added $count new quotes / GK entries!',
+                      ),
+                    ),
+                  );
+                }
+              },
+              child: Text(isHi ? 'आयात करें' : 'Import'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isHi = Localizations.localeOf(context).languageCode == 'hi';
+    return AnimatedBuilder(
+      animation: _service,
+      builder: (context, _) {
+        final items = _service.customItems.where((e) {
+          if (_query.isEmpty) return true;
+          return e.text.toLowerCase().contains(_query) ||
+              e.subtitle.toLowerCase().contains(_query) ||
+              e.topic.toLowerCase().contains(_query);
+        }).toList();
+
+        return Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+          child: SizedBox(
+            height: MediaQuery.of(context).size.height * 0.78,
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 12, 8),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.format_quote_rounded, color: _purple),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          isHi
+                              ? 'स्टार्टअप कोट्स मैनेजर (${_service.customItems.length})'
+                              : 'Manage Startup Quotes (${_service.customItems.length})',
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                      TextButton.icon(
+                        icon: const Icon(Icons.playlist_add_rounded, size: 18),
+                        label: Text(isHi ? 'बल्क' : 'Bulk'),
+                        onPressed: _openBulkImportDialog,
+                      ),
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _purple,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        ),
+                        icon: const Icon(Icons.add, size: 16),
+                        label: Text(isHi ? 'नया' : 'Add'),
+                        onPressed: () => _openAddEditDialog(),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: TextField(
+                    controller: _searchCtrl,
+                    decoration: InputDecoration(
+                      hintText: isHi ? 'अपने कोट्स खोजें...' : 'Search your custom quotes...',
+                      prefixIcon: const Icon(Icons.search, size: 19),
+                      isDense: true,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
+                  ),
+                ),
+                const Divider(height: 1),
+                Expanded(
+                  child: items.isEmpty
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Text(
+                              isHi
+                                  ? 'अभी कोई कस्टम कोट नहीं है। "नया" या "बल्क" बटन से जोड़ें।'
+                                  : 'No custom quotes yet. Tap "Add" or "Bulk" to create your own startup quotes.',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: Colors.grey),
+                            ),
+                          ),
+                        )
+                      : ListView.separated(
+                          padding: const EdgeInsets.all(14),
+                          itemCount: items.length,
+                          separatorBuilder: (_, __) => const SizedBox(height: 8),
+                          itemBuilder: (_, idx) {
+                            final item = items[idx];
+                            return Card(
+                              margin: EdgeInsets.zero,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                              child: ListTile(
+                                title: Text(item.text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                                subtitle: Text('${item.type.toUpperCase()} • ${item.topic} • ${item.subtitle}',
+                                    style: const TextStyle(fontSize: 10.5)),
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    IconButton(
+                                      icon: const Icon(Icons.edit_outlined, size: 18, color: _purple),
+                                      onPressed: () => _openAddEditDialog(existing: item),
+                                    ),
+                                    IconButton(
+                                      icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
+                                      onPressed: () => _service.deleteCustomEntry(item.id),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _DailyBriefingDialog extends StatefulWidget {
   const _DailyBriefingDialog();
 
@@ -48,71 +407,111 @@ class _DailyBriefingDialogState extends State<_DailyBriefingDialog> {
     super.dispose();
   }
 
-  void _showAddCustomQuoteOrGkDialog() {
-    final textCtrl = TextEditingController();
-    String type = 'gk';
-    String topic = _service.selectedTopics.isNotEmpty ? _service.selectedTopics.first : 'Motivation';
+  void _showAddCustomQuoteOrGkDialog({DailyBriefingEntry? existing}) {
+    final isHi = Localizations.localeOf(context).languageCode == 'hi';
+    final textCtrl = TextEditingController(text: existing?.text ?? '');
+    final authorCtrl = TextEditingController(
+      text: existing != null && existing.subtitle != 'My Saved Highlight' ? existing.subtitle : '',
+    );
+    String type = existing?.type ?? 'quote';
+    String topic = existing?.topic ??
+        (_service.selectedTopics.isNotEmpty ? _service.selectedTopics.first : 'Motivation');
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlgState) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          title: const Text('Add Your Quote / GK', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  ChoiceChip(
-                    label: const Text('GK / Fact'),
-                    selected: type == 'gk',
-                    onSelected: (_) => setDlgState(() => type = 'gk'),
-                  ),
-                  const SizedBox(width: 8),
-                  ChoiceChip(
-                    label: const Text('Quote'),
-                    selected: type == 'quote',
-                    onSelected: (_) => setDlgState(() => type = 'quote'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              DropdownButtonFormField<String>(
-                value: DailyBriefingService.allTopics.contains(topic) ? topic : 'Motivation',
-                decoration: InputDecoration(
-                  labelText: 'Topic',
-                  isDense: true,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          title: Text(
+            existing != null
+                ? (isHi ? 'कोट / GK संपादित करें' : 'Edit Quote / GK')
+                : (isHi ? 'अपना कोट / GK जोड़ें' : 'Add Your Quote / GK'),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    ChoiceChip(
+                      label: Text(isHi ? 'कोट' : 'Quote'),
+                      selected: type == 'quote',
+                      onSelected: (_) => setDlgState(() => type = 'quote'),
+                    ),
+                    const SizedBox(width: 8),
+                    ChoiceChip(
+                      label: Text(isHi ? 'GK / तथ्य' : 'GK / Fact'),
+                      selected: type == 'gk',
+                      onSelected: (_) => setDlgState(() => type = 'gk'),
+                    ),
+                  ],
                 ),
-                items: DailyBriefingService.allTopics
-                    .map((t) => DropdownMenuItem(value: t, child: Text(t)))
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) setDlgState(() => topic = v);
-                },
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: textCtrl,
-                maxLines: 3,
-                decoration: InputDecoration(
-                  hintText: 'Write quote or GK point to revise daily...',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  value: DailyBriefingService.allTopics.contains(topic) ? topic : 'Motivation',
+                  decoration: InputDecoration(
+                    labelText: isHi ? 'विषय' : 'Topic',
+                    isDense: true,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  items: DailyBriefingService.allTopics
+                      .map((t) => DropdownMenuItem(value: t, child: Text(t)))
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) setDlgState(() => topic = v);
+                  },
                 ),
-              ),
-            ],
+                const SizedBox(height: 10),
+                TextField(
+                  controller: textCtrl,
+                  maxLines: 3,
+                  decoration: InputDecoration(
+                    hintText: isHi
+                        ? 'रोज़ाना दिखने वाला कोट या GK बिंदु लिखें...'
+                        : 'Write quote or GK point to revise daily...',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: authorCtrl,
+                  decoration: InputDecoration(
+                    labelText: isHi ? 'लेखक / स्रोत (वैकल्पिक)' : 'Author / Source (Optional)',
+                    isDense: true,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+              ],
+            ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(isHi ? 'रद्द करें' : 'Cancel')),
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: _purple, foregroundColor: Colors.white),
               onPressed: () async {
                 if (textCtrl.text.trim().isEmpty) return;
-                await _service.addCustomEntry(type: type, topic: topic, text: textCtrl.text);
+                if (existing != null) {
+                  await _service.updateCustomEntry(
+                    id: existing.id,
+                    type: type,
+                    topic: topic,
+                    text: textCtrl.text,
+                    subtitle: authorCtrl.text,
+                  );
+                } else {
+                  await _service.addCustomEntry(
+                    type: type,
+                    topic: topic,
+                    text: textCtrl.text,
+                    subtitle: authorCtrl.text.trim().isNotEmpty
+                        ? authorCtrl.text.trim()
+                        : 'My Saved Highlight',
+                  );
+                }
                 if (ctx.mounted) Navigator.pop(ctx);
                 if (mounted) setState(() => _feedIndex = 0);
               },
-              child: const Text('Save'),
+              child: Text(isHi ? 'सेव करें' : 'Save'),
             ),
           ],
         ),
@@ -244,6 +643,12 @@ class _DailyBriefingDialogState extends State<_DailyBriefingDialog> {
                                     tooltip: 'Add Custom Quote/GK',
                                     icon: const Icon(Icons.add_circle_outline_rounded, size: 19, color: _purple),
                                     onPressed: _showAddCustomQuoteOrGkDialog,
+                                  ),
+                                  IconButton(
+                                    visualDensity: VisualDensity.compact,
+                                    tooltip: 'Manage Quotes',
+                                    icon: const Icon(Icons.edit_note_rounded, size: 20, color: _purple),
+                                    onPressed: () => showManageQuotesSheet(context),
                                   ),
                                   IconButton(
                                     visualDensity: VisualDensity.compact,

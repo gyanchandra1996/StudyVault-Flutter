@@ -13,8 +13,10 @@ import '../database/app_database.dart';
 import '../database/user_profile_repo.dart';
 import 'alarm_service.dart';
 import 'continue_reading_service.dart';
+import 'daily_briefing_service.dart';
 import 'gk_progress_service.dart';
 import 'reasoning_progress_service.dart';
+import 'share_service.dart';
 import 'task_reminder_service.dart';
 
 class BackupResult {
@@ -87,6 +89,8 @@ class BackupInspection {
 
 class BackupService {
   static const int currentFormatVersion = 6;
+  static const String autoBackupFileName = 'SmartDesk_AutoBackup.zip';
+  static DateTime? _lastAutoBackupAt;
 
   static const List<String> supportedTables = [
     'exams',
@@ -134,6 +138,8 @@ class BackupService {
     'medhavi_reasoning_stats_v1',
     'medhavi_gk_stats_v1',
     'smartdesk_stopwatch_state_v1',
+    'daily_briefing_custom_items_v1',
+    'daily_briefing_goals_v1',
     'appLocaleCode',
     'theme_mode',
     'reader_filter',
@@ -159,6 +165,9 @@ class BackupService {
   static const List<String> _stringListPrefKeys = [
     'syllabus_checked_topics',
     'syllabus_revision_stars_v1',
+    'handbook_revised_items_v1',
+    'handbook_bookmarked_items_v1',
+    'daily_briefing_bookmarks_v1',
   ];
 
   static Future<Directory> getBackupDirectory() async {
@@ -416,6 +425,8 @@ class BackupService {
         await setStrIf('syllabus_custom_subjects_v2');
         await setStrIf('syllabus_selected_exam');
         await setStrIf('category_quizzes_v1');
+        await setStrIf('daily_briefing_custom_items_v1');
+        await setStrIf('daily_briefing_goals_v1');
         for (final k in _stringListPrefKeys) {
           if (pMap[k] is List) {
             await prefs.setStringList(k, (pMap[k] as List).map((e) => e.toString()).toList());
@@ -511,6 +522,7 @@ class BackupService {
 
     // 5. Refresh live in-memory singletons so UI & native alarms stay synchronized
     await UserProfileRepo().reloadProfileCache();
+    await DailyBriefingService.instance.reloadFromPrefs();
     await TaskReminderService.instance.reloadFromDb();
     await AlarmService.instance.reloadFromDb();
     await ContinueReadingService.instance.refresh();
@@ -518,6 +530,43 @@ class BackupService {
     await ReasoningProgressService.instance.initialize();
 
     return restoredCounts;
+  }
+
+  /// Writes a rolling full SmartDesk backup into public `Documents/SmartDesk/SmartDesk_AutoBackup.zip`
+  /// so user data survives app uninstall and can be restored after reinstalling.
+  static Future<String?> saveRollingAutoBackup({bool force = false}) async {
+    final now = DateTime.now();
+    if (!force && _lastAutoBackupAt != null && now.difference(_lastAutoBackupAt!).inSeconds < 15) {
+      return null;
+    }
+    _lastAutoBackupAt = now;
+    try {
+      final zipFile = await exportBackup(includeAudio: true);
+      final bytes = await zipFile.readAsBytes();
+      if (bytes.isEmpty) return null;
+      return await ShareService.saveBackupToPublicDocuments(bytes, autoBackupFileName);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Looks for an uninstall-surviving `Documents/SmartDesk/SmartDesk_AutoBackup.zip`
+  /// (and falls back to the latest local backup file in `StudyVault_Backups/`).
+  static Future<({String path, String location, BackupInspection inspection})?>
+      findPublicAutoBackup() async {
+    try {
+      final remote = await ShareService.readBackupFromPublicDocuments(autoBackupFileName);
+      if (remote != null && remote.bytes.isNotEmpty) {
+        final tempDir = await getTemporaryDirectory();
+        final tempFile = File(p.join(tempDir.path, autoBackupFileName));
+        await tempFile.writeAsBytes(remote.bytes, flush: true);
+        final inspection = await inspectBackup(tempFile.path);
+        if (inspection.isValid) {
+          return (path: tempFile.path, location: remote.location, inspection: inspection);
+        }
+      }
+    } catch (_) {}
+    return null;
   }
 
   static Future<List<BackupFileInfo>> listBackupEntries() async {
