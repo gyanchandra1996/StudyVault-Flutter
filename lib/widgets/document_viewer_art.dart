@@ -25,7 +25,7 @@ class DocumentViewerWavyHeader extends StatelessWidget {
     final topPad = MediaQuery.of(context).padding.top;
     return SizedBox(
       width: double.infinity,
-      height: topPad + 60,
+      height: topPad + 52,
       child: Stack(
         children: [
           Positioned.fill(
@@ -34,25 +34,26 @@ class DocumentViewerWavyHeader extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: EdgeInsets.fromLTRB(8, topPad + 2, 10, 10),
+            padding: EdgeInsets.fromLTRB(6, topPad, 8, 8),
             child: Row(
               children: [
                 IconButton(
+                  visualDensity: VisualDensity.compact,
                   icon: const Icon(Icons.arrow_back_rounded,
-                      color: Colors.white, size: 24),
+                      color: Colors.white, size: 22),
                   onPressed: onBack,
                 ),
                 if (showLogoBadge) ...[
                   Container(
-                    width: 30,
-                    height: 30,
+                    width: 26,
+                    height: 26,
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(7),
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withOpacity(0.14),
-                          blurRadius: 6,
+                          blurRadius: 5,
                           offset: const Offset(0, 2),
                         ),
                       ],
@@ -61,17 +62,17 @@ class DocumentViewerWavyHeader extends StatelessWidget {
                       alignment: Alignment.center,
                       children: [
                         Icon(Icons.description_rounded,
-                            color: Color(0xFF5B3DF5), size: 20),
+                            color: Color(0xFF5B3DF5), size: 17),
                         Positioned(
-                          bottom: 3,
-                          right: 3,
+                          bottom: 2,
+                          right: 2,
                           child: Icon(Icons.search_rounded,
-                              color: Color(0xFF1E1B4B), size: 12),
+                              color: Color(0xFF1E1B4B), size: 10),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
                 ],
                 Expanded(
                   child: Column(
@@ -84,7 +85,7 @@ class DocumentViewerWavyHeader extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 19,
+                          fontSize: 17.5,
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.2,
                         ),
@@ -183,7 +184,7 @@ class DocumentViewerBottomWave extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      height: 40,
+      height: 28,
       child: CustomPaint(painter: _BottomWavePainter(isDark: isDark)),
     );
   }

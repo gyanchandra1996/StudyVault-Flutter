@@ -1175,13 +1175,17 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                       ],
                                     ),
                                     const SizedBox(height: 7),
-                                    SingleChildScrollView(
-                                      scrollDirection: Axis.horizontal,
-                                      physics: const BouncingScrollPhysics(),
-                                      child: Row(
-                                        children: [
+                                    LayoutBuilder(
+                                      builder: (context, constraints) {
+                                        final visibleCount =
+                                            constraints.maxWidth < 280 ? 3 : 4;
+                                        const gap = 8.0;
+                                        final tileW = (constraints.maxWidth -
+                                                gap * (visibleCount - 1)) /
+                                            visibleCount;
+                                        final actionTiles = <Widget>[
                                           SizedBox(
-                                            width: 82,
+                                            width: tileW,
                                             child: _buildHomeActionSquare(
                                               icon: Icons.file_present_rounded,
                                               bgColor: AppDesign.orangeBg,
@@ -1207,7 +1211,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                           ),
                                           const SizedBox(width: 8),
                                           SizedBox(
-                                            width: 82,
+                                            width: tileW,
                                             child: _buildHomeActionSquare(
                                               icon: Icons.mic_rounded,
                                               bgColor: AppDesign.greenBg,
@@ -1223,7 +1227,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                           ),
                                           const SizedBox(width: 8),
                                           SizedBox(
-                                            width: 82,
+                                            width: tileW,
                                             child: _buildHomeActionSquare(
                                               icon:
                                                   Icons.qr_code_scanner_rounded,
@@ -1253,7 +1257,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                           ),
                                           const SizedBox(width: 8),
                                           SizedBox(
-                                            width: 82,
+                                            width: tileW,
                                             child: _buildHomeActionSquare(
                                               icon: Icons.auto_awesome_rounded,
                                               bgColor: AppDesign.purpleBg,
@@ -1308,7 +1312,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                           ),
                                           const SizedBox(width: 8),
                                           SizedBox(
-                                            width: 82,
+                                            width: tileW,
                                             child: _buildHomeActionSquare(
                                               icon:
                                                   Icons.account_balance_rounded,
@@ -1331,7 +1335,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                           ),
                                           const SizedBox(width: 8),
                                           SizedBox(
-                                            width: 82,
+                                            width: tileW,
                                             child: _buildHomeActionSquare(
                                               icon: Icons.qr_code_2_rounded,
                                               bgColor: const Color(0xFFEDE9FE),
@@ -1353,7 +1357,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                           ),
                                           const SizedBox(width: 8),
                                           SizedBox(
-                                            width: 82,
+                                            width: tileW,
                                             child: _buildHomeActionSquare(
                                               icon: Icons.checklist_rtl_rounded,
                                               bgColor: AppDesign.blueBg,
@@ -1380,7 +1384,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                           ),
                                           const SizedBox(width: 8),
                                           SizedBox(
-                                            width: 82,
+                                            width: tileW,
                                             child: _buildHomeActionSquare(
                                               icon: Icons.extension_rounded,
                                               bgColor: const Color(0xFFF3E8FF),
@@ -1409,7 +1413,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                           ),
                                           const SizedBox(width: 8),
                                           SizedBox(
-                                            width: 82,
+                                            width: tileW,
                                             child: _buildHomeActionSquare(
                                               icon: Icons.timer_rounded,
                                               bgColor: AppDesign.orangeBg,
@@ -1437,7 +1441,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                           ),
                                           const SizedBox(width: 8),
                                           SizedBox(
-                                            width: 82,
+                                            width: tileW,
                                             child: _buildHomeActionSquare(
                                               icon: Icons.cake_rounded,
                                               bgColor: const Color(0xFFFFE4E6),
@@ -1462,7 +1466,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                           ),
                                           const SizedBox(width: 8),
                                           SizedBox(
-                                            width: 82,
+                                            width: tileW,
                                             child: _buildHomeActionSquare(
                                               icon: Icons
                                                   .currency_exchange_rounded,
@@ -1487,7 +1491,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                           ),
                                           const SizedBox(width: 8),
                                           SizedBox(
-                                            width: 82,
+                                            width: tileW,
                                             child: _buildHomeActionSquare(
                                               icon: Icons.style_rounded,
                                               bgColor: AppDesign.purpleBg,
@@ -1511,7 +1515,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                           ),
                                           const SizedBox(width: 8),
                                           SizedBox(
-                                            width: 82,
+                                            width: tileW,
                                             child: _buildHomeActionSquare(
                                               icon: Icons.shield_rounded,
                                               bgColor: const Color(0xFFEDE9FE),
@@ -1539,7 +1543,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                           ),
                                           const SizedBox(width: 8),
                                           SizedBox(
-                                            width: 82,
+                                            width: tileW,
                                             child: _buildHomeActionSquare(
                                               icon: Icons.menu_book_rounded,
                                               bgColor: AppDesign.greenBg,
@@ -1568,7 +1572,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                           ),
                                           const SizedBox(width: 8),
                                           SizedBox(
-                                            width: 82,
+                                            width: tileW,
                                             child: _buildHomeActionSquare(
                                               icon: Icons.psychology_rounded,
                                               bgColor: const Color(0xFFFEF3C7),
@@ -1591,8 +1595,16 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                               },
                                             ),
                                           ),
-                                        ],
-                                      ),
+                                        ];
+                                        return SingleChildScrollView(
+                                          scrollDirection: Axis.horizontal,
+                                          physics:
+                                              const BouncingScrollPhysics(),
+                                          child: Row(
+                                            children: actionTiles,
+                                          ),
+                                        );
+                                      },
                                     ),
                                   ],
                                 ),
@@ -2443,20 +2455,24 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
               ],
             ),
             const SizedBox(height: 4.5),
-            Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: AppDesign.cardTitle(isDark).copyWith(fontSize: 9.8),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                title,
+                maxLines: 1,
+                textAlign: TextAlign.center,
+                style: AppDesign.cardTitle(isDark).copyWith(fontSize: 9.6),
+              ),
             ),
             const SizedBox(height: 1.5),
-            Text(
-              subtitle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: AppDesign.cardSubtitle.copyWith(fontSize: 8.2),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                subtitle,
+                maxLines: 1,
+                textAlign: TextAlign.center,
+                style: AppDesign.cardSubtitle.copyWith(fontSize: 8.0),
+              ),
             ),
           ],
         ),

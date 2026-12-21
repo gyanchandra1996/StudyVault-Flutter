@@ -15,6 +15,7 @@ import 'package:study_vault_flutter/screens/all_in_one_file_viewer_screen.dart';
 import 'package:study_vault_flutter/screens/digi_home_screen.dart';
 import 'package:study_vault_flutter/screens/qr_scanner_screen.dart';
 import 'package:study_vault_flutter/services/daily_briefing_service.dart';
+import 'package:study_vault_flutter/widgets/daily_briefing_dialog.dart';
 import 'package:study_vault_flutter/widgets/quick_revision_handbook_modal.dart';
 import 'package:study_vault_flutter/widgets/study_utility_tools_dialogs.dart';
 import 'helpers/fake_database_factory.dart';
@@ -153,9 +154,42 @@ void main() {
     final fileViewerDx = tester.getTopLeft(find.text('File Viewer')).dx;
     final audioDx = tester.getTopLeft(find.text('Audio Recorder')).dx;
     final qrScannerDx = tester.getTopLeft(find.text('QR Scanner')).dx;
+    final aiQuizRect = tester.getRect(find.text('AI Create Quiz'));
 
     expect(fileViewerDx, lessThan(audioDx));
     expect(audioDx, lessThan(qrScannerDx));
+    expect(aiQuizRect.right, lessThanOrEqualTo(412.0 - 14.0),
+        reason: '4th Instant Study Action tile should fit inside card width');
+  });
+
+  testWidgets('Manage Startup Quotes sheet shows Create with AI option cleanly',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final settings = SettingsProvider();
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: settings,
+        child: MaterialApp(
+          home: Builder(
+            builder: (ctx) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () => showManageQuotesSheet(ctx),
+                  child: const Text('Open Quotes'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open Quotes'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Create with AI'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('QuickRevisionHandbookModal renders bilingual Hindi mode cleanly',
@@ -223,8 +257,8 @@ void main() {
       expect(find.text('Compress PDF'), findsOneWidget);
       expect(
         tester.getBottomLeft(find.text('PDF Tools')).dy,
-        lessThanOrEqualTo(size.height),
-        reason: 'PDF Tools footer row clipped below viewport at $size',
+        lessThanOrEqualTo(size.height - 68),
+        reason: 'PDF Tools footer row should fit with zero scroll at $size',
       );
       final regions = tester
           .widgetList<AnnotatedRegion<SystemUiOverlayStyle>>(

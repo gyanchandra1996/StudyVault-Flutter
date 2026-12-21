@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/settings_provider.dart';
+import '../services/ai_service.dart';
 import '../services/daily_briefing_service.dart';
 import '../services/task_reminder_service.dart';
 import '../services/voice_service.dart';
@@ -17,7 +18,347 @@ Future<void> showDailyBriefingDialog(BuildContext context) async {
   );
 }
 
-/// Full management sheet to view, search, add, bulk-import, edit, and delete custom startup quotes & GK.
+/// Opens a dialog that generates Quotes and/or GK Facts using the configured AI provider,
+/// lets the user pick which ones to keep, and saves them into DailyBriefingService.
+Future<int> showAiGenerateQuotesDialog(BuildContext context) async {
+  final isHi = Localizations.localeOf(context).languageCode == 'hi';
+  final settings = Provider.of<SettingsProvider>(context, listen: false);
+  final service = DailyBriefingService.instance;
+  final focusCtrl = TextEditingController();
+  String type = 'both';
+  String topic = service.selectedTopics.isNotEmpty
+      ? service.selectedTopics.first
+      : 'Motivation';
+  String lang = isHi ? 'hi' : 'en';
+  int count = 5;
+  bool generating = false;
+  String? errorMsg;
+  List<Map<String, String>> generated = [];
+  List<bool> selected = [];
+  int savedCount = 0;
+
+  await showDialog<void>(
+    context: context,
+    barrierDismissible: true,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setDlgState) {
+        final hasKey = settings.activeApiKey.trim().isNotEmpty;
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        return AlertDialog(
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF5B3DF5), Color(0xFF7C3AED)],
+                  ),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(Icons.auto_awesome_rounded,
+                    color: Colors.white, size: 18),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  isHi
+                      ? 'AI से कोट्स / GK बनाएं'
+                      : 'Create Quotes / GK with AI',
+                  style: const TextStyle(
+                      fontSize: 15.5, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+          content: SizedBox(
+            width: 340,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (!hasKey)
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      margin: const EdgeInsets.only(bottom: 10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEF3C7),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                            color: const Color(0xFFF59E0B).withOpacity(0.4)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.key_rounded,
+                              color: Color(0xFFD97706), size: 18),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              isHi
+                                  ? 'कृपया Settings में अपना फ्री Gemini API Key जोड़ें ताकि AI कोट्स और GK बना सके।'
+                                  : 'Add your free Gemini API Key in Settings to generate Quotes & GK with AI.',
+                              style: const TextStyle(
+                                  fontSize: 11.2,
+                                  color: Color(0xFF92400E),
+                                  fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  Wrap(
+                    spacing: 6,
+                    children: [
+                      ChoiceChip(
+                        label: Text(isHi ? 'दोनों' : 'Both',
+                            style: const TextStyle(fontSize: 11.5)),
+                        selected: type == 'both',
+                        onSelected: (_) => setDlgState(() => type = 'both'),
+                      ),
+                      ChoiceChip(
+                        label: Text(isHi ? 'कोट' : 'Quotes',
+                            style: const TextStyle(fontSize: 11.5)),
+                        selected: type == 'quote',
+                        onSelected: (_) => setDlgState(() => type = 'quote'),
+                      ),
+                      ChoiceChip(
+                        label: Text(isHi ? 'GK तथ्य' : 'GK Facts',
+                            style: const TextStyle(fontSize: 11.5)),
+                        selected: type == 'gk',
+                        onSelected: (_) => setDlgState(() => type = 'gk'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<String>(
+                    value: DailyBriefingService.allTopics.contains(topic)
+                        ? topic
+                        : 'Motivation',
+                    decoration: InputDecoration(
+                      labelText: isHi ? 'विषय (Topic)' : 'Topic',
+                      isDense: true,
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12)),
+                    ),
+                    items: DailyBriefingService.allTopics
+                        .map((t) => DropdownMenuItem(value: t, child: Text(t)))
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) setDlgState(() => topic = v);
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          value: lang,
+                          decoration: InputDecoration(
+                            labelText: isHi ? 'भाषा' : 'Language',
+                            isDense: true,
+                            border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12)),
+                          ),
+                          items: const [
+                            DropdownMenuItem(
+                                value: 'en', child: Text('English')),
+                            DropdownMenuItem(
+                                value: 'hi', child: Text('हिन्दी')),
+                            DropdownMenuItem(
+                                value: 'bilingual', child: Text('Bilingual')),
+                          ],
+                          onChanged: (v) {
+                            if (v != null) setDlgState(() => lang = v);
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      SizedBox(
+                        width: 92,
+                        child: DropdownButtonFormField<int>(
+                          value: count,
+                          decoration: InputDecoration(
+                            labelText: isHi ? 'संख्या' : 'Count',
+                            isDense: true,
+                            border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12)),
+                          ),
+                          items: const [3, 5, 8, 10]
+                              .map((n) =>
+                                  DropdownMenuItem(value: n, child: Text('$n')))
+                              .toList(),
+                          onChanged: (v) {
+                            if (v != null) setDlgState(() => count = v);
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: focusCtrl,
+                    decoration: InputDecoration(
+                      labelText: isHi
+                          ? 'खास फ़ोकस (वैकल्पिक)'
+                          : 'Custom Focus (Optional)',
+                      hintText: isHi
+                          ? 'जैसे: SSC Polity, सुबह का उत्साह'
+                          : 'e.g. SSC Polity, Exam Discipline',
+                      isDense: true,
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                  if (errorMsg != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      errorMsg!,
+                      style: const TextStyle(color: Colors.red, fontSize: 11.5),
+                    ),
+                  ],
+                  if (generated.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      isHi
+                          ? 'सेव करने के लिए चुनें (${selected.where((e) => e).length}/${generated.length}):'
+                          : 'Select entries to save (${selected.where((e) => e).length}/${generated.length}):',
+                      style: const TextStyle(
+                          fontSize: 11.5, fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      constraints: const BoxConstraints(maxHeight: 200),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? Colors.white.withOpacity(0.05)
+                            : const Color(0xFFF6F5FF),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                            color: const Color(0xFF5B3DF5).withOpacity(0.2)),
+                      ),
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: generated.length,
+                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        itemBuilder: (_, i) {
+                          final item = generated[i];
+                          return CheckboxListTile(
+                            dense: true,
+                            controlAffinity: ListTileControlAffinity.leading,
+                            value: selected[i],
+                            activeColor: const Color(0xFF5B3DF5),
+                            title: Text(
+                              item['text'] ?? '',
+                              style: const TextStyle(
+                                  fontSize: 11.8, fontWeight: FontWeight.w600),
+                            ),
+                            subtitle: Text(
+                              '${(item['type'] ?? 'quote').toUpperCase()} • ${item['subtitle'] ?? ''}',
+                              style: const TextStyle(fontSize: 10),
+                            ),
+                            onChanged: (v) =>
+                                setDlgState(() => selected[i] = v ?? false),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(isHi ? 'बंद करें' : 'Close'),
+            ),
+            if (generated.isNotEmpty)
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF059669),
+                  foregroundColor: Colors.white,
+                ),
+                icon: const Icon(Icons.check_rounded, size: 16),
+                label: Text(isHi ? 'चयनित सेव करें' : 'Save Selected'),
+                onPressed: () async {
+                  for (int i = 0; i < generated.length; i++) {
+                    if (!selected[i]) continue;
+                    final item = generated[i];
+                    await service.addCustomEntry(
+                      type: item['type'] ?? 'quote',
+                      topic: item['topic'] ?? topic,
+                      text: item['text'] ?? '',
+                      subtitle: item['subtitle'] ?? 'AI Generated',
+                    );
+                    savedCount++;
+                  }
+                  if (ctx.mounted) Navigator.pop(ctx);
+                },
+              ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF5B3DF5),
+                foregroundColor: Colors.white,
+              ),
+              icon: generating
+                  ? const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: Colors.white),
+                    )
+                  : const Icon(Icons.auto_awesome_rounded, size: 16),
+              label: Text(
+                generating
+                    ? (isHi ? 'बन रहा है...' : 'Generating...')
+                    : (generated.isEmpty
+                        ? (isHi ? 'AI से बनाएं' : 'Generate')
+                        : (isHi ? 'फिर से बनाएं' : 'Regenerate')),
+              ),
+              onPressed: (generating || !hasKey)
+                  ? null
+                  : () async {
+                      setDlgState(() {
+                        generating = true;
+                        errorMsg = null;
+                      });
+                      try {
+                        final list = await AiService.generateQuotesOrGk(
+                          provider: settings.aiProvider,
+                          apiKey: settings.activeApiKey,
+                          model: settings.aiModel,
+                          type: type,
+                          topic: topic,
+                          count: count,
+                          language: lang,
+                          customFocus: focusCtrl.text,
+                        );
+                        setDlgState(() {
+                          generated = list;
+                          selected = List<bool>.filled(list.length, true);
+                          generating = false;
+                        });
+                      } catch (e) {
+                        setDlgState(() {
+                          errorMsg =
+                              e.toString().replaceFirst('Exception: ', '');
+                          generating = false;
+                        });
+                      }
+                    },
+            ),
+          ],
+        );
+      },
+    ),
+  );
+  focusCtrl.dispose();
+  return savedCount;
+}
+
+/// Full management sheet to view, search, add, AI-generate, bulk-import, edit, and delete custom startup quotes & GK.
 Future<void> showManageQuotesSheet(BuildContext context) async {
   await DailyBriefingService.instance.initialize();
   if (!context.mounted) return;
@@ -304,34 +645,90 @@ class _ManageQuotesSheetState extends State<_ManageQuotesSheet> {
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 14, 12, 8),
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.format_quote_rounded, color: _purple),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          isHi
-                              ? 'स्टार्टअप कोट्स मैनेजर (${_service.customItems.length})'
-                              : 'Manage Startup Quotes (${_service.customItems.length})',
-                          style: const TextStyle(
-                              fontSize: 16, fontWeight: FontWeight.w800),
-                        ),
+                      Row(
+                        children: [
+                          const Icon(Icons.format_quote_rounded,
+                              color: _purple),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              isHi
+                                  ? 'स्टार्टअप कोट्स मैनेजर (${_service.customItems.length})'
+                                  : 'Manage Startup Quotes (${_service.customItems.length})',
+                              style: const TextStyle(
+                                  fontSize: 15.5, fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                        ],
                       ),
-                      TextButton.icon(
-                        icon: const Icon(Icons.playlist_add_rounded, size: 18),
-                        label: Text(isHi ? 'बल्क' : 'Bulk'),
-                        onPressed: _openBulkImportDialog,
-                      ),
-                      ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: _purple,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 6),
-                        ),
-                        icon: const Icon(Icons.add, size: 16),
-                        label: Text(isHi ? 'नया' : 'Add'),
-                        onPressed: () => _openAddEditDialog(),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF7C3AED),
+                              foregroundColor: Colors.white,
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 6),
+                            ),
+                            icon: const Icon(Icons.auto_awesome_rounded,
+                                size: 15),
+                            label: Text(
+                              isHi ? 'AI से बनाएं' : 'Create with AI',
+                              style: const TextStyle(fontSize: 11.5),
+                            ),
+                            onPressed: () async {
+                              final added =
+                                  await showAiGenerateQuotesDialog(context);
+                              if (added > 0 && context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      isHi
+                                          ? 'AI ने $added कोट / GK सेव किए!'
+                                          : 'Saved $added AI-generated quotes / GK!',
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
+                          ),
+                          OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 6),
+                            ),
+                            icon: const Icon(Icons.playlist_add_rounded,
+                                size: 16),
+                            label: Text(
+                              isHi ? 'बल्क' : 'Bulk',
+                              style: const TextStyle(fontSize: 11.5),
+                            ),
+                            onPressed: _openBulkImportDialog,
+                          ),
+                          ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: _purple,
+                              foregroundColor: Colors.white,
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 6),
+                            ),
+                            icon: const Icon(Icons.add, size: 15),
+                            label: Text(
+                              isHi ? 'नया' : 'Add',
+                              style: const TextStyle(fontSize: 11.5),
+                            ),
+                            onPressed: () => _openAddEditDialog(),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -717,6 +1114,20 @@ class _DailyBriefingDialogState extends State<_DailyBriefingDialog> {
                                     ),
                                   ),
                                   const Spacer(),
+                                  IconButton(
+                                    visualDensity: VisualDensity.compact,
+                                    tooltip: 'Create Quotes / GK with AI',
+                                    icon: const Icon(Icons.auto_awesome_rounded,
+                                        size: 18, color: Color(0xFF7C3AED)),
+                                    onPressed: () async {
+                                      final added =
+                                          await showAiGenerateQuotesDialog(
+                                              context);
+                                      if (added > 0 && mounted) {
+                                        setState(() => _feedIndex = 0);
+                                      }
+                                    },
+                                  ),
                                   IconButton(
                                     visualDensity: VisualDensity.compact,
                                     tooltip: 'Add Custom Quote/GK',

@@ -1182,4 +1182,90 @@ Do not wrap with markdown backticks. Return valid raw JSON only.
     final Map<String, dynamic> decoded = jsonDecode(jsonStr);
     return decoded;
   }
+
+  /// Generates crisp motivational quotes and/or exam-oriented GK facts as JSON entries
+  /// suitable for DailyBriefingService startup quotes & notifications.
+  static Future<List<Map<String, String>>> generateQuotesOrGk({
+    required String provider,
+    required String apiKey,
+    required String model,
+    required String type, // 'quote' | 'gk' | 'both'
+    required String topic,
+    required int count,
+    String language = 'en', // 'en' | 'hi' | 'bilingual'
+    String? customFocus,
+  }) async {
+    final safeCount = count.clamp(1, 15);
+    final langInstruction = switch (language) {
+      'hi' => 'Write all quote/GK text in natural, crisp Hindi (Devanagari).',
+      'bilingual' =>
+        'Write concise bilingual text (English followed by short Hindi translation).',
+      _ => 'Write all quote/GK text in crisp, motivating English.',
+    };
+    final typeInstruction = switch (type) {
+      'quote' => 'Generate ONLY inspiring study/exam motivational quotes.',
+      'gk' =>
+        'Generate ONLY high-yield factual GK points accurate for Indian competitive exams.',
+      _ =>
+        'Generate a balanced mix of motivational study quotes and high-yield competitive exam GK facts.',
+    };
+    final focusLine = (customFocus != null && customFocus.trim().isNotEmpty)
+        ? 'Specific focus: ${customFocus.trim()}.'
+        : '';
+
+    final systemPrompt = '''
+You generate concise startup Quotes and GK Facts for the SmartDesk study app.
+$typeInstruction
+$langInstruction
+Return ONLY a valid raw JSON array (no markdown fences, no commentary) where every item has:
+{"type":"quote" or "gk","topic":"$topic","text":"Concise 1-2 sentence quote or exam GK fact","subtitle":"Author name for quote, or short category/source tag for GK"}
+''';
+
+    final userPrompt =
+        'Generate $safeCount unique entries for topic "$topic". $focusLine';
+
+    final raw = await _callAiRaw(
+      provider: provider,
+      apiKey: apiKey,
+      model: model,
+      systemPrompt: systemPrompt,
+      userPrompt: userPrompt,
+      maxTokens: 2048,
+    );
+
+    final cleaned = raw.replaceAll(RegExp(r'```json|```'), '').trim();
+    final start = cleaned.indexOf('[');
+    final end = cleaned.lastIndexOf(']');
+    if (start == -1 || end == -1 || end <= start) {
+      throw Exception(
+          'AI did not return a valid list of quotes/GK. Try again.');
+    }
+
+    final decoded = jsonDecode(cleaned.substring(start, end + 1));
+    if (decoded is! List) {
+      throw Exception('Unexpected AI response format.');
+    }
+
+    final results = <Map<String, String>>[];
+    for (final item in decoded) {
+      if (item is! Map) continue;
+      final text = (item['text'] ?? '').toString().trim();
+      if (text.isEmpty) continue;
+      final rawType = (item['type'] ?? type).toString().toLowerCase().trim();
+      final resolvedType = type == 'quote'
+          ? 'quote'
+          : type == 'gk'
+              ? 'gk'
+              : (rawType.contains('gk') ? 'gk' : 'quote');
+      results.add({
+        'type': resolvedType,
+        'topic': (item['topic'] ?? topic).toString().trim().isNotEmpty
+            ? (item['topic'] ?? topic).toString().trim()
+            : topic,
+        'text': text,
+        'subtitle': (item['subtitle'] ?? 'AI Generated').toString().trim(),
+      });
+    }
+    return results;
+  }
 }
