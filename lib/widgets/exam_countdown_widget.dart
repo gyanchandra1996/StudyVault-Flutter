@@ -471,7 +471,7 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          height: isCompact ? 54 : 66,
+          height: isCompact ? 56 : 66,
           child: PageView.builder(
             controller: _pageController,
             itemCount: _reminders.length,
@@ -508,13 +508,13 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                     children: [
                       // Soft Lavender Days Box matching Screenshot
                       Container(
-                        width: isCompact ? 46 : 48,
-                        height: isCompact ? 44 : 46,
+                        width: isCompact ? 52 : 48,
+                        height: isCompact ? 48 : 46,
                         decoration: BoxDecoration(
                           color: isDark
                               ? urgentAccent.withOpacity(0.22)
-                              : (days >= 0 && days <= 14 ? urgentAccent.withOpacity(0.12) : AppDesign.primarySoft),
-                          borderRadius: BorderRadius.circular(AppDesign.badgeRadius),
+                              : (days >= 0 && days <= 14 ? urgentAccent.withOpacity(0.12) : const Color(0xFFE0D4FF)),
+                          borderRadius: BorderRadius.circular(isCompact ? 14 : AppDesign.badgeRadius),
                           border: (days >= 0 && days <= 14)
                               ? Border.all(color: urgentAccent.withOpacity(0.35), width: 1)
                               : null,
@@ -527,8 +527,8 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                               style: TextStyle(
                                 color: isDark
                                     ? Colors.white
-                                    : (days >= 0 && days <= 14 ? urgentAccent : const Color(0xFF1E1B4B)),
-                                fontSize: isCompact ? 15 : 16,
+                                    : (days >= 0 && days <= 14 ? urgentAccent : const Color(0xFF171636)),
+                                fontSize: isCompact ? 17 : 16,
                                 fontWeight: FontWeight.w800,
                                 height: 1.05,
                               ),
@@ -538,15 +538,15 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                               style: TextStyle(
                                 color: isDark
                                     ? Colors.white70
-                                    : (days >= 0 && days <= 14 ? urgentAccent : const Color(0xFF4C1D95)),
-                                fontSize: isCompact ? 8.5 : 8.5,
-                                fontWeight: FontWeight.w700,
+                                    : (days >= 0 && days <= 14 ? urgentAccent : const Color(0xFF312E81)),
+                                fontSize: isCompact ? 9.5 : 8.5,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 11),
 
                       // Exam Title & Date
                       Expanded(
@@ -556,20 +556,27 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                           children: [
                             Text(
                               item.title,
-                              style: AppDesign.cardTitle(isDark).copyWith(fontSize: isCompact ? 12.5 : 13.5),
+                              style: AppDesign.cardTitle(isDark).copyWith(
+                                fontSize: isCompact ? 13.2 : 13.5,
+                                fontWeight: FontWeight.w800,
+                                color: isDark ? Colors.white : const Color(0xFF171636),
+                              ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            const SizedBox(height: 2),
+                            const SizedBox(height: 3),
                             if (dateObj != null)
                               Row(
                                 children: [
-                                  const Icon(Icons.calendar_today_rounded, size: 10.5, color: AppDesign.primary),
+                                  const Icon(Icons.calendar_month_rounded, size: 12.5, color: Color(0xFF6D3DF5)),
                                   const SizedBox(width: 4),
                                   Expanded(
                                     child: Text(
                                       DateFormat('EEE, dd MMM yyyy').format(dateObj),
-                                      style: AppDesign.cardSubtitle.copyWith(fontSize: isCompact ? 9.8 : 10.5),
+                                      style: AppDesign.cardSubtitle.copyWith(
+                                        fontSize: isCompact ? 10.2 : 10.5,
+                                        color: isDark ? Colors.white70 : const Color(0xFF475569),
+                                      ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                     ),
@@ -592,17 +599,17 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                             final d = await GamificationService.getData();
                             if (mounted) setState(() => _gamificationData = d);
                           },
-                          borderRadius: BorderRadius.circular(18),
+                          borderRadius: BorderRadius.circular(22),
                           child: Container(
                             padding: EdgeInsets.symmetric(
-                              horizontal: isCompact ? 9 : 10,
-                              vertical: isCompact ? 5.5 : 6,
+                              horizontal: isCompact ? 10.5 : 10,
+                              vertical: isCompact ? 6.5 : 6,
                             ),
                             decoration: BoxDecoration(
-                              color: isDark ? Colors.white.withOpacity(0.08) : const Color(0xFFF3EFFE),
-                              borderRadius: BorderRadius.circular(18),
+                              color: isDark ? Colors.white.withOpacity(0.08) : const Color(0xFFE6DCFF),
+                              borderRadius: BorderRadius.circular(22),
                               border: Border.all(
-                                color: isDark ? Colors.white12 : AppDesign.borderLight,
+                                color: isDark ? Colors.white12 : const Color(0xFFD8CCFE),
                               ),
                             ),
                             child: Row(
@@ -610,23 +617,23 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                               children: [
                                 const Icon(
                                   Icons.local_fire_department_rounded,
-                                  size: 14,
+                                  size: 15.5,
                                   color: Color(0xFFF97316),
                                 ),
-                                const SizedBox(width: 4),
+                                const SizedBox(width: 4.5),
                                 Text(
                                   '${_gamificationData!.streakDays}d (L${_gamificationData!.level})',
                                   style: TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: isDark ? Colors.white : const Color(0xFF1E1B4B),
+                                    fontSize: isCompact ? 11.2 : 10.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: isDark ? Colors.white : const Color(0xFF171636),
                                   ),
                                 ),
                                 const SizedBox(width: 3),
                                 Icon(
                                   Icons.chevron_right_rounded,
-                                  size: 14,
-                                  color: isDark ? Colors.white70 : const Color(0xFF475569),
+                                  size: 15,
+                                  color: isDark ? Colors.white70 : const Color(0xFF334155),
                                 ),
                               ],
                             ),
