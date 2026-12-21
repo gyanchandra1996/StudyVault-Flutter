@@ -505,7 +505,7 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                       'Tap to add your exam date & countdown',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppDesign.cardSubtitle
+                      style: AppDesign.cardSubtitleStyle(isDark)
                           .copyWith(fontSize: isCompact ? 9.8 : 10.5),
                     ),
                   ],

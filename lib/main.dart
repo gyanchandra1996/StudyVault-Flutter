@@ -159,7 +159,7 @@ class StudyVaultApp extends StatelessWidget {
           subtitleTextStyle:
               (textTheme.bodySmall ?? const TextStyle()).copyWith(
             fontSize: 9.8,
-            color: textColor.withOpacity(0.65),
+            color: textColor.withOpacity(isDark ? 0.82 : 0.65),
           ),
         ),
         tabBarTheme: TabBarTheme(
@@ -368,11 +368,11 @@ class StudyVaultApp extends StatelessWidget {
       case 'dark':
         result = makeTheme(
           brightness: Brightness.dark,
-          scaffoldBg: const Color(0xFF0F172A),
-          appBarBg: const Color(0xFF1E293B),
-          cardBg: const Color(0xFF1E293B),
-          borderColor: const Color(0xFF334155),
-          textColor: const Color(0xFFF1F5F9),
+          scaffoldBg: AppDesign.scaffoldDark,
+          appBarBg: const Color(0xFF151E33),
+          cardBg: AppDesign.cardDark,
+          borderColor: AppDesign.borderDark,
+          textColor: const Color(0xFFF8FAFC),
           navOpacity: 0.25,
         );
         break;

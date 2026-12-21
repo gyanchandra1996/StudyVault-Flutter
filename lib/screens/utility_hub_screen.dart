@@ -1041,7 +1041,7 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
   }) {
     return Row(
       children: [
-        Icon(icon, color: AppDesign.primary, size: 17),
+        Icon(icon, color: AppDesign.accentFor(isDark), size: 17),
         const SizedBox(width: 6),
         Text(
           title,
@@ -1050,17 +1050,17 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
         const Spacer(),
         InkWell(
           onTap: onSeeAll,
-          child: const Row(
+          child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text('See All',
                   style: TextStyle(
                       fontSize: 10.5,
-                      fontWeight: FontWeight.w600,
-                      color: AppDesign.primary)),
-              SizedBox(width: 2),
+                      fontWeight: FontWeight.w700,
+                      color: AppDesign.accentFor(isDark))),
+              const SizedBox(width: 2),
               Icon(Icons.arrow_forward_rounded,
-                  size: 12, color: AppDesign.primary),
+                  size: 12, color: AppDesign.accentFor(isDark)),
             ],
           ),
         ),
@@ -1077,34 +1077,35 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
     required bool isDark,
     required VoidCallback onTap,
   }) {
+    final brightIcon = AppDesign.brightenForDark(iconColor, isDark, 0.36);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppDesign.tileRadius),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 9),
         decoration: BoxDecoration(
-          gradient: isDark
-              ? null
-              : LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    bgColor,
-                    Color.lerp(bgColor, iconColor, 0.08) ?? bgColor
-                  ],
-                ),
-          color: isDark ? AppDesign.cardDark : null,
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? [
+                    Color.lerp(AppDesign.cardDark, iconColor, 0.18) ??
+                        AppDesign.cardDark,
+                    AppDesign.cardDark,
+                  ]
+                : [bgColor, Color.lerp(bgColor, iconColor, 0.08) ?? bgColor],
+          ),
           borderRadius: BorderRadius.circular(AppDesign.tileRadius),
           border: Border.all(
             color: isDark
-                ? iconColor.withOpacity(0.25)
+                ? brightIcon.withOpacity(0.42)
                 : iconColor.withOpacity(0.14),
-            width: 0.9,
+            width: isDark ? 1.0 : 0.9,
           ),
           boxShadow: [
             BoxShadow(
               color: isDark
-                  ? Colors.black.withOpacity(0.16)
+                  ? Colors.black.withOpacity(0.28)
                   : iconColor.withOpacity(0.06),
               blurRadius: 6,
               offset: const Offset(0, 2),
@@ -1114,7 +1115,7 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: iconColor, size: 24),
+            Icon(icon, color: brightIcon, size: 24),
             const SizedBox(height: 6),
             Text(
               title,
@@ -1129,18 +1130,21 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: AppDesign.cardSubtitle.copyWith(fontSize: 8.6),
+              style:
+                  AppDesign.cardSubtitleStyle(isDark).copyWith(fontSize: 8.6),
             ),
             const SizedBox(height: 6),
             Container(
               width: 22,
               height: 22,
               decoration: BoxDecoration(
-                color: isDark ? Colors.white10 : Colors.white.withOpacity(0.92),
+                color: isDark
+                    ? brightIcon.withOpacity(0.20)
+                    : Colors.white.withOpacity(0.92),
                 shape: BoxShape.circle,
               ),
-              child:
-                  Icon(Icons.chevron_right_rounded, size: 14, color: iconColor),
+              child: Icon(Icons.chevron_right_rounded,
+                  size: 14, color: brightIcon),
             ),
           ],
         ),

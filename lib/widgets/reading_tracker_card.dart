@@ -309,9 +309,14 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard>
                       ),
                       decoration: BoxDecoration(
                         color: isDark
-                            ? AppDesign.primary.withOpacity(0.18)
+                            ? AppDesign.primary.withOpacity(0.28)
                             : const Color(0xFFF1EEFF),
                         borderRadius: BorderRadius.circular(14),
+                        border: isDark
+                            ? Border.all(
+                                color:
+                                    AppDesign.primaryTextDark.withOpacity(0.35))
+                            : null,
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -323,13 +328,13 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard>
                             style: TextStyle(
                               fontSize: widget.compact ? 9.8 : 10.5,
                               fontWeight: FontWeight.w700,
-                              color: AppDesign.primary,
+                              color: AppDesign.accentFor(isDark),
                             ),
                           ),
                           const SizedBox(width: 2),
                           Icon(Icons.chevron_right_rounded,
                               size: widget.compact ? 13 : 14,
-                              color: AppDesign.primary),
+                              color: AppDesign.accentFor(isDark)),
                         ],
                       ),
                     ),
@@ -435,6 +440,7 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard>
     required bool isDark,
     bool compact = false,
   }) {
+    final brightColor = AppDesign.brightenForDark(color, isDark, 0.34);
     return Expanded(
       child: Container(
         padding: EdgeInsets.symmetric(
@@ -449,13 +455,16 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard>
                   end: Alignment.bottomRight,
                   colors: [bgColor, bgEndColor],
                 ),
-          color: isDark ? color.withOpacity(0.14) : null,
+          color: isDark ? color.withOpacity(0.20) : null,
           borderRadius: BorderRadius.circular(compact ? 11 : 12),
+          border: isDark
+              ? Border.all(color: brightColor.withOpacity(0.32), width: 0.9)
+              : null,
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: compact ? 15 : 17, color: color),
+            Icon(icon, size: compact ? 15 : 17, color: brightColor),
             SizedBox(width: compact ? 5 : 6),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -465,8 +474,8 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard>
                   label,
                   style: TextStyle(
                     fontSize: compact ? 8.8 : 9.5,
-                    color: AppDesign.textSecondary,
-                    fontWeight: FontWeight.w500,
+                    color: AppDesign.subtitleColor(isDark),
+                    fontWeight: FontWeight.w600,
                     height: 1.05,
                   ),
                 ),
@@ -512,8 +521,9 @@ class WeeklyLineChartPainter extends CustomPainter {
     final double rawMax = values.fold<double>(0.0, (m, v) => v > m ? v : m);
     final double maxScale = rawMax <= 1.0 ? 1.0 : ((rawMax * 2).ceil() / 2.0);
 
-    final gridColor = (isDark ? Colors.white : Colors.grey).withOpacity(0.18);
-    final labelColor = isDark ? Colors.white60 : Colors.grey.shade600;
+    final gridColor =
+        (isDark ? Colors.white : Colors.grey).withOpacity(isDark ? 0.24 : 0.18);
+    final labelColor = isDark ? const Color(0xFFE2E8F0) : Colors.grey.shade600;
 
     // Measure max Y-axis label width dynamically so hour labels never clip
     final yTicks = <double>[0.0, maxScale / 2, maxScale];

@@ -461,13 +461,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             isHi
                                 ? 'हिन्दी सक्रिय • डेटा सुरक्षित रहता है'
                                 : 'English active • Preserves all data',
-                            style: const TextStyle(
-                                fontSize: 11, color: Colors.grey),
+                            style: TextStyle(
+                                fontSize: 11,
+                                color: AppDesign.subtitleColor(isDark)),
                           ),
                         ],
                       ),
                     ),
                     SegmentedButton<String>(
+                      style: isDark
+                          ? ButtonStyle(
+                              backgroundColor: WidgetStateProperty.resolveWith(
+                                (states) =>
+                                    states.contains(WidgetState.selected)
+                                        ? AppDesign.primary
+                                        : const Color(0xFF111A30),
+                              ),
+                              foregroundColor: WidgetStateProperty.resolveWith(
+                                (states) =>
+                                    states.contains(WidgetState.selected)
+                                        ? Colors.white
+                                        : const Color(0xFFCBD5E1),
+                              ),
+                              side: WidgetStateProperty.all(
+                                const BorderSide(color: AppDesign.borderDark),
+                              ),
+                            )
+                          : null,
                       segments: const [
                         ButtonSegment(
                             value: 'en',
@@ -510,12 +530,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         accentColor: AppDesign.primary,
                         radius: 14,
                       ),
-                      child: const Row(
+                      child: Row(
                         children: [
                           Icon(Icons.shield_rounded,
-                              color: AppDesign.primary, size: 20),
-                          SizedBox(width: 8),
-                          Expanded(
+                              color: AppDesign.accentFor(isDark), size: 20),
+                          const SizedBox(width: 8),
+                          const Expanded(
                             child: Text(
                               'ID Vault',
                               style: TextStyle(
@@ -523,7 +543,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                           ),
                           Icon(Icons.chevron_right_rounded,
-                              color: AppDesign.primary, size: 18),
+                              color: AppDesign.accentFor(isDark), size: 18),
                         ],
                       ),
                     ),
@@ -550,12 +570,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         accentColor: AppDesign.greenAccent,
                         radius: 14,
                       ),
-                      child: const Row(
+                      child: Row(
                         children: [
                           Icon(Icons.handyman_rounded,
-                              color: AppDesign.greenAccent, size: 20),
-                          SizedBox(width: 8),
-                          Expanded(
+                              color: AppDesign.brightenForDark(
+                                  AppDesign.greenAccent, isDark),
+                              size: 20),
+                          const SizedBox(width: 8),
+                          const Expanded(
                             child: Text(
                               'Utility Suite',
                               style: TextStyle(
@@ -563,7 +585,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                           ),
                           Icon(Icons.chevron_right_rounded,
-                              color: AppDesign.greenAccent, size: 18),
+                              color: AppDesign.brightenForDark(
+                                  AppDesign.greenAccent, isDark),
+                              size: 18),
                         ],
                       ),
                     ),

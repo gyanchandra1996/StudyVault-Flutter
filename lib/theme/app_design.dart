@@ -13,12 +13,21 @@ class AppDesign {
   static const Color primarySoft = Color(0xFFEDE9FE);
 
   static const Color scaffoldLight = Color(0xFFF6F5FF);
-  static const Color scaffoldDark = Color(0xFF0F172A);
-  static const Color cardDark = Color(0xFF1E293B);
+  static const Color scaffoldDark = Color(0xFF0C1222);
+  static const Color cardDark = Color(0xFF1A243C);
+  static const Color borderDark = Color(0xFF33415F);
+  static const Color primaryTextDark = Color(0xFFC4B5FD);
   static const Color innerTintLight = Color(0xFFF7F6FC);
   static const Color borderLight = Color(0xFFECEAF8);
   static const Color textPrimaryLight = Color(0xFF1E293B);
   static const Color textSecondary = Color(0xFF64748B);
+  static const Color textSecondaryDark = Color(0xFFCBD5E1);
+
+  static Color accentFor(bool isDark) => isDark ? primaryTextDark : primary;
+  static Color subtitleColor(bool isDark) =>
+      isDark ? textSecondaryDark : textSecondary;
+  static Color brightenForDark(Color c, bool isDark, [double amount = 0.38]) =>
+      isDark ? (Color.lerp(c, Colors.white, amount) ?? c) : c;
 
   // Gradients matching the Hero Banner, Nav Pill, and CTAs
   static const List<Color> heroGradient = [
@@ -89,11 +98,23 @@ class AppDesign {
     color: textSecondary,
   );
 
+  static TextStyle cardSubtitleStyle(bool isDark) => TextStyle(
+        fontSize: 9.5,
+        fontWeight: FontWeight.w500,
+        color: subtitleColor(isDark),
+      );
+
   static const TextStyle seeAllStyle = TextStyle(
     fontSize: 10.5,
     fontWeight: FontWeight.w600,
     color: primary,
   );
+
+  static TextStyle seeAllStyleFor(bool isDark) => TextStyle(
+        fontSize: 10.5,
+        fontWeight: FontWeight.w700,
+        color: accentFor(isDark),
+      );
 
   // Standard Card Decoration
   static BoxDecoration cardDecoration(bool isDark,
@@ -102,13 +123,13 @@ class AppDesign {
         color: isDark ? cardDark : Colors.white,
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
-          color: isDark ? Colors.white.withOpacity(0.08) : borderLight,
-          width: 0.9,
+          color: isDark ? borderDark : borderLight,
+          width: isDark ? 1.0 : 0.9,
         ),
         boxShadow: [
           BoxShadow(
             color: isDark
-                ? Colors.black.withOpacity(0.22)
+                ? Colors.black.withOpacity(0.32)
                 : primary.withOpacity(0.055),
             blurRadius: 12,
             offset: const Offset(0, 3),
@@ -119,12 +140,11 @@ class AppDesign {
   static BoxDecoration innerBoxDecoration(bool isDark,
           {double radius = innerRadius}) =>
       BoxDecoration(
-        color: isDark ? scaffoldDark : innerTintLight,
+        color: isDark ? const Color(0xFF111A30) : innerTintLight,
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
-          color:
-              isDark ? Colors.white.withOpacity(0.06) : const Color(0xFFEAE7FA),
-          width: 0.9,
+          color: isDark ? const Color(0xFF2D3A58) : const Color(0xFFEAE7FA),
+          width: 0.95,
         ),
       );
 
@@ -136,25 +156,27 @@ class AppDesign {
     double radius = tileRadius,
   }) =>
       BoxDecoration(
-        gradient: isDark
-            ? null
-            : LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [startColor, endColor],
-              ),
-        color: isDark ? cardDark : null,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: isDark
+              ? [
+                  Color.lerp(cardDark, accentColor, 0.18) ?? cardDark,
+                  cardDark,
+                ]
+              : [startColor, endColor],
+        ),
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
           color: isDark
-              ? accentColor.withOpacity(0.25)
+              ? brightenForDark(accentColor, true, 0.25).withOpacity(0.42)
               : accentColor.withOpacity(0.14),
-          width: 0.9,
+          width: isDark ? 1.0 : 0.9,
         ),
         boxShadow: [
           BoxShadow(
             color: isDark
-                ? Colors.black.withOpacity(0.18)
+                ? Colors.black.withOpacity(0.24)
                 : accentColor.withOpacity(0.07),
             blurRadius: 8,
             offset: const Offset(0, 2),
@@ -199,7 +221,7 @@ class SmartDeskBackdrop extends StatelessWidget {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: isDark
-              ? const [Color(0xFF0F172A), Color(0xFF141C33), Color(0xFF0F172A)]
+              ? const [Color(0xFF0C1222), Color(0xFF131B35), Color(0xFF0C1222)]
               : const [Color(0xFFE7E0FF), Color(0xFFF2EDFF), Color(0xFFFAF8FF)],
         ),
       ),

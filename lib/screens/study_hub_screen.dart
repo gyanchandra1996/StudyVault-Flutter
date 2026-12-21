@@ -1051,25 +1051,31 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                                                     BorderRadius.circular(18),
                                                 border: Border.all(
                                                   color: isDark
-                                                      ? Colors.white12
+                                                      ? AppDesign
+                                                          .primaryTextDark
+                                                          .withOpacity(0.40)
                                                       : AppDesign.primary
                                                           .withOpacity(0.25),
                                                 ),
                                               ),
-                                              child: const Row(
+                                              child: Row(
                                                 mainAxisSize: MainAxisSize.min,
                                                 children: [
                                                   Icon(Icons.add_rounded,
                                                       size: 15,
-                                                      color: AppDesign.primary),
-                                                  SizedBox(width: 3),
+                                                      color:
+                                                          AppDesign.accentFor(
+                                                              isDark)),
+                                                  const SizedBox(width: 3),
                                                   Text(
                                                     'Add Category',
                                                     style: TextStyle(
                                                       fontSize: 11.5,
                                                       fontWeight:
                                                           FontWeight.w700,
-                                                      color: AppDesign.primary,
+                                                      color:
+                                                          AppDesign.accentFor(
+                                                              isDark),
                                                     ),
                                                   ),
                                                 ],
@@ -2324,7 +2330,8 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                             ? 'Select a subcategory • $totalPdfs Files • $totalQuestions Qs'
                             : 'Select a subcategory to start',
                         style: TextStyle(
-                            fontSize: 9.8, color: Colors.grey.shade600),
+                            fontSize: 9.8,
+                            color: AppDesign.subtitleColor(isDark)),
                       ),
                     ],
                   ),
@@ -2334,15 +2341,19 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppDesign.primary.withOpacity(0.10),
+                  color: AppDesign.primary.withOpacity(isDark ? 0.28 : 0.10),
                   borderRadius: BorderRadius.circular(14),
+                  border: isDark
+                      ? Border.all(
+                          color: AppDesign.primaryTextDark.withOpacity(0.35))
+                      : null,
                 ),
                 child: Text(
                   '${subcategories.length} Total',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
-                    color: AppDesign.primary,
+                    color: AppDesign.accentFor(isDark),
                   ),
                 ),
               ),
@@ -2492,19 +2503,24 @@ class _StudyHubScreenState extends State<StudyHubScreen>
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.folder_open_outlined,
-                      size: 20, color: Colors.grey),
+                  Icon(Icons.folder_open_outlined,
+                      size: 20, color: AppDesign.subtitleColor(isDark)),
                   const SizedBox(width: 10),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'No subcategories yet. Add one or open folder to view PDFs.',
-                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                      style: TextStyle(
+                          fontSize: 12, color: AppDesign.subtitleColor(isDark)),
                     ),
                   ),
                   if (settings.canManageFolders)
                     TextButton(
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppDesign.accentFor(isDark),
+                      ),
                       onPressed: () => _showAddSubcategoryDialog(cat),
-                      child: const Text('+ Add'),
+                      child: const Text('+ Add',
+                          style: TextStyle(fontWeight: FontWeight.w700)),
                     ),
                 ],
               ),
@@ -2830,25 +2846,27 @@ class _StudyHubScreenState extends State<StudyHubScreen>
     required Color color,
     required VoidCallback onTap,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final fg = AppDesign.brightenForDark(color, isDark, 0.42);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
         decoration: BoxDecoration(
-          color: color.withOpacity(0.10),
+          color: color.withOpacity(isDark ? 0.22 : 0.10),
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: color.withOpacity(0.28)),
+          border: Border.all(color: fg.withOpacity(isDark ? 0.48 : 0.28)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 13, color: color),
+            Icon(icon, size: 13, color: fg),
             const SizedBox(width: 4),
             Text(
               label,
               style: TextStyle(
-                  fontSize: 11, fontWeight: FontWeight.bold, color: color),
+                  fontSize: 11, fontWeight: FontWeight.bold, color: fg),
             ),
           ],
         ),

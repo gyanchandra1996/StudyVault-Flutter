@@ -807,7 +807,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     final l10n = context.l10n;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     const activeColor = AppDesign.primary;
-    final inactiveColor = isDark ? Colors.white60 : const Color(0xFF475569);
+    final inactiveColor =
+        isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569);
 
     return Container(
       decoration: BoxDecoration(
@@ -919,10 +920,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                         const SizedBox(height: 2),
                         Text(
                           l10n.navAiTutor,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w800,
-                            color: AppDesign.primary,
+                            color: AppDesign.accentFor(isDark),
                           ),
                         ),
                       ],

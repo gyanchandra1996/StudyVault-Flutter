@@ -1090,17 +1090,25 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                               children: [
                                                 Text(
                                                   l10n.seeAll,
-                                                  style: const TextStyle(
+                                                  style: TextStyle(
                                                     fontSize: 10.8,
                                                     fontWeight: FontWeight.w700,
-                                                    color: Color(0xFF3F4BF5),
+                                                    color: isDark
+                                                        ? AppDesign
+                                                            .primaryTextDark
+                                                        : const Color(
+                                                            0xFF3F4BF5),
                                                   ),
                                                 ),
                                                 const SizedBox(width: 2.5),
-                                                const Icon(
+                                                Icon(
                                                     Icons.arrow_forward_rounded,
                                                     size: 12.5,
-                                                    color: Color(0xFF3F4BF5)),
+                                                    color: isDark
+                                                        ? AppDesign
+                                                            .primaryTextDark
+                                                        : const Color(
+                                                            0xFF3F4BF5)),
                                               ],
                                             ),
                                           ),
@@ -1767,18 +1775,21 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                                 mainAxisSize: MainAxisSize.min,
                                                 children: [
                                                   Text(l10n.seeAll,
-                                                      style: const TextStyle(
+                                                      style: TextStyle(
                                                           fontSize: 10.5,
                                                           fontWeight:
-                                                              FontWeight.w600,
+                                                              FontWeight.w700,
                                                           color: AppDesign
-                                                              .primary)),
+                                                              .accentFor(
+                                                                  isDark))),
                                                   const SizedBox(width: 2),
-                                                  const Icon(
+                                                  Icon(
                                                       Icons
                                                           .arrow_forward_rounded,
                                                       size: 12,
-                                                      color: AppDesign.primary),
+                                                      color:
+                                                          AppDesign.accentFor(
+                                                              isDark)),
                                                 ],
                                               ),
                                             ),
@@ -2183,19 +2194,22 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                                 children: [
                                                   Text(
                                                     l10n.seeAll,
-                                                    style: const TextStyle(
+                                                    style: TextStyle(
                                                         fontSize: 10.5,
                                                         fontWeight:
-                                                            FontWeight.w600,
+                                                            FontWeight.w700,
                                                         color:
-                                                            AppDesign.primary),
+                                                            AppDesign.accentFor(
+                                                                isDark)),
                                                   ),
                                                   const SizedBox(width: 2),
-                                                  const Icon(
+                                                  Icon(
                                                       Icons
                                                           .arrow_forward_rounded,
                                                       size: 12,
-                                                      color: AppDesign.primary),
+                                                      color:
+                                                          AppDesign.accentFor(
+                                                              isDark)),
                                                 ],
                                               ),
                                             ),
@@ -2288,6 +2302,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
     required bool isDark,
     required VoidCallback onTap,
   }) {
+    final brightIcon = AppDesign.brightenForDark(iconColor, isDark, 0.36);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppDesign.tileRadius),
@@ -2304,10 +2319,10 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
             Container(
               padding: const EdgeInsets.all(6.5),
               decoration: BoxDecoration(
-                color: iconColor.withOpacity(0.16),
+                color: iconColor.withOpacity(isDark ? 0.24 : 0.16),
                 borderRadius: BorderRadius.circular(11),
               ),
-              child: Icon(icon, color: iconColor, size: 16.5),
+              child: Icon(icon, color: brightIcon, size: 16.5),
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -2325,12 +2340,13 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppDesign.cardSubtitle.copyWith(fontSize: 9.2),
+                    style: AppDesign.cardSubtitleStyle(isDark)
+                        .copyWith(fontSize: 9.2),
                   ),
                 ],
               ),
             ),
-            Icon(Icons.chevron_right_rounded, size: 16, color: iconColor),
+            Icon(Icons.chevron_right_rounded, size: 16, color: brightIcon),
           ],
         ),
       ),
@@ -2409,19 +2425,31 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
     Widget? customIconWidget,
     VoidCallback? onTap,
   }) {
+    final brightIcon = AppDesign.brightenForDark(iconColor, isDark, 0.36);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppDesign.innerRadius),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 6.5),
         decoration: BoxDecoration(
-          color: isDark ? AppDesign.scaffoldDark : bgColor,
+          gradient: isDark
+              ? LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color.lerp(const Color(0xFF141D33), iconColor, 0.18) ??
+                        const Color(0xFF141D33),
+                    const Color(0xFF111A30),
+                  ],
+                )
+              : null,
+          color: isDark ? null : bgColor,
           borderRadius: BorderRadius.circular(AppDesign.innerRadius),
           border: Border.all(
             color: isDark
-                ? iconColor.withOpacity(0.22)
+                ? brightIcon.withOpacity(0.38)
                 : iconColor.withOpacity(0.14),
-            width: 0.9,
+            width: isDark ? 1.0 : 0.9,
           ),
         ),
         child: Column(
@@ -2434,8 +2462,9 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                 customIconWidget ??
                     CircleAvatar(
                       radius: 13,
-                      backgroundColor: iconColor.withOpacity(0.18),
-                      child: Icon(icon, color: iconColor, size: 15),
+                      backgroundColor:
+                          iconColor.withOpacity(isDark ? 0.24 : 0.18),
+                      child: Icon(icon, color: brightIcon, size: 15),
                     ),
                 if (isLocked)
                   Positioned(
@@ -2471,7 +2500,8 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                 subtitle,
                 maxLines: 1,
                 textAlign: TextAlign.center,
-                style: AppDesign.cardSubtitle.copyWith(fontSize: 8.0),
+                style:
+                    AppDesign.cardSubtitleStyle(isDark).copyWith(fontSize: 8.0),
               ),
             ),
           ],
