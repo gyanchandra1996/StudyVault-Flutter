@@ -23,11 +23,13 @@ class AlarmSoundService {
 
   static final AlarmSoundService instance = AlarmSoundService._();
 
-  static const MethodChannel _channel = MethodChannel('com.studyvault.app/alarm');
+  static const MethodChannel _channel =
+      MethodChannel('com.studyvault.app/alarm');
   Timer? _autoStopTimer;
   Timer? _hapticTimer;
 
-  void Function(String itemId, bool isAlarm, String event)? onNativeStateChanged;
+  void Function(String itemId, bool isAlarm, String event)?
+      onNativeStateChanged;
 
   Future<void> _handleNativeCallback(MethodCall call) async {
     if (call.method == 'onAlarmStateChanged') {
@@ -142,14 +144,17 @@ class AlarmSoundService {
 
   Future<List<DeviceRingtone>> getDeviceRingtones() async {
     const fallback = [
-      DeviceRingtone(title: 'Default System Alarm', uri: 'default', type: 'alarm'),
-      DeviceRingtone(title: 'Gentle Study Chime', uri: 'chime', type: 'notification'),
+      DeviceRingtone(
+          title: 'Default System Alarm', uri: 'default', type: 'alarm'),
+      DeviceRingtone(
+          title: 'Gentle Study Chime', uri: 'chime', type: 'notification'),
     ];
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
       return fallback;
     }
     try {
-      final raw = await _channel.invokeMethod<List<dynamic>>('getAlarmRingtones');
+      final raw =
+          await _channel.invokeMethod<List<dynamic>>('getAlarmRingtones');
       if (raw == null || raw.isEmpty) return fallback;
       return raw
           .whereType<Map>()

@@ -14,13 +14,14 @@ import '../theme/app_design.dart';
 class PdfToolsModal extends StatefulWidget {
   final VoidCallback onUpdated;
 
-  const PdfToolsModal({Key? key, required this.onUpdated}) : super(key: key);
+  const PdfToolsModal({super.key, required this.onUpdated});
 
   @override
   State<PdfToolsModal> createState() => _PdfToolsModalState();
 }
 
-class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProviderStateMixin {
+class _PdfToolsModalState extends State<PdfToolsModal>
+    with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final PdfRepo _pdfRepo = PdfRepo();
   List<PdfDocument> _allPdfs = [];
@@ -28,12 +29,14 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
 
   // 1. Image to PDF State
   final List<String> _selectedImagePaths = [];
-  final TextEditingController _imageTitleController = TextEditingController(text: 'Scanned_Study_Notes');
+  final TextEditingController _imageTitleController =
+      TextEditingController(text: 'Scanned_Study_Notes');
   bool _isConvertingImages = false;
 
   // 2. Merge PDF State
   final Set<int> _selectedMergePdfIds = {};
-  final TextEditingController _mergeTitleController = TextEditingController(text: 'Merged_Study_Notes');
+  final TextEditingController _mergeTitleController =
+      TextEditingController(text: 'Merged_Study_Notes');
   bool _isMergingPdfs = false;
 
   // 3. Edit PDF State
@@ -93,7 +96,8 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
   void _snapCameraImage() async {
     try {
       final picker = ImagePicker();
-      final photo = await picker.pickImage(source: ImageSource.camera, imageQuality: 90);
+      final photo =
+          await picker.pickImage(source: ImageSource.camera, imageQuality: 90);
       if (photo != null) {
         setState(() {
           if (!_selectedImagePaths.contains(photo.path)) {
@@ -125,7 +129,9 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
       final study = Provider.of<StudyProvider>(context, listen: false);
       final pdfDoc = await PdfToolsService.convertImagesToPdf(
         _selectedImagePaths,
-        _imageTitleController.text.trim().isNotEmpty ? _imageTitleController.text.trim() : 'Scanned_Notes',
+        _imageTitleController.text.trim().isNotEmpty
+            ? _imageTitleController.text.trim()
+            : 'Scanned_Notes',
         categoryId: study.selectedCategory?.id,
         examId: study.selectedExam?.id,
       );
@@ -156,7 +162,8 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
   void _mergeSelectedPdfs() async {
     if (_selectedMergePdfIds.length < 2) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select at least 2 documents to merge.')),
+        const SnackBar(
+            content: Text('Please select at least 2 documents to merge.')),
       );
       return;
     }
@@ -165,12 +172,15 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
 
     try {
       final study = Provider.of<StudyProvider>(context, listen: false);
-      final selectedDocs = _allPdfs.where((p) => _selectedMergePdfIds.contains(p.id)).toList();
+      final selectedDocs =
+          _allPdfs.where((p) => _selectedMergePdfIds.contains(p.id)).toList();
       final paths = selectedDocs.map((p) => p.localPath).toList();
 
       final pdfDoc = await PdfToolsService.mergeMultiplePdfs(
         paths,
-        _mergeTitleController.text.trim().isNotEmpty ? _mergeTitleController.text.trim() : 'Merged_Document',
+        _mergeTitleController.text.trim().isNotEmpty
+            ? _mergeTitleController.text.trim()
+            : 'Merged_Document',
         categoryId: study.selectedCategory?.id,
         examId: study.selectedExam?.id,
       );
@@ -191,7 +201,8 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
       if (mounted) {
         setState(() => _isMergingPdfs = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Merge error: $e'), backgroundColor: Colors.red),
+          SnackBar(
+              content: Text('Merge error: $e'), backgroundColor: Colors.red),
         );
       }
     }
@@ -223,7 +234,9 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
       final pdfDoc = await PdfToolsService.editPdfDocumentPages(
         _selectedEditPdf!.localPath,
         _editPagesToKeep,
-        _editTitleController.text.trim().isNotEmpty ? _editTitleController.text.trim() : '${_selectedEditPdf!.title} (Edited)',
+        _editTitleController.text.trim().isNotEmpty
+            ? _editTitleController.text.trim()
+            : '${_selectedEditPdf!.title} (Edited)',
         categoryId: _selectedEditPdf!.categoryId,
         examId: _selectedEditPdf!.examId,
       );
@@ -244,7 +257,8 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
       if (mounted) {
         setState(() => _isSavingEditedPdf = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Edit error: $e'), backgroundColor: Colors.red),
+          SnackBar(
+              content: Text('Edit error: $e'), backgroundColor: Colors.red),
         );
       }
     }
@@ -274,7 +288,8 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
       if (mounted) {
         setState(() => _isCompressingPdf = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Compress error: $e'), backgroundColor: Colors.red),
+          SnackBar(
+              content: Text('Compress error: $e'), backgroundColor: Colors.red),
         );
       }
     }
@@ -300,7 +315,9 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
             child: const Text('Done'),
           ),
           ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(backgroundColor: AppDesign.primary, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(
+                backgroundColor: AppDesign.primary,
+                foregroundColor: Colors.white),
             icon: const Icon(Icons.menu_book),
             label: const Text('Open PDF'),
             onPressed: () {
@@ -339,15 +356,18 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
               padding: const EdgeInsets.fromLTRB(16, 14, 8, 8),
               decoration: BoxDecoration(
                 color: accent.withOpacity(0.08),
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-                border: Border(bottom: BorderSide(color: Colors.grey.withOpacity(0.2))),
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(20)),
+                border: Border(
+                    bottom: BorderSide(color: Colors.grey.withOpacity(0.2))),
               ),
               child: Row(
                 children: [
                   CircleAvatar(
                     radius: 18,
                     backgroundColor: Colors.deepOrange.withOpacity(0.18),
-                    child: const Icon(Icons.build, color: Colors.deepOrange, size: 20),
+                    child: const Icon(Icons.build,
+                        color: Colors.deepOrange, size: 20),
                   ),
                   const SizedBox(width: 10),
                   const Expanded(
@@ -356,7 +376,8 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                       children: [
                         Text(
                           'Utility Tools Suite',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 16),
                         ),
                         Text(
                           'Convert, Merge, Edit, and Extract Documents',
@@ -381,7 +402,9 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
               unselectedLabelColor: Colors.grey,
               indicatorColor: accent,
               tabs: const [
-                Tab(icon: Icon(Icons.add_photo_alternate, size: 18), text: 'Image to PDF'),
+                Tab(
+                    icon: Icon(Icons.add_photo_alternate, size: 18),
+                    text: 'Image to PDF'),
                 Tab(icon: Icon(Icons.merge, size: 18), text: 'Merge PDFs'),
                 Tab(icon: Icon(Icons.cut, size: 18), text: 'Edit / Trim'),
                 Tab(icon: Icon(Icons.compress, size: 18), text: 'Compress'),
@@ -402,7 +425,8 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                       children: [
                         const Text(
                           'Select Photos & Scanned Pages',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 14),
                         ),
                         const SizedBox(height: 6),
                         const Text(
@@ -410,7 +434,6 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                           style: TextStyle(fontSize: 12, color: Colors.grey),
                         ),
                         const SizedBox(height: 12),
-
                         Row(
                           children: [
                             Expanded(
@@ -418,8 +441,10 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: accent,
                                   foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 12, vertical: 11),
+                                  shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10)),
                                 ),
                                 icon: const Icon(Icons.camera_alt),
                                 label: const Text('Open Camera'),
@@ -430,8 +455,10 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                             Expanded(
                               child: OutlinedButton.icon(
                                 style: OutlinedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 12, vertical: 11),
+                                  shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10)),
                                 ),
                                 icon: const Icon(Icons.add_photo_alternate),
                                 label: const Text('From Gallery'),
@@ -441,29 +468,34 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                           ],
                         ),
                         const SizedBox(height: 14),
-
                         if (_selectedImagePaths.isNotEmpty) ...[
                           Text(
                             'Selected Images (${_selectedImagePaths.length})',
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                            style: const TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 13),
                           ),
                           const SizedBox(height: 8),
                           ListView.separated(
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
                             itemCount: _selectedImagePaths.length,
-                            separatorBuilder: (_, __) => const SizedBox(height: 6),
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: 6),
                             itemBuilder: (ctx, idx) {
                               final imgPath = _selectedImagePaths[idx];
                               return Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 6),
                                 decoration: BoxDecoration(
-                                  color: isDark ? const Color(0xFF1E293B) : Colors.grey.shade100,
+                                  color: isDark
+                                      ? const Color(0xFF1E293B)
+                                      : Colors.grey.shade100,
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Row(
                                   children: [
-                                    const Icon(Icons.image, color: AppDesign.primary, size: 20),
+                                    const Icon(Icons.image,
+                                        color: AppDesign.primary, size: 20),
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: Text(
@@ -473,9 +505,11 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                                       ),
                                     ),
                                     IconButton(
-                                      icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
+                                      icon: const Icon(Icons.delete_outline,
+                                          size: 18, color: Colors.red),
                                       onPressed: () {
-                                        setState(() => _selectedImagePaths.removeAt(idx));
+                                        setState(() =>
+                                            _selectedImagePaths.removeAt(idx));
                                       },
                                     ),
                                   ],
@@ -484,7 +518,6 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                             },
                           ),
                           const SizedBox(height: 14),
-
                           TextField(
                             controller: _imageTitleController,
                             decoration: const InputDecoration(
@@ -494,7 +527,6 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                             ),
                           ),
                           const SizedBox(height: 14),
-
                           SizedBox(
                             width: double.infinity,
                             height: 46,
@@ -504,10 +536,18 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                                 foregroundColor: Colors.white,
                               ),
                               icon: _isConvertingImages
-                                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                  ? const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                          strokeWidth: 2, color: Colors.white))
                                   : const Icon(Icons.check),
-                              label: Text(_isConvertingImages ? 'Converting Images to PDF...' : 'Create PDF Document (${_selectedImagePaths.length} Pages)'),
-                              onPressed: _isConvertingImages ? null : _convertImagesToPdf,
+                              label: Text(_isConvertingImages
+                                  ? 'Converting Images to PDF...'
+                                  : 'Create PDF Document (${_selectedImagePaths.length} Pages)'),
+                              onPressed: _isConvertingImages
+                                  ? null
+                                  : _convertImagesToPdf,
                             ),
                           ),
                         ],
@@ -523,7 +563,8 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                       children: [
                         const Text(
                           'Combine Multiple PDF Documents',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 14),
                         ),
                         const SizedBox(height: 6),
                         const Text(
@@ -531,11 +572,11 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                           style: TextStyle(fontSize: 12, color: Colors.grey),
                         ),
                         const SizedBox(height: 12),
-
                         if (_isLoadingPdfs)
                           const Center(child: CircularProgressIndicator())
                         else if (_allPdfs.isEmpty)
-                          const Text('No PDFs in your library yet. Import PDFs first.')
+                          const Text(
+                              'No PDFs in your library yet. Import PDFs first.')
                         else
                           ListView.builder(
                             shrinkWrap: true,
@@ -543,7 +584,8 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                             itemCount: _allPdfs.length,
                             itemBuilder: (ctx, idx) {
                               final pdf = _allPdfs[idx];
-                              final isSelected = _selectedMergePdfIds.contains(pdf.id);
+                              final isSelected =
+                                  _selectedMergePdfIds.contains(pdf.id);
                               return CheckboxListTile(
                                 value: isSelected,
                                 activeColor: AppDesign.primary,
@@ -556,13 +598,16 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                                     }
                                   });
                                 },
-                                title: Text(pdf.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                                subtitle: Text('${pdf.totalPages} pages', style: const TextStyle(fontSize: 11)),
+                                title: Text(pdf.title,
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 13)),
+                                subtitle: Text('${pdf.totalPages} pages',
+                                    style: const TextStyle(fontSize: 11)),
                               );
                             },
                           ),
                         const SizedBox(height: 14),
-
                         TextField(
                           controller: _mergeTitleController,
                           decoration: const InputDecoration(
@@ -572,7 +617,6 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                           ),
                         ),
                         const SizedBox(height: 14),
-
                         SizedBox(
                           width: double.infinity,
                           height: 46,
@@ -582,10 +626,19 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                               foregroundColor: Colors.white,
                             ),
                             icon: _isMergingPdfs
-                                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2, color: Colors.white))
                                 : const Icon(Icons.merge),
-                            label: Text(_isMergingPdfs ? 'Merging PDFs...' : 'Merge (${_selectedMergePdfIds.length} Selected)'),
-                            onPressed: _selectedMergePdfIds.length >= 2 && !_isMergingPdfs ? _mergeSelectedPdfs : null,
+                            label: Text(_isMergingPdfs
+                                ? 'Merging PDFs...'
+                                : 'Merge (${_selectedMergePdfIds.length} Selected)'),
+                            onPressed: _selectedMergePdfIds.length >= 2 &&
+                                    !_isMergingPdfs
+                                ? _mergeSelectedPdfs
+                                : null,
                           ),
                         ),
                       ],
@@ -601,7 +654,8 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                         if (_selectedEditPdf == null) ...[
                           const Text(
                             'Select a Document to Edit',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                            style: TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 14),
                           ),
                           const SizedBox(height: 6),
                           const Text(
@@ -609,7 +663,6 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                             style: TextStyle(fontSize: 12, color: Colors.grey),
                           ),
                           const SizedBox(height: 12),
-
                           if (_allPdfs.isEmpty)
                             const Text('No PDFs found in library.')
                           else
@@ -622,10 +675,16 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                                 return Card(
                                   margin: const EdgeInsets.only(bottom: 8),
                                   child: ListTile(
-                                    leading: const Icon(Icons.picture_as_pdf, color: Colors.deepOrange),
-                                    title: Text(pdf.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                                    leading: const Icon(Icons.picture_as_pdf,
+                                        color: Colors.deepOrange),
+                                    title: Text(pdf.title,
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 13)),
                                     subtitle: Text('${pdf.totalPages} pages'),
-                                    trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+                                    trailing: const Icon(
+                                        Icons.arrow_forward_ios,
+                                        size: 14),
                                     onTap: () => _onSelectPdfToEdit(pdf),
                                   ),
                                 );
@@ -638,12 +697,15 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                               Expanded(
                                 child: Text(
                                   'Editing: ${_selectedEditPdf!.title}',
-                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14),
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                               TextButton(
-                                onPressed: () => setState(() => _selectedEditPdf = null),
+                                onPressed: () =>
+                                    setState(() => _selectedEditPdf = null),
                                 child: const Text('Change PDF'),
                               ),
                             ],
@@ -654,17 +716,18 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                             style: TextStyle(fontSize: 12, color: Colors.grey),
                           ),
                           const SizedBox(height: 10),
-
                           Wrap(
                             spacing: 8,
                             runSpacing: 8,
-                            children: List.generate(_selectedEditPdf!.totalPages, (i) {
+                            children: List.generate(
+                                _selectedEditPdf!.totalPages, (i) {
                               final pageNum = i + 1;
                               final isKept = _editPagesToKeep.contains(pageNum);
                               return FilterChip(
                                 label: Text('Page $pageNum'),
                                 selected: isKept,
-                                selectedColor: Colors.deepOrange.withOpacity(0.2),
+                                selectedColor:
+                                    Colors.deepOrange.withOpacity(0.2),
                                 onSelected: (val) {
                                   setState(() {
                                     if (val) {
@@ -679,7 +742,6 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                             }),
                           ),
                           const SizedBox(height: 16),
-
                           TextField(
                             controller: _editTitleController,
                             decoration: const InputDecoration(
@@ -689,7 +751,6 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                             ),
                           ),
                           const SizedBox(height: 14),
-
                           SizedBox(
                             width: double.infinity,
                             height: 46,
@@ -699,10 +760,19 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                                 foregroundColor: Colors.white,
                               ),
                               icon: _isSavingEditedPdf
-                                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                  ? const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                          strokeWidth: 2, color: Colors.white))
                                   : const Icon(Icons.content_cut),
-                              label: Text(_isSavingEditedPdf ? 'Saving Trimmed PDF...' : 'Save Trimmed PDF (${_editPagesToKeep.length} Pages)'),
-                              onPressed: _editPagesToKeep.isNotEmpty && !_isSavingEditedPdf ? _saveEditedPdf : null,
+                              label: Text(_isSavingEditedPdf
+                                  ? 'Saving Trimmed PDF...'
+                                  : 'Save Trimmed PDF (${_editPagesToKeep.length} Pages)'),
+                              onPressed: _editPagesToKeep.isNotEmpty &&
+                                      !_isSavingEditedPdf
+                                  ? _saveEditedPdf
+                                  : null,
                             ),
                           ),
                         ],
@@ -718,7 +788,8 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                       children: [
                         const Text(
                           'Compress & Optimize PDF File Size',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 14),
                         ),
                         const SizedBox(height: 6),
                         const Text(
@@ -726,11 +797,11 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                           style: TextStyle(fontSize: 12, color: Colors.grey),
                         ),
                         const SizedBox(height: 14),
-
                         if (_selectedCompressPdf == null) ...[
                           const Text(
                             'Select a PDF from your vault to compress:',
-                            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                            style: TextStyle(
+                                fontWeight: FontWeight.w600, fontSize: 13),
                           ),
                           const SizedBox(height: 8),
                           if (_allPdfs.isEmpty)
@@ -747,12 +818,20 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                                   child: ListTile(
                                     leading: const CircleAvatar(
                                       backgroundColor: Color(0xFFFEF3C7),
-                                      child: Icon(Icons.compress, color: Colors.amber, size: 20),
+                                      child: Icon(Icons.compress,
+                                          color: Colors.amber, size: 20),
                                     ),
-                                    title: Text(pdf.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                                    subtitle: Text('${(pdf.fileSize / 1024).toStringAsFixed(1)} KB • ${pdf.totalPages} pages'),
-                                    trailing: const Icon(Icons.arrow_forward_ios, size: 14),
-                                    onTap: () => setState(() => _selectedCompressPdf = pdf),
+                                    title: Text(pdf.title,
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 13)),
+                                    subtitle: Text(
+                                        '${(pdf.fileSize / 1024).toStringAsFixed(1)} KB • ${pdf.totalPages} pages'),
+                                    trailing: const Icon(
+                                        Icons.arrow_forward_ios,
+                                        size: 14),
+                                    onTap: () => setState(
+                                        () => _selectedCompressPdf = pdf),
                                   ),
                                 );
                               },
@@ -770,19 +849,29 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                               children: [
                                 Row(
                                   children: [
-                                    const Icon(Icons.description, color: Colors.amber, size: 24),
+                                    const Icon(Icons.description,
+                                        color: Colors.amber, size: 24),
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
-                                          Text(_selectedCompressPdf!.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                                          Text('Original Size: ${(_selectedCompressPdf!.fileSize / 1024).toStringAsFixed(1)} KB • ${_selectedCompressPdf!.totalPages} pages', style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                                          Text(_selectedCompressPdf!.title,
+                                              style: const TextStyle(
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 14)),
+                                          Text(
+                                              'Original Size: ${(_selectedCompressPdf!.fileSize / 1024).toStringAsFixed(1)} KB • ${_selectedCompressPdf!.totalPages} pages',
+                                              style: const TextStyle(
+                                                  fontSize: 12,
+                                                  color: Colors.grey)),
                                         ],
                                       ),
                                     ),
                                     TextButton(
-                                      onPressed: () => setState(() => _selectedCompressPdf = null),
+                                      onPressed: () => setState(
+                                          () => _selectedCompressPdf = null),
                                       child: const Text('Change'),
                                     ),
                                   ],
@@ -800,10 +889,17 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                                 foregroundColor: Colors.white,
                               ),
                               icon: _isCompressingPdf
-                                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                  ? const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                          strokeWidth: 2, color: Colors.white))
                                   : const Icon(Icons.compress),
-                              label: Text(_isCompressingPdf ? 'Compressing & Optimizing...' : 'Compress PDF Now'),
-                              onPressed: _isCompressingPdf ? null : _compressPdf,
+                              label: Text(_isCompressingPdf
+                                  ? 'Compressing & Optimizing...'
+                                  : 'Compress PDF Now'),
+                              onPressed:
+                                  _isCompressingPdf ? null : _compressPdf,
                             ),
                           ),
                         ],
@@ -819,7 +915,8 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                       children: [
                         const Text(
                           'PDF to Image & High-Res View',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 14),
                         ),
                         const SizedBox(height: 6),
                         const Text(
@@ -827,7 +924,6 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                           style: TextStyle(fontSize: 12, color: Colors.grey),
                         ),
                         const SizedBox(height: 14),
-
                         if (_allPdfs.isEmpty)
                           const Text('No PDFs found in library.')
                         else
@@ -840,15 +936,23 @@ class _PdfToolsModalState extends State<PdfToolsModal> with SingleTickerProvider
                               return Card(
                                 margin: const EdgeInsets.only(bottom: 8),
                                 child: ListTile(
-                                  leading: const Icon(Icons.image, color: AppDesign.primaryLight),
-                                  title: Text(pdf.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                                  subtitle: Text('${pdf.totalPages} pages • Tap to view captures'),
-                                  trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+                                  leading: const Icon(Icons.image,
+                                      color: AppDesign.primaryLight),
+                                  title: Text(pdf.title,
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13)),
+                                  subtitle: Text(
+                                      '${pdf.totalPages} pages • Tap to view captures'),
+                                  trailing: const Icon(Icons.arrow_forward_ios,
+                                      size: 14),
                                   onTap: () {
                                     Navigator.pop(context);
                                     Navigator.push(
                                       context,
-                                      MaterialPageRoute(builder: (_) => PdfReaderScreen(pdf: pdf)),
+                                      MaterialPageRoute(
+                                          builder: (_) =>
+                                              PdfReaderScreen(pdf: pdf)),
                                     );
                                   },
                                 ),

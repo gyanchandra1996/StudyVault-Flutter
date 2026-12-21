@@ -52,8 +52,10 @@ const List<ManualTopic> kUserManualTopics = [
     bgColor: AppDesign.purpleBg,
     titleEn: 'Registration & Login',
     titleHi: 'पंजीकरण और लॉगिन (Registration & Login)',
-    summaryEn: 'Set your profile name, 4-digit PIN, preferred app language, and exam stream completely offline.',
-    summaryHi: 'अपनी पसंद की भाषा (हिन्दी/English), नाम, 4-अंकों का PIN और लक्ष्य परीक्षा पूरी तरह ऑफ़लाइन सेट करें।',
+    summaryEn:
+        'Set your profile name, 4-digit PIN, preferred app language, and exam stream completely offline.',
+    summaryHi:
+        'अपनी पसंद की भाषा (हिन्दी/English), नाम, 4-अंकों का PIN और लक्ष्य परीक्षा पूरी तरह ऑफ़लाइन सेट करें।',
     stepsEn: [
       'Open SmartDesk for the first time and choose Hindi or English at the top of the screen.',
       'Swipe through the welcome cards or tap Skip / Get Started to open the Registration Form.',
@@ -69,9 +71,20 @@ const List<ManualTopic> kUserManualTopics = [
       'लॉगआउट या ऐप लॉक होने पर अपने 4-अंकों के PIN या फ़िंगरप्रिंट से लॉगिन करें।',
     ],
     tipEn: 'Your PIN and profile stay 100% private in local device storage.',
-    tipHi: 'आपका PIN और प्रोफ़ाइल पूरी तरह आपके फ़ोन के लोकल स्टोरेज में सुरक्षित रहते हैं।',
-    visualChipsEn: ['Language Toggle', '4-Digit PIN', 'Target Stream', 'Profile Photo'],
-    visualChipsHi: ['भाषा चयन', '4-अंकीय PIN', 'लक्ष्य परीक्षा', 'प्रोफ़ाइल फ़ोटो'],
+    tipHi:
+        'आपका PIN और प्रोफ़ाइल पूरी तरह आपके फ़ोन के लोकल स्टोरेज में सुरक्षित रहते हैं।',
+    visualChipsEn: [
+      'Language Toggle',
+      '4-Digit PIN',
+      'Target Stream',
+      'Profile Photo'
+    ],
+    visualChipsHi: [
+      'भाषा चयन',
+      '4-अंकीय PIN',
+      'लक्ष्य परीक्षा',
+      'प्रोफ़ाइल फ़ोटो'
+    ],
   ),
   ManualTopic(
     id: 'home_dashboard',
@@ -81,8 +94,10 @@ const List<ManualTopic> kUserManualTopics = [
     bgColor: AppDesign.purpleBg,
     titleEn: 'Home Dashboard',
     titleHi: 'होम डैशबोर्ड (Home Dashboard)',
-    summaryEn: 'Your daily command center with language switch, weather/AQI, exam countdown, alarms, reports & Continue Reading.',
-    summaryHi: 'होम स्क्रीन पर भाषा स्विच, मौसम/AQI, लक्ष्य परीक्षा काउंटडाउन, रिमाइंडर, अलार्म, रिपोर्ट और जारी पठन की सुविधा है।',
+    summaryEn:
+        'Your daily command center with language switch, weather/AQI, exam countdown, alarms, reports & Continue Reading.',
+    summaryHi:
+        'होम स्क्रीन पर भाषा स्विच, मौसम/AQI, लक्ष्य परीक्षा काउंटडाउन, रिमाइंडर, अलार्म, रिपोर्ट और जारी पठन की सुविधा है।',
     stepsEn: [
       'Use the top EN / हिं button to switch the entire app between English and Hindi anytime.',
       'Tap the weather/city chip to view temperature, live clock, AQI badge, and open the Study Calendar.',
@@ -97,10 +112,22 @@ const List<ManualTopic> kUserManualTopics = [
       'वॉल्ट, ई-बुक, ब्रेन गेम्स, फ्लैशकार्ड और ऑडियो रिकॉर्डर / AI क्विज़ / फ़ाइल व्यूअर तुरंत खोलें।',
       'त्वरित अध्ययन कार्य के ठीक नीचे "पढ़ना जारी रखें" से अपनी पुस्तकें वहीं से शुरू करें।',
     ],
-    tipEn: 'Pull down on the Home Screen to refresh all study stats, reminders, and weather.',
-    tipHi: 'सभी आंकड़े, रिमाइंडर और मौसम तुरंत अपडेट करने के लिए होम स्क्रीन को नीचे खींचकर रिफ़्रेश करें।',
-    visualChipsEn: ['EN / हिं Toggle', 'Exam Countdown', 'Audio Recorder', 'Continue Reading'],
-    visualChipsHi: ['EN / हिं स्विच', 'परीक्षा काउंटडाउन', 'ऑडियो रिकॉर्डर', 'पढ़ना जारी रखें'],
+    tipEn:
+        'Pull down on the Home Screen to refresh all study stats, reminders, and weather.',
+    tipHi:
+        'सभी आंकड़े, रिमाइंडर और मौसम तुरंत अपडेट करने के लिए होम स्क्रीन को नीचे खींचकर रिफ़्रेश करें।',
+    visualChipsEn: [
+      'EN / हिं Toggle',
+      'Exam Countdown',
+      'Audio Recorder',
+      'Continue Reading'
+    ],
+    visualChipsHi: [
+      'EN / हिं स्विच',
+      'परीक्षा काउंटडाउन',
+      'ऑडियो रिकॉर्डर',
+      'पढ़ना जारी रखें'
+    ],
   ),
   ManualTopic(
     id: 'study_section',
@@ -110,8 +137,10 @@ const List<ManualTopic> kUserManualTopics = [
     bgColor: AppDesign.blueBg,
     titleEn: 'Study Section',
     titleHi: 'अध्ययन अनुभाग (Study Section)',
-    summaryEn: 'Organize subjects, chapters, PDFs, Practice Quizzes, and your Mistake Bank in one structured workspace.',
-    summaryHi: 'विषयों, अध्यायों, PDF, प्रैक्टिस क्विज़ और गलतियों के बैंक (Mistake Bank) को एक जगह व्यवस्थित करें।',
+    summaryEn:
+        'Organize subjects, chapters, PDFs, Practice Quizzes, and your Mistake Bank in one structured workspace.',
+    summaryHi:
+        'विषयों, अध्यायों, PDF, प्रैक्टिस क्विज़ और गलतियों के बैंक (Mistake Bank) को एक जगह व्यवस्थित करें।',
     stepsEn: [
       'Tap the Study tab in the bottom navigation bar or open Study Dashboard from the sidebar.',
       'Browse subject categories and subcategories, or create new ones when Edit Mode is enabled.',
@@ -124,10 +153,22 @@ const List<ManualTopic> kUserManualTopics = [
       'किसी भी विषय में PDF व नोट्स जोड़ें, और Quiz टैब में जाकर Practice Quiz / Mock Test दें।',
       'गलत हुए प्रश्नों को Mistake Bank में जाकर दोबारा अभ्यास करें।',
     ],
-    tipEn: 'Practice Quiz moved from Home Shortcuts to here and the sidebar so your home stays clutter-free.',
-    tipHi: 'Practice Quiz पहले की तरह Study टैब और साइडबार मेनू में हमेशा उपलब्ध रहता है।',
-    visualChipsEn: ['Subjects', 'Subcategories', 'Practice Quiz', 'Mistake Bank'],
-    visualChipsHi: ['विषय श्रेणियाँ', 'उप-विषय', 'प्रैक्टिस क्विज़', 'गलतियाँ बैंक'],
+    tipEn:
+        'Practice Quiz moved from Home Shortcuts to here and the sidebar so your home stays clutter-free.',
+    tipHi:
+        'Practice Quiz पहले की तरह Study टैब और साइडबार मेनू में हमेशा उपलब्ध रहता है।',
+    visualChipsEn: [
+      'Subjects',
+      'Subcategories',
+      'Practice Quiz',
+      'Mistake Bank'
+    ],
+    visualChipsHi: [
+      'विषय श्रेणियाँ',
+      'उप-विषय',
+      'प्रैक्टिस क्विज़',
+      'गलतियाँ बैंक'
+    ],
   ),
   ManualTopic(
     id: 'exam_target',
@@ -137,8 +178,10 @@ const List<ManualTopic> kUserManualTopics = [
     bgColor: AppDesign.purpleBg,
     titleEn: 'Exam Target',
     titleHi: 'लक्ष्य परीक्षा (Exam Target)',
-    summaryEn: 'Track countdown days and receive scheduled countdown notifications for your upcoming exams.',
-    summaryHi: 'अपनी आने वाली परीक्षाओं की तिथि सेट करें और शेष दिनों का काउंटडाउन व रिमाइंडर पाएं।',
+    summaryEn:
+        'Track countdown days and receive scheduled countdown notifications for your upcoming exams.',
+    summaryHi:
+        'अपनी आने वाली परीक्षाओं की तिथि सेट करें और शेष दिनों का काउंटडाउन व रिमाइंडर पाएं।',
     stepsEn: [
       'Tap the Target Exam card on Home or open Target Exam from the sidebar.',
       'Add an exam name, target exam date, and enable daily/countdown reminder alerts.',
@@ -162,8 +205,10 @@ const List<ManualTopic> kUserManualTopics = [
     bgColor: AppDesign.greenBg,
     titleEn: 'Syllabus Tracker',
     titleHi: 'सिलेबस ट्रैकर (Syllabus Tracker)',
-    summaryEn: 'Check off completed syllabus topics, star high-priority chapters for revision, and add custom subjects.',
-    summaryHi: 'पूरे हो चुके सिलेबस टॉपिक पर टिक लगाएं, महत्वपूर्ण अध्यायों को स्टार करें और अपने विषय जोड़ें।',
+    summaryEn:
+        'Check off completed syllabus topics, star high-priority chapters for revision, and add custom subjects.',
+    summaryHi:
+        'पूरे हो चुके सिलेबस टॉपिक पर टिक लगाएं, महत्वपूर्ण अध्यायों को स्टार करें और अपने विषय जोड़ें।',
     stepsEn: [
       'Open Syllabus Tracker from the Sidebar or Utility/Study workspace.',
       'Choose an exam preset or add your own custom exam and subject.',
@@ -175,7 +220,8 @@ const List<ManualTopic> kUserManualTopics = [
       'पूरे हुए टॉपिक्स पर चेकबॉक्स टिक करें और रिवीज़न के लिए स्टार चिह्नित करें।',
     ],
     tipEn: 'Progress % updates automatically and is included in Backups.',
-    tipHi: 'सिलेबस की प्रगति प्रतिशत अपने आप सहेजी जाती है और बैकअप में शामिल रहती है।',
+    tipHi:
+        'सिलेबस की प्रगति प्रतिशत अपने आप सहेजी जाती है और बैकअप में शामिल रहती है।',
     visualChipsEn: ['Topic Checklist', 'Revision Stars', 'Custom Exams'],
     visualChipsHi: ['टॉपिक चेकलिस्ट', 'रिवीज़न स्टार', 'कस्टम परीक्षा'],
   ),
@@ -187,8 +233,10 @@ const List<ManualTopic> kUserManualTopics = [
     bgColor: AppDesign.purpleBg,
     titleEn: 'Reminders',
     titleHi: 'रिमाइंडर (Reminders)',
-    summaryEn: 'Create recurring study/exam/personal reminders with sound choices, snooze, missed tracking & notification controls.',
-    summaryHi: 'दैनिक, साप्ताहिक, मासिक या कस्टम दिनों वाले रिमाइंडर बनाएं और नोटिफिकेशन से ही स्नूज़ या पूर्ण करें।',
+    summaryEn:
+        'Create recurring study/exam/personal reminders with sound choices, snooze, missed tracking & notification controls.',
+    summaryHi:
+        'दैनिक, साप्ताहिक, मासिक या कस्टम दिनों वाले रिमाइंडर बनाएं और नोटिफिकेशन से ही स्नूज़ या पूर्ण करें।',
     stepsEn: [
       'Tap Reminder on Home or the top notification bell to open Reminders.',
       'Tap Add Reminder and enter Title, Description, Date & Time.',
@@ -203,9 +251,16 @@ const List<ManualTopic> kUserManualTopics = [
       'आगामी, पूर्ण/छूटे हुए (Completed/Missed) और इतिहास टैब देखें।',
       'नोटिफिकेशन पैनल से सीधे ऐप खोले बिना स्नूज़, बंद या पूर्ण (Mark Completed) करें।',
     ],
-    tipEn: 'All reminders are persisted in SQLite and automatically restored after device restart.',
-    tipHi: 'सभी रिमाइंडर डेटाबेस में सुरक्षित रहते हैं और फ़ोन रीस्टार्ट के बाद भी सक्रिय रहते हैं।',
-    visualChipsEn: ['Daily/Weekly/Monthly', 'Categories', 'Snooze', 'Notification Actions'],
+    tipEn:
+        'All reminders are persisted in SQLite and automatically restored after device restart.',
+    tipHi:
+        'सभी रिमाइंडर डेटाबेस में सुरक्षित रहते हैं और फ़ोन रीस्टार्ट के बाद भी सक्रिय रहते हैं।',
+    visualChipsEn: [
+      'Daily/Weekly/Monthly',
+      'Categories',
+      'Snooze',
+      'Notification Actions'
+    ],
     visualChipsHi: ['आवर्ती नियम', 'श्रेणियाँ', 'स्नूज़', 'नोटिफिकेशन एक्शन'],
   ),
   ManualTopic(
@@ -216,8 +271,10 @@ const List<ManualTopic> kUserManualTopics = [
     bgColor: AppDesign.greenBg,
     titleEn: 'Alarm',
     titleHi: 'अलार्म (Alarm)',
-    summaryEn: 'Reliable multi-alarm scheduler with custom Android ringtones, volume control, repeat days & notification Stop/Snooze.',
-    summaryHi: 'कस्टम रिंगटोन, आवाज़ नियंत्रण, दोहराव दिनों और नोटिफिकेशन से Stop/Snooze सुविधा वाला अलार्म सिस्टम।',
+    summaryEn:
+        'Reliable multi-alarm scheduler with custom Android ringtones, volume control, repeat days & notification Stop/Snooze.',
+    summaryHi:
+        'कस्टम रिंगटोन, आवाज़ नियंत्रण, दोहराव दिनों और नोटिफिकेशन से Stop/Snooze सुविधा वाला अलार्म सिस्टम।',
     stepsEn: [
       'Tap Set Alarm on Home or open Alarms from the Sidebar / Reminders Hub.',
       'Tap New Alarm, choose Time, Label, Repeat Days, Ringtone from your device, Volume level, and Snooze minutes.',
@@ -232,10 +289,22 @@ const List<ManualTopic> kUserManualTopics = [
       'अलार्म बजने पर नोटिफिकेशन पैनल से ही Stop Alarm, Dismiss या Snooze दबाएं।',
       'समय पर अलार्म के लिए Exact Alarm और Notification की अनुमति अवश्य दें।',
     ],
-    tipEn: 'Dismissed or stopped alarms immediately update the local database so they do not re-trigger.',
-    tipHi: 'बंद किए गए अलार्म तुरंत डेटाबेस में अपडेट हो जाते हैं ताकि दोबारा अनचाहे न बजें।',
-    visualChipsEn: ['Multiple Alarms', 'Ringtone & Volume', 'Exact Alarm', 'Stop in Notif'],
-    visualChipsHi: ['मल्टी-अलार्म', 'रिंगटोन/आवाज़', 'एक्ज़ैक्ट अलार्म', 'नोटिफिकेशन बंद'],
+    tipEn:
+        'Dismissed or stopped alarms immediately update the local database so they do not re-trigger.',
+    tipHi:
+        'बंद किए गए अलार्म तुरंत डेटाबेस में अपडेट हो जाते हैं ताकि दोबारा अनचाहे न बजें।',
+    visualChipsEn: [
+      'Multiple Alarms',
+      'Ringtone & Volume',
+      'Exact Alarm',
+      'Stop in Notif'
+    ],
+    visualChipsHi: [
+      'मल्टी-अलार्म',
+      'रिंगटोन/आवाज़',
+      'एक्ज़ैक्ट अलार्म',
+      'नोटिफिकेशन बंद'
+    ],
   ),
   ManualTopic(
     id: 'audio_recorder',
@@ -245,8 +314,10 @@ const List<ManualTopic> kUserManualTopics = [
     bgColor: AppDesign.purpleBg,
     titleEn: 'Audio Recorder',
     titleHi: 'ऑडियो रिकॉर्डर (Audio Recorder)',
-    summaryEn: 'Record voice notes & lectures with accurate HH:MM:SS timer, Pause/Resume, background service & playback.',
-    summaryHi: 'सटीक HH:MM:SS टाइमर, पॉज़/रीज़्यूम, बैकग्राउंड रिकॉर्डिंग और प्लेबैक के साथ लेक्चर वॉयस नोट्स रिकॉर्ड करें।',
+    summaryEn:
+        'Record voice notes & lectures with accurate HH:MM:SS timer, Pause/Resume, background service & playback.',
+    summaryHi:
+        'सटीक HH:MM:SS टाइमर, पॉज़/रीज़्यूम, बैकग्राउंड रिकॉर्डिंग और प्लेबैक के साथ लेक्चर वॉयस नोट्स रिकॉर्ड करें।',
     stepsEn: [
       'Tap Audio Recorder directly from Home Screen Instant Study Actions.',
       'Grant Microphone permission when asked and tap Start to begin recording.',
@@ -261,10 +332,22 @@ const List<ManualTopic> kUserManualTopics = [
       'रोककर सहेजें पर टैप करें और नीचे अपनी रिकॉर्डिंग हिस्ट्री देखें।',
       'स्पीड कंट्रोल के साथ सुनें, नाम बदलें (Rename), हटाएं या साझा (Share) करें।',
     ],
-    tipEn: 'A foreground notification keeps your lecture recording alive safely even if you switch apps.',
-    tipHi: 'ऐप बदलने या स्क्रीन बंद होने पर भी फ़ोरग्राउंड सेवा रिकॉर्डिंग को सुरक्षित रखती है।',
-    visualChipsEn: ['HH:MM:SS Timer', 'Pause / Resume', 'Playback Speed', 'Share Audio'],
-    visualChipsHi: ['HH:MM:SS टाइमर', 'पॉज़ / रीज़्यूम', 'स्पीड प्लेबैक', 'साझा करें'],
+    tipEn:
+        'A foreground notification keeps your lecture recording alive safely even if you switch apps.',
+    tipHi:
+        'ऐप बदलने या स्क्रीन बंद होने पर भी फ़ोरग्राउंड सेवा रिकॉर्डिंग को सुरक्षित रखती है।',
+    visualChipsEn: [
+      'HH:MM:SS Timer',
+      'Pause / Resume',
+      'Playback Speed',
+      'Share Audio'
+    ],
+    visualChipsHi: [
+      'HH:MM:SS टाइमर',
+      'पॉज़ / रीज़्यूम',
+      'स्पीड प्लेबैक',
+      'साझा करें'
+    ],
   ),
   ManualTopic(
     id: 'stopwatch',
@@ -274,8 +357,10 @@ const List<ManualTopic> kUserManualTopics = [
     bgColor: AppDesign.blueBg,
     titleEn: 'Stopwatch',
     titleHi: 'स्टॉपवॉच (Stopwatch)',
-    summaryEn: 'Precision HH:MM:SS.mmm stopwatch with unlimited Laps, Fastest/Slowest highlights & background timekeeping.',
-    summaryHi: 'मिलीसेकंड सटीकता, लैप रिकॉर्ड, सबसे तेज़/धीमे लैप और बैकग्राउंड समर्थन वाली स्टॉपवॉच।',
+    summaryEn:
+        'Precision HH:MM:SS.mmm stopwatch with unlimited Laps, Fastest/Slowest highlights & background timekeeping.',
+    summaryHi:
+        'मिलीसेकंड सटीकता, लैप रिकॉर्ड, सबसे तेज़/धीमे लैप और बैकग्राउंड समर्थन वाली स्टॉपवॉच।',
     stepsEn: [
       'Open Stopwatch from the Utility Hub or Sidebar Study Tools / Utilities.',
       'Tap Start to begin elapsed tracking accurate to milliseconds, even if the app goes to background.',
@@ -288,10 +373,22 @@ const List<ManualTopic> kUserManualTopics = [
       'Lap बटन से विभाजित समय रिकॉर्ड करें; सबसे तेज़ और सबसे धीमा लैप स्वतः चिह्नित होता है।',
       'Pause, Resume, Reset करें या सत्र को स्टडी लॉग में सहेजें।',
     ],
-    tipEn: 'Uses system wall-clock timestamps so background time is never lost.',
-    tipHi: 'यह सिस्टम वॉल-क्लॉक समय का उपयोग करती है, जिससे टाइमर कभी फ्रीज़ नहीं होता।',
-    visualChipsEn: ['HH:MM:SS.mmm', 'Lap Splits', 'Fastest/Slowest', 'Background Sync'],
-    visualChipsHi: ['मिलीसेकंड', 'लैप इतिहास', 'सबसे तेज़/धीमा', 'बैकग्राउंड सटीक'],
+    tipEn:
+        'Uses system wall-clock timestamps so background time is never lost.',
+    tipHi:
+        'यह सिस्टम वॉल-क्लॉक समय का उपयोग करती है, जिससे टाइमर कभी फ्रीज़ नहीं होता।',
+    visualChipsEn: [
+      'HH:MM:SS.mmm',
+      'Lap Splits',
+      'Fastest/Slowest',
+      'Background Sync'
+    ],
+    visualChipsHi: [
+      'मिलीसेकंड',
+      'लैप इतिहास',
+      'सबसे तेज़/धीमा',
+      'बैकग्राउंड सटीक'
+    ],
   ),
   ManualTopic(
     id: 'currency_converter',
@@ -301,8 +398,10 @@ const List<ManualTopic> kUserManualTopics = [
     bgColor: AppDesign.greenBg,
     titleEn: 'Currency Converter',
     titleHi: 'मुद्रा परिवर्तक (Currency Converter)',
-    summaryEn: 'Convert between major world currencies offline/online inside Unit Converters.',
-    summaryHi: 'यूनिट कन्वर्टर के भीतर प्रमुख विश्व मुद्राओं (INR, USD, EUR आदि) को बदलें।',
+    summaryEn:
+        'Convert between major world currencies offline/online inside Unit Converters.',
+    summaryHi:
+        'यूनिट कन्वर्टर के भीतर प्रमुख विश्व मुद्राओं (INR, USD, EUR आदि) को बदलें।',
     stepsEn: [
       'Open Currency Converter from the Sidebar Utilities group or Utility Hub -> Converters.',
       'Select Source and Target currencies and enter the amount to view instant conversion.',
@@ -311,7 +410,8 @@ const List<ManualTopic> kUserManualTopics = [
       'साइडबार के Utilities समूह या Utility Hub -> Converters से मुद्रा परिवर्तक खोलें।',
       'स्रोत और लक्ष्य मुद्रा चुनें व राशि डालकर तुरंत परिणाम देखें।',
     ],
-    tipEn: 'Offline reference rates are always built in, even without internet.',
+    tipEn:
+        'Offline reference rates are always built in, even without internet.',
     tipHi: 'बिना इंटरनेट के भी ऑफ़लाइन संदर्भ दरें उपलब्ध रहती हैं।',
     visualChipsEn: ['INR / USD / EUR', 'Swap Currencies'],
     visualChipsHi: ['मुद्रा विनिमय', 'ऑफ़लाइन दरें'],
@@ -324,8 +424,10 @@ const List<ManualTopic> kUserManualTopics = [
     bgColor: AppDesign.purpleBg,
     titleEn: 'QR Code Generator',
     titleHi: 'QR कोड जनरेटर (QR Generator)',
-    summaryEn: 'Generate, save, and share custom QR codes for notes, URLs, contacts, or study links.',
-    summaryHi: 'नोट्स, लिंक या टेक्स्ट के लिए कस्टम QR कोड बनाएं, सहेजें और साझा करें।',
+    summaryEn:
+        'Generate, save, and share custom QR codes for notes, URLs, contacts, or study links.',
+    summaryHi:
+        'नोट्स, लिंक या टेक्स्ट के लिए कस्टम QR कोड बनाएं, सहेजें और साझा करें।',
     stepsEn: [
       'Open QR Code Generator from Utility Hub or the Sidebar.',
       'Type any text, link, or study resource note and label it.',
@@ -349,8 +451,10 @@ const List<ManualTopic> kUserManualTopics = [
     bgColor: AppDesign.orangeBg,
     titleEn: 'Age Calculator',
     titleHi: 'आयु कैलकुलेटर (Age Calculator)',
-    summaryEn: 'Calculate exact age in years, months, days for exam eligibility cutoff dates.',
-    summaryHi: 'प्रतियोगी परीक्षाओं की आयु सीमा जांचने के लिए जन्मतिथि से सटीक वर्ष, माह और दिन निकालें।',
+    summaryEn:
+        'Calculate exact age in years, months, days for exam eligibility cutoff dates.',
+    summaryHi:
+        'प्रतियोगी परीक्षाओं की आयु सीमा जांचने के लिए जन्मतिथि से सटीक वर्ष, माह और दिन निकालें।',
     stepsEn: [
       'Open Age Calculator from Sidebar Utilities or Utility Hub -> Calculator.',
       'Pick Date of Birth and Target / As-Of Date (useful for SSC/UPSC/Railway age cutoffs).',
@@ -374,8 +478,10 @@ const List<ManualTopic> kUserManualTopics = [
     bgColor: AppDesign.blueBg,
     titleEn: 'BMI Calculator',
     titleHi: 'BMI कैलकुलेटर (BMI Calculator)',
-    summaryEn: 'Check Body Mass Index using Metric (cm/kg) or Imperial (ft/in/kg) units.',
-    summaryHi: 'सेंटीमीटर/किग्रा या फीट/इंच से बॉडी मास इंडेक्स (BMI) और स्वास्थ्य श्रेणी जानें।',
+    summaryEn:
+        'Check Body Mass Index using Metric (cm/kg) or Imperial (ft/in/kg) units.',
+    summaryHi:
+        'सेंटीमीटर/किग्रा या फीट/इंच से बॉडी मास इंडेक्स (BMI) और स्वास्थ्य श्रेणी जानें।',
     stepsEn: [
       'Open BMI Calculator from Sidebar Utilities.',
       'Choose cm or ft/in, enter height & weight, and inspect your BMI score and category.',
@@ -385,7 +491,8 @@ const List<ManualTopic> kUserManualTopics = [
       'अपनी ऊँचाई और वजन दर्ज करें और तुरंत BMI परिणाम देखें।',
     ],
     tipEn: 'Useful for Defence, Police, and physical exam preparation.',
-    tipHi: 'रक्षा, पुलिस और शारीरिक परीक्षा की तैयारी करने वाले छात्रों के लिए उपयोगी।',
+    tipHi:
+        'रक्षा, पुलिस और शारीरिक परीक्षा की तैयारी करने वाले छात्रों के लिए उपयोगी।',
     visualChipsEn: ['Metric & Imperial', 'Health Range'],
     visualChipsHi: ['मीट्रिक व फीट', 'स्वास्थ्य स्तर'],
   ),
@@ -397,8 +504,10 @@ const List<ManualTopic> kUserManualTopics = [
     bgColor: AppDesign.greenBg,
     titleEn: 'GK Games (Hindi & English)',
     titleHi: 'सामान्य ज्ञान गेम्स (GK Games)',
-    summaryEn: 'Play bilingual GK quizzes across 8 categories or import CSV/XLSX/JSON questions offline.',
-    summaryHi: '8 श्रेणियों में हिन्दी और अंग्रेजी GK क्विज़ खेलें और CSV/XLSX/JSON से नए प्रश्न आयात करें।',
+    summaryEn:
+        'Play bilingual GK quizzes across 8 categories or import CSV/XLSX/JSON questions offline.',
+    summaryHi:
+        '8 श्रेणियों में हिन्दी और अंग्रेजी GK क्विज़ खेलें और CSV/XLSX/JSON से नए प्रश्न आयात करें।',
     stepsEn: [
       'Open GK Games from Brain Games or Sidebar -> Study & Exams -> GK Games.',
       'Toggle between हिंदी / EN anytime and choose Difficulty (Easy, Medium, Hard).',
@@ -413,10 +522,21 @@ const List<ManualTopic> kUserManualTopics = [
       'प्रत्येक उत्तर के बाद व्याख्या पढ़ें और इतिहास टैब में अपना स्कोर देखें।',
       'CSV / XLSX / JSON से नए प्रश्न प्रीव्यू और डुप्लिकेट जाँच के बाद आयात करें।',
     ],
-    tipEn: 'Duplicate import detection protects existing questions from accidental overwrites.',
+    tipEn:
+        'Duplicate import detection protects existing questions from accidental overwrites.',
     tipHi: 'आयात के समय डुप्लिकेट जाँच पुराने प्रश्नों को सुरक्षित रखती है।',
-    visualChipsEn: ['8 GK Topics', 'EN & हिंदी', 'CSV / XLSX / JSON', 'Explanations'],
-    visualChipsHi: ['8 विषय', 'हिंदी व अंग्रेजी', 'CSV/XLSX/JSON', 'सविस्तार व्याख्या'],
+    visualChipsEn: [
+      '8 GK Topics',
+      'EN & हिंदी',
+      'CSV / XLSX / JSON',
+      'Explanations'
+    ],
+    visualChipsHi: [
+      '8 विषय',
+      'हिंदी व अंग्रेजी',
+      'CSV/XLSX/JSON',
+      'सविस्तार व्याख्या'
+    ],
   ),
   ManualTopic(
     id: 'reasoning_games',
@@ -426,8 +546,10 @@ const List<ManualTopic> kUserManualTopics = [
     bgColor: AppDesign.purpleBg,
     titleEn: 'Reasoning Games',
     titleHi: 'रीज़निंग गेम्स (Reasoning Games)',
-    summaryEn: '20 bilingual visual & analytical reasoning categories with hints, shortcut tricks, timer & question import.',
-    summaryHi: '20 हिन्दी और अंग्रेजी रीज़निंग श्रेणियाँ — शॉर्टकट ट्रिक, संकेत, टाइमर और प्रश्न आयात सहित।',
+    summaryEn:
+        '20 bilingual visual & analytical reasoning categories with hints, shortcut tricks, timer & question import.',
+    summaryHi:
+        '20 हिन्दी और अंग्रेजी रीज़निंग श्रेणियाँ — शॉर्टकट ट्रिक, संकेत, टाइमर और प्रश्न आयात सहित।',
     stepsEn: [
       'Open Reasoning Games from Brain Games or the Sidebar.',
       'Select English or Hindi, filter by Target Exam, and choose a category (Number Series, Syllogism, Blood Relations, Non-Verbal, etc.).',
@@ -440,10 +562,22 @@ const List<ManualTopic> kUserManualTopics = [
       'कठिन प्रश्नों पर Hint और Shortcut Trick देखें व सत्र के बाद पूरी समीक्षा करें।',
       'Imported टैब से CSV / XLSX / JSON प्रश्न आयात, संपादित या डिलीट करें।',
     ],
-    tipEn: 'Visual panels assist Syllogism, Venn Diagrams, Mirror/Water images, Dice & Paper Folding.',
-    tipHi: 'वेन आरेख, न्याय निगमन, दर्पण/जल प्रतिबिंब व पासा प्रश्नों के लिए विशेष विज़ुअल पैनल मिलते हैं।',
-    visualChipsEn: ['20 Categories', 'Hints & Tricks', 'Answer Review', 'Import Questions'],
-    visualChipsHi: ['20 श्रेणियाँ', 'संकेत व ट्रिक', 'उत्तर समीक्षा', 'प्रश्न आयात'],
+    tipEn:
+        'Visual panels assist Syllogism, Venn Diagrams, Mirror/Water images, Dice & Paper Folding.',
+    tipHi:
+        'वेन आरेख, न्याय निगमन, दर्पण/जल प्रतिबिंब व पासा प्रश्नों के लिए विशेष विज़ुअल पैनल मिलते हैं।',
+    visualChipsEn: [
+      '20 Categories',
+      'Hints & Tricks',
+      'Answer Review',
+      'Import Questions'
+    ],
+    visualChipsHi: [
+      '20 श्रेणियाँ',
+      'संकेत व ट्रिक',
+      'उत्तर समीक्षा',
+      'प्रश्न आयात'
+    ],
   ),
   ManualTopic(
     id: 'flashcards',
@@ -453,8 +587,10 @@ const List<ManualTopic> kUserManualTopics = [
     bgColor: AppDesign.blueBg,
     titleEn: 'Flashcards',
     titleHi: 'फ्लैशकार्ड (Flashcards)',
-    summaryEn: 'Spaced-repetition SM-2 flashcards for formulas, vocabulary, and quick recall.',
-    summaryHi: 'सूत्रों, शब्दावली और त्वरित रिवीज़न के लिए स्पेस्ड-रेपिटिशन फ्लैशकार्ड।',
+    summaryEn:
+        'Spaced-repetition SM-2 flashcards for formulas, vocabulary, and quick recall.',
+    summaryHi:
+        'सूत्रों, शब्दावली और त्वरित रिवीज़न के लिए स्पेस्ड-रेपिटिशन फ्लैशकार्ड।',
     stepsEn: [
       'Tap Flashcards from Home or Sidebar -> Study & Exams.',
       'Tap a card to flip Front -> Back, rate recall (Easy / Good / Again), or create new decks.',
@@ -476,8 +612,10 @@ const List<ManualTopic> kUserManualTopics = [
     bgColor: AppDesign.greenBg,
     titleEn: 'E-Book Reader',
     titleHi: 'ई-बुक रीडर (E-Book Reader)',
-    summaryEn: 'Build an offline PDF/image bookshelf with automatic page memory syncing to Continue Reading.',
-    summaryHi: 'अपनी PDF व इमेज किताबों की ऑफ़लाइन लाइब्रेरी बनाएं जहाँ अंतिम पढ़ा गया पृष्ठ स्वतः सहेजा जाता है।',
+    summaryEn:
+        'Build an offline PDF/image bookshelf with automatic page memory syncing to Continue Reading.',
+    summaryHi:
+        'अपनी PDF व इमेज किताबों की ऑफ़लाइन लाइब्रेरी बनाएं जहाँ अंतिम पढ़ा गया पृष्ठ स्वतः सहेजा जाता है।',
     stepsEn: [
       'Open E Book from Home or the Sidebar.',
       'Import PDF books or multi-page chapter photos.',
@@ -488,7 +626,8 @@ const List<ManualTopic> kUserManualTopics = [
       'PDF पुस्तकें या नोट्स की तस्वीरें इम्पोर्ट करें।',
       'पढ़ते समय आपका अंतिम पृष्ठ और प्रगति प्रतिशत स्वतः होम के Continue Reading में जुड़ जाता है।',
     ],
-    tipEn: 'Switch between Clear, Sepia, and Night eye-comfort modes while reading.',
+    tipEn:
+        'Switch between Clear, Sepia, and Night eye-comfort modes while reading.',
     tipHi: 'आँखों के आराम के लिए दिन, सेपिया और नाइट रीडिंग फ़िल्टर बदलें।',
     visualChipsEn: ['PDF & Image Books', 'Auto Bookmark', 'Continue Reading'],
     visualChipsHi: ['PDF व इमेज बुक्स', 'ऑटो बुकमार्क', 'जारी पठन'],
@@ -501,8 +640,10 @@ const List<ManualTopic> kUserManualTopics = [
     bgColor: AppDesign.roseBg,
     titleEn: 'PDF Viewer',
     titleHi: 'PDF व्यूअर (PDF Viewer)',
-    summaryEn: 'Fast PDF reading with zoom, text search, eye-comfort filters, page notes & position restore.',
-    summaryHi: 'ज़ूम, टेक्स्ट खोज, नाइट/सेपिया मोड, पेज नोट्स और अंतिम पृष्ठ से शुरू करने वाला तेज़ PDF व्यूअर।',
+    summaryEn:
+        'Fast PDF reading with zoom, text search, eye-comfort filters, page notes & position restore.',
+    summaryHi:
+        'ज़ूम, टेक्स्ट खोज, नाइट/सेपिया मोड, पेज नोट्स और अंतिम पृष्ठ से शुरू करने वाला तेज़ PDF व्यूअर।',
     stepsEn: [
       'Open any PDF from Vault, Study Notes, File Viewer, or external file apps.',
       'Use top toolbar icons to Search inside the PDF, switch vertical/horizontal scroll, or add Notes.',
@@ -513,8 +654,10 @@ const List<ManualTopic> kUserManualTopics = [
       'ऊपर दिए टूलबार से टेक्स्ट खोजें, पेज नोट्स जोड़ें या रीडिंग मोड बदलें।',
       'दोबारा खोलने पर PDF सीधे आपके अंतिम पढ़े गए पृष्ठ पर खुलेगी।',
     ],
-    tipEn: 'Tap the Edit icon or use PDF Edit Library to annotate or rearrange pages.',
-    tipHi: 'हाइलाइट, ड्रा या पेज एडिट करने के लिए PDF एडिट लाइब्रेरी का उपयोग करें।',
+    tipEn:
+        'Tap the Edit icon or use PDF Edit Library to annotate or rearrange pages.',
+    tipHi:
+        'हाइलाइट, ड्रा या पेज एडिट करने के लिए PDF एडिट लाइब्रेरी का उपयोग करें।',
     visualChipsEn: ['In-PDF Search', 'Eye Filters', 'Page Notes'],
     visualChipsHi: ['टेक्स्ट खोज', 'आँख फ़िल्टर', 'पेज नोट्स'],
   ),
@@ -526,8 +669,10 @@ const List<ManualTopic> kUserManualTopics = [
     bgColor: AppDesign.blueBg,
     titleEn: 'Word Viewer (.docx)',
     titleHi: 'वर्ड व्यूअर (Word Viewer)',
-    summaryEn: 'Formatted DOCX reader rendering headings, bold/italic styles, colors, lists, tables, headers/footers & embedded images.',
-    summaryHi: 'हेडिंग, रंगीन फ़ॉन्ट, बुलेट/नंबरिंग लिस्ट, तालिकाएँ (Tables), चित्र और पेज ब्रेक के साथ DOCX व्यूअर।',
+    summaryEn:
+        'Formatted DOCX reader rendering headings, bold/italic styles, colors, lists, tables, headers/footers & embedded images.',
+    summaryHi:
+        'हेडिंग, रंगीन फ़ॉन्ट, बुलेट/नंबरिंग लिस्ट, तालिकाएँ (Tables), चित्र और पेज ब्रेक के साथ DOCX व्यूअर।',
     stepsEn: [
       'Open File Viewer -> Word Viewer from the Sidebar or pick any .docx file.',
       'View structured headings, formatted paragraphs, embedded images, bulleted/numbered lists, and styled tables.',
@@ -540,8 +685,10 @@ const List<ManualTopic> kUserManualTopics = [
       'ज़ूम नियंत्रण से आकार बढ़ाएं-घटाएं या दस्तावेज़ में शब्द खोजें।',
       'पुरानी बाइनरी .doc फ़ाइलों पर स्पष्ट सूचना दिखती है कि पहले .docx में सहेजें।',
     ],
-    tipEn: 'You can also convert .docx files to clean PDFs using Word to PDF Converter.',
-    tipHi: 'आप Word to PDF Converter से किसी भी .docx को PDF में भी बदल सकते हैं।',
+    tipEn:
+        'You can also convert .docx files to clean PDFs using Word to PDF Converter.',
+    tipHi:
+        'आप Word to PDF Converter से किसी भी .docx को PDF में भी बदल सकते हैं।',
     visualChipsEn: ['Tables & Images', 'Lists & Headings', 'Zoom & Search'],
     visualChipsHi: ['टेबल व चित्र', 'लिस्ट व हेडिंग', 'ज़ूम व खोज'],
   ),
@@ -553,8 +700,10 @@ const List<ManualTopic> kUserManualTopics = [
     bgColor: AppDesign.greenBg,
     titleEn: 'Excel Viewer (.xlsx / .csv)',
     titleHi: 'एक्सेल व्यूअर (Excel Viewer)',
-    summaryEn: 'Multi-sheet spreadsheet grid reader with horizontal/vertical scroll and CSV support.',
-    summaryHi: 'कई शीट (Tabs), पंक्ति-स्तंभ ग्रिड और CSV समर्थन के साथ एक्सेल शीट व्यूअर।',
+    summaryEn:
+        'Multi-sheet spreadsheet grid reader with horizontal/vertical scroll and CSV support.',
+    summaryHi:
+        'कई शीट (Tabs), पंक्ति-स्तंभ ग्रिड और CSV समर्थन के साथ एक्सेल शीट व्यूअर।',
     stepsEn: [
       'Open Excel Viewer from Sidebar -> Document Tools.',
       'Pick any .xlsx or .csv file to inspect multiple worksheets smoothly.',
@@ -565,7 +714,8 @@ const List<ManualTopic> kUserManualTopics = [
       'शीर्ष शीट टैब बदलकर अलग-अलग वर्कशीट देखें।',
     ],
     tipEn: 'SmartDesk can also import question banks from Excel and CSV.',
-    tipHi: 'आप Excel और CSV फ़ाइलों से सीधे क्विज़ प्रश्न बैंक भी इम्पोर्ट कर सकते हैं।',
+    tipHi:
+        'आप Excel और CSV फ़ाइलों से सीधे क्विज़ प्रश्न बैंक भी इम्पोर्ट कर सकते हैं।',
     visualChipsEn: ['Multi-Sheet', 'CSV & XLSX'],
     visualChipsHi: ['मल्टी-शीट', 'CSV व XLSX'],
   ),
@@ -577,8 +727,10 @@ const List<ManualTopic> kUserManualTopics = [
     bgColor: AppDesign.orangeBg,
     titleEn: 'PowerPoint Viewer (.pptx)',
     titleHi: 'पावरपॉइंट व्यूअर (PowerPoint Viewer)',
-    summaryEn: 'Slide-by-slide presentation reader with fullscreen mode, embedded slide visuals & saved slide memory.',
-    summaryHi: 'स्लाइड-दर-स्लाइड प्रस्तुति, फुलस्क्रीन मोड और अंतिम स्लाइड नंबर सहेजने वाला PPTX व्यूअर।',
+    summaryEn:
+        'Slide-by-slide presentation reader with fullscreen mode, embedded slide visuals & saved slide memory.',
+    summaryHi:
+        'स्लाइड-दर-स्लाइड प्रस्तुति, फुलस्क्रीन मोड और अंतिम स्लाइड नंबर सहेजने वाला PPTX व्यूअर।',
     stepsEn: [
       'Open PowerPoint Viewer from Sidebar or open any .pptx file.',
       'Navigate slides smoothly, enter Fullscreen presentation mode, and zoom slide content.',
@@ -602,8 +754,10 @@ const List<ManualTopic> kUserManualTopics = [
     bgColor: AppDesign.purpleBg,
     titleEn: 'PDF Editing Library',
     titleHi: 'PDF एडिट लाइब्रेरी (PDF Editing Library)',
-    summaryEn: 'Annotate, highlight, underline, draw, sign, add text boxes/watermarks, rotate, reorder, extract, split & merge PDFs.',
-    summaryHi: 'PDF पर हाइलाइट, रेखांकन, ड्रा, हस्ताक्षर, टेक्स्ट ओवरले, वॉटरमार्क, पेज घुमाना/हटाना और मर्ज/स्प्लिट करें।',
+    summaryEn:
+        'Annotate, highlight, underline, draw, sign, add text boxes/watermarks, rotate, reorder, extract, split & merge PDFs.',
+    summaryHi:
+        'PDF पर हाइलाइट, रेखांकन, ड्रा, हस्ताक्षर, टेक्स्ट ओवरले, वॉटरमार्क, पेज घुमाना/हटाना और मर्ज/स्प्लिट करें।',
     stepsEn: [
       'Open PDF Edit Library from Sidebar -> Document & File Tools.',
       'Pick a PDF file to enter Edit Studio.',
@@ -617,10 +771,22 @@ const List<ManualTopic> kUserManualTopics = [
       'पेज मैनेजर से पृष्ठ घुमाएं (Rotate), क्रम बदलें, डिलीट करें, पेज निकालें, मर्ज या स्प्लिट करें।',
       'मूल फ़ाइल को सुरक्षित रखते हुए "नई कॉपी सहेजें (Save Copy)" चुनें और तुरंत शेयर करें।',
     ],
-    tipEn: 'Note: In-stream reflow text rewriting of baked glyphs inside arbitrary PDFs is unsupported offline; Text Overlays & Annotations are written cleanly as new PDF elements.',
-    tipHi: 'ध्यान दें: पहले से छपे PDF टेक्स्ट को रीफ़्लो एडिट करना ऑफ़लाइन संभव नहीं है, इसके लिए नया टेक्स्ट बॉक्स व एनोटेशन जोड़ा जाता है।',
-    visualChipsEn: ['Annotate & Draw', 'Signatures', 'Rotate / Reorder', 'Merge & Split'],
-    visualChipsHi: ['हाइलाइट व ड्रा', 'हस्ताक्षर', 'पेज क्रम/रोटेट', 'मर्ज व स्प्लिट'],
+    tipEn:
+        'Note: In-stream reflow text rewriting of baked glyphs inside arbitrary PDFs is unsupported offline; Text Overlays & Annotations are written cleanly as new PDF elements.',
+    tipHi:
+        'ध्यान दें: पहले से छपे PDF टेक्स्ट को रीफ़्लो एडिट करना ऑफ़लाइन संभव नहीं है, इसके लिए नया टेक्स्ट बॉक्स व एनोटेशन जोड़ा जाता है।',
+    visualChipsEn: [
+      'Annotate & Draw',
+      'Signatures',
+      'Rotate / Reorder',
+      'Merge & Split'
+    ],
+    visualChipsHi: [
+      'हाइलाइट व ड्रा',
+      'हस्ताक्षर',
+      'पेज क्रम/रोटेट',
+      'मर्ज व स्प्लिट'
+    ],
   ),
   ManualTopic(
     id: 'backup_restore',
@@ -630,8 +796,10 @@ const List<ManualTopic> kUserManualTopics = [
     bgColor: AppDesign.blueBg,
     titleEn: 'Backup & Restore',
     titleHi: 'बैकअप और रीस्टोर (Backup & Restore)',
-    summaryEn: 'Versioned, SHA-256 verified, optionally password-encrypted backups with Android native Share & selective restore.',
-    summaryHi: 'SHA-256 सत्यापित, पासवर्ड-एन्क्रिप्टेड बैकअप बनाएं और WhatsApp/Gmail/Drive के माध्यम से साझा करें।',
+    summaryEn:
+        'Versioned, SHA-256 verified, optionally password-encrypted backups with Android native Share & selective restore.',
+    summaryHi:
+        'SHA-256 सत्यापित, पासवर्ड-एन्क्रिप्टेड बैकअप बनाएं और WhatsApp/Gmail/Drive के माध्यम से साझा करें।',
     stepsEn: [
       'Open Backup & Restore from the Sidebar or Settings.',
       'Choose whether to include Audio Recordings (.zip) and optionally set an encryption password, then tap Create Backup.',
@@ -644,10 +812,22 @@ const List<ManualTopic> kUserManualTopics = [
       'बैकअप सूची (तारीख और आकार सहित) से शेयर बटन दबाकर WhatsApp, Gmail, Drive आदि पर भेजें।',
       'रीस्टोर करते समय फ़ाइल का प्रीव्यू और अखंडता (SHA-256) जाँचकर चुनिंदा डेटा रीस्टोर करें।',
     ],
-    tipEn: 'Restoring uses Safe Merge by default so existing non-conflicting records are never silently wiped.',
-    tipHi: 'सुरक्षा हेतु डिफ़ॉल्ट रूप से Safe Merge उपयोग होता है ताकि मौजूदा डेटा गलती से न मिटे।',
-    visualChipsEn: ['SHA-256 Verified', 'Password Encrypt', 'Native Share', 'Selective Restore'],
-    visualChipsHi: ['SHA-256 जाँच', 'पासवर्ड सुरक्षा', 'डायरेक्ट शेयर', 'चयनात्मक रीस्टोर'],
+    tipEn:
+        'Restoring uses Safe Merge by default so existing non-conflicting records are never silently wiped.',
+    tipHi:
+        'सुरक्षा हेतु डिफ़ॉल्ट रूप से Safe Merge उपयोग होता है ताकि मौजूदा डेटा गलती से न मिटे।',
+    visualChipsEn: [
+      'SHA-256 Verified',
+      'Password Encrypt',
+      'Native Share',
+      'Selective Restore'
+    ],
+    visualChipsHi: [
+      'SHA-256 जाँच',
+      'पासवर्ड सुरक्षा',
+      'डायरेक्ट शेयर',
+      'चयनात्मक रीस्टोर'
+    ],
   ),
   ManualTopic(
     id: 'biometric_auth',
@@ -657,8 +837,10 @@ const List<ManualTopic> kUserManualTopics = [
     bgColor: AppDesign.purpleBg,
     titleEn: 'Biometric Authentication',
     titleHi: 'बायोमेट्रिक सुरक्षा (Biometric Lock)',
-    summaryEn: 'Protect SmartDesk with your phone Fingerprint / Face Unlock alongside your 4-digit PIN.',
-    summaryHi: 'अपने 4-अंकों के PIN के साथ फ़िंगरप्रिंट या फेस अनलॉक से ऐप को सुरक्षित रखें।',
+    summaryEn:
+        'Protect SmartDesk with your phone Fingerprint / Face Unlock alongside your 4-digit PIN.',
+    summaryHi:
+        'अपने 4-अंकों के PIN के साथ फ़िंगरप्रिंट या फेस अनलॉक से ऐप को सुरक्षित रखें।',
     stepsEn: [
       'Open Settings or Sidebar -> Security & Storage -> Biometric Authentication.',
       'Enable 4-Digit PIN Lock first if not already active.',
@@ -669,8 +851,10 @@ const List<ManualTopic> kUserManualTopics = [
       'पहले 4-अंकों का PIN लॉक चालू करें।',
       'फिर Fingerprint / Face Unlock को ऑन करके अपने सेंसर से सत्यापित करें।',
     ],
-    tipEn: 'Even if fingerprint fails temporarily, your 4-digit PIN remains as fallback.',
-    tipHi: 'फ़िंगरप्रिंट काम न करने पर आप हमेशा अपने 4-अंकीय PIN से ऐप खोल सकते हैं।',
+    tipEn:
+        'Even if fingerprint fails temporarily, your 4-digit PIN remains as fallback.',
+    tipHi:
+        'फ़िंगरप्रिंट काम न करने पर आप हमेशा अपने 4-अंकीय PIN से ऐप खोल सकते हैं।',
     visualChipsEn: ['Fingerprint', 'Face Unlock', '4-Digit PIN Fallback'],
     visualChipsHi: ['फ़िंगरप्रिंट', 'फेस अनलॉक', 'PIN विकल्प'],
   ),
@@ -682,8 +866,10 @@ const List<ManualTopic> kUserManualTopics = [
     bgColor: AppDesign.purpleBg,
     titleEn: 'Language Settings (Hindi & English)',
     titleHi: 'भाषा सेटिंग्स (Language Settings)',
-    summaryEn: 'Instant full-app switching between हिन्दी and English from Registration, Home header, or Settings.',
-    summaryHi: 'रजिस्ट्रेशन, होम स्क्रीन या सेटिंग्स से पूरे ऐप की भाषा एक क्लिक में हिन्दी और अंग्रेजी के बीच बदलें।',
+    summaryEn:
+        'Instant full-app switching between हिन्दी and English from Registration, Home header, or Settings.',
+    summaryHi:
+        'रजिस्ट्रेशन, होम स्क्रीन या सेटिंग्स से पूरे ऐप की भाषा एक क्लिक में हिन्दी और अंग्रेजी के बीच बदलें।',
     stepsEn: [
       'Change language on the top EN / हिं button of Home Screen, during Registration, or inside Settings -> Language.',
       'Navigation tabs, Sidebar groups, Study/Utility cards, Manual default language & notifications update immediately.',
@@ -695,7 +881,8 @@ const List<ManualTopic> kUserManualTopics = [
       'ऐप बंद करके खोलने पर भी आपकी भाषा सुरक्षित रहती है और कोई डेटा नहीं हटता।',
     ],
     tipEn: 'Switching language never resets notes, quizzes, or study progress.',
-    tipHi: 'भाषा बदलने से आपके नोट्स, क्विज़ या पढ़ाई की प्रगति पर कोई असर नहीं पड़ता।',
+    tipHi:
+        'भाषा बदलने से आपके नोट्स, क्विज़ या पढ़ाई की प्रगति पर कोई असर नहीं पड़ता।',
     visualChipsEn: ['EN ↔ हिन्दी', 'Home Toggle', 'Persists Offline'],
     visualChipsHi: ['अंग्रेजी ↔ हिन्दी', 'होम स्विच', 'स्थायी सेव'],
   ),
@@ -707,8 +894,10 @@ const List<ManualTopic> kUserManualTopics = [
     bgColor: AppDesign.blueBg,
     titleEn: 'Dark Mode & Light Mode',
     titleHi: 'डार्क और लाइट मोड (Dark & Light Mode)',
-    summaryEn: 'Switch between Light Paper, Dark Slate, AMOLED Black, Sepia, Nordic Frost & custom accent themes.',
-    summaryHi: 'दिन में पढ़ने के लिए लाइट मोड व रात में आंखों के आराम के लिए डार्क/AMOLED/सेपिया थीम चुनें।',
+    summaryEn:
+        'Switch between Light Paper, Dark Slate, AMOLED Black, Sepia, Nordic Frost & custom accent themes.',
+    summaryHi:
+        'दिन में पढ़ने के लिए लाइट मोड व रात में आंखों के आराम के लिए डार्क/AMOLED/सेपिया थीम चुनें।',
     stepsEn: [
       'Toggle Dark Mode quickly from the bottom switch inside the Sidebar Drawer.',
       'Open Settings -> Appearance & Theme Center for 7 surface themes, 8 accent colors, and font size slider (85%–130%).',
@@ -717,8 +906,10 @@ const List<ManualTopic> kUserManualTopics = [
       'साइडबार के निचले हिस्से से एक क्लिक में Dark / Light मोड बदलें।',
       'सेटिंग्स -> Appearance में 7 थीम, 8 रंग और फ़ॉन्ट आकार स्लाइडर उपलब्ध हैं।',
     ],
-    tipEn: 'Devanagari Hindi fonts adapt cleanly across both Light and Dark surfaces.',
-    tipHi: 'हिन्दी देवनागरी फ़ॉन्ट लाइट और डार्क दोनों थीम में स्पष्ट दिखाई देते हैं।',
+    tipEn:
+        'Devanagari Hindi fonts adapt cleanly across both Light and Dark surfaces.',
+    tipHi:
+        'हिन्दी देवनागरी फ़ॉन्ट लाइट और डार्क दोनों थीम में स्पष्ट दिखाई देते हैं।',
     visualChipsEn: ['Light Mode', 'Dark & AMOLED', 'Font Scale'],
     visualChipsHi: ['लाइट मोड', 'डार्क व AMOLED', 'फ़ॉन्ट आकार'],
   ),
@@ -730,8 +921,10 @@ const List<ManualTopic> kUserManualTopics = [
     bgColor: AppDesign.greenBg,
     titleEn: 'Data Import & Export',
     titleHi: 'डेटा आयात और निर्यात (Data Import & Export)',
-    summaryEn: 'Bulk import Question Banks, Handbook & Flashcards via CSV/XLSX/JSON and convert Word to PDF / export Backups.',
-    summaryHi: 'CSV, XLSX और JSON द्वारा प्रश्न बैंक आयात करें, DOCX से PDF बनाएं और पूरा डेटा बैकअप एक्सपोर्ट करें।',
+    summaryEn:
+        'Bulk import Question Banks, Handbook & Flashcards via CSV/XLSX/JSON and convert Word to PDF / export Backups.',
+    summaryHi:
+        'CSV, XLSX और JSON द्वारा प्रश्न बैंक आयात करें, DOCX से PDF बनाएं और पूरा डेटा बैकअप एक्सपोर्ट करें।',
     stepsEn: [
       'Use Import CSV on Home or GK/Reasoning Import dialogs to preview and import CSV, XLSX, or JSON question files.',
       'Download ready-made CSV, XLSX, or JSON sample templates directly from the import screen.',
@@ -744,9 +937,21 @@ const List<ManualTopic> kUserManualTopics = [
       'पूरे ऐप का डेटा दूसरे फ़ोन पर ले जाने के लिए Backup & Restore से JSON या ZIP बैकअप एक्सपोर्ट करें।',
       'Word to PDF Converter से किसी भी .docx दस्तावेज़ को PDF में बदलें व साझा करें।',
     ],
-    tipEn: 'Always check the validation preview before confirming imports to skip duplicates.',
-    tipHi: 'आयात की पुष्टि करने से पहले प्रीव्यू में डुप्लिकेट और त्रुटि रिपोर्ट अवश्य देखें।',
-    visualChipsEn: ['CSV / XLSX / JSON', 'Sample Templates', 'DOCX → PDF', 'Backup ZIP'],
-    visualChipsHi: ['CSV/XLSX/JSON', 'सैंपल टेम्पलेट', 'वर्ड से PDF', 'बैकअप एक्सपोर्ट'],
+    tipEn:
+        'Always check the validation preview before confirming imports to skip duplicates.',
+    tipHi:
+        'आयात की पुष्टि करने से पहले प्रीव्यू में डुप्लिकेट और त्रुटि रिपोर्ट अवश्य देखें।',
+    visualChipsEn: [
+      'CSV / XLSX / JSON',
+      'Sample Templates',
+      'DOCX → PDF',
+      'Backup ZIP'
+    ],
+    visualChipsHi: [
+      'CSV/XLSX/JSON',
+      'सैंपल टेम्पलेट',
+      'वर्ड से PDF',
+      'बैकअप एक्सपोर्ट'
+    ],
   ),
 ];

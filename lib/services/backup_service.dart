@@ -54,7 +54,9 @@ class BackupFileInfo {
 
   String get formattedSize {
     if (sizeBytes < 1024) return '$sizeBytes B';
-    if (sizeBytes < 1024 * 1024) return '${(sizeBytes / 1024).toStringAsFixed(1)} KB';
+    if (sizeBytes < 1024 * 1024) {
+      return '${(sizeBytes / 1024).toStringAsFixed(1)} KB';
+    }
     return '${(sizeBytes / (1024 * 1024)).toStringAsFixed(2)} MB';
   }
 }
@@ -118,10 +120,35 @@ class BackupService {
   ];
 
   static const Map<String, List<String>> restoreCategoryTables = {
-    'study_notes': ['exams', 'categories', 'pdfs', 'personal_notes', 'personal_documents', 'flashcards'],
-    'quizzes_games': ['quiz_questions', 'quiz_results', 'reasoning_questions', 'reasoning_scores', 'gk_questions', 'gk_scores'],
-    'reminders_alarms': ['task_reminders', 'reminder_history', 'alarms', 'target_exam_reminders'],
-    'reading_ebooks': ['ebooks', 'reading_logs', 'bookmarks', 'study_sessions', 'recent_files'],
+    'study_notes': [
+      'exams',
+      'categories',
+      'pdfs',
+      'personal_notes',
+      'personal_documents',
+      'flashcards'
+    ],
+    'quizzes_games': [
+      'quiz_questions',
+      'quiz_results',
+      'reasoning_questions',
+      'reasoning_scores',
+      'gk_questions',
+      'gk_scores'
+    ],
+    'reminders_alarms': [
+      'task_reminders',
+      'reminder_history',
+      'alarms',
+      'target_exam_reminders'
+    ],
+    'reading_ebooks': [
+      'ebooks',
+      'reading_logs',
+      'bookmarks',
+      'study_sessions',
+      'recent_files'
+    ],
     'utilities_qr': ['saved_qr_codes'],
   };
 
@@ -216,7 +243,8 @@ class BackupService {
     }
     // Preserve legacy aliases for backward compatibility with older importers
     prefsPayload['gamification'] = prefsPayload['medhavi_gamification_v1'];
-    prefsPayload['custom_handbook'] = prefsPayload['revision_handbook_custom_tabs_v2'];
+    prefsPayload['custom_handbook'] =
+        prefsPayload['revision_handbook_custom_tabs_v2'];
 
     final corePayload = {
       'app': 'StudyVault',
@@ -252,12 +280,15 @@ class BackupService {
       };
     }
 
-    final jsonString = const JsonEncoder.withIndent('  ').convert(finalEnvelope);
+    final jsonString =
+        const JsonEncoder.withIndent('  ').convert(finalEnvelope);
     final backupDir = await getBackupDirectory();
-    final timestamp = DateFormat('yyyyMMdd_HHmmss', 'en_US').format(DateTime.now());
+    final timestamp =
+        DateFormat('yyyyMMdd_HHmmss', 'en_US').format(DateTime.now());
 
     if (!includeAudio) {
-      final file = File(p.join(backupDir.path, 'smartdesk_backup_$timestamp.json'));
+      final file =
+          File(p.join(backupDir.path, 'smartdesk_backup_$timestamp.json'));
       await file.writeAsString(jsonString, flush: true);
       return file;
     }
@@ -267,7 +298,8 @@ class BackupService {
     final jsonBytes = utf8.encode(jsonString);
     archive.addFile(ArchiveFile('backup.json', jsonBytes.length, jsonBytes));
 
-    final audioPaths = _collectAudioFilePaths(prefsPayload['gyansetu_voice_memos_v1']?.toString());
+    final audioPaths = _collectAudioFilePaths(
+        prefsPayload['gyansetu_voice_memos_v1']?.toString());
     final appDir = await getApplicationDocumentsDirectory();
     final audioDir = Directory(p.join(appDir.path, 'voice_memos'));
     if (await audioDir.exists()) {
@@ -285,7 +317,8 @@ class BackupService {
     }
 
     final zipBytes = ZipEncoder().encode(archive);
-    final outFile = File(p.join(backupDir.path, 'smartdesk_backup_$timestamp.zip'));
+    final outFile =
+        File(p.join(backupDir.path, 'smartdesk_backup_$timestamp.zip'));
     await outFile.writeAsBytes(zipBytes ?? jsonBytes, flush: true);
     return outFile;
   }
@@ -314,7 +347,8 @@ class BackupService {
   }) async {
     final file = File(filePath);
     if (!await file.exists()) {
-      return const BackupInspection(isValid: false, error: 'Backup file does not exist.');
+      return const BackupInspection(
+          isValid: false, error: 'Backup file does not exist.');
     }
 
     final sizeBytes = await file.length();
@@ -362,7 +396,8 @@ class BackupService {
         mediaCount: loaded.audioEntries.length,
       );
     } catch (e) {
-      return BackupInspection(isValid: false, fileSizeBytes: sizeBytes, error: '$e');
+      return BackupInspection(
+          isValid: false, fileSizeBytes: sizeBytes, error: '$e');
     }
   }
 
@@ -380,10 +415,12 @@ class BackupService {
 
     final loaded = await _readEnvelope(file, password: password);
     if (loaded.needsPassword) {
-      throw Exception('Backup is password-protected. Please enter the backup password.');
+      throw Exception(
+          'Backup is password-protected. Please enter the backup password.');
     }
     if (!loaded.checksumValid) {
-      throw Exception('Backup integrity verification failed (SHA-256 checksum mismatch or wrong password).');
+      throw Exception(
+          'Backup integrity verification failed (SHA-256 checksum mismatch or wrong password).');
     }
     if (loaded.error != null || loaded.payload == null) {
       throw Exception(loaded.error ?? 'Invalid backup file.');
@@ -394,7 +431,10 @@ class BackupService {
 
     // 1. Restore SharedPreferences (only selected categories or all)
     if (decoded['preferences'] is Map &&
-        (restoreAll || selectedCategories.contains('profile_settings') || selectedCategories.contains('study_notes') || selectedCategories.contains('reminders_alarms'))) {
+        (restoreAll ||
+            selectedCategories.contains('profile_settings') ||
+            selectedCategories.contains('study_notes') ||
+            selectedCategories.contains('reminders_alarms'))) {
       final prefs = await SharedPreferences.getInstance();
       final pMap = Map<String, dynamic>.from(decoded['preferences'] as Map);
 
@@ -406,10 +446,18 @@ class BackupService {
       if (restoreAll || selectedCategories.contains('profile_settings')) {
         await setStrIf('user_local_profile_aarna_v1', 'user_profile');
         if (pMap['user_is_registered_v1'] is bool) {
-          await prefs.setBool('user_is_registered_v1', pMap['user_is_registered_v1'] as bool);
+          await prefs.setBool(
+              'user_is_registered_v1', pMap['user_is_registered_v1'] as bool);
         }
-        for (final k in ['appLocaleCode', 'theme_mode', 'reader_filter', 'scroll_direction', 'medhavi_gamification_v1']) {
-          await setStrIf(k, k == 'medhavi_gamification_v1' ? 'gamification' : null);
+        for (final k in [
+          'appLocaleCode',
+          'theme_mode',
+          'reader_filter',
+          'scroll_direction',
+          'medhavi_gamification_v1'
+        ]) {
+          await setStrIf(
+              k, k == 'medhavi_gamification_v1' ? 'gamification' : null);
         }
         for (final k in _boolPrefKeys) {
           if (pMap[k] is bool) await prefs.setBool(k, pMap[k] as bool);
@@ -429,7 +477,8 @@ class BackupService {
         await setStrIf('daily_briefing_goals_v1');
         for (final k in _stringListPrefKeys) {
           if (pMap[k] is List) {
-            await prefs.setStringList(k, (pMap[k] as List).map((e) => e.toString()).toList());
+            await prefs.setStringList(
+                k, (pMap[k] as List).map((e) => e.toString()).toList());
           }
         }
       }
@@ -460,7 +509,8 @@ class BackupService {
     }
 
     // 3. Restore SQLite tables in transaction
-    final Map<String, dynamic> tables = Map<String, dynamic>.from(decoded['tables'] as Map);
+    final Map<String, dynamic> tables =
+        Map<String, dynamic>.from(decoded['tables'] as Map);
     final db = await AppDatabase.instance.database;
     final Map<String, int> restoredCounts = {};
 
@@ -510,7 +560,8 @@ class BackupService {
     });
 
     // 4. Restore bundled audio files if present
-    if ((restoreAll || selectedCategories.contains('media_files')) && loaded.audioEntries.isNotEmpty) {
+    if ((restoreAll || selectedCategories.contains('media_files')) &&
+        loaded.audioEntries.isNotEmpty) {
       final appDir = await getApplicationDocumentsDirectory();
       final audioDir = Directory(p.join(appDir.path, 'voice_memos'));
       if (!await audioDir.exists()) await audioDir.create(recursive: true);
@@ -536,7 +587,9 @@ class BackupService {
   /// so user data survives app uninstall and can be restored after reinstalling.
   static Future<String?> saveRollingAutoBackup({bool force = false}) async {
     final now = DateTime.now();
-    if (!force && _lastAutoBackupAt != null && now.difference(_lastAutoBackupAt!).inSeconds < 15) {
+    if (!force &&
+        _lastAutoBackupAt != null &&
+        now.difference(_lastAutoBackupAt!).inSeconds < 15) {
       return null;
     }
     _lastAutoBackupAt = now;
@@ -544,7 +597,8 @@ class BackupService {
       final zipFile = await exportBackup(includeAudio: true);
       final bytes = await zipFile.readAsBytes();
       if (bytes.isEmpty) return null;
-      return await ShareService.saveBackupToPublicDocuments(bytes, autoBackupFileName);
+      return await ShareService.saveBackupToPublicDocuments(
+          bytes, autoBackupFileName);
     } catch (_) {
       return null;
     }
@@ -555,14 +609,19 @@ class BackupService {
   static Future<({String path, String location, BackupInspection inspection})?>
       findPublicAutoBackup() async {
     try {
-      final remote = await ShareService.readBackupFromPublicDocuments(autoBackupFileName);
+      final remote =
+          await ShareService.readBackupFromPublicDocuments(autoBackupFileName);
       if (remote != null && remote.bytes.isNotEmpty) {
         final tempDir = await getTemporaryDirectory();
         final tempFile = File(p.join(tempDir.path, autoBackupFileName));
         await tempFile.writeAsBytes(remote.bytes, flush: true);
         final inspection = await inspectBackup(tempFile.path);
         if (inspection.isValid) {
-          return (path: tempFile.path, location: remote.location, inspection: inspection);
+          return (
+            path: tempFile.path,
+            location: remote.location,
+            inspection: inspection
+          );
         }
       }
     } catch (_) {}
@@ -612,7 +671,8 @@ class BackupService {
 
   // ==================== ENVELOPE, CHECKSUM & KEYSTREAM HELPERS ====================
 
-  static Future<_EnvelopeReadResult> _readEnvelope(File file, {String? password}) async {
+  static Future<_EnvelopeReadResult> _readEnvelope(File file,
+      {String? password}) async {
     final bytes = await file.readAsBytes();
     final ext = p.extension(file.path).toLowerCase();
     String jsonText;
@@ -626,13 +686,16 @@ class BackupService {
         if (lower == 'backup.json' || lower.endsWith('/backup.json')) {
           backupEntry = entry;
         } else if (lower.startsWith('audio/') && entry.content is List<int>) {
-          audioEntries[entry.name] = Uint8List.fromList(entry.content as List<int>);
+          audioEntries[entry.name] =
+              Uint8List.fromList(entry.content as List<int>);
         }
       }
       if (backupEntry == null || backupEntry.content is! List<int>) {
-        return const _EnvelopeReadResult(error: 'ZIP bundle does not contain backup.json.');
+        return const _EnvelopeReadResult(
+            error: 'ZIP bundle does not contain backup.json.');
       }
-      jsonText = utf8.decode(backupEntry.content as List<int>, allowMalformed: true);
+      jsonText =
+          utf8.decode(backupEntry.content as List<int>, allowMalformed: true);
     } else {
       jsonText = utf8.decode(bytes, allowMalformed: true);
     }
@@ -660,7 +723,8 @@ class BackupService {
       final cipherB64 = decoded['cipher_b64']?.toString() ?? '';
       final expectedSum = decoded['checksum_sha256']?.toString() ?? '';
       if (saltB64.isEmpty || cipherB64.isEmpty) {
-        return const _EnvelopeReadResult(isEncrypted: true, error: 'Corrupted encrypted backup payload.');
+        return const _EnvelopeReadResult(
+            isEncrypted: true, error: 'Corrupted encrypted backup payload.');
       }
       final salt = base64Decode(saltB64);
       final cipherBytes = base64Decode(cipherB64);
@@ -678,7 +742,10 @@ class BackupService {
       }
       final inner = jsonDecode(plainStr);
       if (inner is! Map<String, dynamic> || !inner.containsKey('tables')) {
-        return const _EnvelopeReadResult(isEncrypted: true, checksumValid: false, error: 'Invalid decrypted backup payload.');
+        return const _EnvelopeReadResult(
+            isEncrypted: true,
+            checksumValid: false,
+            error: 'Invalid decrypted backup payload.');
       }
       return _EnvelopeReadResult(
         isEncrypted: true,
@@ -691,7 +758,8 @@ class BackupService {
     }
 
     if (!decoded.containsKey('tables')) {
-      return const _EnvelopeReadResult(error: 'Invalid backup: missing tables data.');
+      return const _EnvelopeReadResult(
+          error: 'Invalid backup: missing tables data.');
     }
 
     final expectedSum = decoded['checksum_sha256']?.toString();
@@ -704,7 +772,8 @@ class BackupService {
         'tables': decoded['tables'],
         'preferences': decoded['preferences'],
       };
-      final actualSum = sha256.convert(utf8.encode(jsonEncode(core))).toString();
+      final actualSum =
+          sha256.convert(utf8.encode(jsonEncode(core))).toString();
       sumOk = actualSum == expectedSum;
     }
 
@@ -720,10 +789,12 @@ class BackupService {
 
   static Uint8List _randomSalt(int length) {
     final rng = Random.secure();
-    return Uint8List.fromList(List<int>.generate(length, (_) => rng.nextInt(256)));
+    return Uint8List.fromList(
+        List<int>.generate(length, (_) => rng.nextInt(256)));
   }
 
-  static Uint8List _xorKeystream(List<int> input, String password, List<int> salt) {
+  static Uint8List _xorKeystream(
+      List<int> input, String password, List<int> salt) {
     // Derive 32-byte key via 1000 rounds of SHA-256(key || password || salt)
     List<int> key = utf8.encode(password) + salt;
     for (int i = 0; i < 1000; i++) {

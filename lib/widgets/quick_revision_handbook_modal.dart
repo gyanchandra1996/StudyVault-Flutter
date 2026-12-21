@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -16,15 +16,17 @@ class QuickRevisionHandbookModal extends StatefulWidget {
   final int initialTabIndex;
 
   const QuickRevisionHandbookModal({
-    Key? key,
+    super.key,
     this.initialTabIndex = 0,
-  }) : super(key: key);
+  });
 
   @override
-  State<QuickRevisionHandbookModal> createState() => _QuickRevisionHandbookModalState();
+  State<QuickRevisionHandbookModal> createState() =>
+      _QuickRevisionHandbookModalState();
 }
 
-class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal> with TickerProviderStateMixin {
+class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
+    with TickerProviderStateMixin {
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
   final FlashcardRepo _flashcardRepo = FlashcardRepo();
@@ -118,7 +120,8 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
     }
 
     final revisedList = prefs.getStringList('handbook_revised_items_v1') ?? [];
-    final bookmarkedList = prefs.getStringList('handbook_bookmarked_items_v1') ?? [];
+    final bookmarkedList =
+        prefs.getStringList('handbook_bookmarked_items_v1') ?? [];
     _revisedKeys
       ..clear()
       ..addAll(revisedList);
@@ -130,7 +133,8 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
     final totalTabs = _coreTabs.length + extraCustomEntries.length;
     final maxIdx = math.max(0, totalTabs - 1);
     final initialIdx = widget.initialTabIndex.clamp(0, maxIdx).toInt();
-    _tabController = TabController(length: totalTabs, vsync: this, initialIndex: initialIdx);
+    _tabController =
+        TabController(length: totalTabs, vsync: this, initialIndex: initialIdx);
     _tabController.addListener(() {
       if (!_tabController.indexIsChanging && mounted) {
         setState(() {
@@ -148,7 +152,9 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
   }
 
   List<MapEntry<String, List<Map<String, String>>>> _extraCustomTabEntries() {
-    final coreLabels = _coreTabs.map((t) => (t['label'] as String).trim().toLowerCase()).toSet();
+    final coreLabels = _coreTabs
+        .map((t) => (t['label'] as String).trim().toLowerCase())
+        .toSet();
     return _customTabs.entries
         .where((e) => !coreLabels.contains(e.key.trim().toLowerCase()))
         .toList();
@@ -156,7 +162,8 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
 
   Future<void> _saveCustomTabs() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('revision_handbook_custom_tabs_v2', jsonEncode(_customTabs));
+    await prefs.setString(
+        'revision_handbook_custom_tabs_v2', jsonEncode(_customTabs));
   }
 
   Future<void> _toggleRevised(String itemKey) async {
@@ -168,7 +175,8 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
       }
     });
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList('handbook_revised_items_v1', _revisedKeys.toList());
+    await prefs.setStringList(
+        'handbook_revised_items_v1', _revisedKeys.toList());
   }
 
   Future<void> _toggleBookmark(String itemKey) async {
@@ -180,11 +188,15 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
       }
     });
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList('handbook_bookmarked_items_v1', _bookmarkedKeys.toList());
+    await prefs.setStringList(
+        'handbook_bookmarked_items_v1', _bookmarkedKeys.toList());
   }
 
-  Future<void> _saveItemToFlashcards(String subject, String title, String desc) async {
-    final isHi = Provider.of<SettingsProvider>(context, listen: false).appLocaleCode == 'hi';
+  Future<void> _saveItemToFlashcards(
+      String subject, String title, String desc) async {
+    final isHi =
+        Provider.of<SettingsProvider>(context, listen: false).appLocaleCode ==
+            'hi';
     await _flashcardRepo.addFlashcard(
       question: '$subject: $title',
       answer: desc,
@@ -241,7 +253,9 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
   }
 
   void _showAddNewTabDialog() {
-    final isHi = Provider.of<SettingsProvider>(context, listen: false).appLocaleCode == 'hi';
+    final isHi =
+        Provider.of<SettingsProvider>(context, listen: false).appLocaleCode ==
+            'hi';
     final tabNameController = TextEditingController();
     final firstCardTitleController = TextEditingController();
     final firstCardDescController = TextEditingController();
@@ -257,7 +271,8 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
             Expanded(
               child: Text(
                 isHi ? 'नया हैंडबुक टैब जोड़ें' : 'Add New Handbook Tab',
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                style:
+                    const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
             ),
           ],
@@ -278,23 +293,31 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                 controller: tabNameController,
                 autofocus: true,
                 decoration: InputDecoration(
-                  labelText: isHi ? 'टैब / विषय का नाम *' : 'Tab / Subject Name *',
-                  hintText: isHi ? 'जैसे: अर्थशास्त्र, भूगोल, कंप्यूटर' : 'e.g. Economics, Geography, Computer Awareness',
+                  labelText:
+                      isHi ? 'टैब / विषय का नाम *' : 'Tab / Subject Name *',
+                  hintText: isHi
+                      ? 'जैसे: अर्थशास्त्र, भूगोल, कंप्यूटर'
+                      : 'e.g. Economics, Geography, Computer Awareness',
                   border: const OutlineInputBorder(),
                   isDense: true,
                 ),
               ),
               const SizedBox(height: 12),
               Text(
-                isHi ? 'पहला रिविज़न नोट (वैकल्पिक):' : 'First Revision Note (Optional):',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                isHi
+                    ? 'पहला रिविज़न नोट (वैकल्पिक):'
+                    : 'First Revision Note (Optional):',
+                style:
+                    const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 6),
               TextField(
                 controller: firstCardTitleController,
                 decoration: InputDecoration(
                   labelText: isHi ? 'नोट शीर्षक / शब्द' : 'Note Title / Term',
-                  hintText: isHi ? 'जैसे: रेपो रेट बनाम रिवर्स रेपो' : 'e.g. Repo Rate vs Reverse Repo',
+                  hintText: isHi
+                      ? 'जैसे: रेपो रेट बनाम रिवर्स रेपो'
+                      : 'e.g. Repo Rate vs Reverse Repo',
                   border: const OutlineInputBorder(),
                   isDense: true,
                 ),
@@ -304,8 +327,12 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                 controller: firstCardDescController,
                 maxLines: 2,
                 decoration: InputDecoration(
-                  labelText: isHi ? 'मुख्य सारांश / व्याख्या' : 'Key Summary / Explanation',
-                  hintText: isHi ? 'मुख्य सूत्र या बिंदु लिखें...' : 'e.g. Repo Rate is the rate at which RBI lends...',
+                  labelText: isHi
+                      ? 'मुख्य सारांश / व्याख्या'
+                      : 'Key Summary / Explanation',
+                  hintText: isHi
+                      ? 'मुख्य सूत्र या बिंदु लिखें...'
+                      : 'e.g. Repo Rate is the rate at which RBI lends...',
                   border: const OutlineInputBorder(),
                   isDense: true,
                 ),
@@ -314,7 +341,9 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(isHi ? 'रद्द करें' : 'Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(isHi ? 'रद्द करें' : 'Cancel')),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.amber.shade900,
@@ -323,13 +352,18 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
             onPressed: () {
               final tabName = tabNameController.text.trim();
               if (tabName.isNotEmpty) {
-                final coreNames = _coreTabs.map((t) => t['label'].toString().toLowerCase()).toList();
-                if (_customTabs.keys.any((k) => k.toLowerCase() == tabName.toLowerCase()) ||
+                final coreNames = _coreTabs
+                    .map((t) => t['label'].toString().toLowerCase())
+                    .toList();
+                if (_customTabs.keys
+                        .any((k) => k.toLowerCase() == tabName.toLowerCase()) ||
                     coreNames.contains(tabName.toLowerCase())) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(
-                        isHi ? 'इस नाम का टैब पहले से मौजूद है!' : 'A tab with this name already exists!',
+                        isHi
+                            ? 'इस नाम का टैब पहले से मौजूद है!'
+                            : 'A tab with this name already exists!',
                       ),
                     ),
                   );
@@ -342,7 +376,9 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                 if (cardTitle.isNotEmpty) {
                   items.add({
                     'title': cardTitle,
-                    'desc': cardDesc.isNotEmpty ? cardDesc : 'High-yield revision concept.',
+                    'desc': cardDesc.isNotEmpty
+                        ? cardDesc
+                        : 'High-yield revision concept.',
                   });
                 }
 
@@ -350,7 +386,8 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
 
                 setState(() {
                   _customTabs[tabName] = items;
-                  final totalTabs = _coreTabs.length + _extraCustomTabEntries().length;
+                  final totalTabs =
+                      _coreTabs.length + _extraCustomTabEntries().length;
                   _tabController = TabController(
                     length: totalTabs,
                     vsync: this,
@@ -380,7 +417,9 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
   }
 
   void _showAddNoteDialog(String activeTabName) {
-    final isHi = Provider.of<SettingsProvider>(context, listen: false).appLocaleCode == 'hi';
+    final isHi =
+        Provider.of<SettingsProvider>(context, listen: false).appLocaleCode ==
+            'hi';
     final titleController = TextEditingController();
     final descController = TextEditingController();
 
@@ -389,7 +428,9 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
-          isHi ? '$activeTabName में सूत्र / नोट जोड़ें' : 'Add Formula / Note to $activeTabName',
+          isHi
+              ? '$activeTabName में सूत्र / नोट जोड़ें'
+              : 'Add Formula / Note to $activeTabName',
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
         ),
         content: Column(
@@ -400,7 +441,9 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
               autofocus: true,
               decoration: InputDecoration(
                 labelText: isHi ? 'विषय / मुख्य शब्द *' : 'Topic / Key Term *',
-                hintText: isHi ? 'जैसे: बर्नौली सिद्धांत, GDP' : 'e.g. Bernoulli Principle, GDP Deflator',
+                hintText: isHi
+                    ? 'जैसे: बर्नौली सिद्धांत, GDP'
+                    : 'e.g. Bernoulli Principle, GDP Deflator',
                 border: const OutlineInputBorder(),
                 isDense: true,
               ),
@@ -410,8 +453,12 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
               controller: descController,
               maxLines: 3,
               decoration: InputDecoration(
-                labelText: isHi ? 'रिविज़न सूत्र / तथ्य / नोट्स *' : 'Revision Formula / Fact / Notes *',
-                hintText: isHi ? 'मुख्य सूत्र, परिभाषा या परीक्षा बिंदु...' : 'Key formula, definition or exam points...',
+                labelText: isHi
+                    ? 'रिविज़न सूत्र / तथ्य / नोट्स *'
+                    : 'Revision Formula / Fact / Notes *',
+                hintText: isHi
+                    ? 'मुख्य सूत्र, परिभाषा या परीक्षा बिंदु...'
+                    : 'Key formula, definition or exam points...',
                 border: const OutlineInputBorder(),
                 isDense: true,
               ),
@@ -419,7 +466,9 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(isHi ? 'रद्द करें' : 'Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(isHi ? 'रद्द करें' : 'Cancel')),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.amber.shade900,
@@ -440,7 +489,9 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(
-                      isHi ? '"$activeTabName" में बिंदु जुड़ गया!' : 'Point added to "$activeTabName"!',
+                      isHi
+                          ? '"$activeTabName" में बिंदु जुड़ गया!'
+                          : 'Point added to "$activeTabName"!',
                     ),
                     backgroundColor: Colors.amber.shade900,
                     duration: const Duration(seconds: 2),
@@ -456,7 +507,9 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
   }
 
   void _deleteCustomTab(String tabName) {
-    final isHi = Provider.of<SettingsProvider>(context, listen: false).appLocaleCode == 'hi';
+    final isHi =
+        Provider.of<SettingsProvider>(context, listen: false).appLocaleCode ==
+            'hi';
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -467,16 +520,21 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
               : 'This will delete all revision notes saved under this tab.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(isHi ? 'रद्द करें' : 'Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(isHi ? 'रद्द करें' : 'Cancel')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red, foregroundColor: Colors.white),
             onPressed: () {
               Navigator.pop(ctx);
               _tabController.dispose();
               setState(() {
                 _customTabs.remove(tabName);
-                final totalTabs = _coreTabs.length + _extraCustomTabEntries().length;
-                _tabController = TabController(length: totalTabs, vsync: this, initialIndex: 0);
+                final totalTabs =
+                    _coreTabs.length + _extraCustomTabEntries().length;
+                _tabController = TabController(
+                    length: totalTabs, vsync: this, initialIndex: 0);
               });
               _saveCustomTabs();
             },
@@ -521,11 +579,13 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
     final extraCustomEntries = _extraCustomTabEntries();
     final totalCount = _totalTopicCount();
     final revisedCount = _revisedKeys.length.clamp(0, totalCount);
-    final progressRatio = totalCount > 0 ? (revisedCount / totalCount).clamp(0.0, 1.0) : 0.0;
+    final progressRatio =
+        totalCount > 0 ? (revisedCount / totalCount).clamp(0.0, 1.0) : 0.0;
     final topPad = MediaQuery.of(context).padding.top;
 
     return Scaffold(
-      backgroundColor: isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
+      backgroundColor:
+          isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
       body: Column(
         children: [
           // Purple-Lavender Header matching Reference Image
@@ -554,10 +614,16 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                           color: isDark ? AppDesign.cardDark : Colors.white,
                           shape: BoxShape.circle,
                           boxShadow: [
-                            BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 6),
+                            BoxShadow(
+                                color: Colors.black.withOpacity(0.05),
+                                blurRadius: 6),
                           ],
                         ),
-                        child: Icon(Icons.arrow_back_rounded, size: 18, color: isDark ? Colors.white : AppDesign.textPrimaryLight),
+                        child: Icon(Icons.arrow_back_rounded,
+                            size: 18,
+                            color: isDark
+                                ? Colors.white
+                                : AppDesign.textPrimaryLight),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -567,7 +633,8 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                         color: AppDesign.primary,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(Icons.auto_stories_rounded, color: Colors.white, size: 19),
+                      child: const Icon(Icons.auto_stories_rounded,
+                          color: Colors.white, size: 19),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -575,10 +642,13 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            isHi ? 'परीक्षा रिविज़न एवं हैंडबुक' : 'Exam Revision & Handbook',
+                            isHi
+                                ? 'परीक्षा रिविज़न एवं हैंडबुक'
+                                : 'Exam Revision & Handbook',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: AppDesign.appTitle(isDark).copyWith(fontSize: 15.0),
+                            style: AppDesign.appTitle(isDark)
+                                .copyWith(fontSize: 15.0),
                           ),
                           Text(
                             isHi
@@ -586,7 +656,8 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                                 : 'Interactive Formulas, Rules, Active Recall & Progress',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: AppDesign.textSecondary, fontSize: 10),
+                            style: const TextStyle(
+                                color: AppDesign.textSecondary, fontSize: 10),
                           ),
                         ],
                       ),
@@ -597,11 +668,13 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                       onTap: () => settings.setAppLocale(isHi ? 'en' : 'hi'),
                       borderRadius: BorderRadius.circular(16),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 7, vertical: 6),
                         decoration: BoxDecoration(
                           color: isDark ? AppDesign.cardDark : Colors.white,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: AppDesign.primary.withOpacity(0.28)),
+                          border: Border.all(
+                              color: AppDesign.primary.withOpacity(0.28)),
                         ),
                         child: Text(
                           isHi ? 'हिं' : 'EN',
@@ -624,16 +697,22 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                       },
                       borderRadius: BorderRadius.circular(18),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 7),
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(colors: [AppDesign.primary, AppDesign.primaryLight]),
+                          gradient: const LinearGradient(colors: [
+                            AppDesign.primary,
+                            AppDesign.primaryLight
+                          ]),
                           borderRadius: BorderRadius.circular(18),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
-                              _isRecallMode ? Icons.list_alt_rounded : Icons.bolt_rounded,
+                              _isRecallMode
+                                  ? Icons.list_alt_rounded
+                                  : Icons.bolt_rounded,
                               size: 14,
                               color: Colors.amberAccent,
                             ),
@@ -642,7 +721,10 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                               _isRecallMode
                                   ? (isHi ? 'सूची' : 'List')
                                   : (isHi ? 'रिकॉल' : 'Flash Recall'),
-                              style: const TextStyle(fontSize: 10.8, fontWeight: FontWeight.w700, color: Colors.white),
+                              style: const TextStyle(
+                                  fontSize: 10.8,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white),
                             ),
                           ],
                         ),
@@ -653,9 +735,11 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                 const SizedBox(height: 10),
                 // Purple Gradient Revision Progress Strip
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(colors: [AppDesign.primary, AppDesign.primaryLight]),
+                    gradient: const LinearGradient(
+                        colors: [AppDesign.primary, AppDesign.primaryLight]),
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Row(
@@ -667,7 +751,8 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                             value: progressRatio,
                             minHeight: 7,
                             backgroundColor: Colors.white.withOpacity(0.25),
-                            valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                            valueColor: const AlwaysStoppedAnimation<Color>(
+                                Colors.white),
                           ),
                         ),
                       ),
@@ -676,7 +761,10 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                         isHi
                             ? '$revisedCount/$totalCount संशोधित (${(progressRatio * 100).round()}%)'
                             : '$revisedCount/$totalCount Revised (${(progressRatio * 100).round()}%)',
-                        style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w700),
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700),
                       ),
                     ],
                   ),
@@ -702,7 +790,8 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                       ..._coreTabs.map((t) {
                         final id = t['id'] as String;
                         final displayLabel = isHi
-                            ? (HandbookHiData.tabLabels[id] ?? t['label'] as String)
+                            ? (HandbookHiData.tabLabels[id] ??
+                                t['label'] as String)
                             : t['label'] as String;
                         return Tab(
                           child: Row(
@@ -710,7 +799,10 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                             children: [
                               Icon(t['icon'] as IconData, size: 15),
                               const SizedBox(width: 5),
-                              Text(displayLabel, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                              Text(displayLabel,
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 12)),
                             ],
                           ),
                         );
@@ -719,9 +811,13 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.folder_special_outlined, size: 15),
+                                const Icon(Icons.folder_special_outlined,
+                                    size: 15),
                                 const SizedBox(width: 5),
-                                Text(e.key, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                                Text(e.key,
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 12)),
                               ],
                             ),
                           )),
@@ -730,121 +826,141 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                 ),
                 if (settings.canManageFolders)
                   IconButton(
-                    icon: const Icon(Icons.add_circle, color: AppDesign.primary),
-                    tooltip: isHi ? 'नया विषय टैब जोड़ें' : 'Add Custom Subject Tab',
+                    icon:
+                        const Icon(Icons.add_circle, color: AppDesign.primary),
+                    tooltip:
+                        isHi ? 'नया विषय टैब जोड़ें' : 'Add Custom Subject Tab',
                     onPressed: _showAddNewTabDialog,
                   ),
               ],
             ),
           ),
 
-            // Search Bar + Filter Pills + Quick Add Button
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _searchController,
-                          decoration: InputDecoration(
-                            hintText: isHi
-                                ? 'सूत्र, नियम, व्याकरण या तथ्य खोजें...'
-                                : 'Search formula, rule, grammar or fact...',
-                            prefixIcon: const Icon(Icons.search, size: 20),
-                            suffixIcon: _searchQuery.isNotEmpty
-                                ? IconButton(
-                                    icon: const Icon(Icons.clear, size: 16),
-                                    onPressed: () => setState(() {
-                                      _searchController.clear();
-                                      _searchQuery = '';
-                                    }),
-                                  )
-                                : null,
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                            isDense: true,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                          ),
-                          onChanged: (val) => setState(() => _searchQuery = val.trim().toLowerCase()),
+          // Search Bar + Filter Pills + Quick Add Button
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _searchController,
+                        decoration: InputDecoration(
+                          hintText: isHi
+                              ? 'सूत्र, नियम, व्याकरण या तथ्य खोजें...'
+                              : 'Search formula, rule, grammar or fact...',
+                          prefixIcon: const Icon(Icons.search, size: 20),
+                          suffixIcon: _searchQuery.isNotEmpty
+                              ? IconButton(
+                                  icon: const Icon(Icons.clear, size: 16),
+                                  onPressed: () => setState(() {
+                                    _searchController.clear();
+                                    _searchQuery = '';
+                                  }),
+                                )
+                              : null,
+                          border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10)),
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 8),
                         ),
+                        onChanged: (val) => setState(
+                            () => _searchQuery = val.trim().toLowerCase()),
                       ),
-                      if (settings.canEdit) ...[
-                        const SizedBox(width: 8),
-                        OutlinedButton.icon(
-                          icon: const Icon(Icons.add, size: 15),
-                          label: Text(isHi ? 'नोट जोड़ें' : 'Add Note', style: const TextStyle(fontSize: 12)),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.deepOrange.shade800,
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                          ),
-                          onPressed: () => _showAddNoteDialog(_getActiveTabName()),
+                    ),
+                    if (settings.canEdit) ...[
+                      const SizedBox(width: 8),
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.add, size: 15),
+                        label: Text(isHi ? 'नोट जोड़ें' : 'Add Note',
+                            style: const TextStyle(fontSize: 12)),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.deepOrange.shade800,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 8),
                         ),
-                      ],
+                        onPressed: () =>
+                            _showAddNoteDialog(_getActiveTabName()),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 8),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      _buildFilterChip('all', isHi ? 'सभी विषय' : 'All Topics',
+                          Icons.apps, isDark),
+                      const SizedBox(width: 6),
+                      _buildFilterChip('to_revise', isHi ? 'बाकी' : 'To Revise',
+                          Icons.pending_actions, isDark),
+                      const SizedBox(width: 6),
+                      _buildFilterChip(
+                          'revised',
+                          isHi ? 'संशोधित ✓' : 'Revised ✓',
+                          Icons.check_circle_outline,
+                          isDark),
+                      const SizedBox(width: 6),
+                      _buildFilterChip(
+                          'bookmarked',
+                          isHi ? 'बुकमार्क ★' : 'Bookmarked ★',
+                          Icons.star_outline,
+                          isDark),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        _buildFilterChip('all', isHi ? 'सभी विषय' : 'All Topics', Icons.apps, isDark),
-                        const SizedBox(width: 6),
-                        _buildFilterChip('to_revise', isHi ? 'बाकी' : 'To Revise', Icons.pending_actions, isDark),
-                        const SizedBox(width: 6),
-                        _buildFilterChip('revised', isHi ? 'संशोधित ✓' : 'Revised ✓', Icons.check_circle_outline, isDark),
-                        const SizedBox(width: 6),
-                        _buildFilterChip('bookmarked', isHi ? 'बुकमार्क ★' : 'Bookmarked ★', Icons.star_outline, isDark),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
+          ),
 
-            // Tab Views
-            Expanded(
-              child: TabBarView(
-                controller: _tabController,
-                children: [
-                  ..._coreTabs.map((t) {
-                    final id = t['id'] as String;
-                    final label = t['label'] as String;
-                    final displayLabel = isHi ? (HandbookHiData.tabLabels[id] ?? label) : label;
-                    final displaySubtitle = isHi
-                        ? (HandbookHiData.tabSubtitles[id] ?? t['subtitle'] as String)
-                        : t['subtitle'] as String;
-                    final combined = [
-                      ...(t['data'] as List<Map<String, String>>),
-                      ..._matchingCustomForCore(label),
-                    ];
-                    return _buildTabContent(
-                      tabId: id,
-                      tabLabel: label,
-                      displayTabLabel: displayLabel,
-                      items: combined,
-                      subtitle: displaySubtitle,
+          // Tab Views
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
+              children: [
+                ..._coreTabs.map((t) {
+                  final id = t['id'] as String;
+                  final label = t['label'] as String;
+                  final displayLabel =
+                      isHi ? (HandbookHiData.tabLabels[id] ?? label) : label;
+                  final displaySubtitle = isHi
+                      ? (HandbookHiData.tabSubtitles[id] ??
+                          t['subtitle'] as String)
+                      : t['subtitle'] as String;
+                  final combined = [
+                    ...(t['data'] as List<Map<String, String>>),
+                    ..._matchingCustomForCore(label),
+                  ];
+                  return _buildTabContent(
+                    tabId: id,
+                    tabLabel: label,
+                    displayTabLabel: displayLabel,
+                    items: combined,
+                    subtitle: displaySubtitle,
+                    settings: settings,
+                    isCustomTab: false,
+                    isHi: isHi,
+                  );
+                }),
+                ...extraCustomEntries.map((e) => _buildTabContent(
+                      tabId: 'custom',
+                      tabLabel: e.key,
+                      displayTabLabel: e.key,
+                      items: e.value,
+                      subtitle: isHi
+                          ? 'कस्टम विषय (${e.value.length} बिंदु)'
+                          : 'Custom Subject (${e.value.length} items)',
                       settings: settings,
-                      isCustomTab: false,
+                      isCustomTab: true,
                       isHi: isHi,
-                    );
-                  }),
-                  ...extraCustomEntries.map((e) => _buildTabContent(
-                        tabId: 'custom',
-                        tabLabel: e.key,
-                        displayTabLabel: e.key,
-                        items: e.value,
-                        subtitle: isHi
-                            ? 'कस्टम विषय (${e.value.length} बिंदु)'
-                            : 'Custom Subject (${e.value.length} items)',
-                        settings: settings,
-                        isCustomTab: true,
-                        isHi: isHi,
-                      )),
-                ],
-              ),
+                    )),
+              ],
             ),
-          ],
+          ),
+        ],
       ),
     );
   }
@@ -862,7 +978,9 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w600,
-          color: selected ? Colors.white : (isDark ? Colors.white70 : Colors.black87),
+          color: selected
+              ? Colors.white
+              : (isDark ? Colors.white70 : Colors.black87),
         ),
       ),
       selected: selected,
@@ -903,8 +1021,12 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
         }
       }
       if (_filterMode == 'revised' && !_revisedKeys.contains(key)) return false;
-      if (_filterMode == 'to_revise' && _revisedKeys.contains(key)) return false;
-      if (_filterMode == 'bookmarked' && !_bookmarkedKeys.contains(key)) return false;
+      if (_filterMode == 'to_revise' && _revisedKeys.contains(key)) {
+        return false;
+      }
+      if (_filterMode == 'bookmarked' && !_bookmarkedKeys.contains(key)) {
+        return false;
+      }
       return true;
     }).toList();
 
@@ -914,45 +1036,67 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
         Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-          color: isDark ? Colors.deepOrange.withOpacity(0.12) : Colors.amber.shade50.withOpacity(0.65),
+          color: isDark
+              ? Colors.deepOrange.withOpacity(0.12)
+              : Colors.amber.shade50.withOpacity(0.65),
           child: Row(
             children: [
-              Icon(Icons.auto_awesome, size: 14, color: Colors.deepOrange.shade700),
+              Icon(Icons.auto_awesome,
+                  size: 14, color: Colors.deepOrange.shade700),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.deepOrange.shade800),
+                  style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.deepOrange.shade800),
                 ),
               ),
               Text(
                 isHi ? '${filtered.length} विषय' : '${filtered.length} topics',
-                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: isDark ? Colors.white60 : Colors.grey.shade700),
+                style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? Colors.white60 : Colors.grey.shade700),
               ),
               const SizedBox(width: 6),
               InkWell(
-                onTap: () => setState(() => _noteFontSize = (_noteFontSize - 1).clamp(11.5, 18.0)),
+                onTap: () => setState(() =>
+                    _noteFontSize = (_noteFontSize - 1).clamp(11.5, 18.0)),
                 borderRadius: BorderRadius.circular(6),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                  child: Text('A-', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.deepOrange.shade800)),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                  child: Text('A-',
+                      style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.deepOrange.shade800)),
                 ),
               ),
               InkWell(
-                onTap: () => setState(() => _noteFontSize = (_noteFontSize + 1).clamp(11.5, 18.0)),
+                onTap: () => setState(() =>
+                    _noteFontSize = (_noteFontSize + 1).clamp(11.5, 18.0)),
                 borderRadius: BorderRadius.circular(6),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                  child: Text('A+', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.deepOrange.shade800)),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                  child: Text('A+',
+                      style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.deepOrange.shade800)),
                 ),
               ),
               if (isCustomTab && settings.canDelete) ...[
                 const SizedBox(width: 6),
                 InkWell(
                   onTap: () => _deleteCustomTab(tabLabel),
-                  child: const Icon(Icons.delete_outline, size: 16, color: Colors.red),
+                  child: const Icon(Icons.delete_outline,
+                      size: 16, color: Colors.red),
                 ),
               ],
             ],
@@ -967,7 +1111,8 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.menu_book_outlined, size: 42, color: Colors.grey.shade400),
+                        Icon(Icons.menu_book_outlined,
+                            size: 42, color: Colors.grey.shade400),
                         const SizedBox(height: 8),
                         Text(
                           isHi
@@ -981,8 +1126,10 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                   ),
                 )
               : (_isRecallMode
-                  ? _buildFlashRecallView(tabId, tabLabel, displayTabLabel, filtered, isDark, isHi)
-                  : _buildInteractiveListView(tabId, tabLabel, filtered, settings, isCustomTab, isDark, isHi)),
+                  ? _buildFlashRecallView(
+                      tabId, tabLabel, displayTabLabel, filtered, isDark, isHi)
+                  : _buildInteractiveListView(tabId, tabLabel, filtered,
+                      settings, isCustomTab, isDark, isHi)),
         ),
       ],
     );
@@ -1001,7 +1148,8 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
     final canonicalTitle = item['title'] ?? '';
     final canonicalDesc = item['desc'] ?? '';
     final title = HandbookHiData.translateTitle(tabId, canonicalTitle, isHi);
-    final desc = HandbookHiData.translateDesc(tabId, canonicalTitle, canonicalDesc, isHi);
+    final desc = HandbookHiData.translateDesc(
+        tabId, canonicalTitle, canonicalDesc, isHi);
     final key = _itemKey(tabLabel, canonicalTitle);
     final isRevised = _revisedKeys.contains(key);
     final isBookmarked = _bookmarkedKeys.contains(key);
@@ -1017,11 +1165,15 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                 isHi
                     ? 'रिकॉल कार्ड ${safeIdx + 1} / ${filtered.length}'
                     : 'Active Recall Card ${safeIdx + 1} of ${filtered.length}',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey),
+                style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.grey),
               ),
               TextButton.icon(
                 icon: const Icon(Icons.shuffle, size: 15),
-                label: Text(isHi ? 'रैंडम' : 'Random', style: const TextStyle(fontSize: 12)),
+                label: Text(isHi ? 'रैंडम' : 'Random',
+                    style: const TextStyle(fontSize: 12)),
                 onPressed: () {
                   if (filtered.length <= 1) return;
                   setState(() {
@@ -1034,7 +1186,8 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
           ),
           Expanded(
             child: InkWell(
-              onTap: () => setState(() => _isAnswerRevealed = !_isAnswerRevealed),
+              onTap: () =>
+                  setState(() => _isAnswerRevealed = !_isAnswerRevealed),
               borderRadius: BorderRadius.circular(18),
               child: Container(
                 width: double.infinity,
@@ -1049,7 +1202,10 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                     width: 1.5,
                   ),
                   boxShadow: [
-                    BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 4)),
+                    BoxShadow(
+                        color: Colors.black.withOpacity(0.05),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4)),
                   ],
                 ),
                 child: Column(
@@ -1058,14 +1214,18 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                     Row(
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
                             color: Colors.deepOrange.withOpacity(0.12),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
                             displayTabLabel,
-                            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.deepOrange.shade800),
+                            style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.deepOrange.shade800),
                           ),
                         ),
                         const Spacer(),
@@ -1102,19 +1262,27 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.touch_app_rounded, size: 38, color: Colors.deepOrange.withOpacity(0.65)),
+                                  Icon(Icons.touch_app_rounded,
+                                      size: 38,
+                                      color:
+                                          Colors.deepOrange.withOpacity(0.65)),
                                   const SizedBox(height: 8),
                                   Text(
                                     isHi
                                         ? 'पहले सूत्र / मुख्य बिंदु याद करने का प्रयास करें!'
                                         : 'Try recalling the formula / key points first!',
                                     textAlign: TextAlign.center,
-                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 13),
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    isHi ? 'उत्तर देखने के लिए कार्ड पर टैप करें' : 'Tap anywhere on this card to reveal',
-                                    style: const TextStyle(fontSize: 11.5, color: Colors.grey),
+                                    isHi
+                                        ? 'उत्तर देखने के लिए कार्ड पर टैप करें'
+                                        : 'Tap anywhere on this card to reveal',
+                                    style: const TextStyle(
+                                        fontSize: 11.5, color: Colors.grey),
                                   ),
                                 ],
                               ),
@@ -1141,11 +1309,13 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
               Expanded(
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: isRevised ? Colors.green : Colors.deepOrange.shade700,
+                    backgroundColor:
+                        isRevised ? Colors.green : Colors.deepOrange.shade700,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 11),
                   ),
-                  icon: Icon(isRevised ? Icons.check_circle : Icons.task_alt, size: 18),
+                  icon: Icon(isRevised ? Icons.check_circle : Icons.task_alt,
+                      size: 18),
                   label: Text(
                     isRevised
                         ? (isHi ? 'संशोधित ✓' : 'Revised ✓')
@@ -1166,7 +1336,8 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
               OutlinedButton.icon(
                 icon: const Icon(Icons.style, size: 16),
                 label: Text(isHi ? '+ कार्ड' : '+ Card'),
-                onPressed: () => _saveItemToFlashcards(displayTabLabel, title, desc),
+                onPressed: () =>
+                    _saveItemToFlashcards(displayTabLabel, title, desc),
               ),
               const SizedBox(width: 6),
               IconButton.outlined(
@@ -1202,12 +1373,16 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
         final it = filtered[idx].value;
         final canonicalTitle = it['title'] ?? '';
         final canonicalDesc = it['desc'] ?? '';
-        final title = HandbookHiData.translateTitle(tabId, canonicalTitle, isHi);
-        final desc = HandbookHiData.translateDesc(tabId, canonicalTitle, canonicalDesc, isHi);
+        final title =
+            HandbookHiData.translateTitle(tabId, canonicalTitle, isHi);
+        final desc = HandbookHiData.translateDesc(
+            tabId, canonicalTitle, canonicalDesc, isHi);
         final key = _itemKey(tabLabel, canonicalTitle);
         final isRevised = _revisedKeys.contains(key);
         final isBookmarked = _bookmarkedKeys.contains(key);
-        final isExpanded = _searchQuery.isNotEmpty || _expandedCardKeys.contains(key) || idx == 0;
+        final isExpanded = _searchQuery.isNotEmpty ||
+            _expandedCardKeys.contains(key) ||
+            idx == 0;
         final isSpeaking = _speakingKey == key;
 
         return Container(
@@ -1218,7 +1393,9 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                   ? Colors.green.withOpacity(0.45)
                   : (isBookmarked
                       ? Colors.amber.withOpacity(0.5)
-                      : (isDark ? Colors.white.withOpacity(0.08) : AppDesign.borderLight)),
+                      : (isDark
+                          ? Colors.white.withOpacity(0.08)
+                          : AppDesign.borderLight)),
               width: 0.9,
             ),
           ),
@@ -1242,15 +1419,20 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Icon(
-                        isRevised ? Icons.check_circle : Icons.menu_book_rounded,
+                        isRevised
+                            ? Icons.check_circle
+                            : Icons.menu_book_rounded,
                         size: 18,
-                        color: isRevised ? AppDesign.greenAccent : AppDesign.primary,
+                        color: isRevised
+                            ? AppDesign.greenAccent
+                            : AppDesign.primary,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           title,
-                          style: AppDesign.cardTitle(isDark).copyWith(fontSize: 13.5),
+                          style: AppDesign.cardTitle(isDark)
+                              .copyWith(fontSize: 13.5),
                         ),
                       ),
                       InkWell(
@@ -1286,28 +1468,39 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                           onTap: () => _toggleRevised(key),
                           borderRadius: BorderRadius.circular(8),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
-                              color: isRevised ? Colors.green.withOpacity(0.14) : Colors.grey.withOpacity(0.1),
+                              color: isRevised
+                                  ? Colors.green.withOpacity(0.14)
+                                  : Colors.grey.withOpacity(0.1),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
-                                  isRevised ? Icons.check_circle : Icons.check_circle_outline,
+                                  isRevised
+                                      ? Icons.check_circle
+                                      : Icons.check_circle_outline,
                                   size: 14,
-                                  color: isRevised ? Colors.green : Colors.grey.shade700,
+                                  color: isRevised
+                                      ? Colors.green
+                                      : Colors.grey.shade700,
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
                                   isRevised
                                       ? (isHi ? 'संशोधित' : 'Revised')
-                                      : (isHi ? 'संशोधित करें' : 'Mark Revised'),
+                                      : (isHi
+                                          ? 'संशोधित करें'
+                                          : 'Mark Revised'),
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
-                                    color: isRevised ? Colors.green.shade800 : Colors.grey.shade700,
+                                    color: isRevised
+                                        ? Colors.green.shade800
+                                        : Colors.grey.shade700,
                                   ),
                                 ),
                               ],
@@ -1324,12 +1517,16 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                               VoiceService.instance.speak(
                                 '$title. $desc',
                                 speechRate: settings.ttsSpeechRate,
-                                preferredLocale: settings.ttsPreferredLocale.isNotEmpty
-                                    ? settings.ttsPreferredLocale
-                                    : (isHi ? 'hi-IN' : 'en-IN'),
-                                preferredVoiceName: settings.ttsPreferredVoiceName,
+                                preferredLocale:
+                                    settings.ttsPreferredLocale.isNotEmpty
+                                        ? settings.ttsPreferredLocale
+                                        : (isHi ? 'hi-IN' : 'en-IN'),
+                                preferredVoiceName:
+                                    settings.ttsPreferredVoiceName,
                                 onStatusChange: (speaking) {
-                                  if (mounted && !speaking && _speakingKey == key) {
+                                  if (mounted &&
+                                      !speaking &&
+                                      _speakingKey == key) {
                                     setState(() => _speakingKey = null);
                                   }
                                 },
@@ -1338,16 +1535,20 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                           },
                           borderRadius: BorderRadius.circular(8),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
-                              color: (isSpeaking ? Colors.red : Colors.teal).withOpacity(0.1),
+                              color: (isSpeaking ? Colors.red : Colors.teal)
+                                  .withOpacity(0.1),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
-                                  isSpeaking ? Icons.stop : Icons.volume_up_outlined,
+                                  isSpeaking
+                                      ? Icons.stop
+                                      : Icons.volume_up_outlined,
                                   size: 14,
                                   color: isSpeaking ? Colors.red : Colors.teal,
                                 ),
@@ -1359,7 +1560,8 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
-                                    color: isSpeaking ? Colors.red : Colors.teal,
+                                    color:
+                                        isSpeaking ? Colors.red : Colors.teal,
                                   ),
                                 ),
                               ],
@@ -1367,10 +1569,12 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                           ),
                         ),
                         InkWell(
-                          onTap: () => _saveItemToFlashcards(tabLabel, title, desc),
+                          onTap: () =>
+                              _saveItemToFlashcards(tabLabel, title, desc),
                           borderRadius: BorderRadius.circular(8),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
                               color: AppDesign.primaryLight.withOpacity(0.1),
                               borderRadius: BorderRadius.circular(8),
@@ -1378,11 +1582,15 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.style_outlined, size: 14, color: AppDesign.primaryLight),
+                                const Icon(Icons.style_outlined,
+                                    size: 14, color: AppDesign.primaryLight),
                                 const SizedBox(width: 4),
                                 Text(
                                   isHi ? '+ फ्लैशकार्ड' : '+ Flashcard',
-                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppDesign.primaryLight),
+                                  style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppDesign.primaryLight),
                                 ),
                               ],
                             ),
@@ -1390,17 +1598,21 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                         ),
                         InkWell(
                           onTap: () {
-                            Clipboard.setData(ClipboardData(text: '$title\n\n$desc'));
+                            Clipboard.setData(
+                                ClipboardData(text: '$title\n\n$desc'));
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text(isHi ? 'क्लिपबोर्ड पर कॉपी हो गया!' : 'Copied to clipboard!'),
+                                content: Text(isHi
+                                    ? 'क्लिपबोर्ड पर कॉपी हो गया!'
+                                    : 'Copied to clipboard!'),
                                 duration: const Duration(seconds: 1),
                               ),
                             );
                           },
                           borderRadius: BorderRadius.circular(8),
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
                               color: AppDesign.textSecondary.withOpacity(0.1),
                               borderRadius: BorderRadius.circular(8),
@@ -1408,19 +1620,25 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.copy_rounded, size: 14, color: AppDesign.textSecondary),
+                                const Icon(Icons.copy_rounded,
+                                    size: 14, color: AppDesign.textSecondary),
                                 const SizedBox(width: 4),
-                                Text(isHi ? 'कॉपी' : 'Copy', style: const TextStyle(fontSize: 11, color: AppDesign.textSecondary)),
+                                Text(isHi ? 'कॉपी' : 'Copy',
+                                    style: const TextStyle(
+                                        fontSize: 11,
+                                        color: AppDesign.textSecondary)),
                               ],
                             ),
                           ),
                         ),
                         if (isCustomTab && settings.canDelete)
                           InkWell(
-                            onTap: () => _deleteCustomNote(tabLabel, originalIndex),
+                            onTap: () =>
+                                _deleteCustomNote(tabLabel, originalIndex),
                             borderRadius: BorderRadius.circular(8),
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 4),
                               decoration: BoxDecoration(
                                 color: Colors.red.withOpacity(0.1),
                                 borderRadius: BorderRadius.circular(8),
@@ -1428,9 +1646,12 @@ class _QuickRevisionHandbookModalState extends State<QuickRevisionHandbookModal>
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.delete_outline, size: 14, color: Colors.red),
+                                  const Icon(Icons.delete_outline,
+                                      size: 14, color: Colors.red),
                                   const SizedBox(width: 4),
-                                  Text(isHi ? 'हटाएं' : 'Delete', style: const TextStyle(fontSize: 11, color: Colors.red)),
+                                  Text(isHi ? 'हटाएं' : 'Delete',
+                                      style: const TextStyle(
+                                          fontSize: 11, color: Colors.red)),
                                 ],
                               ),
                             ),

@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/settings_provider.dart';
 import '../theme/app_design.dart';
@@ -9,9 +9,9 @@ class MasterEditViewControlSection extends StatelessWidget {
   final bool compact;
 
   const MasterEditViewControlSection({
-    Key? key,
+    super.key,
     this.compact = false,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +36,9 @@ class MasterEditViewControlSection extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         side: BorderSide(
           color: settings.isEditMode
-              ? (settings.canDelete ? Colors.red.withOpacity(0.35) : Colors.orange.withOpacity(0.35))
+              ? (settings.canDelete
+                  ? Colors.red.withOpacity(0.35)
+                  : Colors.orange.withOpacity(0.35))
               : primaryBlue.withOpacity(0.25),
           width: 1.2,
         ),
@@ -52,12 +54,15 @@ class MasterEditViewControlSection extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: (settings.isEditMode ? Colors.orange : primaryBlue).withOpacity(0.12),
+                    color: (settings.isEditMode ? Colors.orange : primaryBlue)
+                        .withOpacity(0.12),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(
                     Icons.admin_panel_settings_rounded,
-                    color: settings.isEditMode ? Colors.orange.shade800 : primaryBlue,
+                    color: settings.isEditMode
+                        ? Colors.orange.shade800
+                        : primaryBlue,
                     size: 22,
                   ),
                 ),
@@ -68,7 +73,8 @@ class MasterEditViewControlSection extends StatelessWidget {
                     children: [
                       Text(
                         'Master Edit & View Control',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.bold),
                       ),
                       Text(
                         'Controls View, Edit, Delete, File & Folder actions across entire app',
@@ -88,8 +94,12 @@ class MasterEditViewControlSection extends StatelessWidget {
               children: [
                 _buildStatusBadge(
                   label: settings.isEditMode ? 'MODE: EDIT' : 'MODE: VIEW ONLY',
-                  color: settings.isEditMode ? Colors.orange.shade800 : primaryBlue,
-                  icon: settings.isEditMode ? Icons.edit_note : Icons.visibility_outlined,
+                  color: settings.isEditMode
+                      ? Colors.orange.shade800
+                      : primaryBlue,
+                  icon: settings.isEditMode
+                      ? Icons.edit_note
+                      : Icons.visibility_outlined,
                 ),
                 _buildStatusBadge(
                   label: 'Edit: ${settings.canEdit ? "ON" : "OFF"}',
@@ -98,8 +108,11 @@ class MasterEditViewControlSection extends StatelessWidget {
                 ),
                 _buildStatusBadge(
                   label: 'Delete: ${settings.canDelete ? "ON" : "OFF"}',
-                  color: settings.canDelete ? Colors.red : Colors.green.shade700,
-                  icon: settings.canDelete ? Icons.delete_forever_outlined : Icons.shield_outlined,
+                  color:
+                      settings.canDelete ? Colors.red : Colors.green.shade700,
+                  icon: settings.canDelete
+                      ? Icons.delete_forever_outlined
+                      : Icons.shield_outlined,
                 ),
                 _buildStatusBadge(
                   label: 'Files: ${settings.canManageFiles ? "ON" : "OFF"}',
@@ -108,7 +121,9 @@ class MasterEditViewControlSection extends StatelessWidget {
                 ),
                 _buildStatusBadge(
                   label: 'Folders: ${settings.canManageFolders ? "ON" : "OFF"}',
-                  color: settings.canManageFolders ? AppDesign.primaryLight : Colors.grey,
+                  color: settings.canManageFolders
+                      ? AppDesign.primaryLight
+                      : Colors.grey,
                   icon: Icons.create_new_folder_outlined,
                 ),
               ],
@@ -156,10 +171,16 @@ class MasterEditViewControlSection extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               secondary: CircleAvatar(
                 radius: 18,
-                backgroundColor: (settings.isEditMode ? Colors.orange : primaryBlue).withOpacity(0.14),
+                backgroundColor:
+                    (settings.isEditMode ? Colors.orange : primaryBlue)
+                        .withOpacity(0.14),
                 child: Icon(
-                  settings.isEditMode ? Icons.edit_note_rounded : Icons.visibility_rounded,
-                  color: settings.isEditMode ? Colors.orange.shade800 : primaryBlue,
+                  settings.isEditMode
+                      ? Icons.edit_note_rounded
+                      : Icons.visibility_rounded,
+                  color: settings.isEditMode
+                      ? Colors.orange.shade800
+                      : primaryBlue,
                   size: 20,
                 ),
               ),
@@ -183,9 +204,12 @@ class MasterEditViewControlSection extends StatelessWidget {
               const SizedBox(height: 6),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: isDark ? Colors.blue.withOpacity(0.14) : const Color(0xFFEFF6FF),
+                  color: isDark
+                      ? Colors.blue.withOpacity(0.14)
+                      : const Color(0xFFEFF6FF),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: primaryBlue.withOpacity(0.25)),
                 ),
@@ -196,7 +220,10 @@ class MasterEditViewControlSection extends StatelessWidget {
                     Expanded(
                       child: Text(
                         'View-Only lock active across all tabs. Enable Master Edit Mode to apply the controls below.',
-                        style: TextStyle(fontSize: 11, color: primaryBlue, fontWeight: FontWeight.w600),
+                        style: TextStyle(
+                            fontSize: 11,
+                            color: primaryBlue,
+                            fontWeight: FontWeight.w600),
                       ),
                     ),
                   ],
@@ -212,7 +239,8 @@ class MasterEditViewControlSection extends StatelessWidget {
               icon: Icons.drive_file_rename_outline,
               iconColor: AppDesign.primary,
               title: 'Edit & Rename Controls',
-              subtitle: 'Rename subjects/folders, edit notes, flashcards, questions & exam reminders',
+              subtitle:
+                  'Rename subjects/folders, edit notes, flashcards, questions & exam reminders',
               value: settings.allowEditActions,
               onChanged: (val) => settings.setAllowEditActions(val),
             ),
@@ -222,7 +250,9 @@ class MasterEditViewControlSection extends StatelessWidget {
             _buildGranularSwitch(
               isMasterOn: settings.isEditMode,
               icon: Icons.delete_sweep_outlined,
-              iconColor: settings.showDeleteActions ? Colors.red : Colors.green.shade700,
+              iconColor: settings.showDeleteActions
+                  ? Colors.red
+                  : Colors.green.shade700,
               title: 'Delete Actions (Default OFF)',
               subtitle: settings.showDeleteActions
                   ? 'Caution: Delete buttons visible across categories, PDFs, vault, notes & quizzes'
@@ -239,7 +269,8 @@ class MasterEditViewControlSection extends StatelessWidget {
               icon: Icons.upload_file_outlined,
               iconColor: AppDesign.greenAccent,
               title: 'File & Import Controls',
-              subtitle: 'Import PDFs, add ID Vault docs, import CSV quizzes & save PDF notes',
+              subtitle:
+                  'Import PDFs, add ID Vault docs, import CSV quizzes & save PDF notes',
               value: settings.allowFileControls,
               onChanged: (val) => settings.setAllowFileControls(val),
             ),
@@ -251,7 +282,8 @@ class MasterEditViewControlSection extends StatelessWidget {
               icon: Icons.create_new_folder_outlined,
               iconColor: AppDesign.primaryLight,
               title: 'Folder & Category Controls',
-              subtitle: 'Create new subjects, categories, subfolders & nested topic folders',
+              subtitle:
+                  'Create new subjects, categories, subfolders & nested topic folders',
               value: settings.allowFolderControls,
               onChanged: (val) => settings.setAllowFolderControls(val),
             ),
@@ -280,7 +312,8 @@ class MasterEditViewControlSection extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             label,
-            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: color),
+            style: TextStyle(
+                fontSize: 10.5, fontWeight: FontWeight.bold, color: color),
           ),
         ],
       ),
@@ -346,7 +379,9 @@ class MasterEditViewControlSection extends StatelessWidget {
           backgroundColor: iconColor.withOpacity(0.12),
           child: Icon(icon, size: 18, color: iconColor),
         ),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
+        title: Text(title,
+            style:
+                const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
         subtitle: Text(subtitle, style: const TextStyle(fontSize: 11.5)),
         value: value,
         activeColor: Colors.white,
@@ -356,7 +391,8 @@ class MasterEditViewControlSection extends StatelessWidget {
     );
   }
 
-  void _confirmEnableFullControl(BuildContext context, SettingsProvider settings) {
+  void _confirmEnableFullControl(
+      BuildContext context, SettingsProvider settings) {
     if (settings.canDelete) return;
     showDialog(
       context: context,
@@ -366,7 +402,8 @@ class MasterEditViewControlSection extends StatelessWidget {
           children: [
             Icon(Icons.warning_amber_rounded, color: Colors.red),
             SizedBox(width: 8),
-            Text('Enable Full Control?', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+            Text('Enable Full Control?',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
           ],
         ),
         content: const Text(
@@ -374,9 +411,11 @@ class MasterEditViewControlSection extends StatelessWidget {
           style: TextStyle(fontSize: 13, height: 1.4),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red, foregroundColor: Colors.white),
             onPressed: () {
               Navigator.pop(ctx);
               settings.applyMasterControlPreset('full_control');

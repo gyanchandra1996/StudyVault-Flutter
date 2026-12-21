@@ -1,12 +1,13 @@
 import 'dart:io';
-import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 class ShareService {
-  static const MethodChannel _channel = MethodChannel('com.studyvault.app/share');
+  static const MethodChannel _channel =
+      MethodChannel('com.studyvault.app/share');
 
-  static Future<bool> shareFile(String filePath, {String? title, String? mimeType}) async {
+  static Future<bool> shareFile(String filePath,
+      {String? title, String? mimeType}) async {
     try {
       final res = await _channel.invokeMethod('shareFile', {
         'path': filePath,
@@ -31,10 +32,12 @@ class ShareService {
     }
   }
 
-  static Future<String?> saveImageToDownloads(Uint8List bytes, String fileName) async {
+  static Future<String?> saveImageToDownloads(
+      Uint8List bytes, String fileName) async {
     try {
       if (Platform.isAndroid) {
-        final saved = await _channel.invokeMethod<String>('saveImageToDownloads', {
+        final saved =
+            await _channel.invokeMethod<String>('saveImageToDownloads', {
           'bytes': bytes,
           'fileName': fileName,
         });
@@ -51,10 +54,12 @@ class ShareService {
 
   /// Writes a rolling backup archive to public `Documents/SmartDesk/<fileName>` on Android
   /// so it survives app uninstall and can be restored after reinstalling.
-  static Future<String?> saveBackupToPublicDocuments(Uint8List bytes, String fileName) async {
+  static Future<String?> saveBackupToPublicDocuments(
+      Uint8List bytes, String fileName) async {
     try {
       if (Platform.isAndroid) {
-        return await _channel.invokeMethod<String>('saveBackupToPublicDocuments', {
+        return await _channel
+            .invokeMethod<String>('saveBackupToPublicDocuments', {
           'bytes': bytes,
           'fileName': fileName,
         });
@@ -73,7 +78,8 @@ class ShareService {
   }
 
   /// Attempts to read an existing auto-backup archive from public `Documents/SmartDesk/<fileName>`.
-  static Future<({Uint8List bytes, int modifiedAtMs, String location})?> readBackupFromPublicDocuments(
+  static Future<({Uint8List bytes, int modifiedAtMs, String location})?>
+      readBackupFromPublicDocuments(
     String fileName,
   ) async {
     try {
@@ -88,7 +94,8 @@ class ShareService {
         return (
           bytes: bytes,
           modifiedAtMs: (raw['modifiedAtMs'] as num?)?.toInt() ?? 0,
-          location: (raw['location'] as String?) ?? 'Documents/SmartDesk/$fileName',
+          location:
+              (raw['location'] as String?) ?? 'Documents/SmartDesk/$fileName',
         );
       }
       final dir = await getApplicationDocumentsDirectory();
@@ -122,17 +129,20 @@ class ShareService {
     final lower = filePath.toLowerCase();
     String? mime;
     if (lower.endsWith('.pptx')) {
-      mime = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+      mime =
+          'application/vnd.openxmlformats-officedocument.presentationml.presentation';
     } else if (lower.endsWith('.ppt')) {
       mime = 'application/vnd.ms-powerpoint';
     } else if (lower.endsWith('.pdf')) {
       mime = 'application/pdf';
     } else if (lower.endsWith('.docx')) {
-      mime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+      mime =
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
     } else if (lower.endsWith('.doc')) {
       mime = 'application/msword';
     } else if (lower.endsWith('.xlsx')) {
-      mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+      mime =
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
     } else if (lower.endsWith('.xls')) {
       mime = 'application/vnd.ms-excel';
     } else if (lower.endsWith('.csv')) {

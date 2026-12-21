@@ -47,7 +47,8 @@ class DocumentRepo {
 
   Future<int> getDocumentCount() async {
     final db = await dbProvider.database;
-    final res = await db.rawQuery('SELECT COUNT(*) as count FROM personal_documents');
+    final res =
+        await db.rawQuery('SELECT COUNT(*) as count FROM personal_documents');
     return (res.first['count'] as int?) ?? 0;
   }
 }

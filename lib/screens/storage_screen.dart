@@ -4,7 +4,7 @@ import '../theme/app_design.dart';
 import 'recycle_bin_screen.dart';
 
 class StorageScreen extends StatefulWidget {
-  const StorageScreen({Key? key}) : super(key: key);
+  const StorageScreen({super.key});
 
   @override
   State<StorageScreen> createState() => _StorageScreenState();
@@ -59,7 +59,8 @@ class _StorageScreenState extends State<StorageScreen> {
                 // Total Storage Banner
                 Card(
                   color: AppDesign.primary,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16)),
                   child: Padding(
                     padding: const EdgeInsets.all(20),
                     child: Column(
@@ -67,17 +68,25 @@ class _StorageScreenState extends State<StorageScreen> {
                       children: [
                         const Text(
                           'TOTAL STUDY STORAGE',
-                          style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1),
+                          style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 1),
                         ),
                         const SizedBox(height: 8),
                         Text(
                           '${_formatMB(totalBytes)} MB',
-                          style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.bold),
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 32,
+                              fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 8),
                         Text(
                           '${activeCount + binCount} documents saved offline on this device',
-                          style: const TextStyle(color: Colors.white70, fontSize: 13),
+                          style: const TextStyle(
+                              color: Colors.white70, fontSize: 13),
                         ),
                       ],
                     ),
@@ -87,34 +96,46 @@ class _StorageScreenState extends State<StorageScreen> {
 
                 // Active Documents
                 Card(
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14)),
                   child: ListTile(
                     leading: const CircleAvatar(
                       backgroundColor: Color(0xFFEFF6FF),
-                      child: Icon(Icons.picture_as_pdf, color: Color(0xFF3B82F6)),
+                      child:
+                          Icon(Icons.picture_as_pdf, color: Color(0xFF3B82F6)),
                     ),
-                    title: const Text('Active Study Notes', style: TextStyle(fontWeight: FontWeight.bold)),
+                    title: const Text('Active Study Notes',
+                        style: TextStyle(fontWeight: FontWeight.bold)),
                     subtitle: Text('$activeCount documents in categories'),
-                    trailing: Text('${_formatMB(activeBytes)} MB', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                    trailing: Text('${_formatMB(activeBytes)} MB',
+                        style: const TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 15)),
                   ),
                 ),
                 const SizedBox(height: 10),
 
                 // Recycle Bin Storage
                 Card(
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14)),
                   child: ListTile(
                     leading: const CircleAvatar(
                       backgroundColor: Color(0xFFFEE2E2),
                       child: Icon(Icons.delete_outline, color: Colors.red),
                     ),
-                    title: const Text('Recycle Bin Waste', style: TextStyle(fontWeight: FontWeight.bold)),
+                    title: const Text('Recycle Bin Waste',
+                        style: TextStyle(fontWeight: FontWeight.bold)),
                     subtitle: Text('$binCount soft-deleted documents'),
-                    trailing: Text('${_formatMB(binBytes)} MB', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.red)),
+                    trailing: Text('${_formatMB(binBytes)} MB',
+                        style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                            color: Colors.red)),
                     onTap: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (_) => const RecycleBinScreen()),
+                        MaterialPageRoute(
+                            builder: (_) => const RecycleBinScreen()),
                       ).then((_) => _loadStats());
                     },
                   ),
@@ -125,7 +146,8 @@ class _StorageScreenState extends State<StorageScreen> {
                 if (binBytes > 0)
                   Card(
                     color: const Color(0xFFFFFBEB),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14)),
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Column(
@@ -133,15 +155,20 @@ class _StorageScreenState extends State<StorageScreen> {
                         children: [
                           const Row(
                             children: [
-                              Icon(Icons.cleaning_services, color: Color(0xFFD97706), size: 20),
+                              Icon(Icons.cleaning_services,
+                                  color: Color(0xFFD97706), size: 20),
                               SizedBox(width: 8),
-                              Text('Quick Storage Cleanup', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF92400E))),
+                              Text('Quick Storage Cleanup',
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: Color(0xFF92400E))),
                             ],
                           ),
                           const SizedBox(height: 8),
                           Text(
                             'You can instantly free up ${_formatMB(binBytes)} MB by emptying your recycle bin.',
-                            style: const TextStyle(color: Color(0xFF78350F), fontSize: 13),
+                            style: const TextStyle(
+                                color: Color(0xFF78350F), fontSize: 13),
                           ),
                           const SizedBox(height: 12),
                           ElevatedButton.icon(
@@ -152,7 +179,8 @@ class _StorageScreenState extends State<StorageScreen> {
                             onPressed: () {
                               Navigator.push(
                                 context,
-                                MaterialPageRoute(builder: (_) => const RecycleBinScreen()),
+                                MaterialPageRoute(
+                                    builder: (_) => const RecycleBinScreen()),
                               ).then((_) => _loadStats());
                             },
                             icon: const Icon(Icons.delete_forever),

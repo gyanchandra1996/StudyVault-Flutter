@@ -33,7 +33,7 @@ class UtilityHubScreen extends StatefulWidget {
   final VoidCallback? onTriggerPip;
   final VoidCallback? onOpenDrawer;
 
-  const UtilityHubScreen({Key? key, this.onTriggerPip, this.onOpenDrawer}) : super(key: key);
+  const UtilityHubScreen({super.key, this.onTriggerPip, this.onOpenDrawer});
 
   @override
   State<UtilityHubScreen> createState() => _UtilityHubScreenState();
@@ -67,13 +67,15 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
   Widget build(BuildContext context) {
     super.build(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final settingsState = context.select<SettingsProvider, ({String name, String pic})>(
+    final settingsState =
+        context.select<SettingsProvider, ({String name, String pic})>(
       (s) => (name: s.userProfile.name, pic: s.userProfile.profilePicturePath),
     );
     final userName = settingsState.name.isNotEmpty ? settingsState.name : 'S';
 
     return Scaffold(
-      backgroundColor: isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
+      backgroundColor:
+          isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
       body: SmartDeskBackdrop(
         forceDark: isDark,
         child: SafeArea(
@@ -97,7 +99,9 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                             padding: const EdgeInsets.all(4),
                             child: Icon(
                               Icons.menu_rounded,
-                              color: isDark ? Colors.white : AppDesign.textPrimaryLight,
+                              color: isDark
+                                  ? Colors.white
+                                  : AppDesign.textPrimaryLight,
                               size: 21,
                             ),
                           ),
@@ -108,10 +112,13 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                         width: 30,
                         height: 30,
                         decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF312E81) : AppDesign.primarySoft,
+                          color: isDark
+                              ? const Color(0xFF312E81)
+                              : AppDesign.primarySoft,
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: const Icon(Icons.handyman_rounded, color: _purple, size: 18),
+                        child: const Icon(Icons.handyman_rounded,
+                            color: _purple, size: 18),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -121,7 +128,8 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                           children: [
                             Text(
                               context.l10n.navUtility,
-                              style: AppDesign.appTitle(isDark).copyWith(fontSize: 16.5, height: 1.1),
+                              style: AppDesign.appTitle(isDark)
+                                  .copyWith(fontSize: 16.5, height: 1.1),
                               overflow: TextOverflow.ellipsis,
                             ),
                             const Text(
@@ -141,17 +149,21 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                       AnimatedBuilder(
                         animation: TaskReminderService.instance,
                         builder: (context, _) {
-                          final count = TaskReminderService.instance.activeCount;
+                          final count =
+                              TaskReminderService.instance.activeCount;
                           return InkWell(
                             onTap: () => showTaskReminderSheet(context),
                             borderRadius: BorderRadius.circular(16),
                             child: Container(
                               padding: const EdgeInsets.all(6.5),
                               decoration: BoxDecoration(
-                                color: isDark ? AppDesign.cardDark : Colors.white,
+                                color:
+                                    isDark ? AppDesign.cardDark : Colors.white,
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                  color: isDark ? Colors.white10 : AppDesign.borderLight,
+                                  color: isDark
+                                      ? Colors.white10
+                                      : AppDesign.borderLight,
                                 ),
                                 boxShadow: [
                                   BoxShadow(
@@ -166,7 +178,9 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                                 children: [
                                   Icon(
                                     Icons.notifications_none_rounded,
-                                    color: isDark ? Colors.white : AppDesign.textPrimaryLight,
+                                    color: isDark
+                                        ? Colors.white
+                                        : AppDesign.textPrimaryLight,
                                     size: 19,
                                   ),
                                   if (count > 0)
@@ -174,7 +188,8 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                                       top: -4,
                                       right: -4,
                                       child: Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0.5),
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 4, vertical: 0.5),
                                         decoration: const BoxDecoration(
                                           color: Color(0xFFEF4444),
                                           shape: BoxShape.circle,
@@ -200,7 +215,8 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                         onTap: () {
                           Navigator.push(
                             context,
-                            MaterialPageRoute(builder: (_) => const DigiProfileScreen()),
+                            MaterialPageRoute(
+                                builder: (_) => const DigiProfileScreen()),
                           );
                         },
                         child: CircleAvatar(
@@ -216,13 +232,19 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                                     cacheWidth: 96,
                                     errorBuilder: (_, __, ___) => Text(
                                       userName[0].toUpperCase(),
-                                      style: const TextStyle(color: _purple, fontWeight: FontWeight.bold, fontSize: 13),
+                                      style: const TextStyle(
+                                          color: _purple,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13),
                                     ),
                                   ),
                                 )
                               : Text(
                                   userName[0].toUpperCase(),
-                                  style: const TextStyle(color: _purple, fontWeight: FontWeight.bold, fontSize: 13),
+                                  style: const TextStyle(
+                                      color: _purple,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13),
                                 ),
                         ),
                       ),
@@ -246,7 +268,8 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                           begin: Alignment.centerLeft,
                           end: Alignment.centerRight,
                         ),
-                        borderRadius: BorderRadius.circular(AppDesign.cardRadius),
+                        borderRadius:
+                            BorderRadius.circular(AppDesign.cardRadius),
                         boxShadow: [
                           BoxShadow(
                             color: AppDesign.primary.withOpacity(0.24),
@@ -264,7 +287,8 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                               color: Colors.white.withOpacity(0.92),
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(Icons.track_changes_rounded, color: _purple, size: 24),
+                            child: const Icon(Icons.track_changes_rounded,
+                                color: _purple, size: 24),
                           ),
                           const SizedBox(width: 11),
                           Expanded(
@@ -304,7 +328,8 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                               color: Colors.white.withOpacity(0.22),
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 17),
+                            child: const Icon(Icons.chevron_right_rounded,
+                                color: Colors.white, size: 17),
                           ),
                         ],
                       ),
@@ -347,7 +372,8 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                           isDark: isDark,
                           onTap: () => Navigator.push(
                             context,
-                            MaterialPageRoute(builder: (_) => const NotesScreen()),
+                            MaterialPageRoute(
+                                builder: (_) => const NotesScreen()),
                           ),
                         ),
                       ),
@@ -384,7 +410,8 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                     icon: Icons.swap_horiz_rounded,
                     title: 'Converters',
                     isDark: isDark,
-                    onSeeAll: () => showUnitConverterDialog(context, initialTab: 0),
+                    onSeeAll: () =>
+                        showUnitConverterDialog(context, initialTab: 0),
                   ),
                   const SizedBox(height: 8),
                   Row(
@@ -397,7 +424,8 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                           bgColor: const Color(0xFFF3EFFF),
                           iconColor: _purple,
                           isDark: isDark,
-                          onTap: () => showUnitConverterDialog(context, initialTab: 0),
+                          onTap: () =>
+                              showUnitConverterDialog(context, initialTab: 0),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -409,7 +437,8 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                           bgColor: const Color(0xFFE8FBF0),
                           iconColor: const Color(0xFF059669),
                           isDark: isDark,
-                          onTap: () => showUnitConverterDialog(context, initialTab: 1),
+                          onTap: () =>
+                              showUnitConverterDialog(context, initialTab: 1),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -421,7 +450,8 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                           bgColor: const Color(0xFFEAF2FF),
                           iconColor: const Color(0xFF2563EB),
                           isDark: isDark,
-                          onTap: () => showUnitConverterDialog(context, initialTab: 2),
+                          onTap: () =>
+                              showUnitConverterDialog(context, initialTab: 2),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -433,7 +463,8 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                           bgColor: const Color(0xFFFFF2E6),
                           iconColor: AppDesign.orangeAccent,
                           isDark: isDark,
-                          onTap: () => showUnitConverterDialog(context, initialTab: 3),
+                          onTap: () =>
+                              showUnitConverterDialog(context, initialTab: 3),
                         ),
                       ),
                     ],
@@ -460,7 +491,8 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                           isDark: isDark,
                           onTap: () => showDialog(
                             context: context,
-                            builder: (_) => PdfToolsModal(onUpdated: _loadEbookStats),
+                            builder: (_) =>
+                                PdfToolsModal(onUpdated: _loadEbookStats),
                           ),
                         ),
                       ),
@@ -475,7 +507,9 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                           isDark: isDark,
                           onTap: () => Navigator.push(
                             context,
-                            MaterialPageRoute(builder: (_) => const AllInOneFileViewerScreen()),
+                            MaterialPageRoute(
+                                builder: (_) =>
+                                    const AllInOneFileViewerScreen()),
                           ),
                         ),
                       ),
@@ -542,7 +576,8 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                           isDark: isDark,
                           onTap: () => Navigator.push(
                             context,
-                            MaterialPageRoute(builder: (_) => const CameraToPdfScreen()),
+                            MaterialPageRoute(
+                                builder: (_) => const CameraToPdfScreen()),
                           ),
                         ),
                       ),
@@ -577,7 +612,8 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                   // ==================== 6. FOCUS TIMER BAR (Image 2 Bottom Strip) ====================
                   Consumer<PomodoroProvider>(
                     builder: (context, pomodoro, _) => Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 10),
                       decoration: AppDesign.cardDecoration(isDark),
                       child: Row(
                         children: [
@@ -585,11 +621,15 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                             width: 36,
                             height: 36,
                             decoration: BoxDecoration(
-                              color: isDark ? const Color(0xFF312E81) : AppDesign.purpleBg,
+                              color: isDark
+                                  ? const Color(0xFF312E81)
+                                  : AppDesign.purpleBg,
                               shape: BoxShape.circle,
                             ),
                             child: Icon(
-                              pomodoro.alarmEnabled ? Icons.timer_outlined : Icons.timer_off_outlined,
+                              pomodoro.alarmEnabled
+                                  ? Icons.timer_outlined
+                                  : Icons.timer_off_outlined,
                               color: _purple,
                               size: 19,
                             ),
@@ -601,12 +641,14 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                               children: [
                                 Text(
                                   'Focus Timer • ${pomodoro.formattedTime}',
-                                  style: AppDesign.cardTitle(isDark).copyWith(fontSize: 12.5),
+                                  style: AppDesign.cardTitle(isDark)
+                                      .copyWith(fontSize: 12.5),
                                 ),
                                 const SizedBox(height: 1),
                                 Text(
                                   '${pomodoro.isWorkMode ? "Focus" : "Break"} • Alarm ${pomodoro.alarmEnabled ? "ON" : "OFF"}',
-                                  style: AppDesign.cardSubtitle.copyWith(fontSize: 9.5),
+                                  style: AppDesign.cardSubtitle
+                                      .copyWith(fontSize: 9.5),
                                 ),
                               ],
                             ),
@@ -618,7 +660,9 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                               width: 32,
                               height: 32,
                               decoration: BoxDecoration(
-                                color: isDark ? Colors.white10 : const Color(0xFFFFF7ED),
+                                color: isDark
+                                    ? Colors.white10
+                                    : const Color(0xFFFFF7ED),
                                 shape: BoxShape.circle,
                               ),
                               child: const Icon(
@@ -643,7 +687,10 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                               height: 36,
                               decoration: BoxDecoration(
                                 gradient: const LinearGradient(
-                                  colors: [Color(0xFF5B3DF5), Color(0xFF7C3AED)],
+                                  colors: [
+                                    Color(0xFF5B3DF5),
+                                    Color(0xFF7C3AED)
+                                  ],
                                 ),
                                 shape: BoxShape.circle,
                                 boxShadow: [
@@ -655,7 +702,9 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                                 ],
                               ),
                               child: Icon(
-                                pomodoro.isRunning ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                                pomodoro.isRunning
+                                    ? Icons.pause_rounded
+                                    : Icons.play_arrow_rounded,
                                 color: Colors.white,
                                 size: 21,
                               ),
@@ -669,7 +718,9 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                               padding: const EdgeInsets.all(6),
                               child: Icon(
                                 Icons.tune_rounded,
-                                color: isDark ? Colors.white70 : AppDesign.textSecondary,
+                                color: isDark
+                                    ? Colors.white70
+                                    : AppDesign.textSecondary,
                                 size: 19,
                               ),
                             ),
@@ -729,7 +780,8 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
           ),
           const Positioned(
             top: 0,
-            child: Icon(Icons.school_rounded, color: Color(0xFF1E293B), size: 16),
+            child:
+                Icon(Icons.school_rounded, color: Color(0xFF1E293B), size: 16),
           ),
         ],
       ),
@@ -749,7 +801,9 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Exam Photo & Resize Tools', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold)),
+              const Text('Exam Photo & Resize Tools',
+                  style:
+                      TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
               ListTile(
                 leading: const CircleAvatar(
@@ -757,7 +811,8 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                   child: Icon(Icons.portrait_rounded, color: Color(0xFF0284C7)),
                 ),
                 title: const Text('Passport Photo Studio (SSC/UPSC)'),
-                subtitle: const Text('3.5x4.5cm crop, DOP stamp & printable sheet'),
+                subtitle:
+                    const Text('3.5x4.5cm crop, DOP stamp & printable sheet'),
                 onTap: () {
                   Navigator.pop(ctx);
                   showPassportPhotoDialog(context);
@@ -766,10 +821,12 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
               ListTile(
                 leading: const CircleAvatar(
                   backgroundColor: Color(0xFFCCFBF1),
-                  child: Icon(Icons.photo_size_select_large_rounded, color: Colors.teal),
+                  child: Icon(Icons.photo_size_select_large_rounded,
+                      color: Colors.teal),
                 ),
                 title: const Text('Image Resizer & KB Compressor'),
-                subtitle: const Text('Compress photo/signature to <20KB, <50KB, <100KB'),
+                subtitle: const Text(
+                    'Compress photo/signature to <20KB, <50KB, <100KB'),
                 onTap: () {
                   Navigator.pop(ctx);
                   showCustomImageResizerDialog(context);
@@ -795,28 +852,33 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('More Study & File Utilities', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+              const Text('More Study & File Utilities',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
               const SizedBox(height: 10),
               ListTile(
                 leading: const Icon(Icons.mic_rounded, color: _purple),
                 title: const Text('Audio Recorder & Voice Memos'),
-                subtitle: const Text('Record lectures, pause/resume, play & share audio notes'),
+                subtitle: const Text(
+                    'Record lectures, pause/resume, play & share audio notes'),
                 onTap: () {
                   Navigator.pop(ctx);
                   showAudioRecorderSheet(context);
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.cake_rounded, color: Color(0xFFE11D48)),
+                leading:
+                    const Icon(Icons.cake_rounded, color: Color(0xFFE11D48)),
                 title: const Text('Age Calculator'),
-                subtitle: const Text('Exact years, months, days & next birthday'),
+                subtitle:
+                    const Text('Exact years, months, days & next birthday'),
                 onTap: () {
                   Navigator.pop(ctx);
                   showScientificCalculatorDialog(context, initialTab: 1);
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.monitor_weight_rounded, color: Color(0xFF059669)),
+                leading: const Icon(Icons.monitor_weight_rounded,
+                    color: Color(0xFF059669)),
                 title: const Text('BMI Calculator'),
                 subtitle: const Text('Body Mass Index & healthy weight range'),
                 onTap: () {
@@ -825,7 +887,8 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.alarm_add_rounded, color: Color(0xFFEA580C)),
+                leading: const Icon(Icons.alarm_add_rounded,
+                    color: Color(0xFFEA580C)),
                 title: const Text('Task Reminders & Alarms'),
                 subtitle: const Text('Schedule tasks with alarm notification'),
                 onTap: () {
@@ -847,20 +910,29 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.menu_book_rounded, color: Color(0xFF059669)),
-                title: Text('E-Book Library (${_ebookStats['total'] ?? 0} Books)'),
+                leading: const Icon(Icons.menu_book_rounded,
+                    color: Color(0xFF059669)),
+                title:
+                    Text('E-Book Library (${_ebookStats['total'] ?? 0} Books)'),
                 onTap: () {
                   Navigator.pop(ctx);
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => const EbookLibraryScreen()))
+                  Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const EbookLibraryScreen()))
                       .then((_) => _loadEbookStats());
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.camera_alt_rounded, color: AppDesign.orangeAccent),
+                leading: const Icon(Icons.camera_alt_rounded,
+                    color: AppDesign.orangeAccent),
                 title: const Text('Camera to PDF Scanner'),
                 onTap: () {
                   Navigator.pop(ctx);
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => const CameraToPdfScreen()));
+                  Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const CameraToPdfScreen()));
                 },
               ),
               ListTile(
@@ -868,55 +940,80 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                 title: const Text('AI Notes to PDF Generator'),
                 onTap: () {
                   Navigator.pop(ctx);
-                  showDialog(context: context, builder: (_) => AiNotesGeneratorModal(onGenerated: _loadEbookStats));
+                  showDialog(
+                      context: context,
+                      builder: (_) =>
+                          AiNotesGeneratorModal(onGenerated: _loadEbookStats));
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.style_rounded, color: AppDesign.blueAccent),
+                leading: const Icon(Icons.style_rounded,
+                    color: AppDesign.blueAccent),
                 title: const Text('Flashcards'),
                 onTap: () {
                   Navigator.pop(ctx);
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => const FlashcardsScreen()));
+                  Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const FlashcardsScreen()));
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.psychology_rounded, color: AppDesign.orangeAccent),
+                leading: const Icon(Icons.psychology_rounded,
+                    color: AppDesign.orangeAccent),
                 title: const Text('Brain Games & Focus'),
                 onTap: () {
                   Navigator.pop(ctx);
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => const BrainGamesHubScreen()));
+                  Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const BrainGamesHubScreen()));
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.shield_rounded, color: AppDesign.primary),
+                leading:
+                    const Icon(Icons.shield_rounded, color: AppDesign.primary),
                 title: const Text('ID & Document Vault'),
                 onTap: () {
                   Navigator.pop(ctx);
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => const DocumentVaultScreen()));
+                  Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const DocumentVaultScreen()));
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.checklist_rtl_rounded, color: AppDesign.primary),
+                leading: const Icon(Icons.checklist_rtl_rounded,
+                    color: AppDesign.primary),
                 title: const Text('Syllabus Tracker'),
                 onTap: () {
                   Navigator.pop(ctx);
-                  showDialog(context: context, builder: (_) => const SyllabusTrackerModal());
+                  showDialog(
+                      context: context,
+                      builder: (_) => const SyllabusTrackerModal());
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.insights_rounded, color: AppDesign.greenAccent),
+                leading: const Icon(Icons.insights_rounded,
+                    color: AppDesign.greenAccent),
                 title: const Text('Mock Test Analytics & Heatmap'),
                 onTap: () {
                   Navigator.pop(ctx);
-                  showDialog(context: context, builder: (_) => const ExamAnalyticsModal());
+                  showDialog(
+                      context: context,
+                      builder: (_) => const ExamAnalyticsModal());
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.auto_stories_rounded, color: AppDesign.amberAccent),
+                leading: const Icon(Icons.auto_stories_rounded,
+                    color: AppDesign.amberAccent),
                 title: const Text('Quick Revision Handbook'),
                 onTap: () {
                   Navigator.pop(ctx);
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => const QuickRevisionHandbookModal()));
+                  Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const QuickRevisionHandbookModal()));
                 },
               ),
               ListTile(
@@ -924,7 +1021,9 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                 title: const Text('Backup & Restore Vault'),
                 onTap: () {
                   Navigator.pop(ctx);
-                  showDialog(context: context, builder: (_) => const BackupRestoreModal());
+                  showDialog(
+                      context: context,
+                      builder: (_) => const BackupRestoreModal());
                 },
               ),
             ],
@@ -954,9 +1053,14 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
           child: const Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('See All', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: AppDesign.primary)),
+              Text('See All',
+                  style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppDesign.primary)),
               SizedBox(width: 2),
-              Icon(Icons.arrow_forward_rounded, size: 12, color: AppDesign.primary),
+              Icon(Icons.arrow_forward_rounded,
+                  size: 12, color: AppDesign.primary),
             ],
           ),
         ),
@@ -984,17 +1088,24 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
               : LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [bgColor, Color.lerp(bgColor, iconColor, 0.08) ?? bgColor],
+                  colors: [
+                    bgColor,
+                    Color.lerp(bgColor, iconColor, 0.08) ?? bgColor
+                  ],
                 ),
           color: isDark ? AppDesign.cardDark : null,
           borderRadius: BorderRadius.circular(AppDesign.tileRadius),
           border: Border.all(
-            color: isDark ? iconColor.withOpacity(0.25) : iconColor.withOpacity(0.14),
+            color: isDark
+                ? iconColor.withOpacity(0.25)
+                : iconColor.withOpacity(0.14),
             width: 0.9,
           ),
           boxShadow: [
             BoxShadow(
-              color: isDark ? Colors.black.withOpacity(0.16) : iconColor.withOpacity(0.06),
+              color: isDark
+                  ? Colors.black.withOpacity(0.16)
+                  : iconColor.withOpacity(0.06),
               blurRadius: 6,
               offset: const Offset(0, 2),
             ),
@@ -1028,7 +1139,8 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                 color: isDark ? Colors.white10 : Colors.white.withOpacity(0.92),
                 shape: BoxShape.circle,
               ),
-              child: Icon(Icons.chevron_right_rounded, size: 14, color: iconColor),
+              child:
+                  Icon(Icons.chevron_right_rounded, size: 14, color: iconColor),
             ),
           ],
         ),

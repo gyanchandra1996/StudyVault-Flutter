@@ -38,11 +38,14 @@ class ContinueReadingService extends ChangeNotifier {
       // 2. Study PDFs (exclude items explicitly removed or missing from disk)
       final pdfs = await _pdfRepo.getRecentPdfs(limit: 20);
       for (final pdf in pdfs) {
-        if (pdf.localPath.isEmpty || removedRows.contains(pdf.localPath)) continue;
+        if (pdf.localPath.isEmpty || removedRows.contains(pdf.localPath)) {
+          continue;
+        }
         if (checkFileExists && !File(pdf.localPath).existsSync()) continue;
         final total = pdf.totalPages > 0 ? pdf.totalPages : 1;
         final page = pdf.lastPage.clamp(1, total);
-        final pct = total > 0 ? ((page / total) * 100.0).clamp(0.0, 100.0) : 0.0;
+        final pct =
+            total > 0 ? ((page / total) * 100.0).clamp(0.0, 100.0) : 0.0;
         final candidate = RecentFileItem(
           path: pdf.localPath,
           title: pdf.title,
@@ -64,9 +67,14 @@ class ContinueReadingService extends ChangeNotifier {
       // 3. E-Books
       final ebooks = await _ebookRepo.getRecentEbooks(limit: 20);
       for (final eb in ebooks) {
-        final keyPath = eb.filePath.isNotEmpty ? eb.filePath : 'ebook://${eb.id}';
+        final keyPath =
+            eb.filePath.isNotEmpty ? eb.filePath : 'ebook://${eb.id}';
         if (removedRows.contains(keyPath)) continue;
-        if (checkFileExists && eb.filePath.isNotEmpty && !File(eb.filePath).existsSync()) continue;
+        if (checkFileExists &&
+            eb.filePath.isNotEmpty &&
+            !File(eb.filePath).existsSync()) {
+          continue;
+        }
         final total = eb.totalPages > 0 ? eb.totalPages : 1;
         final page = eb.lastPage.clamp(1, total);
         final pct = ((page / total) * 100.0).clamp(0.0, 100.0);
@@ -78,7 +86,9 @@ class ContinueReadingService extends ChangeNotifier {
           lastPage: page,
           totalPages: total,
           progressPercent: pct,
-          lastPositionLabel: eb.lastPosition.isNotEmpty ? eb.lastPosition : 'Page $page / $total',
+          lastPositionLabel: eb.lastPosition.isNotEmpty
+              ? eb.lastPosition
+              : 'Page $page / $total',
           openedAt: ts,
           sourceType: 'ebook_repo',
           sourceId: eb.id,

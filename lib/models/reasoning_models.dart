@@ -110,10 +110,18 @@ extension ReasoningExamTypeExt on ReasoningExamType {
   static ReasoningExamType fromString(String raw) {
     final s = raw.trim().toLowerCase();
     if (s.contains('ssc')) return ReasoningExamType.ssc;
-    if (s.contains('rail') || s.contains('rrb') || s.contains('ntpc')) return ReasoningExamType.railway;
-    if (s.contains('bank') || s.contains('ibps') || s.contains('sbi')) return ReasoningExamType.banking;
-    if (s.contains('upsc') || s.contains('csat') || s.contains('ias')) return ReasoningExamType.upsc;
-    if (s.contains('police') || s.contains('si') || s.contains('constable')) return ReasoningExamType.statePolice;
+    if (s.contains('rail') || s.contains('rrb') || s.contains('ntpc')) {
+      return ReasoningExamType.railway;
+    }
+    if (s.contains('bank') || s.contains('ibps') || s.contains('sbi')) {
+      return ReasoningExamType.banking;
+    }
+    if (s.contains('upsc') || s.contains('csat') || s.contains('ias')) {
+      return ReasoningExamType.upsc;
+    }
+    if (s.contains('police') || s.contains('si') || s.contains('constable')) {
+      return ReasoningExamType.statePolice;
+    }
     if (s.contains('ctet')) return ReasoningExamType.ctet;
     if (s.contains('tet')) return ReasoningExamType.stateTet;
     if (s.isEmpty || s == 'all') return ReasoningExamType.all;
@@ -461,26 +469,81 @@ ReasoningCategoryMeta getReasoningMeta(ReasoningCategory cat) {
 
 ReasoningCategory? parseReasoningCategory(String raw) {
   final s = raw.trim().toLowerCase();
-  if (s.contains('syllog') || s.contains('न्याय')) return ReasoningCategory.syllogism;
-  if (s.contains('venn') || s.contains('वेन')) return ReasoningCategory.vennDiagram;
-  if (s.contains('number series') || s == 'number_series' || s.contains('संख्या श्रृंखला')) return ReasoningCategory.numberSeries;
-  if (s.contains('alphabet') || s.contains('अक्षर')) return ReasoningCategory.alphabetSeries;
-  if (s.contains('coding') || s.contains('decoding') || s.contains('कोडिंग')) return ReasoningCategory.codingDecoding;
-  if (s.contains('blood') || s.contains('रक्त')) return ReasoningCategory.bloodRelations;
-  if (s.contains('direction') || s.contains('दिशा')) return ReasoningCategory.directionSense;
-  if (s.contains('seating') || s.contains('बैठक') || s.contains('बैठने')) return ReasoningCategory.seatingArrangement;
-  if (s.contains('ranking') || s.contains('order') || s.contains('क्रम')) return ReasoningCategory.rankingOrder;
-  if (s.contains('analogy') || s.contains('सादृश्य')) return ReasoningCategory.analogy;
-  if (s.contains('classif') || s.contains('odd') || s.contains('वर्गीकरण')) return ReasoningCategory.classification;
-  if (s.contains('clock') || s.contains('calendar') || s.contains('घड़ी') || s.contains('कैलेंडर')) return ReasoningCategory.clockCalendar;
-  if (s.contains('dice') || s.contains('cube') || s.contains('पासा') || s.contains('घन')) return ReasoningCategory.diceCube;
-  if (s.contains('mirror') || s.contains('दर्पण')) return ReasoningCategory.mirrorImage;
-  if (s.contains('water') || s.contains('जल')) return ReasoningCategory.waterImage;
-  if (s.contains('paper') || s.contains('fold') || s.contains('कागज')) return ReasoningCategory.paperFolding;
-  if (s.contains('figure') || s.contains('counting') || s.contains('non-verbal') || s.contains('गैर-भाषिक') || s.contains('आकृति')) return ReasoningCategory.figureCounting;
-  if (s.contains('math') || s.contains('operation') || s.contains('गणितीय')) return ReasoningCategory.mathOperations;
-  if (s.contains('missing') || s.contains('लुप्त')) return ReasoningCategory.missingNumber;
-  if (s.contains('puzzle') || s.contains('logical') || s.contains('तर्क') || s.contains('पहेली')) return ReasoningCategory.logicalPuzzles;
+  if (s.contains('syllog') || s.contains('न्याय')) {
+    return ReasoningCategory.syllogism;
+  }
+  if (s.contains('venn') || s.contains('वेन')) {
+    return ReasoningCategory.vennDiagram;
+  }
+  if (s.contains('number series') ||
+      s == 'number_series' ||
+      s.contains('संख्या श्रृंखला')) {
+    return ReasoningCategory.numberSeries;
+  }
+  if (s.contains('alphabet') || s.contains('अक्षर')) {
+    return ReasoningCategory.alphabetSeries;
+  }
+  if (s.contains('coding') || s.contains('decoding') || s.contains('कोडिंग')) {
+    return ReasoningCategory.codingDecoding;
+  }
+  if (s.contains('blood') || s.contains('रक्त')) {
+    return ReasoningCategory.bloodRelations;
+  }
+  if (s.contains('direction') || s.contains('दिशा')) {
+    return ReasoningCategory.directionSense;
+  }
+  if (s.contains('seating') || s.contains('बैठक') || s.contains('बैठने')) {
+    return ReasoningCategory.seatingArrangement;
+  }
+  if (s.contains('ranking') || s.contains('order') || s.contains('क्रम')) {
+    return ReasoningCategory.rankingOrder;
+  }
+  if (s.contains('analogy') || s.contains('सादृश्य')) {
+    return ReasoningCategory.analogy;
+  }
+  if (s.contains('classif') || s.contains('odd') || s.contains('वर्गीकरण')) {
+    return ReasoningCategory.classification;
+  }
+  if (s.contains('clock') ||
+      s.contains('calendar') ||
+      s.contains('घड़ी') ||
+      s.contains('कैलेंडर')) {
+    return ReasoningCategory.clockCalendar;
+  }
+  if (s.contains('dice') ||
+      s.contains('cube') ||
+      s.contains('पासा') ||
+      s.contains('घन')) {
+    return ReasoningCategory.diceCube;
+  }
+  if (s.contains('mirror') || s.contains('दर्पण')) {
+    return ReasoningCategory.mirrorImage;
+  }
+  if (s.contains('water') || s.contains('जल')) {
+    return ReasoningCategory.waterImage;
+  }
+  if (s.contains('paper') || s.contains('fold') || s.contains('कागज')) {
+    return ReasoningCategory.paperFolding;
+  }
+  if (s.contains('figure') ||
+      s.contains('counting') ||
+      s.contains('non-verbal') ||
+      s.contains('गैर-भाषिक') ||
+      s.contains('आकृति')) {
+    return ReasoningCategory.figureCounting;
+  }
+  if (s.contains('math') || s.contains('operation') || s.contains('गणितीय')) {
+    return ReasoningCategory.mathOperations;
+  }
+  if (s.contains('missing') || s.contains('लुप्त')) {
+    return ReasoningCategory.missingNumber;
+  }
+  if (s.contains('puzzle') ||
+      s.contains('logical') ||
+      s.contains('तर्क') ||
+      s.contains('पहेली')) {
+    return ReasoningCategory.logicalPuzzles;
+  }
   return null;
 }
 

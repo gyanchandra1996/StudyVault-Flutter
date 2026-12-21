@@ -69,7 +69,8 @@ Uint8List _buildSyntheticDocxBytes() {
   final docBytes = utf8.encode(documentXml);
   final styleBytes = utf8.encode(stylesXml);
   archive.addFile(ArchiveFile('word/document.xml', docBytes.length, docBytes));
-  archive.addFile(ArchiveFile('word/styles.xml', styleBytes.length, styleBytes));
+  archive
+      .addFile(ArchiveFile('word/styles.xml', styleBytes.length, styleBytes));
   return Uint8List.fromList(ZipEncoder().encode(archive)!);
 }
 
@@ -97,7 +98,8 @@ void main() {
       final weekly = daily.copyWith(recurrenceType: ReminderRecurrence.weekly);
       expect(weekly.nextOccurrenceAfter(base), DateTime(2026, 12, 25, 7, 30));
 
-      final monthly = daily.copyWith(recurrenceType: ReminderRecurrence.monthly);
+      final monthly =
+          daily.copyWith(recurrenceType: ReminderRecurrence.monthly);
       expect(monthly.nextOccurrenceAfter(base), DateTime(2027, 1, 18, 7, 30));
 
       final custom = daily.copyWith(
@@ -118,7 +120,8 @@ void main() {
         repeatDays: const [1, 2, 3, 4, 5],
       );
       expect(alarm.notifId, inInclusiveRange(300000, 389999));
-      expect(NotificationService.examNotificationId(1), inInclusiveRange(100000, 149999));
+      expect(NotificationService.examNotificationId(1),
+          inInclusiveRange(100000, 149999));
       expect(alarm.computeNextTrigger(), isNotNull);
     });
   });
@@ -130,7 +133,8 @@ void main() {
       expect(AudioRecorderService.formatDuration(3661000), '01:01:01');
     });
 
-    test('StopwatchService formats HH:MM:SS.mmm & detects fastest/slowest laps', () {
+    test('StopwatchService formats HH:MM:SS.mmm & detects fastest/slowest laps',
+        () {
       expect(StopwatchService.formatMs(3661234), '01:01:01.234');
       final svc = StopwatchService.instance;
       svc.reset();
@@ -141,7 +145,8 @@ void main() {
   });
 
   group('Part C: Home Screen Shortcut Swap & Continue Reading', () {
-    testWidgets('Home Screen shows Audio Recorder instead of Practice Quiz and displays Continue Reading',
+    testWidgets(
+        'Home Screen shows Audio Recorder instead of Practice Quiz and displays Continue Reading',
         (tester) async {
       final settings = SettingsProvider();
       final study = StudyProvider();
@@ -183,8 +188,11 @@ void main() {
   });
 
   group('Part D: GK Games & Reasoning Bilingual + Import Validation', () {
-    test('GkQuestionBank covers all 8 required Hindi categories with Hindi & English text', () {
-      final categoriesCovered = GkQuestionBank.curatedQuestions.map((q) => q.category).toSet();
+    test(
+        'GkQuestionBank covers all 8 required Hindi categories with Hindi & English text',
+        () {
+      final categoriesCovered =
+          GkQuestionBank.curatedQuestions.map((q) => q.category).toSet();
       expect(categoriesCovered.length, 8);
       for (final meta in kGkCategories) {
         expect(meta.titleHi.isNotEmpty, isTrue);
@@ -198,7 +206,9 @@ void main() {
       }
     });
 
-    test('QuestionBankImportService validates CSV/XLSX/JSON and detects duplicates', () {
+    test(
+        'QuestionBankImportService validates CSV/XLSX/JSON and detects duplicates',
+        () {
       final csv = QuestionBankImportService.gkSampleCsv();
       final rows = QuestionBankImportService.parseCsvRows(csv);
       expect(rows.length, 3);
@@ -236,7 +246,8 @@ void main() {
         },
       ];
 
-      final preview = QuestionBankImportService.validateAndClassifyGkMaps(maps, 'csv', {});
+      final preview =
+          QuestionBankImportService.validateAndClassifyGkMaps(maps, 'csv', {});
       expect(preview.newItems.length, 1);
       expect(preview.duplicateItems.length, 1);
       expect(preview.errors.length, 1);
@@ -248,7 +259,8 @@ void main() {
       expect(xlsxRows[1][0], contains('3, 9, 27, 81'));
     });
 
-    test('ReasoningCategoryMeta has Hindi translations for all 20 categories', () {
+    test('ReasoningCategoryMeta has Hindi translations for all 20 categories',
+        () {
       for (final meta in kReasoningCategories) {
         expect(meta.titleHi.isNotEmpty, isTrue);
         expect(meta.subtitleHi.isNotEmpty, isTrue);
@@ -267,7 +279,8 @@ void main() {
       }
     });
 
-    testWidgets('RegistrationScreen shows EN / हिन्दी toggle at top', (tester) async {
+    testWidgets('RegistrationScreen shows EN / हिन्दी toggle at top',
+        (tester) async {
       final settings = SettingsProvider();
       await tester.pumpWidget(
         ChangeNotifierProvider.value(
@@ -284,7 +297,8 @@ void main() {
       expect(find.text('हिन्दी'), findsOneWidget);
     });
 
-    testWidgets('UserManualScreen switches between Hindi and English', (tester) async {
+    testWidgets('UserManualScreen switches between Hindi and English',
+        (tester) async {
       final settings = SettingsProvider();
       await tester.pumpWidget(
         ChangeNotifierProvider.value(
@@ -308,23 +322,38 @@ void main() {
     test('DocxParser parses headings, bold runs, tables & page breaks', () {
       final docxBytes = _buildSyntheticDocxBytes();
       final blocks = DocxParser.parse(docxBytes);
-      expect(blocks.any((b) => b.headingLevel == 1 && b.plainText.contains('SmartDesk Study Guide')), isTrue);
-      expect(blocks.any((b) => b.runs.any((r) => r.bold && r.text == 'Bold Intro')), isTrue);
-      expect(blocks.any((b) => b.type == DocxBlockType.table && b.tableRows!.length == 2), isTrue);
+      expect(
+          blocks.any((b) =>
+              b.headingLevel == 1 &&
+              b.plainText.contains('SmartDesk Study Guide')),
+          isTrue);
+      expect(
+          blocks
+              .any((b) => b.runs.any((r) => r.bold && r.text == 'Bold Intro')),
+          isTrue);
+      expect(
+          blocks.any(
+              (b) => b.type == DocxBlockType.table && b.tableRows!.length == 2),
+          isTrue);
       expect(blocks.any((b) => b.type == DocxBlockType.pageBreak), isTrue);
     });
 
-    test('WordToPdfService rejects legacy .doc gracefully with clear error', () async {
-      final tempDir = await Directory.systemTemp.createTemp('smartdesk_doc_test');
+    test('WordToPdfService rejects legacy .doc gracefully with clear error',
+        () async {
+      final tempDir =
+          await Directory.systemTemp.createTemp('smartdesk_doc_test');
       final docFile = File('${tempDir.path}/legacy.doc');
       await docFile.writeAsBytes([0xD0, 0xCF, 0x11, 0xE0]);
-      final res = await WordToPdfService.convertToPdf(wordFilePath: docFile.path);
+      final res =
+          await WordToPdfService.convertToPdf(wordFilePath: docFile.path);
       expect(res.success, isFalse);
       expect(res.error, contains('.docx'));
       await tempDir.delete(recursive: true);
     });
 
-    testWidgets('MarkdownViewerWidget renders headings, code blocks, checklists & tables', (tester) async {
+    testWidgets(
+        'MarkdownViewerWidget renders headings, code blocks, checklists & tables',
+        (tester) async {
       const md = '''
 # Study Notes
 - [x] Revise Polity
@@ -346,9 +375,11 @@ void main() {}
         ),
       );
       await tester.pump();
-      expect(find.textContaining('Study Notes', findRichText: true), findsOneWidget);
+      expect(find.textContaining('Study Notes', findRichText: true),
+          findsOneWidget);
       expect(find.text('Polity', findRichText: true), findsOneWidget);
-      expect(find.textContaining('void main() {}', findRichText: true), findsOneWidget);
+      expect(find.textContaining('void main() {}', findRichText: true),
+          findsOneWidget);
     });
   });
 }

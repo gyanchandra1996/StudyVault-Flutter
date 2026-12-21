@@ -63,7 +63,8 @@ class _MarkdownViewerScreenState extends State<MarkdownViewerScreen> {
     if (_filePath == null || !_scrollCtrl.hasClients) return;
     final maxExtent = _scrollCtrl.position.maxScrollExtent;
     final offset = _scrollCtrl.offset;
-    final pct = maxExtent > 0 ? ((offset / maxExtent) * 100.0).clamp(0.0, 100.0) : 0.0;
+    final pct =
+        maxExtent > 0 ? ((offset / maxExtent) * 100.0).clamp(0.0, 100.0) : 0.0;
     await RecentFilesRepo.instance.updateProgress(
       path: _filePath!,
       scrollOffset: offset,
@@ -87,7 +88,8 @@ class _MarkdownViewerScreenState extends State<MarkdownViewerScreen> {
     if (!await f.exists()) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Markdown file does not exist on device.')),
+          const SnackBar(
+              content: Text('Markdown file does not exist on device.')),
         );
       }
       return;
@@ -113,25 +115,29 @@ class _MarkdownViewerScreenState extends State<MarkdownViewerScreen> {
       if (widget.initialScrollOffset > 0) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (_scrollCtrl.hasClients) {
-            _scrollCtrl.jumpTo(widget.initialScrollOffset.clamp(0.0, _scrollCtrl.position.maxScrollExtent));
+            _scrollCtrl.jumpTo(widget.initialScrollOffset
+                .clamp(0.0, _scrollCtrl.position.maxScrollExtent));
           }
         });
       }
     } catch (e) {
       if (mounted) {
         setState(() => _loading = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to read Markdown: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Failed to read Markdown: $e')));
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final title = _filePath != null ? p.basename(_filePath!) : 'Markdown Viewer';
+    final title =
+        _filePath != null ? p.basename(_filePath!) : 'Markdown Viewer';
     return Scaffold(
       backgroundColor: _localDark ? AppDesign.scaffoldDark : Colors.white,
       appBar: AppBar(
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+        title: Text(title,
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
         backgroundColor: AppDesign.primary,
         foregroundColor: Colors.white,
         actions: [
@@ -148,13 +154,16 @@ class _MarkdownViewerScreenState extends State<MarkdownViewerScreen> {
             ),
             IconButton(
               tooltip: 'Toggle Light / Dark Reader',
-              icon: Icon(_localDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded),
+              icon: Icon(_localDark
+                  ? Icons.light_mode_rounded
+                  : Icons.dark_mode_rounded),
               onPressed: () => setState(() => _localDark = !_localDark),
             ),
             IconButton(
               tooltip: 'Share Original .md',
               icon: const Icon(Icons.share_rounded),
-              onPressed: () => ShareService.shareFile(_filePath!, title: title, mimeType: 'text/markdown'),
+              onPressed: () => ShareService.shareFile(_filePath!,
+                  title: title, mimeType: 'text/markdown'),
             ),
           ],
         ],
@@ -168,11 +177,13 @@ class _MarkdownViewerScreenState extends State<MarkdownViewerScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.article_rounded, size: 64, color: AppDesign.primary),
+                        const Icon(Icons.article_rounded,
+                            size: 64, color: AppDesign.primary),
                         const SizedBox(height: 12),
                         const Text(
                           'Open any local .md or .markdown file',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 6),
                         const Text(
@@ -182,7 +193,9 @@ class _MarkdownViewerScreenState extends State<MarkdownViewerScreen> {
                         ),
                         const SizedBox(height: 18),
                         ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(backgroundColor: AppDesign.primary, foregroundColor: Colors.white),
+                          style: ElevatedButton.styleFrom(
+                              backgroundColor: AppDesign.primary,
+                              foregroundColor: Colors.white),
                           icon: const Icon(Icons.folder_open_rounded),
                           label: const Text('Select Markdown (.md) File'),
                           onPressed: _pickFile,
@@ -195,8 +208,11 @@ class _MarkdownViewerScreenState extends State<MarkdownViewerScreen> {
                   children: [
                     // Zoom / Font Size bar
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                      color: _localDark ? AppDesign.cardDark : const Color(0xFFF8FAFC),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 6),
+                      color: _localDark
+                          ? AppDesign.cardDark
+                          : const Color(0xFFF8FAFC),
                       child: Row(
                         children: [
                           Text(
@@ -204,20 +220,26 @@ class _MarkdownViewerScreenState extends State<MarkdownViewerScreen> {
                             style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w700,
-                              color: _localDark ? Colors.white70 : AppDesign.primary,
+                              color: _localDark
+                                  ? Colors.white70
+                                  : AppDesign.primary,
                             ),
                           ),
                           const Spacer(),
                           IconButton(
                             visualDensity: VisualDensity.compact,
                             icon: const Icon(Icons.zoom_out_rounded, size: 19),
-                            onPressed: () => setState(() => _zoom = (_zoom - 0.1).clamp(0.75, 1.8)),
+                            onPressed: () => setState(
+                                () => _zoom = (_zoom - 0.1).clamp(0.75, 1.8)),
                           ),
-                          Text('${(_zoom * 100).round()}%', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                          Text('${(_zoom * 100).round()}%',
+                              style: const TextStyle(
+                                  fontSize: 11.5, fontWeight: FontWeight.bold)),
                           IconButton(
                             visualDensity: VisualDensity.compact,
                             icon: const Icon(Icons.zoom_in_rounded, size: 19),
-                            onPressed: () => setState(() => _zoom = (_zoom + 0.1).clamp(0.75, 1.8)),
+                            onPressed: () => setState(
+                                () => _zoom = (_zoom + 0.1).clamp(0.75, 1.8)),
                           ),
                         ],
                       ),
@@ -232,7 +254,9 @@ class _MarkdownViewerScreenState extends State<MarkdownViewerScreen> {
                                 style: TextStyle(
                                   fontFamily: 'monospace',
                                   fontSize: 13.5 * _zoom,
-                                  color: _localDark ? Colors.white70 : const Color(0xFF0F172A),
+                                  color: _localDark
+                                      ? Colors.white70
+                                      : const Color(0xFF0F172A),
                                   height: 1.5,
                                 ),
                               ),

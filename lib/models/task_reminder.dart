@@ -24,7 +24,8 @@ extension ReminderRecurrenceX on ReminderRecurrence {
     }
   }
 
-  static ReminderRecurrence fromString(String? value, {bool fallbackDaily = false}) {
+  static ReminderRecurrence fromString(String? value,
+      {bool fallbackDaily = false}) {
     switch (value) {
       case 'daily':
         return ReminderRecurrence.daily;
@@ -37,7 +38,9 @@ extension ReminderRecurrenceX on ReminderRecurrence {
       case 'none':
         return ReminderRecurrence.none;
       default:
-        return fallbackDaily ? ReminderRecurrence.daily : ReminderRecurrence.none;
+        return fallbackDaily
+            ? ReminderRecurrence.daily
+            : ReminderRecurrence.none;
     }
   }
 }
@@ -103,17 +106,23 @@ class TaskReminder {
     int? createdAt,
     int? updatedAt,
   })  : notifId = notifId ?? stableTaskNotifId(id),
-        recurrenceType = recurrenceType ?? (repeatDaily ? ReminderRecurrence.daily : ReminderRecurrence.none),
+        recurrenceType = recurrenceType ??
+            (repeatDaily ? ReminderRecurrence.daily : ReminderRecurrence.none),
         createdAt = createdAt ?? DateTime.now().millisecondsSinceEpoch,
         updatedAt = updatedAt ?? DateTime.now().millisecondsSinceEpoch;
 
-  bool get isRecurring => recurrenceType != ReminderRecurrence.none || repeatDaily;
+  bool get isRecurring =>
+      recurrenceType != ReminderRecurrence.none || repeatDaily;
 
   String get displayCategory =>
-      category == 'Custom' && customCategory.trim().isNotEmpty ? customCategory.trim() : category;
+      category == 'Custom' && customCategory.trim().isNotEmpty
+          ? customCategory.trim()
+          : category;
 
   DateTime get effectiveTriggerAt =>
-      (snoozedUntil != null && snoozedUntil!.isAfter(scheduledAt)) ? snoozedUntil! : scheduledAt;
+      (snoozedUntil != null && snoozedUntil!.isAfter(scheduledAt))
+          ? snoozedUntil!
+          : scheduledAt;
 
   /// Computes next future occurrence at the reminder's clock time.
   DateTime? nextOccurrenceAfter(DateTime from) {
@@ -125,7 +134,8 @@ class TaskReminder {
     var candidate = scheduledAt;
     switch (rec) {
       case ReminderRecurrence.daily:
-        candidate = DateTime(from.year, from.month, from.day, scheduledAt.hour, scheduledAt.minute);
+        candidate = DateTime(from.year, from.month, from.day, scheduledAt.hour,
+            scheduledAt.minute);
         if (!candidate.isAfter(from)) {
           candidate = candidate.add(const Duration(days: 1));
         }
@@ -142,7 +152,8 @@ class TaskReminder {
         for (int i = 0; i < 240; i++) {
           final daysInMonth = DateTime(year, month + 1, 0).day;
           final clampedDay = targetDay.clamp(1, daysInMonth);
-          final dt = DateTime(year, month, clampedDay, scheduledAt.hour, scheduledAt.minute);
+          final dt = DateTime(
+              year, month, clampedDay, scheduledAt.hour, scheduledAt.minute);
           if (dt.isAfter(from)) return dt;
           month++;
           if (month > 12) {
@@ -154,7 +165,8 @@ class TaskReminder {
       case ReminderRecurrence.customDays:
         if (recurrenceDays.isEmpty) return null;
         for (int offset = 0; offset <= 14; offset++) {
-          final d = DateTime(from.year, from.month, from.day, scheduledAt.hour, scheduledAt.minute)
+          final d = DateTime(from.year, from.month, from.day, scheduledAt.hour,
+                  scheduledAt.minute)
               .add(Duration(days: offset));
           if (d.isAfter(from) && recurrenceDays.contains(d.weekday)) {
             return d;
@@ -193,7 +205,8 @@ class TaskReminder {
         (repeatDaily != null
             ? (repeatDaily ? ReminderRecurrence.daily : ReminderRecurrence.none)
             : this.recurrenceType);
-    final nextRepeatDaily = repeatDaily ?? (nextRecurrence == ReminderRecurrence.daily);
+    final nextRepeatDaily =
+        repeatDaily ?? (nextRecurrence == ReminderRecurrence.daily);
     final nextId = id ?? this.id;
     return TaskReminder(
       id: nextId,
@@ -211,7 +224,8 @@ class TaskReminder {
       customCategory: customCategory ?? this.customCategory,
       soundKey: soundKey ?? this.soundKey,
       snoozeMinutes: snoozeMinutes ?? this.snoozeMinutes,
-      snoozedUntil: clearSnoozedUntil ? null : (snoozedUntil ?? this.snoozedUntil),
+      snoozedUntil:
+          clearSnoozedUntil ? null : (snoozedUntil ?? this.snoozedUntil),
       completedAt: clearCompletedAt ? null : (completedAt ?? this.completedAt),
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? DateTime.now().millisecondsSinceEpoch,
@@ -227,7 +241,8 @@ class TaskReminder {
         'is_alarm_enabled': isAlarmEnabled ? 1 : 0,
         'is_completed': isCompleted ? 1 : 0,
         'is_missed': isMissed ? 1 : 0,
-        'repeat_daily': (repeatDaily || recurrenceType == ReminderRecurrence.daily) ? 1 : 0,
+        'repeat_daily':
+            (repeatDaily || recurrenceType == ReminderRecurrence.daily) ? 1 : 0,
         'recurrence_type': recurrenceType.dbValue,
         'recurrence_days_json': jsonEncode(recurrenceDays),
         'category': category,
@@ -241,13 +256,16 @@ class TaskReminder {
       };
 
   factory TaskReminder.fromMap(Map<String, dynamic> map) {
-    final id = map['id']?.toString() ?? DateTime.now().millisecondsSinceEpoch.toString();
+    final id = map['id']?.toString() ??
+        DateTime.now().millisecondsSinceEpoch.toString();
     final repDaily = (map['repeat_daily'] as int? ?? 0) == 1;
     List<int> days = const [];
     try {
       final rawDays = map['recurrence_days_json']?.toString();
       if (rawDays != null && rawDays.isNotEmpty) {
-        days = (jsonDecode(rawDays) as List<dynamic>).map((e) => (e as num).toInt()).toList();
+        days = (jsonDecode(rawDays) as List<dynamic>)
+            .map((e) => (e as num).toInt())
+            .toList();
       }
     } catch (_) {}
     return TaskReminder(
@@ -272,8 +290,10 @@ class TaskReminder {
       snoozeMinutes: ((map['snooze_minutes'] as int?) ?? 5).clamp(1, 60),
       snoozedUntil: DateTime.tryParse(map['snoozed_until']?.toString() ?? ''),
       completedAt: DateTime.tryParse(map['completed_at']?.toString() ?? ''),
-      createdAt: (map['created_at'] as int?) ?? DateTime.now().millisecondsSinceEpoch,
-      updatedAt: (map['updated_at'] as int?) ?? DateTime.now().millisecondsSinceEpoch,
+      createdAt:
+          (map['created_at'] as int?) ?? DateTime.now().millisecondsSinceEpoch,
+      updatedAt:
+          (map['updated_at'] as int?) ?? DateTime.now().millisecondsSinceEpoch,
     );
   }
 
@@ -300,10 +320,13 @@ class TaskReminder {
       };
 
   factory TaskReminder.fromJson(Map<String, dynamic> json) {
-    final id = json['id']?.toString() ?? DateTime.now().millisecondsSinceEpoch.toString();
+    final id = json['id']?.toString() ??
+        DateTime.now().millisecondsSinceEpoch.toString();
     final repDaily = json['repeatDaily'] as bool? ?? false;
     final rawDays = json['recurrenceDays'];
-    final days = rawDays is List ? rawDays.map((e) => (e as num).toInt()).toList() : const <int>[];
+    final days = rawDays is List
+        ? rawDays.map((e) => (e as num).toInt()).toList()
+        : const <int>[];
     return TaskReminder(
       id: id,
       notifId: (json['notifId'] as int?) ?? stableTaskNotifId(id),
@@ -358,7 +381,8 @@ class ReminderHistoryEntry {
       title: map['title']?.toString() ?? '',
       category: map['category']?.toString() ?? 'Study',
       action: map['action']?.toString() ?? 'triggered',
-      occurredAt: DateTime.tryParse(map['occurred_at']?.toString() ?? '') ?? DateTime.now(),
+      occurredAt: DateTime.tryParse(map['occurred_at']?.toString() ?? '') ??
+          DateTime.now(),
       details: map['details']?.toString() ?? '',
     );
   }

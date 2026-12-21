@@ -1,5 +1,4 @@
-﻿import 'dart:io';
-import 'dart:typed_data';
+import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -41,7 +40,7 @@ void showCustomImageResizerDialog(BuildContext context) {
 class ToolsHubScreen extends StatefulWidget {
   final VoidCallback? onRefresh;
 
-  const ToolsHubScreen({Key? key, this.onRefresh}) : super(key: key);
+  const ToolsHubScreen({super.key, this.onRefresh});
 
   @override
   State<ToolsHubScreen> createState() => _ToolsHubScreenState();
@@ -58,7 +57,8 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
       'category': 'study',
       'icon': Icons.mic_rounded,
       'color': const Color(0xFF5B3DF5),
-      'description': 'Record lectures and oral revision notes with quality options, pause/resume, live waveform, playback & sharing.',
+      'description':
+          'Record lectures and oral revision notes with quality options, pause/resume, live waveform, playback & sharing.',
       'badge': 'VOICE NOTES',
     },
     {
@@ -68,7 +68,8 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
       'category': 'study',
       'icon': Icons.qr_code_scanner_rounded,
       'color': const Color(0xFF0284C7),
-      'description': 'Scan QR codes from books, admit cards & posters with flash, camera switch, copy, open link & scan history.',
+      'description':
+          'Scan QR codes from books, admit cards & posters with flash, camera switch, copy, open link & scan history.',
       'badge': 'SCANNER',
     },
     {
@@ -78,7 +79,8 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
       'category': 'ai',
       'icon': Icons.camera_enhance_rounded,
       'color': Colors.deepOrange,
-      'description': 'Click photo of any textbook question or equation. Aarna solves it step-by-step with formulas and concepts!',
+      'description':
+          'Click photo of any textbook question or equation. Aarna solves it step-by-step with formulas and concepts!',
       'badge': 'AARNA VISION',
     },
     {
@@ -88,7 +90,8 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
       'category': 'study',
       'icon': Icons.psychology_rounded,
       'color': Colors.amber.shade800,
-      'description': 'Speed Math Blitz, Schulte Focus Grid, Memory Match & Stroop Reflex to warm up your cognitive speed before mock tests.',
+      'description':
+          'Speed Math Blitz, Schulte Focus Grid, Memory Match & Stroop Reflex to warm up your cognitive speed before mock tests.',
       'badge': 'BRAIN WARM-UP',
     },
     {
@@ -98,7 +101,8 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
       'category': 'pdf',
       'icon': Icons.picture_as_pdf,
       'color': AppDesign.primary,
-      'description': 'Create custom PDF notes with title, candidate details, watermarks, margins & page numbers.',
+      'description':
+          'Create custom PDF notes with title, candidate details, watermarks, margins & page numbers.',
       'badge': 'STUDY TOOL',
     },
     {
@@ -108,7 +112,8 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
       'category': 'pdf',
       'icon': Icons.collections,
       'color': AppDesign.primaryLight,
-      'description': 'Combine multiple textbook photos, assignments, or handwritten notes into a clean PDF document.',
+      'description':
+          'Combine multiple textbook photos, assignments, or handwritten notes into a clean PDF document.',
       'badge': 'HIGH SPEED',
     },
     {
@@ -118,7 +123,8 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
       'category': 'pdf',
       'icon': Icons.text_snippet_rounded,
       'color': Colors.deepOrange,
-      'description': 'Extract readable text, check page count & file size from any study PDF and copy notes directly.',
+      'description':
+          'Extract readable text, check page count & file size from any study PDF and copy notes directly.',
       'badge': 'EXTRACTOR',
     },
     {
@@ -128,7 +134,8 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
       'category': 'study',
       'icon': Icons.portrait_rounded,
       'color': const Color(0xFF0284C7),
-      'description': 'Create SSC/UPSC 3.5x4.5cm passport photos with DOP stamp, crop/zoom & printable A4 sheet.',
+      'description':
+          'Create SSC/UPSC 3.5x4.5cm passport photos with DOP stamp, crop/zoom & printable A4 sheet.',
       'badge': 'EXAM PHOTO',
     },
     {
@@ -138,7 +145,8 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
       'category': 'study',
       'icon': Icons.photo_size_select_large_rounded,
       'color': Colors.teal,
-      'description': 'Resize photos & signatures to exact KB/pixel targets (20KB, 50KB, 100KB) for exam forms.',
+      'description':
+          'Resize photos & signatures to exact KB/pixel targets (20KB, 50KB, 100KB) for exam forms.',
       'badge': 'FORM TOOL',
     },
     {
@@ -148,7 +156,8 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
       'category': 'study',
       'icon': Icons.timer_rounded,
       'color': const Color(0xFF7C3AED),
-      'description': 'Precision stopwatch with lap splits and saved mock-test timing sessions.',
+      'description':
+          'Precision stopwatch with lap splits and saved mock-test timing sessions.',
       'badge': 'TIME TRACKER',
     },
     {
@@ -158,7 +167,8 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
       'category': 'pdf',
       'icon': Icons.call_merge,
       'color': Colors.amber.shade900,
-      'description': 'Combine multiple chapter PDFs into one book or extract and delete selected exam pages.',
+      'description':
+          'Combine multiple chapter PDFs into one book or extract and delete selected exam pages.',
       'badge': 'UTILITY',
     },
     {
@@ -168,7 +178,8 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
       'category': 'ai',
       'icon': Icons.auto_awesome,
       'color': Colors.teal.shade700,
-      'description': 'AI synthesizes comprehensive study notes on any topic and compiles them directly into formatted PDF.',
+      'description':
+          'AI synthesizes comprehensive study notes on any topic and compiles them directly into formatted PDF.',
       'badge': 'SMART AI',
     },
     {
@@ -178,7 +189,8 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
       'category': 'study',
       'icon': Icons.checklist_rtl_rounded,
       'color': AppDesign.textSecondary,
-      'description': 'Track syllabus completion for UPSC CSE, SSC CGL, Banking/IBPS and custom topics with live percentage progress bar.',
+      'description':
+          'Track syllabus completion for UPSC CSE, SSC CGL, Banking/IBPS and custom topics with live percentage progress bar.',
       'badge': 'TRACKER',
     },
     {
@@ -188,7 +200,8 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
       'category': 'study',
       'icon': Icons.insights_rounded,
       'color': Colors.teal.shade800,
-      'description': 'Analyze question speed vs accuracy heatmap, subject-wise strengths (Polity, History, Math, Science), and revision priority alerts.',
+      'description':
+          'Analyze question speed vs accuracy heatmap, subject-wise strengths (Polity, History, Math, Science), and revision priority alerts.',
       'badge': 'ANALYTICS',
     },
     {
@@ -198,7 +211,8 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
       'category': 'study',
       'icon': Icons.menu_book_rounded,
       'color': Colors.amber.shade800,
-      'description': 'Digital cheat sheets with high-yield revision points: Indian Constitution Articles, Modern History Timeline, Essential Math Formulas & General Science.',
+      'description':
+          'Digital cheat sheets with high-yield revision points: Indian Constitution Articles, Modern History Timeline, Essential Math Formulas & General Science.',
       'badge': 'CHEAT SHEETS',
     },
     {
@@ -208,7 +222,8 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
       'category': 'study',
       'icon': Icons.grid_3x3_rounded,
       'color': const Color(0xFF2563EB),
-      'description': 'Play classic Tic-Tac-Toe vs Aarna AI or pass-and-play with a study partner!',
+      'description':
+          'Play classic Tic-Tac-Toe vs Aarna AI or pass-and-play with a study partner!',
       'badge': 'NEW GAME',
     },
     {
@@ -218,7 +233,8 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
       'category': 'study',
       'icon': Icons.motion_photos_on_rounded,
       'color': const Color(0xFFD97706),
-      'description': 'Spin the wheel to decide revision subjects, break activities, and challenges!',
+      'description':
+          'Spin the wheel to decide revision subjects, break activities, and challenges!',
       'badge': 'DECISION WHEEL',
     },
   ];
@@ -231,7 +247,9 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
   void _openTool(Map<String, dynamic> tool) {
     switch (tool['id']) {
       case 'snap_solve_doubt':
-        ImagePicker().pickImage(source: ImageSource.camera, imageQuality: 85).then((picked) {
+        ImagePicker()
+            .pickImage(source: ImageSource.camera, imageQuality: 85)
+            .then((picked) {
           if (picked != null && mounted) {
             showDialog(
               context: context,
@@ -281,13 +299,15 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
       case 'pdf_merge_split':
         showDialog(
           context: context,
-          builder: (_) => PdfToolsModal(onUpdated: () => widget.onRefresh?.call()),
+          builder: (_) =>
+              PdfToolsModal(onUpdated: () => widget.onRefresh?.call()),
         );
         break;
       case 'ai_notes_pdf':
         showDialog(
           context: context,
-          builder: (_) => AiNotesGeneratorModal(onGenerated: () => widget.onRefresh?.call()),
+          builder: (_) => AiNotesGeneratorModal(
+              onGenerated: () => widget.onRefresh?.call()),
         );
         break;
       case 'tic_tac_toe':
@@ -361,7 +381,11 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
       type: FileType.custom,
       allowedExtensions: ['pdf'],
     );
-    if (result == null || result.files.isEmpty || result.files.first.path == null) return;
+    if (result == null ||
+        result.files.isEmpty ||
+        result.files.first.path == null) {
+      return;
+    }
 
     final pdfPath = result.files.first.path!;
     try {
@@ -383,12 +407,16 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
       showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: const Row(
             children: [
               Icon(Icons.text_snippet_rounded, color: Colors.deepOrange),
               SizedBox(width: 8),
-              Expanded(child: Text('PDF Text & Info Extractor', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold))),
+              Expanded(
+                  child: Text('PDF Text & Info Extractor',
+                      style: TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.bold))),
             ],
           ),
           content: SizedBox(
@@ -398,9 +426,11 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('File: ${p.basename(pdfPath)}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                  Text('File: ${p.basename(pdfPath)}',
+                      style: const TextStyle(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 4),
-                  Text('Pages: $pageCount • Size: ${(file.lengthSync() / 1024).toStringAsFixed(1)} KB',
+                  Text(
+                      'Pages: $pageCount • Size: ${(file.lengthSync() / 1024).toStringAsFixed(1)} KB',
                       style: const TextStyle(fontSize: 12, color: Colors.grey)),
                   const SizedBox(height: 12),
                   if (extracted.isEmpty)
@@ -428,7 +458,9 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Close')),
             if (extracted.isNotEmpty)
               TextButton.icon(
                 icon: const Icon(Icons.copy, size: 16),
@@ -436,7 +468,9 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
                 onPressed: () {
                   Clipboard.setData(ClipboardData(text: extracted));
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Extracted PDF text copied to clipboard!')),
+                    const SnackBar(
+                        content:
+                            Text('Extracted PDF text copied to clipboard!')),
                   );
                 },
               ),
@@ -454,7 +488,9 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not read PDF: $e'), backgroundColor: Colors.red),
+          SnackBar(
+              content: Text('Could not read PDF: $e'),
+              backgroundColor: Colors.red),
         );
       }
     }
@@ -466,18 +502,21 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
     const primaryBlue = AppDesign.primary;
 
     return Scaffold(
-      backgroundColor: isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
+      backgroundColor:
+          isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
       appBar: AppBar(
         title: const Text(
           'Exam Utility Suite',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16.5, color: Colors.white),
+          style: TextStyle(
+              fontWeight: FontWeight.w800, fontSize: 16.5, color: Colors.white),
         ),
         backgroundColor: primaryBlue,
         foregroundColor: Colors.white,
         elevation: 0.5,
         leading: Navigator.canPop(context)
             ? IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: Colors.white),
+                icon: const Icon(Icons.arrow_back_ios_new,
+                    size: 20, color: Colors.white),
                 onPressed: () => Navigator.pop(context),
               )
             : null,
@@ -512,7 +551,8 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
                       color: Colors.white.withOpacity(0.2),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: const Icon(Icons.handyman_outlined, color: Colors.white, size: 30),
+                    child: const Icon(Icons.handyman_outlined,
+                        color: Colors.white, size: 30),
                   ),
                   const SizedBox(width: 14),
                   const Expanded(
@@ -521,12 +561,18 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
                       children: [
                         Text(
                           'Study & PDF Tools Suite',
-                          style: TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.bold),
                         ),
                         SizedBox(height: 4),
                         Text(
                           'PDF generator, merge/split, AI notes to PDF, syllabus tracker, analytics & brain games.',
-                          style: TextStyle(color: Colors.white70, fontSize: 10.5, height: 1.3),
+                          style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 10.5,
+                              height: 1.3),
                         ),
                       ],
                     ),
@@ -534,111 +580,124 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
                 ],
               ),
             ),
-        const SizedBox(height: 16),
+            const SizedBox(height: 16),
 
-        // Filter Pills
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              _buildFilterPill('all', 'All Tools (${_allTools.length})', Icons.apps),
-              const SizedBox(width: 8),
-              _buildFilterPill('study', 'Study & Exam (${_allTools.where((t) => t['category'] == 'study').length})', Icons.school),
-              const SizedBox(width: 8),
-              _buildFilterPill('pdf', 'PDF Tools (${_allTools.where((t) => t['category'] == 'pdf').length})', Icons.picture_as_pdf),
-              const SizedBox(width: 8),
-              _buildFilterPill('ai', 'AI Generation', Icons.auto_awesome),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-
-        // Tools Grid (Authentic DigiLocker 3-Column Square Cards)
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          padding: const EdgeInsets.only(top: 4, bottom: 20),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            childAspectRatio: 0.88,
-          ),
-          itemCount: _filteredTools.length,
-          itemBuilder: (ctx, idx) {
-            final tool = _filteredTools[idx];
-            final color = tool['color'] as Color;
-            final isDark = Theme.of(context).brightness == Brightness.dark;
-
-            return Material(
-              color: Colors.transparent,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: () => _openTool(tool),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
-                      width: 1.2,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.03),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      // Centered Pastel Icon Container (DigiLocker Style)
-                      Container(
-                        width: 44,
-                        height: 44,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: color.withOpacity(0.12),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Icon(tool['icon'] as IconData, color: color, size: 23),
-                      ),
-                      const SizedBox(height: 8),
-
-                      // Centered 2-Line Title
-                      Text(
-                        tool['title'] as String,
-                        maxLines: 2,
-                        textAlign: TextAlign.center,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 11,
-                          height: 1.2,
-                          color: isDark ? Colors.white : const Color(0xFF1E293B),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+            // Filter Pills
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  _buildFilterPill(
+                      'all', 'All Tools (${_allTools.length})', Icons.apps),
+                  const SizedBox(width: 8),
+                  _buildFilterPill(
+                      'study',
+                      'Study & Exam (${_allTools.where((t) => t['category'] == 'study').length})',
+                      Icons.school),
+                  const SizedBox(width: 8),
+                  _buildFilterPill(
+                      'pdf',
+                      'PDF Tools (${_allTools.where((t) => t['category'] == 'pdf').length})',
+                      Icons.picture_as_pdf),
+                  const SizedBox(width: 8),
+                  _buildFilterPill('ai', 'AI Generation', Icons.auto_awesome),
+                ],
               ),
-            );
-          },
+            ),
+            const SizedBox(height: 16),
+
+            // Tools Grid (Authentic DigiLocker 3-Column Square Cards)
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: const EdgeInsets.only(top: 4, bottom: 20),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+                childAspectRatio: 0.88,
+              ),
+              itemCount: _filteredTools.length,
+              itemBuilder: (ctx, idx) {
+                final tool = _filteredTools[idx];
+                final color = tool['color'] as Color;
+                final isDark = Theme.of(context).brightness == Brightness.dark;
+
+                return Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => _openTool(tool),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color:
+                              isDark ? Colors.white10 : const Color(0xFFE2E8F0),
+                          width: 1.2,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.03),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          // Centered Pastel Icon Container (DigiLocker Style)
+                          Container(
+                            width: 44,
+                            height: 44,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: color.withOpacity(0.12),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(tool['icon'] as IconData,
+                                color: color, size: 23),
+                          ),
+                          const SizedBox(height: 8),
+
+                          // Centered 2-Line Title
+                          Text(
+                            tool['title'] as String,
+                            maxLines: 2,
+                            textAlign: TextAlign.center,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 11,
+                              height: 1.2,
+                              color: isDark
+                                  ? Colors.white
+                                  : const Color(0xFF1E293B),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
         ),
-      ],
-    ),
-    ),
+      ),
     );
   }
 
   Widget _buildFilterPill(String id, String label, IconData icon) {
     final isSel = _selectedFilter == id;
     return ChoiceChip(
-      avatar: Icon(icon, size: 16, color: isSel ? Colors.white : AppDesign.primary),
+      avatar:
+          Icon(icon, size: 16, color: isSel ? Colors.white : AppDesign.primary),
       label: Text(label),
       selected: isSel,
       selectedColor: AppDesign.primary,
@@ -658,7 +717,7 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
 // 1. PASSPORT SIZE PHOTO MAKER DIALOG (WITH CROP, ZOOM, PAN, DOP & SHARE)
 // ============================================================================
 class _PassportPhotoDialog extends StatefulWidget {
-  const _PassportPhotoDialog({Key? key}) : super(key: key);
+  const _PassportPhotoDialog();
 
   @override
   State<_PassportPhotoDialog> createState() => _PassportPhotoDialogState();
@@ -668,7 +727,8 @@ class _PassportPhotoDialogState extends State<_PassportPhotoDialog> {
   String? _pickedImagePath;
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _dateController = TextEditingController(
-    text: '${DateTime.now().day.toString().padLeft(2, '0')}/${DateTime.now().month.toString().padLeft(2, '0')}/${DateTime.now().year}',
+    text:
+        '${DateTime.now().day.toString().padLeft(2, '0')}/${DateTime.now().month.toString().padLeft(2, '0')}/${DateTime.now().year}',
   );
   bool _addStamp = true;
   bool _isProcessing = false;
@@ -683,7 +743,9 @@ class _PassportPhotoDialogState extends State<_PassportPhotoDialog> {
 
   Future<void> _pickPhoto() async {
     final result = await FilePicker.platform.pickFiles(type: FileType.image);
-    if (result != null && result.files.isNotEmpty && result.files.first.path != null) {
+    if (result != null &&
+        result.files.isNotEmpty &&
+        result.files.first.path != null) {
       setState(() {
         _pickedImagePath = result.files.first.path;
         _generatedPhotoPath = null;
@@ -743,7 +805,8 @@ class _PassportPhotoDialogState extends State<_PassportPhotoDialog> {
       }
 
       // Calculate drawing dimensions with Zoom & Pan offsets
-      final baseScale = (width / original.width).clamp(0.01, photoHeight / original.height);
+      final baseScale =
+          (width / original.width).clamp(0.01, photoHeight / original.height);
       final finalScale = baseScale * _zoom;
       final drawWidth = original.width * finalScale;
       final drawHeight = original.height * finalScale;
@@ -752,7 +815,8 @@ class _PassportPhotoDialogState extends State<_PassportPhotoDialog> {
 
       canvas.drawImageRect(
         original,
-        Rect.fromLTWH(0, 0, original.width.toDouble(), original.height.toDouble()),
+        Rect.fromLTWH(
+            0, 0, original.width.toDouble(), original.height.toDouble()),
         Rect.fromLTWH(dx, dy, drawWidth, drawHeight),
         Paint()..filterQuality = ui.FilterQuality.high,
       );
@@ -765,18 +829,24 @@ class _PassportPhotoDialogState extends State<_PassportPhotoDialog> {
         canvas.drawLine(
           Offset(0, height - 60),
           Offset(width, height - 60),
-          Paint()..color = Colors.grey.shade400..strokeWidth = 1,
+          Paint()
+            ..color = Colors.grey.shade400
+            ..strokeWidth = 1,
         );
 
         final name = _nameController.text.trim().toUpperCase();
         final date = _dateController.text.trim();
 
         final paragraphBuilder = ui.ParagraphBuilder(
-          ui.ParagraphStyle(textAlign: TextAlign.center, fontSize: 13, fontWeight: FontWeight.bold),
+          ui.ParagraphStyle(
+              textAlign: TextAlign.center,
+              fontSize: 13,
+              fontWeight: FontWeight.bold),
         )
           ..pushStyle(ui.TextStyle(color: Colors.black))
           ..addText(name.isNotEmpty ? '$name\n' : '')
-          ..pushStyle(ui.TextStyle(color: Colors.black87, fontSize: 11, fontWeight: FontWeight.w600))
+          ..pushStyle(ui.TextStyle(
+              color: Colors.black87, fontSize: 11, fontWeight: FontWeight.w600))
           ..addText('DOP: $date');
 
         final paragraph = paragraphBuilder.build()
@@ -800,7 +870,8 @@ class _PassportPhotoDialogState extends State<_PassportPhotoDialog> {
       if (byteData == null) throw Exception('Image encoding failed');
 
       final tempDir = await getTemporaryDirectory();
-      final outPath = p.join(tempDir.path, 'passport_${DateTime.now().millisecondsSinceEpoch}.png');
+      final outPath = p.join(tempDir.path,
+          'passport_${DateTime.now().millisecondsSinceEpoch}.png');
       await File(outPath).writeAsBytes(byteData.buffer.asUint8List());
 
       if (mounted) {
@@ -813,7 +884,9 @@ class _PassportPhotoDialogState extends State<_PassportPhotoDialog> {
       if (mounted) {
         setState(() => _isProcessing = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Processing error: $e'), backgroundColor: Colors.red),
+          SnackBar(
+              content: Text('Processing error: $e'),
+              backgroundColor: Colors.red),
         );
       }
     }
@@ -855,7 +928,8 @@ class _PassportPhotoDialogState extends State<_PassportPhotoDialog> {
       document.dispose();
 
       final tempDir = await getTemporaryDirectory();
-      final outPdf = p.join(tempDir.path, 'passport_sheet_${DateTime.now().millisecondsSinceEpoch}.pdf');
+      final outPdf = p.join(tempDir.path,
+          'passport_sheet_${DateTime.now().millisecondsSinceEpoch}.pdf');
       final file = File(outPdf);
       await file.writeAsBytes(pdfBytes);
 
@@ -878,7 +952,9 @@ class _PassportPhotoDialogState extends State<_PassportPhotoDialog> {
       if (mounted) {
         setState(() => _isProcessing = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('PDF sheet error: $e'), backgroundColor: Colors.red),
+          SnackBar(
+              content: Text('PDF sheet error: $e'),
+              backgroundColor: Colors.red),
         );
       }
     }
@@ -898,7 +974,8 @@ class _PassportPhotoDialogState extends State<_PassportPhotoDialog> {
               padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
               decoration: BoxDecoration(
                 color: Colors.blue.withOpacity(0.08),
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(20)),
               ),
               child: Row(
                 children: [
@@ -908,12 +985,17 @@ class _PassportPhotoDialogState extends State<_PassportPhotoDialog> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Passport Photo Studio (SSC/UPSC)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                        Text('Crop, zoom face to 70–80% area, add DOP & Share', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                        Text('Passport Photo Studio (SSC/UPSC)',
+                            style: TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 16)),
+                        Text('Crop, zoom face to 70–80% area, add DOP & Share',
+                            style: TextStyle(fontSize: 11, color: Colors.grey)),
                       ],
                     ),
                   ),
-                  IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
+                  IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.pop(context)),
                 ],
               ),
             ),
@@ -935,13 +1017,17 @@ class _PassportPhotoDialogState extends State<_PassportPhotoDialog> {
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(color: Colors.blue, width: 2),
                             boxShadow: [
-                              BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 6, offset: const Offset(0, 3)),
+                              BoxShadow(
+                                  color: Colors.black.withOpacity(0.08),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 3)),
                             ],
                           ),
                           child: _generatedPhotoPath != null
                               ? ClipRRect(
                                   borderRadius: BorderRadius.circular(8),
-                                  child: Image.file(File(_generatedPhotoPath!), fit: BoxFit.contain),
+                                  child: Image.file(File(_generatedPhotoPath!),
+                                      fit: BoxFit.contain),
                                 )
                               : _pickedImagePath != null
                                   ? ClipRRect(
@@ -951,12 +1037,17 @@ class _PassportPhotoDialogState extends State<_PassportPhotoDialog> {
                                           Positioned.fill(
                                             child: ClipRect(
                                               child: Transform.translate(
-                                                offset: Offset(_offsetX * (154.0 / 350.0), _offsetY * (198.0 / 450.0)),
+                                                offset: Offset(
+                                                    _offsetX * (154.0 / 350.0),
+                                                    _offsetY * (198.0 / 450.0)),
                                                 child: RotatedBox(
-                                                  quarterTurns: _rotationQuarterTurns,
+                                                  quarterTurns:
+                                                      _rotationQuarterTurns,
                                                   child: Transform.scale(
                                                     scale: _zoom,
-                                                    child: Image.file(File(_pickedImagePath!), fit: BoxFit.contain),
+                                                    child: Image.file(
+                                                        File(_pickedImagePath!),
+                                                        fit: BoxFit.contain),
                                                   ),
                                                 ),
                                               ),
@@ -965,7 +1056,8 @@ class _PassportPhotoDialogState extends State<_PassportPhotoDialog> {
                                           // Overlay guideline
                                           Positioned.fill(
                                             child: CustomPaint(
-                                              painter: _PassportGuideOverlayPainter(),
+                                              painter:
+                                                  _PassportGuideOverlayPainter(),
                                             ),
                                           ),
                                           Positioned(
@@ -973,12 +1065,19 @@ class _PassportPhotoDialogState extends State<_PassportPhotoDialog> {
                                             left: 0,
                                             right: 0,
                                             child: Container(
-                                              padding: const EdgeInsets.symmetric(vertical: 2),
-                                              color: Colors.black.withOpacity(0.55),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      vertical: 2),
+                                              color: Colors.black
+                                                  .withOpacity(0.55),
                                               child: const Text(
                                                 'Head inside oval',
                                                 textAlign: TextAlign.center,
-                                                style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                                                style: TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 10,
+                                                    fontWeight:
+                                                        FontWeight.bold),
                                               ),
                                             ),
                                           ),
@@ -986,13 +1085,22 @@ class _PassportPhotoDialogState extends State<_PassportPhotoDialog> {
                                       ),
                                     )
                                   : Column(
-                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
                                       children: const [
-                                        Icon(Icons.add_a_photo, size: 40, color: Colors.blue),
+                                        Icon(Icons.add_a_photo,
+                                            size: 40, color: Colors.blue),
                                         SizedBox(height: 8),
-                                        Text('Select Photo', style: TextStyle(fontSize: 13, color: Colors.blue, fontWeight: FontWeight.bold)),
+                                        Text('Select Photo',
+                                            style: TextStyle(
+                                                fontSize: 13,
+                                                color: Colors.blue,
+                                                fontWeight: FontWeight.bold)),
                                         SizedBox(height: 4),
-                                        Text('Gallery or Camera', style: TextStyle(fontSize: 10, color: Colors.grey)),
+                                        Text('Gallery or Camera',
+                                            style: TextStyle(
+                                                fontSize: 10,
+                                                color: Colors.grey)),
                                       ],
                                     ),
                         ),
@@ -1006,23 +1114,28 @@ class _PassportPhotoDialogState extends State<_PassportPhotoDialog> {
                       children: [
                         OutlinedButton.icon(
                           icon: const Icon(Icons.upload, size: 16),
-                          label: Text(_pickedImagePath == null ? 'Upload Photo' : 'Change'),
+                          label: Text(_pickedImagePath == null
+                              ? 'Upload Photo'
+                              : 'Change'),
                           onPressed: _pickPhoto,
                         ),
                         if (_pickedImagePath != null) ...[
                           const SizedBox(width: 8),
                           IconButton(
-                            icon: const Icon(Icons.rotate_right_rounded, color: Colors.blue),
+                            icon: const Icon(Icons.rotate_right_rounded,
+                                color: Colors.blue),
                             tooltip: 'Rotate 90°',
                             onPressed: () {
                               setState(() {
-                                _rotationQuarterTurns = (_rotationQuarterTurns + 1) % 4;
+                                _rotationQuarterTurns =
+                                    (_rotationQuarterTurns + 1) % 4;
                                 _generatedPhotoPath = null;
                               });
                             },
                           ),
                           IconButton(
-                            icon: const Icon(Icons.restart_alt, color: Colors.grey),
+                            icon: const Icon(Icons.restart_alt,
+                                color: Colors.grey),
                             tooltip: 'Reset Framing',
                             onPressed: () {
                               _resetCrop();
@@ -1041,16 +1154,22 @@ class _PassportPhotoDialogState extends State<_PassportPhotoDialog> {
                         decoration: BoxDecoration(
                           color: Colors.blue.withOpacity(0.04),
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.blue.withOpacity(0.2)),
+                          border:
+                              Border.all(color: Colors.blue.withOpacity(0.2)),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Row(
                               children: [
-                                Icon(Icons.crop_free, size: 16, color: Colors.blue),
+                                Icon(Icons.crop_free,
+                                    size: 16, color: Colors.blue),
                                 SizedBox(width: 6),
-                                Text('Face Framing & Zoom Sliders:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.blue)),
+                                Text('Face Framing & Zoom Sliders:',
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12,
+                                        color: Colors.blue)),
                               ],
                             ),
                             const SizedBox(height: 6),
@@ -1058,7 +1177,8 @@ class _PassportPhotoDialogState extends State<_PassportPhotoDialog> {
                             // Zoom Slider
                             Row(
                               children: [
-                                const Icon(Icons.zoom_out, size: 18, color: Colors.grey),
+                                const Icon(Icons.zoom_out,
+                                    size: 18, color: Colors.grey),
                                 Expanded(
                                   child: Slider(
                                     value: _zoom,
@@ -1074,14 +1194,18 @@ class _PassportPhotoDialogState extends State<_PassportPhotoDialog> {
                                     },
                                   ),
                                 ),
-                                const Icon(Icons.zoom_in, size: 18, color: Colors.blue),
+                                const Icon(Icons.zoom_in,
+                                    size: 18, color: Colors.blue),
                               ],
                             ),
 
                             // Vertical Pan (Move Up/Down)
                             Row(
                               children: [
-                                const Text('Position Y:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                                const Text('Position Y:',
+                                    style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold)),
                                 Expanded(
                                   child: Slider(
                                     value: _offsetY,
@@ -1103,7 +1227,10 @@ class _PassportPhotoDialogState extends State<_PassportPhotoDialog> {
                             // Horizontal Pan (Move Left/Right)
                             Row(
                               children: [
-                                const Text('Position X:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                                const Text('Position X:',
+                                    style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold)),
                                 Expanded(
                                   child: Slider(
                                     value: _offsetX,
@@ -1131,8 +1258,12 @@ class _PassportPhotoDialogState extends State<_PassportPhotoDialog> {
                     // Name and Date stamp toggle
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Add Name & Date of Photo (DOP)', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
-                      subtitle: const Text('Mandatory for SSC CGL, CHSL, GD & UPSC forms', style: TextStyle(fontSize: 11)),
+                      title: const Text('Add Name & Date of Photo (DOP)',
+                          style: TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.bold)),
+                      subtitle: const Text(
+                          'Mandatory for SSC CGL, CHSL, GD & UPSC forms',
+                          style: TextStyle(fontSize: 11)),
                       value: _addStamp,
                       onChanged: (val) => setState(() {
                         _addStamp = val;
@@ -1143,7 +1274,8 @@ class _PassportPhotoDialogState extends State<_PassportPhotoDialog> {
                     if (_addStamp) ...[
                       TextField(
                         controller: _nameController,
-                        onChanged: (_) => setState(() => _generatedPhotoPath = null),
+                        onChanged: (_) =>
+                            setState(() => _generatedPhotoPath = null),
                         decoration: const InputDecoration(
                           labelText: 'Candidate Name',
                           hintText: 'e.g. RAHUL SHARMA',
@@ -1154,7 +1286,8 @@ class _PassportPhotoDialogState extends State<_PassportPhotoDialog> {
                       const SizedBox(height: 8),
                       TextField(
                         controller: _dateController,
-                        onChanged: (_) => setState(() => _generatedPhotoPath = null),
+                        onChanged: (_) =>
+                            setState(() => _generatedPhotoPath = null),
                         decoration: const InputDecoration(
                           labelText: 'Date of Photo (DD/MM/YYYY)',
                           hintText: 'e.g. 24/11/2026',
@@ -1169,12 +1302,21 @@ class _PassportPhotoDialogState extends State<_PassportPhotoDialog> {
                       width: double.infinity,
                       height: 44,
                       child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(backgroundColor: Colors.blue, foregroundColor: Colors.white),
+                        style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.blue,
+                            foregroundColor: Colors.white),
                         icon: _isProcessing
-                            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                    color: Colors.white, strokeWidth: 2))
                             : const Icon(Icons.check),
-                        label: const Text('Generate Passport Photo (3.5×4.5 cm)'),
-                        onPressed: (_pickedImagePath == null || _isProcessing) ? null : _generatePassportPhoto,
+                        label:
+                            const Text('Generate Passport Photo (3.5×4.5 cm)'),
+                        onPressed: (_pickedImagePath == null || _isProcessing)
+                            ? null
+                            : _generatePassportPhoto,
                       ),
                     ),
 
@@ -1189,11 +1331,13 @@ class _PassportPhotoDialogState extends State<_PassportPhotoDialog> {
                           Expanded(
                             child: OutlinedButton.icon(
                               style: OutlinedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(vertical: 10),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 10),
                               ),
                               icon: const Icon(Icons.open_in_new, size: 16),
                               label: const Text('View Photo'),
-                              onPressed: () => OpenFile.open(_generatedPhotoPath!),
+                              onPressed: () =>
+                                  OpenFile.open(_generatedPhotoPath!),
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -1202,7 +1346,8 @@ class _PassportPhotoDialogState extends State<_PassportPhotoDialog> {
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.teal.shade700,
                                 foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(vertical: 10),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 10),
                               ),
                               icon: const Icon(Icons.share, size: 16),
                               label: const Text('Share / Print'),
@@ -1210,7 +1355,8 @@ class _PassportPhotoDialogState extends State<_PassportPhotoDialog> {
                                 OpenFile.open(_generatedPhotoPath!);
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(
-                                    content: Text('Photo opened! Tap share icon in your viewer to send via WhatsApp or Print.'),
+                                    content: Text(
+                                        'Photo opened! Tap share icon in your viewer to send via WhatsApp or Print.'),
                                     backgroundColor: Colors.teal,
                                   ),
                                 );
@@ -1224,13 +1370,18 @@ class _PassportPhotoDialogState extends State<_PassportPhotoDialog> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Printable Sheet Copies:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                          const Text('Printable Sheet Copies:',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 13)),
                           DropdownButton<int>(
                             value: _copies,
                             items: const [
-                              DropdownMenuItem(value: 4, child: Text('4 Photos')),
-                              DropdownMenuItem(value: 6, child: Text('6 Photos (Standard)')),
-                              DropdownMenuItem(value: 8, child: Text('8 Photos (A4)')),
+                              DropdownMenuItem(
+                                  value: 4, child: Text('4 Photos')),
+                              DropdownMenuItem(
+                                  value: 6, child: Text('6 Photos (Standard)')),
+                              DropdownMenuItem(
+                                  value: 8, child: Text('8 Photos (A4)')),
                             ],
                             onChanged: (v) => setState(() => _copies = v ?? 6),
                           ),
@@ -1242,8 +1393,10 @@ class _PassportPhotoDialogState extends State<_PassportPhotoDialog> {
                         height: 42,
                         child: OutlinedButton.icon(
                           icon: const Icon(Icons.print, size: 18),
-                          label: Text('Generate Printable $_copies-Photo Sheet (PDF)'),
-                          onPressed: _isProcessing ? null : _createPrintableSheet,
+                          label: Text(
+                              'Generate Printable $_copies-Photo Sheet (PDF)'),
+                          onPressed:
+                              _isProcessing ? null : _createPrintableSheet,
                         ),
                       ),
                     ],
@@ -1294,19 +1447,23 @@ class _PassportGuideOverlayPainter extends CustomPainter {
 // 2. CUSTOM IMAGE RESIZER & COMPRESSOR (GOVT EXAM STANDARDS)
 // ============================================================================
 class _CustomImageResizerDialog extends StatefulWidget {
-  const _CustomImageResizerDialog({Key? key}) : super(key: key);
+  const _CustomImageResizerDialog();
 
   @override
-  State<_CustomImageResizerDialog> createState() => _CustomImageResizerDialogState();
+  State<_CustomImageResizerDialog> createState() =>
+      _CustomImageResizerDialogState();
 }
 
 class _CustomImageResizerDialogState extends State<_CustomImageResizerDialog> {
   String? _sourcePath;
   int _originalSizeKb = 0;
   int _targetSizeKb = 50;
-  final TextEditingController _targetKbController = TextEditingController(text: '50');
-  final TextEditingController _widthController = TextEditingController(text: '400');
-  final TextEditingController _heightController = TextEditingController(text: '400');
+  final TextEditingController _targetKbController =
+      TextEditingController(text: '50');
+  final TextEditingController _widthController =
+      TextEditingController(text: '400');
+  final TextEditingController _heightController =
+      TextEditingController(text: '400');
   bool _isProcessing = false;
   String? _compressedPath;
   int _compressedSizeKb = 0;
@@ -1321,7 +1478,9 @@ class _CustomImageResizerDialogState extends State<_CustomImageResizerDialog> {
 
   Future<void> _pickImage() async {
     final result = await FilePicker.platform.pickFiles(type: FileType.image);
-    if (result != null && result.files.isNotEmpty && result.files.first.path != null) {
+    if (result != null &&
+        result.files.isNotEmpty &&
+        result.files.first.path != null) {
       final file = File(result.files.first.path!);
       final size = (file.lengthSync() / 1024).round();
       setState(() {
@@ -1342,7 +1501,8 @@ class _CustomImageResizerDialogState extends State<_CustomImageResizerDialog> {
 
       int targetW = int.tryParse(_widthController.text.trim()) ?? 400;
       int targetH = int.tryParse(_heightController.text.trim()) ?? 400;
-      final parsedTargetKb = int.tryParse(_targetKbController.text.trim()) ?? _targetSizeKb;
+      final parsedTargetKb =
+          int.tryParse(_targetKbController.text.trim()) ?? _targetSizeKb;
       final maxBytes = (parsedTargetKb > 0 ? parsedTargetKb : 50) * 1024;
 
       Uint8List? bestBytes;
@@ -1353,7 +1513,8 @@ class _CustomImageResizerDialogState extends State<_CustomImageResizerDialog> {
           targetHeight: targetH > 0 ? targetH : null,
         );
         final frame = await codec.getNextFrame();
-        final byteData = await frame.image.toByteData(format: ui.ImageByteFormat.png);
+        final byteData =
+            await frame.image.toByteData(format: ui.ImageByteFormat.png);
         frame.image.dispose();
         if (byteData == null) throw Exception('Image resize failed');
         bestBytes = byteData.buffer.asUint8List();
@@ -1365,7 +1526,8 @@ class _CustomImageResizerDialogState extends State<_CustomImageResizerDialog> {
       }
 
       final tempDir = await getTemporaryDirectory();
-      final outPath = p.join(tempDir.path, 'resized_${DateTime.now().millisecondsSinceEpoch}.png');
+      final outPath = p.join(
+          tempDir.path, 'resized_${DateTime.now().millisecondsSinceEpoch}.png');
       final targetBytes = bestBytes!;
       await File(outPath).writeAsBytes(targetBytes);
 
@@ -1382,7 +1544,8 @@ class _CustomImageResizerDialogState extends State<_CustomImageResizerDialog> {
       if (mounted) {
         setState(() => _isProcessing = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Resize failed: $e'), backgroundColor: Colors.red),
+          SnackBar(
+              content: Text('Resize failed: $e'), backgroundColor: Colors.red),
         );
       }
     }
@@ -1401,7 +1564,8 @@ class _CustomImageResizerDialogState extends State<_CustomImageResizerDialog> {
               padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
               decoration: BoxDecoration(
                 color: Colors.teal.withOpacity(0.08),
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(20)),
               ),
               child: Row(
                 children: [
@@ -1411,12 +1575,17 @@ class _CustomImageResizerDialogState extends State<_CustomImageResizerDialog> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Custom Image Resizer & Compressor', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                        Text('Custom KB & dimension sizing for exams', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                        Text('Custom Image Resizer & Compressor',
+                            style: TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 15)),
+                        Text('Custom KB & dimension sizing for exams',
+                            style: TextStyle(fontSize: 11, color: Colors.grey)),
                       ],
                     ),
                   ),
-                  IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
+                  IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.pop(context)),
                 ],
               ),
             ),
@@ -1430,7 +1599,8 @@ class _CustomImageResizerDialogState extends State<_CustomImageResizerDialog> {
                       Center(
                         child: OutlinedButton.icon(
                           icon: const Icon(Icons.add_photo_alternate, size: 20),
-                          label: const Text('Select Image or Signature to Compress'),
+                          label: const Text(
+                              'Select Image or Signature to Compress'),
                           onPressed: _pickImage,
                         ),
                       )
@@ -1444,23 +1614,36 @@ class _CustomImageResizerDialogState extends State<_CustomImageResizerDialog> {
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(color: Colors.grey.shade300),
                             ),
-                            child: Image.file(File(_sourcePath!), fit: BoxFit.cover),
+                            child: Image.file(File(_sourcePath!),
+                                fit: BoxFit.cover),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(p.basename(_sourcePath!), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold)),
-                                Text('Original Size: $_originalSizeKb KB', style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                                Text(p.basename(_sourcePath!),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.bold)),
+                                Text('Original Size: $_originalSizeKb KB',
+                                    style: const TextStyle(
+                                        fontSize: 12, color: Colors.grey)),
                               ],
                             ),
                           ),
-                          TextButton(onPressed: _pickImage, child: const Text('Change')),
+                          TextButton(
+                              onPressed: _pickImage,
+                              child: const Text('Change')),
                         ],
                       ),
                       const SizedBox(height: 16),
-                      const Text('TARGET PRESETS (EXAM STANDARDS):', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey)),
+                      const Text('TARGET PRESETS (EXAM STANDARDS):',
+                          style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.grey)),
                       const SizedBox(height: 6),
                       Wrap(
                         spacing: 8,
@@ -1507,9 +1690,15 @@ class _CustomImageResizerDialogState extends State<_CustomImageResizerDialog> {
                         width: double.infinity,
                         height: 44,
                         child: ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(backgroundColor: Colors.teal, foregroundColor: Colors.white),
+                          style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.teal,
+                              foregroundColor: Colors.white),
                           icon: _isProcessing
-                              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                      color: Colors.white, strokeWidth: 2))
                               : const Icon(Icons.compress),
                           label: const Text('Resize & Compress Image'),
                           onPressed: _isProcessing ? null : _compressAndResize,
@@ -1526,17 +1715,22 @@ class _CustomImageResizerDialogState extends State<_CustomImageResizerDialog> {
                           ),
                           child: Row(
                             children: [
-                              const Icon(Icons.check_circle, color: Colors.green),
+                              const Icon(Icons.check_circle,
+                                  color: Colors.green),
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
                                   'Resized Successfully: $_compressedSizeKb KB (Was $_originalSizeKb KB)',
-                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.green),
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13,
+                                      color: Colors.green),
                                 ),
                               ),
                               IconButton(
                                 icon: const Icon(Icons.open_in_new),
-                                onPressed: () => OpenFile.open(_compressedPath!),
+                                onPressed: () =>
+                                    OpenFile.open(_compressedPath!),
                               ),
                             ],
                           ),
@@ -1558,18 +1752,22 @@ class _CustomImageResizerDialogState extends State<_CustomImageResizerDialog> {
 // 3. CUSTOM PDF GENERATOR
 // ============================================================================
 class _CustomPdfGeneratorDialog extends StatefulWidget {
-  const _CustomPdfGeneratorDialog({Key? key}) : super(key: key);
+  const _CustomPdfGeneratorDialog();
 
   @override
-  State<_CustomPdfGeneratorDialog> createState() => _CustomPdfGeneratorDialogState();
+  State<_CustomPdfGeneratorDialog> createState() =>
+      _CustomPdfGeneratorDialogState();
 }
 
 class _CustomPdfGeneratorDialogState extends State<_CustomPdfGeneratorDialog> {
-  final TextEditingController _titleController = TextEditingController(text: 'Exam Preparation Notes');
+  final TextEditingController _titleController =
+      TextEditingController(text: 'Exam Preparation Notes');
   final TextEditingController _candidateController = TextEditingController();
-  final TextEditingController _watermarkController = TextEditingController(text: 'STUDY VAULT');
+  final TextEditingController _watermarkController =
+      TextEditingController(text: 'STUDY VAULT');
   final TextEditingController _bodyController = TextEditingController(
-    text: 'Key Formulas & Revision Concepts:\n\n1. Article 14: Equality before law & equal protection of laws.\n2. Article 21: Protection of life and personal liberty.\n3. Article 32: Constitutional remedies (Heart & Soul).\n\nImportant Exam Takeaways:\n• Fundamental rights are justiciable.\n• 42nd Amendment added Fundamental Duties in 1976.',
+    text:
+        'Key Formulas & Revision Concepts:\n\n1. Article 14: Equality before law & equal protection of laws.\n2. Article 21: Protection of life and personal liberty.\n3. Article 32: Constitutional remedies (Heart & Soul).\n\nImportant Exam Takeaways:\n• Fundamental rights are justiciable.\n• 42nd Amendment added Fundamental Duties in 1976.',
   );
   bool _addWatermark = true;
   bool _addPageNumbers = true;
@@ -1585,32 +1783,43 @@ class _CustomPdfGeneratorDialogState extends State<_CustomPdfGeneratorDialog> {
       final page = document.pages.add();
       final pageSize = page.getClientSize();
 
-      final titleFont = PdfStandardFont(PdfFontFamily.helvetica, 18, style: PdfFontStyle.bold);
+      final titleFont = PdfStandardFont(PdfFontFamily.helvetica, 18,
+          style: PdfFontStyle.bold);
       final subFont = PdfStandardFont(PdfFontFamily.helvetica, 11);
       final bodyFont = PdfStandardFont(PdfFontFamily.helvetica, 11);
 
       double y = 0;
 
       // Title
-      final title = _titleController.text.trim().isNotEmpty ? _titleController.text.trim() : 'Custom Document';
-      page.graphics.drawString(title, titleFont, brush: PdfSolidBrush(PdfColor(67, 56, 202)), bounds: Rect.fromLTWH(0, y, pageSize.width, 24));
+      final title = _titleController.text.trim().isNotEmpty
+          ? _titleController.text.trim()
+          : 'Custom Document';
+      page.graphics.drawString(title, titleFont,
+          brush: PdfSolidBrush(PdfColor(67, 56, 202)),
+          bounds: Rect.fromLTWH(0, y, pageSize.width, 24));
       y += 28;
 
       // Candidate / Date Subtitle
       final candidate = _candidateController.text.trim();
-      final subInfo = '${candidate.isNotEmpty ? "Prepared by: $candidate • " : ""}Generated: ${DateTime.now().day}/${DateTime.now().month}/${DateTime.now().year}';
-      page.graphics.drawString(subInfo, subFont, brush: PdfSolidBrush(PdfColor(100, 116, 139)), bounds: Rect.fromLTWH(0, y, pageSize.width, 16));
+      final subInfo =
+          '${candidate.isNotEmpty ? "Prepared by: $candidate • " : ""}Generated: ${DateTime.now().day}/${DateTime.now().month}/${DateTime.now().year}';
+      page.graphics.drawString(subInfo, subFont,
+          brush: PdfSolidBrush(PdfColor(100, 116, 139)),
+          bounds: Rect.fromLTWH(0, y, pageSize.width, 16));
       y += 20;
 
       // Divider
-      page.graphics.drawLine(PdfPen(PdfColor(203, 213, 225), width: 1.5), Offset(0, y), Offset(pageSize.width, y));
+      page.graphics.drawLine(PdfPen(PdfColor(203, 213, 225), width: 1.5),
+          Offset(0, y), Offset(pageSize.width, y));
       y += 14;
 
       // Watermark
       if (_addWatermark && _watermarkController.text.trim().isNotEmpty) {
-        final wmFont = PdfStandardFont(PdfFontFamily.helvetica, 40, style: PdfFontStyle.bold);
+        final wmFont = PdfStandardFont(PdfFontFamily.helvetica, 40,
+            style: PdfFontStyle.bold);
         page.graphics.save();
-        page.graphics.translateTransform(pageSize.width / 2, pageSize.height / 2);
+        page.graphics
+            .translateTransform(pageSize.width / 2, pageSize.height / 2);
         page.graphics.rotateTransform(-40);
         page.graphics.drawString(
           _watermarkController.text.trim().toUpperCase(),
@@ -1622,22 +1831,32 @@ class _CustomPdfGeneratorDialogState extends State<_CustomPdfGeneratorDialog> {
       }
 
       // Body text with line wrapping
-      final textElement = PdfTextElement(text: _bodyController.text.trim(), font: bodyFont, brush: PdfSolidBrush(PdfColor(30, 41, 59)));
+      final textElement = PdfTextElement(
+          text: _bodyController.text.trim(),
+          font: bodyFont,
+          brush: PdfSolidBrush(PdfColor(30, 41, 59)));
       final layoutFormat = PdfLayoutFormat(layoutType: PdfLayoutType.paginate);
-      final result = textElement.draw(page: page, bounds: Rect.fromLTWH(0, y, pageSize.width, pageSize.height - y - 30), format: layoutFormat);
+      final result = textElement.draw(
+          page: page,
+          bounds: Rect.fromLTWH(0, y, pageSize.width, pageSize.height - y - 30),
+          format: layoutFormat);
 
       // Page numbers footer
       if (_addPageNumbers) {
         final lastPage = result?.page ?? page;
         final footerFont = PdfStandardFont(PdfFontFamily.helvetica, 9);
-        lastPage.graphics.drawString('Page 1 of 1 • GyanSetu Study Companion', footerFont, brush: PdfSolidBrush(PdfColor(148, 163, 184)), bounds: Rect.fromLTWH(0, pageSize.height - 15, pageSize.width, 15));
+        lastPage.graphics.drawString(
+            'Page 1 of 1 • GyanSetu Study Companion', footerFont,
+            brush: PdfSolidBrush(PdfColor(148, 163, 184)),
+            bounds: Rect.fromLTWH(0, pageSize.height - 15, pageSize.width, 15));
       }
 
       final bytes = await document.save();
       document.dispose();
 
       final tempDir = await getTemporaryDirectory();
-      final filename = 'custom_doc_${DateTime.now().millisecondsSinceEpoch}.pdf';
+      final filename =
+          'custom_doc_${DateTime.now().millisecondsSinceEpoch}.pdf';
       final file = File(p.join(tempDir.path, filename));
       await file.writeAsBytes(bytes);
 
@@ -1652,7 +1871,9 @@ class _CustomPdfGeneratorDialogState extends State<_CustomPdfGeneratorDialog> {
       if (mounted) {
         setState(() => _isGenerating = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('PDF creation failed: $e'), backgroundColor: Colors.red),
+          SnackBar(
+              content: Text('PDF creation failed: $e'),
+              backgroundColor: Colors.red),
         );
       }
     }
@@ -1671,7 +1892,8 @@ class _CustomPdfGeneratorDialogState extends State<_CustomPdfGeneratorDialog> {
               padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
               decoration: BoxDecoration(
                 color: AppDesign.primary.withOpacity(0.08),
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(20)),
               ),
               child: Row(
                 children: [
@@ -1681,12 +1903,17 @@ class _CustomPdfGeneratorDialogState extends State<_CustomPdfGeneratorDialog> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Custom PDF Generator', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                        Text('Create clean notes PDF with watermark & margins', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                        Text('Custom PDF Generator',
+                            style: TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 16)),
+                        Text('Create clean notes PDF with watermark & margins',
+                            style: TextStyle(fontSize: 11, color: Colors.grey)),
                       ],
                     ),
                   ),
-                  IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
+                  IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.pop(context)),
                 ],
               ),
             ),
@@ -1728,7 +1955,8 @@ class _CustomPdfGeneratorDialogState extends State<_CustomPdfGeneratorDialog> {
                         const SizedBox(width: 8),
                         Checkbox(
                           value: _addWatermark,
-                          onChanged: (val) => setState(() => _addWatermark = val ?? false),
+                          onChanged: (val) =>
+                              setState(() => _addWatermark = val ?? false),
                         ),
                         const Text('Watermark', style: TextStyle(fontSize: 12)),
                       ],
@@ -1748,9 +1976,15 @@ class _CustomPdfGeneratorDialogState extends State<_CustomPdfGeneratorDialog> {
                       width: double.infinity,
                       height: 46,
                       child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(backgroundColor: AppDesign.primary, foregroundColor: Colors.white),
+                        style: ElevatedButton.styleFrom(
+                            backgroundColor: AppDesign.primary,
+                            foregroundColor: Colors.white),
                         icon: _isGenerating
-                            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                    color: Colors.white, strokeWidth: 2))
                             : const Icon(Icons.picture_as_pdf),
                         label: const Text('Generate & Open PDF Document'),
                         onPressed: _isGenerating ? null : _generatePdf,

@@ -16,7 +16,8 @@ class EbookRepo {
     final db = await dbProvider.database;
     final res = await db.query(
       'ebooks',
-      orderBy: 'CASE WHEN last_opened_at > 0 THEN last_opened_at ELSE created_at END DESC',
+      orderBy:
+          'CASE WHEN last_opened_at > 0 THEN last_opened_at ELSE created_at END DESC',
       limit: limit,
     );
     return res.map((m) => EbookItem.fromMap(m)).toList();
@@ -68,7 +69,8 @@ class EbookRepo {
   Future<int> deleteEbook(EbookItem ebook) async {
     if (ebook.id == null) return 0;
     final db = await dbProvider.database;
-    final deleted = await db.delete('ebooks', where: 'id = ?', whereArgs: [ebook.id]);
+    final deleted =
+        await db.delete('ebooks', where: 'id = ?', whereArgs: [ebook.id]);
 
     if (ebook.filePath.isNotEmpty) {
       await RecentFilesRepo.instance.removeAfterFileDeleted(ebook.filePath);

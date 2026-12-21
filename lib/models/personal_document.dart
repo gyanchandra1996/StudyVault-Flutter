@@ -1,7 +1,8 @@
 class PersonalDocument {
   final int? id;
   final String title;
-  final String docType; // 'aadhaar', 'pan', 'admit_card', 'marksheet', 'certificate', 'other'
+  final String
+      docType; // 'aadhaar', 'pan', 'admit_card', 'marksheet', 'certificate', 'other'
   final String filePath;
   final String fileType; // 'image', 'pdf'
   final String? docNumber;

@@ -121,13 +121,15 @@ class QuizRepo {
     final db = await dbProvider.database;
     final existing = await getAllQuestions();
     final validCatRows = await db.rawQuery('SELECT id FROM categories');
-    final validCatIds = validCatRows.map((r) => r['id'] as int?).whereType<int>().toSet();
+    final validCatIds =
+        validCatRows.map((r) => r['id'] as int?).whereType<int>().toSet();
 
     final Map<String, QuizQuestion> existingByText = {};
     final Map<String, QuizQuestion> unlinkedByText = {};
     for (final q in existing) {
       final stem = q.questionText.trim().toLowerCase();
-      final isUnlinked = q.categoryId == null || !validCatIds.contains(q.categoryId);
+      final isUnlinked =
+          q.categoryId == null || !validCatIds.contains(q.categoryId);
       if (isUnlinked) {
         unlinkedByText[stem] = q;
       } else {
@@ -150,7 +152,8 @@ class QuizRepo {
       final scopedKey = '${q.examId ?? 0}::${q.categoryId ?? 0}::$stem';
       final match = existingByText[scopedKey] ?? unlinkedByText[stem];
       if (match != null) {
-        final isUnlinked = match.categoryId == null || !validCatIds.contains(match.categoryId);
+        final isUnlinked =
+            match.categoryId == null || !validCatIds.contains(match.categoryId);
         if (updateUnlinkedCategory &&
             match.id != null &&
             isUnlinked &&
@@ -207,7 +210,10 @@ class QuizRepo {
     final res = await db.query(
       'quiz_results',
       where: 'LOWER(category_name) = ? OR LOWER(quiz_title) LIKE ?',
-      whereArgs: [categoryName.toLowerCase(), '%${categoryName.toLowerCase()}%'],
+      whereArgs: [
+        categoryName.toLowerCase(),
+        '%${categoryName.toLowerCase()}%'
+      ],
       orderBy: 'id DESC',
     );
     return res.map((m) => QuizResult.fromMap(m)).toList();
@@ -244,7 +250,8 @@ class QuizRepo {
         final selected = userAnswers[i];
         final q = questions[i];
         if (selected != null && selected != q.correctOptionIndex) {
-          mistakes[q.questionText.trim()] = (q.categoryId == null && r.categoryId != null)
+          mistakes[q.questionText.trim()] = (q.categoryId == null &&
+                  r.categoryId != null)
               ? q.copyWith(categoryId: r.categoryId, subject: r.displayCategory)
               : q;
         }
@@ -254,7 +261,8 @@ class QuizRepo {
   }
 
   static const String _categoryQuizzesPrefsKey = 'category_quizzes_v1';
-  static String get _scopedCategoryQuizzesKey => AppDatabase.profileScopedKey(_categoryQuizzesPrefsKey);
+  static String get _scopedCategoryQuizzesKey =>
+      AppDatabase.profileScopedKey(_categoryQuizzesPrefsKey);
 
   Future<List<CategoryQuizItem>> getAllCategoryQuizItems() async {
     final prefs = await SharedPreferences.getInstance();

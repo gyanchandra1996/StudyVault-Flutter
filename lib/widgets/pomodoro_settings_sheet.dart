@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/pomodoro_provider.dart';
 
@@ -12,7 +12,7 @@ void showPomodoroSettingsModal(BuildContext context) {
 }
 
 class PomodoroSettingsSheet extends StatefulWidget {
-  const PomodoroSettingsSheet({Key? key}) : super(key: key);
+  const PomodoroSettingsSheet({super.key});
 
   @override
   State<PomodoroSettingsSheet> createState() => _PomodoroSettingsSheetState();
@@ -83,14 +83,14 @@ class _PomodoroSettingsSheetState extends State<PomodoroSettingsSheet> {
     final pomodoro = Provider.of<PomodoroProvider>(context, listen: false);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     const primaryBlue = Color(0xFF5B3DF5);
-    const accent = Color(0xFF7C3AED);
 
     return Container(
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1E293B) : Colors.white,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         boxShadow: const [
-          BoxShadow(color: Colors.black26, blurRadius: 16, offset: Offset(0, -4)),
+          BoxShadow(
+              color: Colors.black26, blurRadius: 16, offset: Offset(0, -4)),
         ],
       ),
       padding: EdgeInsets.only(
@@ -126,7 +126,8 @@ class _PomodoroSettingsSheetState extends State<PomodoroSettingsSheet> {
                     color: primaryBlue.withOpacity(0.12),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: const Icon(Icons.timer_outlined, color: primaryBlue, size: 24),
+                  child: const Icon(Icons.timer_outlined,
+                      color: primaryBlue, size: 24),
                 ),
                 const SizedBox(width: 12),
                 const Expanded(
@@ -135,7 +136,8 @@ class _PomodoroSettingsSheetState extends State<PomodoroSettingsSheet> {
                     children: [
                       Text(
                         'Set Pomodoro Timer',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 18),
                       ),
                       Text(
                         'Customize your study focus and break intervals',
@@ -155,14 +157,18 @@ class _PomodoroSettingsSheetState extends State<PomodoroSettingsSheet> {
             // Section 1: Quick Presets
             const Text(
               'Quick Study Presets',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF64748B)),
+              style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                  color: Color(0xFF64748B)),
             ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: _presets.map((preset) {
-                final isSelected = _workMins == preset['work'] && _breakMins == preset['break'];
+                final isSelected = _workMins == preset['work'] &&
+                    _breakMins == preset['break'];
                 return ChoiceChip(
                   avatar: Icon(
                     preset['icon'] as IconData,
@@ -175,7 +181,9 @@ class _PomodoroSettingsSheetState extends State<PomodoroSettingsSheet> {
                   labelStyle: TextStyle(
                     fontSize: 12,
                     fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                    color: isSelected ? Colors.white : (isDark ? Colors.white : const Color(0xFF1E293B)),
+                    color: isSelected
+                        ? Colors.white
+                        : (isDark ? Colors.white : const Color(0xFF1E293B)),
                   ),
                   onSelected: (selected) {
                     if (selected) {
@@ -194,9 +202,11 @@ class _PomodoroSettingsSheetState extends State<PomodoroSettingsSheet> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F5FF),
+                color:
+                    isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F5FF),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
+                border: Border.all(
+                    color: isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
               ),
               child: Column(
                 children: [
@@ -205,12 +215,14 @@ class _PomodoroSettingsSheetState extends State<PomodoroSettingsSheet> {
                       const CircleAvatar(
                         radius: 14,
                         backgroundColor: Color(0xFFDBEAFE),
-                        child: Icon(Icons.menu_book, color: primaryBlue, size: 16),
+                        child:
+                            Icon(Icons.menu_book, color: primaryBlue, size: 16),
                       ),
                       const SizedBox(width: 10),
                       const Text(
                         'Study Focus Duration:',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 14),
                       ),
                       const Spacer(),
                       Text(
@@ -229,7 +241,8 @@ class _PomodoroSettingsSheetState extends State<PomodoroSettingsSheet> {
                       IconButton.filledTonal(
                         icon: const Icon(Icons.remove, size: 18),
                         onPressed: _workMins > 5
-                            ? () => setState(() => _workMins = (_workMins - 5).clamp(5, 120))
+                            ? () => setState(
+                                () => _workMins = (_workMins - 5).clamp(5, 120))
                             : null,
                       ),
                       Expanded(
@@ -240,13 +253,15 @@ class _PomodoroSettingsSheetState extends State<PomodoroSettingsSheet> {
                           divisions: 23,
                           activeColor: primaryBlue,
                           label: '$_workMins min',
-                          onChanged: (val) => setState(() => _workMins = val.round()),
+                          onChanged: (val) =>
+                              setState(() => _workMins = val.round()),
                         ),
                       ),
                       IconButton.filledTonal(
                         icon: const Icon(Icons.add, size: 18),
                         onPressed: _workMins < 120
-                            ? () => setState(() => _workMins = (_workMins + 5).clamp(5, 120))
+                            ? () => setState(
+                                () => _workMins = (_workMins + 5).clamp(5, 120))
                             : null,
                       ),
                     ],
@@ -260,9 +275,11 @@ class _PomodoroSettingsSheetState extends State<PomodoroSettingsSheet> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F5FF),
+                color:
+                    isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F5FF),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
+                border: Border.all(
+                    color: isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
               ),
               child: Column(
                 children: [
@@ -271,12 +288,14 @@ class _PomodoroSettingsSheetState extends State<PomodoroSettingsSheet> {
                       const CircleAvatar(
                         radius: 14,
                         backgroundColor: Color(0xFFDCFCE7),
-                        child: Icon(Icons.coffee, color: Colors.green, size: 16),
+                        child:
+                            Icon(Icons.coffee, color: Colors.green, size: 16),
                       ),
                       const SizedBox(width: 10),
                       const Text(
                         'Rest Break Duration:',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 14),
                       ),
                       const Spacer(),
                       Text(
@@ -295,7 +314,8 @@ class _PomodoroSettingsSheetState extends State<PomodoroSettingsSheet> {
                       IconButton.filledTonal(
                         icon: const Icon(Icons.remove, size: 18),
                         onPressed: _breakMins > 1
-                            ? () => setState(() => _breakMins = (_breakMins - 1).clamp(1, 45))
+                            ? () => setState(() =>
+                                _breakMins = (_breakMins - 1).clamp(1, 45))
                             : null,
                       ),
                       Expanded(
@@ -306,13 +326,15 @@ class _PomodoroSettingsSheetState extends State<PomodoroSettingsSheet> {
                           divisions: 44,
                           activeColor: Colors.green,
                           label: '$_breakMins min',
-                          onChanged: (val) => setState(() => _breakMins = val.round()),
+                          onChanged: (val) =>
+                              setState(() => _breakMins = val.round()),
                         ),
                       ),
                       IconButton.filledTonal(
                         icon: const Icon(Icons.add, size: 18),
                         onPressed: _breakMins < 45
-                            ? () => setState(() => _breakMins = (_breakMins + 1).clamp(1, 45))
+                            ? () => setState(() =>
+                                _breakMins = (_breakMins + 1).clamp(1, 45))
                             : null,
                       ),
                     ],
@@ -326,7 +348,8 @@ class _PomodoroSettingsSheetState extends State<PomodoroSettingsSheet> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8F7FF),
+                color:
+                    isDark ? const Color(0xFF0F172A) : const Color(0xFFF8F7FF),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: primaryBlue.withOpacity(0.18)),
               ),
@@ -338,18 +361,22 @@ class _PomodoroSettingsSheetState extends State<PomodoroSettingsSheet> {
                       CircleAvatar(
                         radius: 14,
                         backgroundColor: primaryBlue.withOpacity(0.12),
-                        child: const Icon(Icons.alarm_on_rounded, color: primaryBlue, size: 16),
+                        child: const Icon(Icons.alarm_on_rounded,
+                            color: primaryBlue, size: 16),
                       ),
                       const SizedBox(width: 10),
                       const Text(
                         'Session Alarm & Notification',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 14),
                       ),
                       const Spacer(),
                       TextButton.icon(
                         onPressed: () => pomodoro.testAlarm(),
                         icon: const Icon(Icons.volume_up_rounded, size: 16),
-                        label: const Text('Test', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        label: const Text('Test',
+                            style: TextStyle(
+                                fontSize: 12, fontWeight: FontWeight.bold)),
                         style: TextButton.styleFrom(
                           foregroundColor: primaryBlue,
                           visualDensity: VisualDensity.compact,
@@ -361,8 +388,12 @@ class _PomodoroSettingsSheetState extends State<PomodoroSettingsSheet> {
                     contentPadding: EdgeInsets.zero,
                     dense: true,
                     activeColor: primaryBlue,
-                    title: const Text('Play Alarm Sound', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                    subtitle: const Text('Ring alert & push notification when timer ends', style: TextStyle(fontSize: 11)),
+                    title: const Text('Play Alarm Sound',
+                        style: TextStyle(
+                            fontSize: 13, fontWeight: FontWeight.w600)),
+                    subtitle: const Text(
+                        'Ring alert & push notification when timer ends',
+                        style: TextStyle(fontSize: 11)),
                     value: _alarmEnabled,
                     onChanged: (v) => setState(() => _alarmEnabled = v),
                   ),
@@ -370,24 +401,34 @@ class _PomodoroSettingsSheetState extends State<PomodoroSettingsSheet> {
                     contentPadding: EdgeInsets.zero,
                     dense: true,
                     activeColor: primaryBlue,
-                    title: const Text('Vibrate on Complete', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                    title: const Text('Vibrate on Complete',
+                        style: TextStyle(
+                            fontSize: 13, fontWeight: FontWeight.w600)),
                     value: _alarmVibrate,
                     onChanged: (v) => setState(() => _alarmVibrate = v),
                   ),
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      const Text('Alarm Repeat Rings:', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                      const Text('Alarm Repeat Rings:',
+                          style: TextStyle(
+                              fontSize: 12.5, fontWeight: FontWeight.w600)),
                       const Spacer(),
                       for (final count in [1, 3, 5])
                         Padding(
                           padding: const EdgeInsets.only(left: 6),
                           child: ChoiceChip(
-                            label: Text('${count}x', style: TextStyle(fontSize: 11.5, color: _alarmRepeatCount == count ? Colors.white : null)),
+                            label: Text('${count}x',
+                                style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: _alarmRepeatCount == count
+                                        ? Colors.white
+                                        : null)),
                             selected: _alarmRepeatCount == count,
                             selectedColor: primaryBlue,
                             visualDensity: VisualDensity.compact,
-                            onSelected: (_) => setState(() => _alarmRepeatCount = count),
+                            onSelected: (_) =>
+                                setState(() => _alarmRepeatCount = count),
                           ),
                         ),
                     ],
@@ -405,13 +446,15 @@ class _PomodoroSettingsSheetState extends State<PomodoroSettingsSheet> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: primaryBlue,
                   foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14)),
                   elevation: 2,
                 ),
                 icon: const Icon(Icons.check_circle_outline, size: 20),
                 label: Text(
                   'Set Timer ($_workMins m Study / $_breakMins m Break)',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                  style: const TextStyle(
+                      fontWeight: FontWeight.bold, fontSize: 15),
                 ),
                 onPressed: () async {
                   await pomodoro.setDurations(_workMins, _breakMins);
@@ -424,7 +467,8 @@ class _PomodoroSettingsSheetState extends State<PomodoroSettingsSheet> {
                     Navigator.pop(context);
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('✓ Focus timer updated: $_workMins min study / $_breakMins min break'),
+                        content: Text(
+                            '✓ Focus timer updated: $_workMins min study / $_breakMins min break'),
                         behavior: SnackBarBehavior.floating,
                         duration: const Duration(seconds: 2),
                       ),

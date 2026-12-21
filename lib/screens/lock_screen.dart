@@ -7,7 +7,7 @@ import '../providers/study_provider.dart';
 import '../services/biometric_service.dart';
 
 class LockScreen extends StatefulWidget {
-  const LockScreen({Key? key}) : super(key: key);
+  const LockScreen({super.key});
 
   @override
   State<LockScreen> createState() => _LockScreenState();
@@ -18,6 +18,7 @@ class _LockScreenState extends State<LockScreen> {
   String _errorMessage = '';
   bool _biometricAvailable = false;
   bool _isAuthenticatingBio = false;
+  bool _isChecking = false;
 
   @override
   void initState() {
@@ -36,12 +37,18 @@ class _LockScreenState extends State<LockScreen> {
   }
 
   Future<void> _triggerBiometric(SettingsProvider settings) async {
-    if (_isAuthenticatingBio || !settings.isBiometricEnabled || !_biometricAvailable) return;
+    if (_isAuthenticatingBio ||
+        !settings.isBiometricEnabled ||
+        !_biometricAvailable) {
+      return;
+    }
     setState(() {
       _isAuthenticatingBio = true;
       _errorMessage = '';
     });
-    final profileName = settings.userProfile.name.isNotEmpty ? settings.userProfile.name : 'SmartDesk';
+    final profileName = settings.userProfile.name.isNotEmpty
+        ? settings.userProfile.name
+        : 'SmartDesk';
     final ok = await BiometricService.authenticate(
       reason: 'Unlock $profileName with Biometrics',
     );
@@ -50,35 +57,43 @@ class _LockScreenState extends State<LockScreen> {
     if (ok) {
       settings.unlockWithBiometric();
       try {
-        await Provider.of<StudyProvider>(context, listen: false).resetAndReloadForProfile();
+        await Provider.of<StudyProvider>(context, listen: false)
+            .resetAndReloadForProfile();
       } catch (_) {}
     }
   }
 
   void _onDigitPress(String digit, SettingsProvider settings) async {
-    if (_pinInput.length < 4) {
-      final next = _pinInput + digit;
-      setState(() {
-        _pinInput = next;
-        _errorMessage = '';
-      });
+    if (_isChecking || _pinInput.length >= 4) return;
+    final next = _pinInput + digit;
+    setState(() {
+      _pinInput = next;
+      _errorMessage = '';
+    });
 
-      if (next.length == 4) {
+    if (next.length == 4) {
+      _isChecking = true;
+      try {
         final success = settings.unlockWithPin(next);
         if (success) {
           try {
-            await Provider.of<StudyProvider>(context, listen: false).resetAndReloadForProfile();
+            await Provider.of<StudyProvider>(context, listen: false)
+                .resetAndReloadForProfile();
           } catch (_) {}
         } else {
-          setState(() {
-            _errorMessage = 'Incorrect PIN code for ${settings.userProfile.name.isNotEmpty ? settings.userProfile.name : 'this profile'}. Try again.';
-          });
-          Future.delayed(const Duration(milliseconds: 600), () {
-            if (mounted) {
-              setState(() => _pinInput = '');
-            }
-          });
+          if (mounted) {
+            setState(() {
+              _errorMessage =
+                  'Incorrect PIN code for ${settings.userProfile.name.isNotEmpty ? settings.userProfile.name : 'this profile'}. Try again.';
+            });
+          }
+          await Future.delayed(const Duration(milliseconds: 600));
+          if (mounted) {
+            setState(() => _pinInput = '');
+          }
         }
+      } finally {
+        _isChecking = false;
       }
     }
   }
@@ -92,7 +107,8 @@ class _LockScreenState extends State<LockScreen> {
     }
   }
 
-  Widget _buildKeypadButton(String label, VoidCallback onTap, Color accent, {IconData? icon}) {
+  Widget _buildKeypadButton(String label, VoidCallback onTap, Color accent,
+      {IconData? icon}) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(40),
@@ -109,7 +125,8 @@ class _LockScreenState extends State<LockScreen> {
             ? Icon(icon, size: 26, color: accent)
             : Text(
                 label,
-                style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+                style:
+                    const TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
               ),
       ),
     );
@@ -137,7 +154,10 @@ class _LockScreenState extends State<LockScreen> {
               if (profiles.length > 1) ...[
                 const Text(
                   'Switch Profile',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.grey),
+                  style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.grey),
                 ),
                 const SizedBox(height: 8),
                 SizedBox(
@@ -163,8 +183,11 @@ class _LockScreenState extends State<LockScreen> {
                                 _errorMessage = '';
                               });
                               if (!p.isLockEnabled && !p.isBiometricEnabled) {
-                                await Provider.of<StudyProvider>(context, listen: false).resetAndReloadForProfile();
-                              } else if (p.isBiometricEnabled && _biometricAvailable) {
+                                await Provider.of<StudyProvider>(context,
+                                        listen: false)
+                                    .resetAndReloadForProfile();
+                              } else if (p.isBiometricEnabled &&
+                                  _biometricAvailable) {
                                 await _triggerBiometric(settings);
                               }
                             }
@@ -180,18 +203,27 @@ class _LockScreenState extends State<LockScreen> {
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   border: Border.all(
-                                    color: isSelected ? accent : Colors.transparent,
+                                    color: isSelected
+                                        ? accent
+                                        : Colors.transparent,
                                     width: 2.5,
                                   ),
                                 ),
                                 child: CircleAvatar(
                                   radius: 22,
                                   backgroundColor: accent.withOpacity(0.14),
-                                  backgroundImage: pHasPic ? FileImage(File(p.profilePicturePath)) : null,
+                                  backgroundImage: pHasPic
+                                      ? FileImage(File(p.profilePicturePath))
+                                      : null,
                                   child: !pHasPic
                                       ? Text(
-                                          p.name.isNotEmpty ? p.name[0].toUpperCase() : 'S',
-                                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: accent),
+                                          p.name.isNotEmpty
+                                              ? p.name[0].toUpperCase()
+                                              : 'S',
+                                          style: TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.bold,
+                                              color: accent),
                                         )
                                       : null,
                                 ),
@@ -203,7 +235,9 @@ class _LockScreenState extends State<LockScreen> {
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 10.5,
-                                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w800
+                                      : FontWeight.w500,
                                   color: isSelected ? accent : Colors.grey,
                                 ),
                               ),
@@ -219,7 +253,9 @@ class _LockScreenState extends State<LockScreen> {
                 CircleAvatar(
                   radius: 38,
                   backgroundColor: accent.withOpacity(0.15),
-                  backgroundImage: hasPic ? FileImage(File(profile.profilePicturePath)) : null,
+                  backgroundImage: hasPic
+                      ? FileImage(File(profile.profilePicturePath))
+                      : null,
                   child: !hasPic
                       ? Icon(Icons.lock_rounded, size: 36, color: accent)
                       : null,
@@ -227,20 +263,24 @@ class _LockScreenState extends State<LockScreen> {
                 const SizedBox(height: 16),
               ],
               Text(
-                profile.name.isNotEmpty ? '${profile.name}\'s StudyVault' : 'StudyVault Protected',
+                profile.name.isNotEmpty
+                    ? '${profile.name}\'s StudyVault'
+                    : 'StudyVault Protected',
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
+                style:
+                    const TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 6),
               Text(
                 showPin && showBio
                     ? 'Enter your 4-digit PIN or use Biometrics'
-                    : (showPin ? 'Enter your 4-digit PIN to unlock' : 'Use Fingerprint / Face to unlock'),
+                    : (showPin
+                        ? 'Enter your 4-digit PIN to unlock'
+                        : 'Use Fingerprint / Face to unlock'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 13, color: Colors.grey),
               ),
               const SizedBox(height: 24),
-
               if (showPin) ...[
                 // 4 PIN Dots
                 Row(
@@ -264,7 +304,10 @@ class _LockScreenState extends State<LockScreen> {
                 Text(
                   _errorMessage,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.red, fontSize: 12.5, fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                      color: Colors.red,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 22),
 
@@ -274,27 +317,36 @@ class _LockScreenState extends State<LockScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
-                        _buildKeypadButton('1', () => _onDigitPress('1', settings), accent),
-                        _buildKeypadButton('2', () => _onDigitPress('2', settings), accent),
-                        _buildKeypadButton('3', () => _onDigitPress('3', settings), accent),
+                        _buildKeypadButton(
+                            '1', () => _onDigitPress('1', settings), accent),
+                        _buildKeypadButton(
+                            '2', () => _onDigitPress('2', settings), accent),
+                        _buildKeypadButton(
+                            '3', () => _onDigitPress('3', settings), accent),
                       ],
                     ),
                     const SizedBox(height: 16),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
-                        _buildKeypadButton('4', () => _onDigitPress('4', settings), accent),
-                        _buildKeypadButton('5', () => _onDigitPress('5', settings), accent),
-                        _buildKeypadButton('6', () => _onDigitPress('6', settings), accent),
+                        _buildKeypadButton(
+                            '4', () => _onDigitPress('4', settings), accent),
+                        _buildKeypadButton(
+                            '5', () => _onDigitPress('5', settings), accent),
+                        _buildKeypadButton(
+                            '6', () => _onDigitPress('6', settings), accent),
                       ],
                     ),
                     const SizedBox(height: 16),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
-                        _buildKeypadButton('7', () => _onDigitPress('7', settings), accent),
-                        _buildKeypadButton('8', () => _onDigitPress('8', settings), accent),
-                        _buildKeypadButton('9', () => _onDigitPress('9', settings), accent),
+                        _buildKeypadButton(
+                            '7', () => _onDigitPress('7', settings), accent),
+                        _buildKeypadButton(
+                            '8', () => _onDigitPress('8', settings), accent),
+                        _buildKeypadButton(
+                            '9', () => _onDigitPress('9', settings), accent),
                       ],
                     ),
                     const SizedBox(height: 16),
@@ -310,8 +362,10 @@ class _LockScreenState extends State<LockScreen> {
                           )
                         else
                           const SizedBox(width: 72, height: 72),
-                        _buildKeypadButton('0', () => _onDigitPress('0', settings), accent),
-                        _buildKeypadButton('', _onDeletePress, accent, icon: Icons.backspace_outlined),
+                        _buildKeypadButton(
+                            '0', () => _onDigitPress('0', settings), accent),
+                        _buildKeypadButton('', _onDeletePress, accent,
+                            icon: Icons.backspace_outlined),
                       ],
                     ),
                   ],
@@ -332,23 +386,30 @@ class _LockScreenState extends State<LockScreen> {
                     child: _isAuthenticatingBio
                         ? Padding(
                             padding: const EdgeInsets.all(34),
-                            child: CircularProgressIndicator(color: accent, strokeWidth: 3),
+                            child: CircularProgressIndicator(
+                                color: accent, strokeWidth: 3),
                           )
-                        : Icon(Icons.fingerprint_rounded, size: 58, color: accent),
+                        : Icon(Icons.fingerprint_rounded,
+                            size: 58, color: accent),
                   ),
                 ),
                 const SizedBox(height: 22),
                 ElevatedButton.icon(
-                  icon: const Icon(Icons.fingerprint_rounded, color: Colors.white),
+                  icon: const Icon(Icons.fingerprint_rounded,
+                      color: Colors.white),
                   label: Text(
-                    _isAuthenticatingBio ? 'Verifying...' : 'Unlock with Biometrics',
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                    _isAuthenticatingBio
+                        ? 'Verifying...'
+                        : 'Unlock with Biometrics',
+                    style: const TextStyle(
+                        color: Colors.white, fontWeight: FontWeight.bold),
                   ),
-                  onPressed: _isAuthenticatingBio ? null : () => _triggerBiometric(settings),
+                  onPressed: _isAuthenticatingBio
+                      ? null
+                      : () => _triggerBiometric(settings),
                 ),
                 const SizedBox(height: 28),
               ],
-
               const SizedBox(height: 20),
               TextButton.icon(
                 icon: const Icon(Icons.logout_rounded, size: 16),
@@ -359,11 +420,15 @@ class _LockScreenState extends State<LockScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.verified_user_outlined, size: 14, color: Colors.grey.shade500),
+                  Icon(Icons.verified_user_outlined,
+                      size: 14, color: Colors.grey.shade500),
                   const SizedBox(width: 6),
                   Text(
                     'StudyVault • Developed by Gyanchandra',
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade500, fontWeight: FontWeight.w500),
+                    style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey.shade500,
+                        fontWeight: FontWeight.w500),
                   ),
                 ],
               ),

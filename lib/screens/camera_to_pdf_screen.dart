@@ -11,7 +11,7 @@ import '../models/pdf_document.dart' as model;
 import 'pdf_reader_screen.dart';
 
 class CameraToPdfScreen extends StatefulWidget {
-  const CameraToPdfScreen({Key? key}) : super(key: key);
+  const CameraToPdfScreen({super.key});
 
   @override
   State<CameraToPdfScreen> createState() => _CameraToPdfScreenState();
@@ -54,7 +54,8 @@ class _CameraToPdfScreenState extends State<CameraToPdfScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Camera error: $e'), backgroundColor: Colors.red),
+          SnackBar(
+              content: Text('Camera error: $e'), backgroundColor: Colors.red),
         );
       }
     }
@@ -76,7 +77,8 @@ class _CameraToPdfScreenState extends State<CameraToPdfScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gallery error: $e'), backgroundColor: Colors.red),
+          SnackBar(
+              content: Text('Gallery error: $e'), backgroundColor: Colors.red),
         );
       }
     }
@@ -85,7 +87,8 @@ class _CameraToPdfScreenState extends State<CameraToPdfScreen> {
   void _promptForNextPage() {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Page ${_pageImagePaths.length} added! Click more pages or convert to PDF.'),
+        content: Text(
+            'Page ${_pageImagePaths.length} added! Click more pages or convert to PDF.'),
         duration: const Duration(seconds: 3),
         action: SnackBarAction(
           label: '📷 Next Page',
@@ -114,7 +117,8 @@ class _CameraToPdfScreenState extends State<CameraToPdfScreen> {
   Future<void> _convertToPdf() async {
     if (_pageImagePaths.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please capture or select at least 1 image.')),
+        const SnackBar(
+            content: Text('Please capture or select at least 1 image.')),
       );
       return;
     }
@@ -146,7 +150,9 @@ class _CameraToPdfScreenState extends State<CameraToPdfScreen> {
       if (mounted) {
         setState(() => _isConverting = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('PDF conversion failed: $e'), backgroundColor: Colors.red),
+          SnackBar(
+              content: Text('PDF conversion failed: $e'),
+              backgroundColor: Colors.red),
         );
       }
     }
@@ -161,16 +167,24 @@ class _CameraToPdfScreenState extends State<CameraToPdfScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Camera & Image to PDF', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        title: const Text('Camera & Image to PDF',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
         actions: [
           if (_pageImagePaths.isNotEmpty && _generatedPdf == null)
             TextButton.icon(
               icon: _isConverting
-                  ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  ? const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: Colors.white))
                   : const Icon(Icons.picture_as_pdf, color: Colors.white),
               label: Text(
-                _isConverting ? 'Compiling...' : 'Create PDF (${_pageImagePaths.length})',
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                _isConverting
+                    ? 'Compiling...'
+                    : 'Create PDF (${_pageImagePaths.length})',
+                style: const TextStyle(
+                    color: Colors.white, fontWeight: FontWeight.bold),
               ),
               onPressed: _isConverting ? null : _convertToPdf,
             ),
@@ -198,7 +212,8 @@ class _CameraToPdfScreenState extends State<CameraToPdfScreen> {
                           children: [
                             CircleAvatar(
                               backgroundColor: accent.withOpacity(0.2),
-                              child: Icon(Icons.camera_enhance_rounded, color: accent),
+                              child: Icon(Icons.camera_enhance_rounded,
+                                  color: accent),
                             ),
                             const SizedBox(width: 12),
                             const Expanded(
@@ -207,11 +222,14 @@ class _CameraToPdfScreenState extends State<CameraToPdfScreen> {
                                 children: [
                                   Text(
                                     'Click or Select Pages',
-                                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 15),
                                   ),
                                   Text(
                                     'Snap book pages, class notes, or handwritten sheets',
-                                    style: TextStyle(fontSize: 11, color: Colors.grey),
+                                    style: TextStyle(
+                                        fontSize: 11, color: Colors.grey),
                                   ),
                                 ],
                               ),
@@ -226,11 +244,15 @@ class _CameraToPdfScreenState extends State<CameraToPdfScreen> {
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: accent,
                                   foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(vertical: 12),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 12),
+                                  shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10)),
                                 ),
                                 icon: const Icon(Icons.camera_alt),
-                                label: const Text('Open Camera', style: TextStyle(fontWeight: FontWeight.bold)),
+                                label: const Text('Open Camera',
+                                    style:
+                                        TextStyle(fontWeight: FontWeight.bold)),
                                 onPressed: _clickCameraImage,
                               ),
                             ),
@@ -238,8 +260,10 @@ class _CameraToPdfScreenState extends State<CameraToPdfScreen> {
                             Expanded(
                               child: OutlinedButton.icon(
                                 style: OutlinedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(vertical: 12),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 12),
+                                  shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10)),
                                 ),
                                 icon: const Icon(Icons.photo_library_outlined),
                                 label: const Text('From Gallery'),
@@ -259,7 +283,8 @@ class _CameraToPdfScreenState extends State<CameraToPdfScreen> {
                     decoration: InputDecoration(
                       labelText: 'PDF Document Title',
                       prefixIcon: const Icon(Icons.title),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12)),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -271,16 +296,19 @@ class _CameraToPdfScreenState extends State<CameraToPdfScreen> {
                       decoration: InputDecoration(
                         labelText: 'Assign to Category (Optional)',
                         prefixIcon: const Icon(Icons.folder_outlined),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12)),
                       ),
                       items: [
-                        const DropdownMenuItem<int?>(value: null, child: Text('No Category (General)')),
+                        const DropdownMenuItem<int?>(
+                            value: null, child: Text('No Category (General)')),
                         ...study.categories.map((c) => DropdownMenuItem<int?>(
                               value: c.id,
                               child: Text(c.title),
                             )),
                       ],
-                      onChanged: (val) => setState(() => _selectedCategoryId = val),
+                      onChanged: (val) =>
+                          setState(() => _selectedCategoryId = val),
                     ),
                   const SizedBox(height: 20),
 
@@ -290,7 +318,8 @@ class _CameraToPdfScreenState extends State<CameraToPdfScreen> {
                     children: [
                       Text(
                         'Captured Pages (${_pageImagePaths.length})',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                        style: const TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 16),
                       ),
                       if (_pageImagePaths.isNotEmpty)
                         TextButton.icon(
@@ -305,20 +334,25 @@ class _CameraToPdfScreenState extends State<CameraToPdfScreen> {
                   if (_pageImagePaths.isEmpty)
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 20),
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 40, horizontal: 20),
                       decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF1E293B) : Colors.grey.shade100,
+                        color: isDark
+                            ? const Color(0xFF1E293B)
+                            : Colors.grey.shade100,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: Colors.grey.withOpacity(0.2)),
                       ),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.photo_camera_back_outlined, size: 48, color: Colors.grey.shade400),
+                          Icon(Icons.photo_camera_back_outlined,
+                              size: 48, color: Colors.grey.shade400),
                           const SizedBox(height: 12),
                           const Text(
                             'No images added yet',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                            style: TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 15),
                           ),
                           const SizedBox(height: 4),
                           const Text(
@@ -342,11 +376,16 @@ class _CameraToPdfScreenState extends State<CameraToPdfScreen> {
                         return Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                            color:
+                                isDark ? const Color(0xFF1E293B) : Colors.white,
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: Colors.grey.withOpacity(0.2)),
+                            border:
+                                Border.all(color: Colors.grey.withOpacity(0.2)),
                             boxShadow: [
-                              BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 4, offset: const Offset(0, 2))
+                              BoxShadow(
+                                  color: Colors.black.withOpacity(0.03),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 2))
                             ],
                           ),
                           child: Row(
@@ -362,7 +401,10 @@ class _CameraToPdfScreenState extends State<CameraToPdfScreen> {
                                 alignment: Alignment.center,
                                 child: Text(
                                   '${idx + 1}',
-                                  style: TextStyle(color: accent, fontWeight: FontWeight.bold, fontSize: 13),
+                                  style: TextStyle(
+                                      color: accent,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13),
                                 ),
                               ),
                               const SizedBox(width: 10),
@@ -375,7 +417,8 @@ class _CameraToPdfScreenState extends State<CameraToPdfScreen> {
                                   width: 50,
                                   height: 50,
                                   fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => const Icon(Icons.broken_image, size: 30),
+                                  errorBuilder: (_, __, ___) =>
+                                      const Icon(Icons.broken_image, size: 30),
                                 ),
                               ),
                               const SizedBox(width: 12),
@@ -384,7 +427,9 @@ class _CameraToPdfScreenState extends State<CameraToPdfScreen> {
                               Expanded(
                                 child: Text(
                                   'Page ${idx + 1}',
-                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14),
                                 ),
                               ),
 
@@ -392,15 +437,20 @@ class _CameraToPdfScreenState extends State<CameraToPdfScreen> {
                               IconButton(
                                 icon: const Icon(Icons.arrow_upward, size: 18),
                                 tooltip: 'Move Up',
-                                onPressed: idx > 0 ? () => _movePage(idx, -1) : null,
+                                onPressed:
+                                    idx > 0 ? () => _movePage(idx, -1) : null,
                               ),
                               IconButton(
-                                icon: const Icon(Icons.arrow_downward, size: 18),
+                                icon:
+                                    const Icon(Icons.arrow_downward, size: 18),
                                 tooltip: 'Move Down',
-                                onPressed: idx < _pageImagePaths.length - 1 ? () => _movePage(idx, 1) : null,
+                                onPressed: idx < _pageImagePaths.length - 1
+                                    ? () => _movePage(idx, 1)
+                                    : null,
                               ),
                               IconButton(
-                                icon: const Icon(Icons.delete_outline, color: Colors.red, size: 20),
+                                icon: const Icon(Icons.delete_outline,
+                                    color: Colors.red, size: 20),
                                 tooltip: 'Delete Page',
                                 onPressed: () => _removePage(idx),
                               ),
@@ -419,14 +469,22 @@ class _CameraToPdfScreenState extends State<CameraToPdfScreen> {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: accent,
                           foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12)),
                         ),
                         icon: _isConverting
-                            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2, color: Colors.white))
                             : const Icon(Icons.picture_as_pdf),
                         label: Text(
-                          _isConverting ? 'Generating PDF Document...' : 'Convert to PDF (${_pageImagePaths.length} Pages)',
-                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                          _isConverting
+                              ? 'Generating PDF Document...'
+                              : 'Convert to PDF (${_pageImagePaths.length} Pages)',
+                          style: const TextStyle(
+                              fontSize: 15, fontWeight: FontWeight.bold),
                         ),
                         onPressed: _isConverting ? null : _convertToPdf,
                       ),
@@ -451,7 +509,8 @@ class _CameraToPdfScreenState extends State<CameraToPdfScreen> {
                 color: Colors.green.withOpacity(0.12),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.check_circle_rounded, color: Colors.green, size: 64),
+              child: const Icon(Icons.check_circle_rounded,
+                  color: Colors.green, size: 64),
             ),
             const SizedBox(height: 18),
             Text(
@@ -472,14 +531,17 @@ class _CameraToPdfScreenState extends State<CameraToPdfScreen> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: accent,
                   foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
                 ),
                 icon: const Icon(Icons.menu_book),
-                label: const Text('Open in PDF Reader', style: TextStyle(fontWeight: FontWeight.bold)),
+                label: const Text('Open in PDF Reader',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
                 onPressed: () {
                   Navigator.pushReplacement(
                     context,
-                    MaterialPageRoute(builder: (_) => PdfReaderScreen(pdf: pdf)),
+                    MaterialPageRoute(
+                        builder: (_) => PdfReaderScreen(pdf: pdf)),
                   );
                 },
               ),
@@ -491,11 +553,13 @@ class _CameraToPdfScreenState extends State<CameraToPdfScreen> {
                   child: OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
                     ),
                     icon: const Icon(Icons.share_outlined),
                     label: const Text('Share PDF'),
-                    onPressed: () => ShareService.sharePdf(pdf.localPath, title: pdf.title),
+                    onPressed: () =>
+                        ShareService.sharePdf(pdf.localPath, title: pdf.title),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -503,12 +567,14 @@ class _CameraToPdfScreenState extends State<CameraToPdfScreen> {
                   child: OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
                     ),
                     icon: const Icon(Icons.add),
                     label: const Text('Scan Another'),
                     onPressed: () {
-                      final timestamp = DateFormat('yyyyMMdd_HHmm').format(DateTime.now());
+                      final timestamp =
+                          DateFormat('yyyyMMdd_HHmm').format(DateTime.now());
                       setState(() {
                         _pageImagePaths.clear();
                         _generatedPdf = null;

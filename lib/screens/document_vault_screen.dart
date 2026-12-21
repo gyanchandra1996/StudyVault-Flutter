@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
@@ -13,7 +13,7 @@ import '../theme/app_design.dart';
 import 'pdf_reader_screen.dart';
 
 class DocumentVaultScreen extends StatefulWidget {
-  const DocumentVaultScreen({Key? key}) : super(key: key);
+  const DocumentVaultScreen({super.key});
 
   @override
   State<DocumentVaultScreen> createState() => _DocumentVaultScreenState();
@@ -29,11 +29,23 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
 
   final List<Map<String, dynamic>> _typeFilters = const [
     {'id': 'all', 'label': 'All Vault', 'icon': Icons.check_rounded},
-    {'id': 'aadhaar', 'label': 'Aadhaar Card', 'icon': Icons.fingerprint_rounded},
+    {
+      'id': 'aadhaar',
+      'label': 'Aadhaar Card',
+      'icon': Icons.fingerprint_rounded
+    },
     {'id': 'pan', 'label': 'PAN Card', 'icon': Icons.credit_card_rounded},
     {'id': 'admit_card', 'label': 'Admit Cards', 'icon': Icons.school_rounded},
-    {'id': 'marksheet', 'label': 'Marksheets', 'icon': Icons.assignment_outlined},
-    {'id': 'certificate', 'label': 'Certificates', 'icon': Icons.card_membership_outlined},
+    {
+      'id': 'marksheet',
+      'label': 'Marksheets',
+      'icon': Icons.assignment_outlined
+    },
+    {
+      'id': 'certificate',
+      'label': 'Certificates',
+      'icon': Icons.card_membership_outlined
+    },
     {'id': 'other', 'label': 'Other IDs', 'icon': Icons.folder_outlined},
   ];
 
@@ -75,7 +87,8 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
       if (!mounted) return;
 
       // Show document metadata input dialog
-      final titleController = TextEditingController(text: p.basenameWithoutExtension(originalName));
+      final titleController =
+          TextEditingController(text: p.basenameWithoutExtension(originalName));
       final numController = TextEditingController();
       final notesController = TextEditingController();
       String chosenType = _selectedType != 'all' ? _selectedType : 'aadhaar';
@@ -85,12 +98,15 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
         builder: (ctx) => StatefulBuilder(
           builder: (ctx, setDialogState) {
             return AlertDialog(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16)),
               title: Row(
                 children: const [
                   Icon(Icons.shield, color: AppDesign.primary),
                   SizedBox(width: 8),
-                  Text('Save to ID Vault', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  Text('Save to ID Vault',
+                      style:
+                          TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                 ],
               ),
               content: SingleChildScrollView(
@@ -108,18 +124,30 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    const Text('Document Category:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                    const Text('Document Category:',
+                        style: TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 6),
                     DropdownButtonFormField<String>(
                       value: chosenType,
-                      decoration: const InputDecoration(border: OutlineInputBorder(), isDense: true),
+                      decoration: const InputDecoration(
+                          border: OutlineInputBorder(), isDense: true),
                       items: const [
-                        DropdownMenuItem(value: 'aadhaar', child: Text('🪪 Aadhaar Card')),
-                        DropdownMenuItem(value: 'pan', child: Text('💳 PAN Card')),
-                        DropdownMenuItem(value: 'admit_card', child: Text('🎫 Exam Admit Card')),
-                        DropdownMenuItem(value: 'marksheet', child: Text('📜 10th / 12th / Degree Marksheet')),
-                        DropdownMenuItem(value: 'certificate', child: Text('🎓 Certificate / Resume')),
-                        DropdownMenuItem(value: 'other', child: Text('📁 Other ID / Doc')),
+                        DropdownMenuItem(
+                            value: 'aadhaar', child: Text('🪪 Aadhaar Card')),
+                        DropdownMenuItem(
+                            value: 'pan', child: Text('💳 PAN Card')),
+                        DropdownMenuItem(
+                            value: 'admit_card',
+                            child: Text('🎫 Exam Admit Card')),
+                        DropdownMenuItem(
+                            value: 'marksheet',
+                            child: Text('📜 10th / 12th / Degree Marksheet')),
+                        DropdownMenuItem(
+                            value: 'certificate',
+                            child: Text('🎓 Certificate / Resume')),
+                        DropdownMenuItem(
+                            value: 'other', child: Text('📁 Other ID / Doc')),
                       ],
                       onChanged: (val) {
                         if (val != null) setDialogState(() => chosenType = val);
@@ -167,7 +195,8 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                       await vaultDir.create(recursive: true);
                     }
 
-                    final fileName = 'doc_${DateTime.now().millisecondsSinceEpoch}$extension';
+                    final fileName =
+                        'doc_${DateTime.now().millisecondsSinceEpoch}$extension';
                     final destPath = p.join(vaultDir.path, fileName);
                     await File(srcPath).copy(destPath);
 
@@ -178,8 +207,12 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                       docType: chosenType,
                       filePath: destPath,
                       fileType: isPdf ? 'pdf' : 'image',
-                      docNumber: numController.text.trim().isNotEmpty ? numController.text.trim() : null,
-                      notes: notesController.text.trim().isNotEmpty ? notesController.text.trim() : null,
+                      docNumber: numController.text.trim().isNotEmpty
+                          ? numController.text.trim()
+                          : null,
+                      notes: notesController.text.trim().isNotEmpty
+                          ? notesController.text.trim()
+                          : null,
                     );
 
                     await _docRepo.insertDocument(doc);
@@ -205,7 +238,9 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
         id: doc.id,
         title: doc.title,
         localPath: doc.filePath,
-        fileSize: File(doc.filePath).existsSync() ? File(doc.filePath).lengthSync() : 0,
+        fileSize: File(doc.filePath).existsSync()
+            ? File(doc.filePath).lengthSync()
+            : 0,
       );
       Navigator.push(
         context,
@@ -224,7 +259,8 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
               actions: [
                 IconButton(
                   icon: const Icon(Icons.share_outlined),
-                  onPressed: () => ShareService.sharePdf(doc.filePath, title: doc.title),
+                  onPressed: () =>
+                      ShareService.sharePdf(doc.filePath, title: doc.title),
                 ),
               ],
             ),
@@ -236,7 +272,8 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                 maxScale: 4.0,
                 child: File(doc.filePath).existsSync()
                     ? Image.file(File(doc.filePath), fit: BoxFit.contain)
-                    : const Text('File not found', style: TextStyle(color: Colors.white)),
+                    : const Text('File not found',
+                        style: TextStyle(color: Colors.white)),
               ),
             ),
           ),
@@ -286,9 +323,12 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
         title: const Text('Delete Document?'),
         content: Text('Do you want to delete "${doc.title}"?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Cancel')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(c, true),
             child: const Text('Delete'),
           ),
@@ -361,7 +401,10 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                               children: [
                                 if (Navigator.canPop(context))
                                   IconButton(
-                                    icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
+                                    icon: const Icon(
+                                        Icons.arrow_back_ios_new_rounded,
+                                        color: Colors.white,
+                                        size: 20),
                                     onPressed: () => Navigator.pop(context),
                                   ),
                                 // White DigiLocker Folder-Lock Logo Tile
@@ -389,7 +432,8 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                                 const Expanded(
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         'DigiLocker',
@@ -413,15 +457,21 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                                 ),
                                 IconButton(
                                   icon: Icon(
-                                    _isGridView ? Icons.view_agenda_rounded : Icons.grid_view_rounded,
+                                    _isGridView
+                                        ? Icons.view_agenda_rounded
+                                        : Icons.grid_view_rounded,
                                     color: Colors.white,
                                     size: 22,
                                   ),
-                                  tooltip: _isGridView ? 'Switch to Card View' : 'Switch to Grid View',
-                                  onPressed: () => setState(() => _isGridView = !_isGridView),
+                                  tooltip: _isGridView
+                                      ? 'Switch to Card View'
+                                      : 'Switch to Grid View',
+                                  onPressed: () => setState(
+                                      () => _isGridView = !_isGridView),
                                 ),
                                 IconButton(
-                                  icon: const Icon(Icons.refresh_rounded, color: Colors.white, size: 22),
+                                  icon: const Icon(Icons.refresh_rounded,
+                                      color: Colors.white, size: 22),
                                   tooltip: 'Refresh',
                                   onPressed: _loadDocuments,
                                 ),
@@ -436,7 +486,8 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                         right: 18,
                         bottom: 0,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 9),
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
                               colors: [Color(0xFF5B3DF5), Color(0xFF7C3AED)],
@@ -444,10 +495,13 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                               end: Alignment.centerRight,
                             ),
                             borderRadius: BorderRadius.circular(30),
-                            border: Border.all(color: Colors.white.withOpacity(0.35), width: 1.1),
+                            border: Border.all(
+                                color: Colors.white.withOpacity(0.35),
+                                width: 1.1),
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(0xFF5B3DF5).withOpacity(0.28),
+                                color:
+                                    const Color(0xFF5B3DF5).withOpacity(0.28),
                                 blurRadius: 12,
                                 offset: const Offset(0, 4),
                               ),
@@ -462,7 +516,8 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                                   color: Colors.white,
                                   shape: BoxShape.circle,
                                 ),
-                                child: const Icon(Icons.verified_user_rounded, size: 13, color: Color(0xFF5B3DF5)),
+                                child: const Icon(Icons.verified_user_rounded,
+                                    size: 13, color: Color(0xFF5B3DF5)),
                               ),
                               const SizedBox(width: 8),
                               Flexible(
@@ -493,7 +548,8 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                   height: 44,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                     itemCount: _typeFilters.length,
                     separatorBuilder: (_, __) => const SizedBox(width: 8),
                     itemBuilder: (ctx, idx) {
@@ -511,19 +567,27 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                         },
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 180),
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 6),
                           decoration: BoxDecoration(
                             gradient: isSelected
-                                ? const LinearGradient(colors: [Color(0xFF4F46E5), Color(0xFF6D28D9)])
+                                ? const LinearGradient(colors: [
+                                    Color(0xFF4F46E5),
+                                    Color(0xFF6D28D9)
+                                  ])
                                 : null,
                             color: isSelected
                                 ? null
-                                : (isDark ? const Color(0xFF1E293B) : Colors.white),
+                                : (isDark
+                                    ? const Color(0xFF1E293B)
+                                    : Colors.white),
                             borderRadius: BorderRadius.circular(24),
                             border: Border.all(
                               color: isSelected
                                   ? Colors.transparent
-                                  : (isDark ? Colors.white12 : const Color(0xFFE2DEFA)),
+                                  : (isDark
+                                      ? Colors.white12
+                                      : const Color(0xFFE2DEFA)),
                               width: 1.1,
                             ),
                             boxShadow: [
@@ -542,17 +606,23 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                               Icon(
                                 icon,
                                 size: 16,
-                                color: isSelected ? Colors.white : const Color(0xFF5B3DF5),
+                                color: isSelected
+                                    ? Colors.white
+                                    : const Color(0xFF5B3DF5),
                               ),
                               const SizedBox(width: 6),
                               Text(
                                 label,
                                 style: TextStyle(
                                   fontSize: 12,
-                                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w700
+                                      : FontWeight.w600,
                                   color: isSelected
                                       ? Colors.white
-                                      : (isDark ? Colors.white : const Color(0xFF1E1B4B)),
+                                      : (isDark
+                                          ? Colors.white
+                                          : const Color(0xFF1E1B4B)),
                                 ),
                               ),
                             ],
@@ -578,20 +648,26 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                                       color: AppDesign.primary.withOpacity(0.1),
                                       shape: BoxShape.circle,
                                     ),
-                                    child: const Icon(Icons.shield_outlined, size: 52, color: AppDesign.primary),
+                                    child: const Icon(Icons.shield_outlined,
+                                        size: 52, color: AppDesign.primary),
                                   ),
                                   const SizedBox(height: 14),
                                   const Text(
                                     'ID Vault is Empty',
-                                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                                    style: TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.bold),
                                   ),
                                   const SizedBox(height: 6),
                                   Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 36),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 36),
                                     child: Text(
                                       'Scan or save your Aadhaar card, PAN card, exam admit cards, and certificates offline safely.',
                                       textAlign: TextAlign.center,
-                                      style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                                      style: TextStyle(
+                                          color: Colors.grey.shade600,
+                                          fontSize: 13),
                                     ),
                                   ),
                                   if (settings.canManageFiles) ...[
@@ -600,11 +676,19 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: AppDesign.primary,
                                         foregroundColor: Colors.white,
-                                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 20, vertical: 12),
+                                        shape: RoundedRectangleBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(24)),
                                       ),
-                                      icon: const Icon(Icons.add_circle_outline_rounded, color: Colors.white),
-                                      label: const Text('Add First Document', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                                      icon: const Icon(
+                                          Icons.add_circle_outline_rounded,
+                                          color: Colors.white),
+                                      label: const Text('Add First Document',
+                                          style: TextStyle(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.w700)),
                                       onPressed: _pickAndAddDocument,
                                     ),
                                   ],
@@ -613,8 +697,10 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                             )
                           : _isGridView
                               ? GridView.builder(
-                                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 100),
-                                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                                  padding: const EdgeInsets.fromLTRB(
+                                      16, 10, 16, 100),
+                                  gridDelegate:
+                                      const SliverGridDelegateWithFixedCrossAxisCount(
                                     crossAxisCount: 3,
                                     crossAxisSpacing: 10,
                                     mainAxisSpacing: 10,
@@ -629,36 +715,49 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                                     return InkWell(
                                       borderRadius: BorderRadius.circular(16),
                                       onTap: () => _openDocument(doc),
-                                      onLongPress: settings.canDelete ? () => _confirmAndDelete(doc) : null,
+                                      onLongPress: settings.canDelete
+                                          ? () => _confirmAndDelete(doc)
+                                          : null,
                                       child: Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 6, vertical: 10),
                                         decoration: BoxDecoration(
-                                          color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                                          borderRadius: BorderRadius.circular(16),
+                                          color: isDark
+                                              ? const Color(0xFF1E293B)
+                                              : Colors.white,
+                                          borderRadius:
+                                              BorderRadius.circular(16),
                                           border: Border.all(
-                                            color: isDark ? Colors.white10 : const Color(0xFFE2E8F0),
+                                            color: isDark
+                                                ? Colors.white10
+                                                : const Color(0xFFE2E8F0),
                                             width: 1.2,
                                           ),
                                           boxShadow: [
                                             BoxShadow(
-                                              color: Colors.black.withOpacity(0.04),
+                                              color: Colors.black
+                                                  .withOpacity(0.04),
                                               blurRadius: 8,
                                               offset: const Offset(0, 2),
                                             ),
                                           ],
                                         ),
                                         child: Column(
-                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
                                           children: [
                                             Container(
                                               width: 44,
                                               height: 44,
                                               alignment: Alignment.center,
                                               decoration: BoxDecoration(
-                                                color: docColor.withOpacity(0.12),
-                                                borderRadius: BorderRadius.circular(12),
+                                                color:
+                                                    docColor.withOpacity(0.12),
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
                                               ),
-                                              child: Icon(docIcon, color: docColor, size: 24),
+                                              child: Icon(docIcon,
+                                                  color: docColor, size: 24),
                                             ),
                                             const SizedBox(height: 8),
                                             Text(
@@ -670,18 +769,23 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                                                 fontWeight: FontWeight.w600,
                                                 fontSize: 11,
                                                 height: 1.2,
-                                                color: isDark ? Colors.white : const Color(0xFF1E293B),
+                                                color: isDark
+                                                    ? Colors.white
+                                                    : const Color(0xFF1E293B),
                                               ),
                                             ),
                                             const SizedBox(height: 3),
                                             Text(
-                                              (doc.docNumber != null && doc.docNumber!.isNotEmpty)
+                                              (doc.docNumber != null &&
+                                                      doc.docNumber!.isNotEmpty)
                                                   ? doc.docNumber!
                                                   : doc.docType.toUpperCase(),
                                               maxLines: 1,
                                               textAlign: TextAlign.center,
                                               overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(fontSize: 9.5, color: Colors.grey),
+                                              style: const TextStyle(
+                                                  fontSize: 9.5,
+                                                  color: Colors.grey),
                                             ),
                                           ],
                                         ),
@@ -690,22 +794,27 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                                   },
                                 )
                               : ListView.builder(
-                                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 104),
+                                  padding: const EdgeInsets.fromLTRB(
+                                      16, 10, 16, 104),
                                   itemCount: _documents.length,
                                   itemBuilder: (ctx, idx) {
                                     final doc = _documents[idx];
                                     // Alternate visually crisp purple / orange accent stripes matching mockup
-                                    final accentColor = _getDocColor(doc.docType);
+                                    final accentColor =
+                                        _getDocColor(doc.docType);
                                     final docIcon = _getDocIcon(doc.docType);
 
                                     return Container(
                                       margin: const EdgeInsets.only(bottom: 14),
                                       decoration: BoxDecoration(
-                                        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                                        color: isDark
+                                            ? const Color(0xFF1E293B)
+                                            : Colors.white,
                                         borderRadius: BorderRadius.circular(20),
                                         boxShadow: [
                                           BoxShadow(
-                                            color: accentColor.withOpacity(isDark ? 0.14 : 0.10),
+                                            color: accentColor.withOpacity(
+                                                isDark ? 0.14 : 0.10),
                                             blurRadius: 16,
                                             offset: const Offset(0, 6),
                                           ),
@@ -716,48 +825,83 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                                         child: Container(
                                           decoration: BoxDecoration(
                                             border: Border(
-                                              left: BorderSide(color: accentColor, width: 5),
+                                              left: BorderSide(
+                                                  color: accentColor, width: 5),
                                             ),
                                           ),
                                           child: InkWell(
                                             onTap: () => _openDocument(doc),
                                             child: Padding(
-                                              padding: const EdgeInsets.fromLTRB(14, 14, 12, 12),
+                                              padding:
+                                                  const EdgeInsets.fromLTRB(
+                                                      14, 14, 12, 12),
                                               child: Column(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
                                                 children: [
                                                   // Top Card Section: Tinted Icon Badge + Title/Subtitle + 3-dot Menu
                                                   Row(
-                                                    crossAxisAlignment: CrossAxisAlignment.center,
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .center,
                                                     children: [
                                                       // Styled Icon Container with Verified Check Badge
                                                       SizedBox(
                                                         width: 72,
                                                         height: 72,
                                                         child: Stack(
-                                                          clipBehavior: Clip.none,
+                                                          clipBehavior:
+                                                              Clip.none,
                                                           children: [
                                                             Container(
                                                               width: 68,
                                                               height: 68,
-                                                              decoration: BoxDecoration(
-                                                                color: accentColor.withOpacity(isDark ? 0.22 : 0.11),
-                                                                borderRadius: BorderRadius.circular(20),
+                                                              decoration:
+                                                                  BoxDecoration(
+                                                                color: accentColor
+                                                                    .withOpacity(isDark
+                                                                        ? 0.22
+                                                                        : 0.11),
+                                                                borderRadius:
+                                                                    BorderRadius
+                                                                        .circular(
+                                                                            20),
                                                               ),
                                                               child: Center(
-                                                                child: Transform.rotate(
+                                                                child: Transform
+                                                                    .rotate(
                                                                   angle: -0.10,
-                                                                  child: Container(
-                                                                    padding: const EdgeInsets.all(8),
-                                                                    decoration: BoxDecoration(
-                                                                      color: isDark ? const Color(0xFF0F172A) : Colors.white,
-                                                                      borderRadius: BorderRadius.circular(10),
-                                                                      border: Border.all(
-                                                                        color: accentColor.withOpacity(0.85),
-                                                                        width: 1.6,
+                                                                  child:
+                                                                      Container(
+                                                                    padding:
+                                                                        const EdgeInsets
+                                                                            .all(
+                                                                            8),
+                                                                    decoration:
+                                                                        BoxDecoration(
+                                                                      color: isDark
+                                                                          ? const Color(
+                                                                              0xFF0F172A)
+                                                                          : Colors
+                                                                              .white,
+                                                                      borderRadius:
+                                                                          BorderRadius.circular(
+                                                                              10),
+                                                                      border:
+                                                                          Border
+                                                                              .all(
+                                                                        color: accentColor
+                                                                            .withOpacity(0.85),
+                                                                        width:
+                                                                            1.6,
                                                                       ),
                                                                     ),
-                                                                    child: Icon(docIcon, color: accentColor, size: 24),
+                                                                    child: Icon(
+                                                                        docIcon,
+                                                                        color:
+                                                                            accentColor,
+                                                                        size:
+                                                                            24),
                                                                   ),
                                                                 ),
                                                               ),
@@ -766,18 +910,31 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                                                               right: 0,
                                                               bottom: 0,
                                                               child: Container(
-                                                                padding: const EdgeInsets.all(3),
-                                                                decoration: BoxDecoration(
-                                                                  color: const Color(0xFF059669),
-                                                                  shape: BoxShape.circle,
-                                                                  border: Border.all(
-                                                                    color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                                                                padding:
+                                                                    const EdgeInsets
+                                                                        .all(3),
+                                                                decoration:
+                                                                    BoxDecoration(
+                                                                  color: const Color(
+                                                                      0xFF059669),
+                                                                  shape: BoxShape
+                                                                      .circle,
+                                                                  border: Border
+                                                                      .all(
+                                                                    color: isDark
+                                                                        ? const Color(
+                                                                            0xFF1E293B)
+                                                                        : Colors
+                                                                            .white,
                                                                     width: 2,
                                                                   ),
                                                                 ),
-                                                                child: const Icon(
-                                                                  Icons.verified_user_rounded,
-                                                                  color: Colors.white,
+                                                                child:
+                                                                    const Icon(
+                                                                  Icons
+                                                                      .verified_user_rounded,
+                                                                  color: Colors
+                                                                      .white,
                                                                   size: 13,
                                                                 ),
                                                               ),
@@ -788,7 +945,9 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                                                       const SizedBox(width: 12),
                                                       Expanded(
                                                         child: Column(
-                                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                                          crossAxisAlignment:
+                                                              CrossAxisAlignment
+                                                                  .start,
                                                           children: [
                                                             Row(
                                                               children: [
@@ -796,97 +955,190 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                                                                   child: Text(
                                                                     doc.title,
                                                                     maxLines: 1,
-                                                                    overflow: TextOverflow.ellipsis,
-                                                                    style: TextStyle(
-                                                                      fontWeight: FontWeight.w800,
-                                                                      fontSize: 15.5,
-                                                                      color: isDark ? Colors.white : const Color(0xFF1E1B4B),
+                                                                    overflow:
+                                                                        TextOverflow
+                                                                            .ellipsis,
+                                                                    style:
+                                                                        TextStyle(
+                                                                      fontWeight:
+                                                                          FontWeight
+                                                                              .w800,
+                                                                      fontSize:
+                                                                          15.5,
+                                                                      color: isDark
+                                                                          ? Colors
+                                                                              .white
+                                                                          : const Color(
+                                                                              0xFF1E1B4B),
                                                                     ),
                                                                   ),
                                                                 ),
-                                                                PopupMenuButton<String>(
-                                                                  padding: EdgeInsets.zero,
-                                                                  constraints: const BoxConstraints(),
+                                                                PopupMenuButton<
+                                                                    String>(
+                                                                  padding:
+                                                                      EdgeInsets
+                                                                          .zero,
+                                                                  constraints:
+                                                                      const BoxConstraints(),
                                                                   icon: Icon(
-                                                                    Icons.more_vert_rounded,
+                                                                    Icons
+                                                                        .more_vert_rounded,
                                                                     size: 20,
-                                                                    color: isDark ? Colors.white70 : const Color(0xFF5B3DF5),
+                                                                    color: isDark
+                                                                        ? Colors
+                                                                            .white70
+                                                                        : const Color(
+                                                                            0xFF5B3DF5),
                                                                   ),
-                                                                  onSelected: (val) {
-                                                                    if (val == 'open') {
-                                                                      _openDocument(doc);
-                                                                    } else if (val == 'share') {
-                                                                      ShareService.sharePdf(doc.filePath, title: doc.title);
-                                                                    } else if (val == 'delete') {
-                                                                      _confirmAndDelete(doc);
+                                                                  onSelected:
+                                                                      (val) {
+                                                                    if (val ==
+                                                                        'open') {
+                                                                      _openDocument(
+                                                                          doc);
+                                                                    } else if (val ==
+                                                                        'share') {
+                                                                      ShareService.sharePdf(
+                                                                          doc
+                                                                              .filePath,
+                                                                          title:
+                                                                              doc.title);
+                                                                    } else if (val ==
+                                                                        'delete') {
+                                                                      _confirmAndDelete(
+                                                                          doc);
                                                                     }
                                                                   },
-                                                                  itemBuilder: (_) => [
-                                                                    const PopupMenuItem(value: 'open', child: Text('View Document')),
-                                                                    const PopupMenuItem(value: 'share', child: Text('Share')),
-                                                                    if (settings.canDelete)
+                                                                  itemBuilder:
+                                                                      (_) => [
+                                                                    const PopupMenuItem(
+                                                                        value:
+                                                                            'open',
+                                                                        child: Text(
+                                                                            'View Document')),
+                                                                    const PopupMenuItem(
+                                                                        value:
+                                                                            'share',
+                                                                        child: Text(
+                                                                            'Share')),
+                                                                    if (settings
+                                                                        .canDelete)
                                                                       const PopupMenuItem(
-                                                                        value: 'delete',
-                                                                        child: Text('Delete', style: TextStyle(color: Colors.red)),
+                                                                        value:
+                                                                            'delete',
+                                                                        child: Text(
+                                                                            'Delete',
+                                                                            style:
+                                                                                TextStyle(color: Colors.red)),
                                                                       ),
                                                                   ],
                                                                 ),
                                                               ],
                                                             ),
-                                                            const SizedBox(height: 3),
+                                                            const SizedBox(
+                                                                height: 3),
                                                             Row(
                                                               children: [
                                                                 const Icon(
-                                                                  Icons.check_circle_rounded,
+                                                                  Icons
+                                                                      .check_circle_rounded,
                                                                   size: 14,
-                                                                  color: Color(0xFF059669),
+                                                                  color: Color(
+                                                                      0xFF059669),
                                                                 ),
-                                                                const SizedBox(width: 5),
+                                                                const SizedBox(
+                                                                    width: 5),
                                                                 Expanded(
                                                                   child: Text(
-                                                                    (doc.docNumber != null && doc.docNumber!.isNotEmpty)
-                                                                        ? doc.docNumber!
+                                                                    (doc.docNumber !=
+                                                                                null &&
+                                                                            doc.docNumber!
+                                                                                .isNotEmpty)
+                                                                        ? doc
+                                                                            .docNumber!
                                                                         : 'Verified Offline Credential',
                                                                     maxLines: 1,
-                                                                    overflow: TextOverflow.ellipsis,
-                                                                    style: TextStyle(
-                                                                      fontSize: 11.5,
-                                                                      fontWeight: FontWeight.w600,
-                                                                      color: isDark ? Colors.white70 : const Color(0xFF334155),
+                                                                    overflow:
+                                                                        TextOverflow
+                                                                            .ellipsis,
+                                                                    style:
+                                                                        TextStyle(
+                                                                      fontSize:
+                                                                          11.5,
+                                                                      fontWeight:
+                                                                          FontWeight
+                                                                              .w600,
+                                                                      color: isDark
+                                                                          ? Colors
+                                                                              .white70
+                                                                          : const Color(
+                                                                              0xFF334155),
                                                                     ),
                                                                   ),
                                                                 ),
                                                               ],
                                                             ),
-                                                            const SizedBox(height: 6),
+                                                            const SizedBox(
+                                                                height: 6),
                                                             Container(
-                                                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                                                              decoration: BoxDecoration(
+                                                              padding:
+                                                                  const EdgeInsets
+                                                                      .symmetric(
+                                                                      horizontal:
+                                                                          9,
+                                                                      vertical:
+                                                                          5),
+                                                              decoration:
+                                                                  BoxDecoration(
                                                                 color: isDark
-                                                                    ? AppDesign.primary.withOpacity(0.18)
-                                                                    : const Color(0xFFEDE9FE),
-                                                                borderRadius: BorderRadius.circular(9),
+                                                                    ? AppDesign
+                                                                        .primary
+                                                                        .withOpacity(
+                                                                            0.18)
+                                                                    : const Color(
+                                                                        0xFFEDE9FE),
+                                                                borderRadius:
+                                                                    BorderRadius
+                                                                        .circular(
+                                                                            9),
                                                               ),
                                                               child: Row(
-                                                                mainAxisSize: MainAxisSize.min,
+                                                                mainAxisSize:
+                                                                    MainAxisSize
+                                                                        .min,
                                                                 children: [
                                                                   Icon(
-                                                                    Icons.description_outlined,
+                                                                    Icons
+                                                                        .description_outlined,
                                                                     size: 13,
-                                                                    color: isDark ? const Color(0xFFC4B5FD) : const Color(0xFF5B3DF5),
+                                                                    color: isDark
+                                                                        ? const Color(
+                                                                            0xFFC4B5FD)
+                                                                        : const Color(
+                                                                            0xFF5B3DF5),
                                                                   ),
-                                                                  const SizedBox(width: 5),
+                                                                  const SizedBox(
+                                                                      width: 5),
                                                                   Flexible(
                                                                     child: Text(
-                                                                      (doc.notes != null && doc.notes!.isNotEmpty)
+                                                                      (doc.notes != null &&
+                                                                              doc.notes!.isNotEmpty)
                                                                           ? doc.notes!
                                                                           : 'Official Document • Verified & Secured in SmartDesk',
-                                                                      maxLines: 1,
-                                                                      overflow: TextOverflow.ellipsis,
-                                                                      style: TextStyle(
-                                                                        fontSize: 10,
-                                                                        fontWeight: FontWeight.w600,
-                                                                        color: isDark ? const Color(0xFFDDD6FE) : const Color(0xFF3730A3),
+                                                                      maxLines:
+                                                                          1,
+                                                                      overflow:
+                                                                          TextOverflow
+                                                                              .ellipsis,
+                                                                      style:
+                                                                          TextStyle(
+                                                                        fontSize:
+                                                                            10,
+                                                                        fontWeight:
+                                                                            FontWeight.w600,
+                                                                        color: isDark
+                                                                            ? const Color(0xFFDDD6FE)
+                                                                            : const Color(0xFF3730A3),
                                                                       ),
                                                                     ),
                                                                   ),
@@ -902,75 +1154,165 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
 
                                                   // Bottom Action Strip inside Card
                                                   Container(
-                                                    padding: const EdgeInsets.fromLTRB(6, 5, 5, 5),
+                                                    padding: const EdgeInsets
+                                                        .fromLTRB(6, 5, 5, 5),
                                                     decoration: BoxDecoration(
                                                       color: isDark
-                                                          ? Colors.white.withOpacity(0.05)
-                                                          : accentColor.withOpacity(0.06),
-                                                      borderRadius: BorderRadius.circular(30),
+                                                          ? Colors.white
+                                                              .withOpacity(0.05)
+                                                          : accentColor
+                                                              .withOpacity(
+                                                                  0.06),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              30),
                                                     ),
                                                     child: Row(
                                                       children: [
                                                         TextButton.icon(
-                                                          style: TextButton.styleFrom(
-                                                            foregroundColor: const Color(0xFF5B3DF5),
-                                                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                                            visualDensity: VisualDensity.compact,
+                                                          style: TextButton
+                                                              .styleFrom(
+                                                            foregroundColor:
+                                                                const Color(
+                                                                    0xFF5B3DF5),
+                                                            padding:
+                                                                const EdgeInsets
+                                                                    .symmetric(
+                                                                    horizontal:
+                                                                        10,
+                                                                    vertical:
+                                                                        4),
+                                                            visualDensity:
+                                                                VisualDensity
+                                                                    .compact,
                                                           ),
-                                                          icon: const Icon(Icons.share_rounded, size: 17, color: Color(0xFF5B3DF5)),
+                                                          icon: const Icon(
+                                                              Icons
+                                                                  .share_rounded,
+                                                              size: 17,
+                                                              color: Color(
+                                                                  0xFF5B3DF5)),
                                                           label: const Text(
                                                             'Share',
-                                                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                                            style: TextStyle(
+                                                                fontSize: 12,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w700),
                                                           ),
-                                                          onPressed: () => ShareService.sharePdf(doc.filePath, title: doc.title),
+                                                          onPressed: () =>
+                                                              ShareService.sharePdf(
+                                                                  doc.filePath,
+                                                                  title: doc
+                                                                      .title),
                                                         ),
-                                                        if (settings.canDelete) ...[
+                                                        if (settings
+                                                            .canDelete) ...[
                                                           Container(
                                                             height: 18,
                                                             width: 1,
-                                                            color: isDark ? Colors.white24 : const Color(0xFFCBD5E1),
+                                                            color: isDark
+                                                                ? Colors.white24
+                                                                : const Color(
+                                                                    0xFFCBD5E1),
                                                           ),
                                                           TextButton.icon(
-                                                            style: TextButton.styleFrom(
-                                                              foregroundColor: const Color(0xFFDC2626),
-                                                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                                              visualDensity: VisualDensity.compact,
+                                                            style: TextButton
+                                                                .styleFrom(
+                                                              foregroundColor:
+                                                                  const Color(
+                                                                      0xFFDC2626),
+                                                              padding:
+                                                                  const EdgeInsets
+                                                                      .symmetric(
+                                                                      horizontal:
+                                                                          10,
+                                                                      vertical:
+                                                                          4),
+                                                              visualDensity:
+                                                                  VisualDensity
+                                                                      .compact,
                                                             ),
-                                                            icon: const Icon(Icons.delete_outline_rounded, size: 17, color: Color(0xFFDC2626)),
+                                                            icon: const Icon(
+                                                                Icons
+                                                                    .delete_outline_rounded,
+                                                                size: 17,
+                                                                color: Color(
+                                                                    0xFFDC2626)),
                                                             label: const Text(
                                                               'Delete',
-                                                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                                              style: TextStyle(
+                                                                  fontSize: 12,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w700),
                                                             ),
-                                                            onPressed: () => _confirmAndDelete(doc),
+                                                            onPressed: () =>
+                                                                _confirmAndDelete(
+                                                                    doc),
                                                           ),
                                                         ],
                                                         const Spacer(),
                                                         ElevatedButton(
-                                                          style: ElevatedButton.styleFrom(
-                                                            backgroundColor: accentColor,
-                                                            foregroundColor: Colors.white,
+                                                          style: ElevatedButton
+                                                              .styleFrom(
+                                                            backgroundColor:
+                                                                accentColor,
+                                                            foregroundColor:
+                                                                Colors.white,
                                                             elevation: 0,
-                                                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                                                            shape: RoundedRectangleBorder(
-                                                              borderRadius: BorderRadius.circular(24),
+                                                            padding:
+                                                                const EdgeInsets
+                                                                    .symmetric(
+                                                                    horizontal:
+                                                                        14,
+                                                                    vertical:
+                                                                        9),
+                                                            shape:
+                                                                RoundedRectangleBorder(
+                                                              borderRadius:
+                                                                  BorderRadius
+                                                                      .circular(
+                                                                          24),
                                                             ),
                                                           ),
-                                                          onPressed: () => _openDocument(doc),
+                                                          onPressed: () =>
+                                                              _openDocument(
+                                                                  doc),
                                                           child: const Row(
-                                                            mainAxisSize: MainAxisSize.min,
+                                                            mainAxisSize:
+                                                                MainAxisSize
+                                                                    .min,
                                                             children: [
-                                                              Icon(Icons.visibility_rounded, size: 16, color: Colors.white),
-                                                              SizedBox(width: 6),
+                                                              Icon(
+                                                                  Icons
+                                                                      .visibility_rounded,
+                                                                  size: 16,
+                                                                  color: Colors
+                                                                      .white),
+                                                              SizedBox(
+                                                                  width: 6),
                                                               Text(
                                                                 'View Document',
-                                                                style: TextStyle(
-                                                                  fontSize: 11.5,
-                                                                  fontWeight: FontWeight.w700,
-                                                                  color: Colors.white,
+                                                                style:
+                                                                    TextStyle(
+                                                                  fontSize:
+                                                                      11.5,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w700,
+                                                                  color: Colors
+                                                                      .white,
                                                                 ),
                                                               ),
-                                                              SizedBox(width: 4),
-                                                              Icon(Icons.arrow_forward_rounded, size: 14, color: Colors.white),
+                                                              SizedBox(
+                                                                  width: 4),
+                                                              Icon(
+                                                                  Icons
+                                                                      .arrow_forward_rounded,
+                                                                  size: 14,
+                                                                  color: Colors
+                                                                      .white),
                                                             ],
                                                           ),
                                                         ),
@@ -1020,7 +1362,8 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.add_circle_outline_rounded, color: Colors.white, size: 22),
+                        Icon(Icons.add_circle_outline_rounded,
+                            color: Colors.white, size: 22),
                         SizedBox(width: 8),
                         Text(
                           'Add Document',

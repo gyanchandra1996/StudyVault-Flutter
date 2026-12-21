@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -21,10 +21,10 @@ class PdfReaderScreen extends StatefulWidget {
   final void Function(int page, int totalPages)? onProgressChanged;
 
   const PdfReaderScreen({
-    Key? key,
+    super.key,
     required this.pdf,
     this.onProgressChanged,
-  }) : super(key: key);
+  });
 
   @override
   State<PdfReaderScreen> createState() => _PdfReaderScreenState();
@@ -75,7 +75,8 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
     _currentPageNotifier.dispose();
     final duration = DateTime.now().difference(_sessionStart).inSeconds;
     if (widget.pdf.id != null && duration >= 5) {
-      _readingRepo.logReadingTime(widget.pdf.id!, duration, pagesRead: _pagesTurned);
+      _readingRepo.logReadingTime(widget.pdf.id!, duration,
+          pagesRead: _pagesTurned);
     }
     _searchController.dispose();
     _pdfViewerController.dispose();
@@ -89,7 +90,9 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
       await _pdfRepo.toggleFavorite(widget.pdf.id!, next);
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(next ? 'Added to Favorites ★' : 'Removed from Favorites')),
+      SnackBar(
+          content:
+              Text(next ? 'Added to Favorites ★' : 'Removed from Favorites')),
     );
   }
 
@@ -106,22 +109,28 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
           children: [
             TextField(
               controller: qCtrl,
-              decoration: const InputDecoration(labelText: 'Question / Concept', border: OutlineInputBorder()),
+              decoration: const InputDecoration(
+                  labelText: 'Question / Concept',
+                  border: OutlineInputBorder()),
               maxLines: 2,
             ),
             const SizedBox(height: 12),
             TextField(
               controller: aCtrl,
-              decoration: const InputDecoration(labelText: 'Answer / Explanation', border: OutlineInputBorder()),
+              decoration: const InputDecoration(
+                  labelText: 'Answer / Explanation',
+                  border: OutlineInputBorder()),
               maxLines: 3,
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           ElevatedButton(
             onPressed: () async {
-              if (qCtrl.text.trim().isNotEmpty && aCtrl.text.trim().isNotEmpty) {
+              if (qCtrl.text.trim().isNotEmpty &&
+                  aCtrl.text.trim().isNotEmpty) {
                 await _flashcardRepo.addFlashcard(
                   pdfId: widget.pdf.id,
                   pageNumber: _currentPage,
@@ -130,7 +139,9 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                 );
                 Navigator.pop(ctx);
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Flashcard created! Scheduled for review.')),
+                  const SnackBar(
+                      content:
+                          Text('Flashcard created! Scheduled for review.')),
                 );
               }
             },
@@ -143,14 +154,17 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
 
   void _showScratchpadDialog() async {
     final settings = Provider.of<SettingsProvider>(context, listen: false);
-    final notes = widget.pdf.id != null ? await _noteRepo.getNotesForPdf(widget.pdf.id!) : [];
+    final notes = widget.pdf.id != null
+        ? await _noteRepo.getNotesForPdf(widget.pdf.id!)
+        : [];
     final textCtrl = TextEditingController();
     if (!mounted) return;
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) => Padding(
           padding: EdgeInsets.only(
@@ -167,8 +181,12 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Document Scratchpad', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                    IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(ctx)),
+                    const Text('Document Scratchpad',
+                        style: TextStyle(
+                            fontSize: 18, fontWeight: FontWeight.bold)),
+                    IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.pop(ctx)),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -180,14 +198,18 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                           controller: textCtrl,
                           decoration: InputDecoration(
                             hintText: 'Jot down note on Page $_currentPage...',
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                            border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10)),
+                            contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 10),
                           ),
                         ),
                       ),
                       const SizedBox(width: 8),
                       ElevatedButton(
-                        style: ElevatedButton.styleFrom(backgroundColor: AppDesign.primary, foregroundColor: Colors.white),
+                        style: ElevatedButton.styleFrom(
+                            backgroundColor: AppDesign.primary,
+                            foregroundColor: Colors.white),
                         onPressed: () async {
                           if (textCtrl.text.trim().isNotEmpty) {
                             await _noteRepo.addNote(
@@ -196,7 +218,8 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                               noteText: textCtrl.text.trim(),
                             );
                             textCtrl.clear();
-                            final updated = await _noteRepo.getNotesForPdf(widget.pdf.id!);
+                            final updated =
+                                await _noteRepo.getNotesForPdf(widget.pdf.id!);
                             setSheetState(() => notes.clear());
                             setSheetState(() => notes.addAll(updated));
                           }
@@ -208,22 +231,30 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                 else
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     decoration: BoxDecoration(
                       color: Colors.blue.withOpacity(0.08),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: const Text(
                       'View-Only Mode: Enable Master Edit Mode to add or edit notes.',
-                      style: TextStyle(fontSize: 11.5, color: AppDesign.primary),
+                      style:
+                          TextStyle(fontSize: 11.5, color: AppDesign.primary),
                     ),
                   ),
                 const SizedBox(height: 16),
-                const Text('Saved Notes:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.grey)),
+                const Text('Saved Notes:',
+                    style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                        color: Colors.grey)),
                 const SizedBox(height: 8),
                 Expanded(
                   child: notes.isEmpty
-                      ? const Center(child: Text('No notes yet for this document.', style: TextStyle(color: Colors.grey)))
+                      ? const Center(
+                          child: Text('No notes yet for this document.',
+                              style: TextStyle(color: Colors.grey)))
                       : ListView.builder(
                           itemCount: notes.length,
                           itemBuilder: (ctx, i) {
@@ -237,8 +268,13 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                                   children: [
                                     CircleAvatar(
                                       radius: 16,
-                                      backgroundColor: AppDesign.primary.withOpacity(0.1),
-                                      child: Text('P${n.pageNumber}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppDesign.primary)),
+                                      backgroundColor:
+                                          AppDesign.primary.withOpacity(0.1),
+                                      child: Text('P${n.pageNumber}',
+                                          style: const TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.bold,
+                                              color: AppDesign.primary)),
                                     ),
                                     const SizedBox(width: 10),
                                     Expanded(
@@ -250,12 +286,15 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                                     ),
                                     if (settings.canDelete)
                                       IconButton(
-                                        icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
+                                        icon: const Icon(Icons.delete_outline,
+                                            size: 18, color: Colors.red),
                                         onPressed: () async {
                                           await _noteRepo.deleteNote(n.id!);
-                                          final updated = await _noteRepo.getNotesForPdf(widget.pdf.id!);
+                                          final updated = await _noteRepo
+                                              .getNotesForPdf(widget.pdf.id!);
                                           setSheetState(() => notes.clear());
-                                          setSheetState(() => notes.addAll(updated));
+                                          setSheetState(
+                                              () => notes.addAll(updated));
                                         },
                                       ),
                                   ],
@@ -284,16 +323,19 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
       _pdfViewerController.jumpToPage(widget.pdf.lastPage);
     }
     if (widget.pdf.localPath.isNotEmpty) {
-      RecentFilesRepo.instance.upsertOpenedFile(
-        path: widget.pdf.localPath,
-        title: widget.pdf.title,
-        fileType: 'pdf',
-        lastPage: _currentPage,
-        totalPages: _pageCount,
-        lastPositionLabel: 'Page $_currentPage / $_pageCount',
-        sourceType: widget.pdf.id != null ? 'pdf_repo' : 'viewer',
-        sourceId: widget.pdf.id,
-      ).then((_) => ContinueReadingService.instance.refresh(checkFileExists: false));
+      RecentFilesRepo.instance
+          .upsertOpenedFile(
+            path: widget.pdf.localPath,
+            title: widget.pdf.title,
+            fileType: 'pdf',
+            lastPage: _currentPage,
+            totalPages: _pageCount,
+            lastPositionLabel: 'Page $_currentPage / $_pageCount',
+            sourceType: widget.pdf.id != null ? 'pdf_repo' : 'viewer',
+            sourceId: widget.pdf.id,
+          )
+          .then((_) =>
+              ContinueReadingService.instance.refresh(checkFileExists: false));
     }
     widget.onProgressChanged?.call(_currentPage, _pageCount);
   }
@@ -306,7 +348,8 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
     _currentPageNotifier.value = details.newPageNumber;
     _pagesTurned++;
     if (widget.pdf.id != null) {
-      _pdfRepo.updateReadingProgress(widget.pdf.id!, details.newPageNumber, _pageCount);
+      _pdfRepo.updateReadingProgress(
+          widget.pdf.id!, details.newPageNumber, _pageCount);
     }
     if (widget.pdf.localPath.isNotEmpty) {
       RecentFilesRepo.instance.updateProgress(
@@ -318,7 +361,9 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
     }
     widget.onProgressChanged?.call(details.newPageNumber, _pageCount);
 
-    if (details.newPageNumber == _pageCount && !_isCompleted && widget.pdf.id != null) {
+    if (details.newPageNumber == _pageCount &&
+        !_isCompleted &&
+        widget.pdf.id != null) {
       _toggleCompleted(true);
     }
   }
@@ -327,10 +372,26 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
     switch (_filterMode) {
       case 'night':
         return const ColorFilter.matrix([
-          -1,  0,  0, 0, 255,
-           0, -1,  0, 0, 255,
-           0,  0, -1, 0, 255,
-           0,  0,  0, 1,   0,
+          -1,
+          0,
+          0,
+          0,
+          255,
+          0,
+          -1,
+          0,
+          0,
+          255,
+          0,
+          0,
+          -1,
+          0,
+          255,
+          0,
+          0,
+          0,
+          1,
+          0,
         ]);
       case 'sepia':
         return const ColorFilter.mode(Color(0xFFE8D7B8), BlendMode.multiply);
@@ -349,7 +410,9 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
     }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(value ? 'Marked as completed! Great job!' : 'Marked as in progress.'),
+        content: Text(value
+            ? 'Marked as completed! Great job!'
+            : 'Marked as in progress.'),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -358,7 +421,8 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
   void _sharePdf() async {
     final file = File(widget.pdf.localPath);
     if (await file.exists()) {
-      await ShareService.sharePdf(widget.pdf.localPath, title: widget.pdf.title);
+      await ShareService.sharePdf(widget.pdf.localPath,
+          title: widget.pdf.title);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('File not found on device.')),
@@ -371,7 +435,8 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
       final res = await OpenFile.open(widget.pdf.localPath);
       if (res.type != ResultType.done) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not open external viewer: ${res.message}')),
+          SnackBar(
+              content: Text('Could not open external viewer: ${res.message}')),
         );
       }
     } catch (e) {
@@ -433,9 +498,8 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
 
     // Wrap in an opaque backing + ColorFiltered compositing layer in all modes
     // (matches Sepia Paper's layer stability and prevents tile-swap flicker on scroll).
-    final Color backingColor = _filterMode == 'original'
-        ? const Color(0xFFF6F5FF)
-        : Colors.white;
+    final Color backingColor =
+        _filterMode == 'original' ? const Color(0xFFF6F5FF) : Colors.white;
     final ColorFilter activeFilter = _filterMode == 'original'
         ? const ColorFilter.mode(Colors.transparent, BlendMode.dst)
         : _getActiveColorFilter();
@@ -480,9 +544,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
         : (isNight ? const Color(0xFF94A3B8) : Colors.grey);
     final Color borderColor = isSepia
         ? const Color(0xFFD5BE94)
-        : (isNight
-            ? const Color(0xFF263145)
-            : Colors.grey.withOpacity(0.2));
+        : (isNight ? const Color(0xFF263145) : Colors.grey.withOpacity(0.2));
 
     return Scaffold(
       backgroundColor: scaffoldBg,
@@ -490,7 +552,8 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
         backgroundColor: (isSepia || isNight) ? barBg : null,
         foregroundColor: fgColor,
         iconTheme: fgColor != null ? IconThemeData(color: fgColor) : null,
-        actionsIconTheme: fgColor != null ? IconThemeData(color: fgColor) : null,
+        actionsIconTheme:
+            fgColor != null ? IconThemeData(color: fgColor) : null,
         elevation: (isSepia || isNight) ? 0 : null,
         bottomOpacity: 1.0,
         systemOverlayStyle: isSepia
@@ -533,7 +596,8 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
           if (widget.pdf.id != null) ...[
             // Favorite Star Toggle
             IconButton(
-              icon: Icon(_isFavorite ? Icons.star : Icons.star_border, color: _isFavorite ? Colors.amber : fgColor),
+              icon: Icon(_isFavorite ? Icons.star : Icons.star_border,
+                  color: _isFavorite ? Colors.amber : fgColor),
               tooltip: _isFavorite ? 'Starred' : 'Add to Favorites',
               onPressed: _toggleFavorite,
             ),
@@ -597,7 +661,8 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
             ? PreferredSize(
                 preferredSize: const Size.fromHeight(56),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   color: searchBg,
                   child: Row(
                     children: [
@@ -613,7 +678,8 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                             border: InputBorder.none,
                           ),
                           onSubmitted: (query) {
-                            _searchResult = _pdfViewerController.searchText(query);
+                            _searchResult =
+                                _pdfViewerController.searchText(query);
                             setState(() {});
                           },
                         ),
@@ -667,7 +733,8 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                     });
                   },
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                     child: Row(
                       children: [
                         Icon(
@@ -706,13 +773,15 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                   borderRadius: BorderRadius.circular(8),
                   onTap: () {
                     setState(() {
-                      _scrollDirection = _scrollDirection == PdfScrollDirection.vertical
-                          ? PdfScrollDirection.horizontal
-                          : PdfScrollDirection.vertical;
+                      _scrollDirection =
+                          _scrollDirection == PdfScrollDirection.vertical
+                              ? PdfScrollDirection.horizontal
+                              : PdfScrollDirection.vertical;
                     });
                   },
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                     child: Row(
                       children: [
                         Icon(
@@ -724,7 +793,9 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          _scrollDirection == PdfScrollDirection.vertical ? 'Vertical' : 'Page Flip',
+                          _scrollDirection == PdfScrollDirection.vertical
+                              ? 'Vertical'
+                              : 'Page Flip',
                           style: TextStyle(fontSize: 12, color: fgColor),
                         ),
                       ],
@@ -737,7 +808,10 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
                   valueListenable: _currentPageNotifier,
                   builder: (ctx, page, _) => Text(
                     '~${((_pageCount - page) * 1.5).round().clamp(1, 999)}m left',
-                    style: TextStyle(fontSize: 12, color: mutedColor, fontWeight: FontWeight.w500),
+                    style: TextStyle(
+                        fontSize: 12,
+                        color: mutedColor,
+                        fontWeight: FontWeight.w500),
                   ),
                 ),
               ],

@@ -40,7 +40,8 @@ class PersonalNote {
     return PersonalNote(
       id: map['id'] as int?,
       pdfId: map['pdf_id'] as int?,
-      categoryId: (map['effective_category_id'] as int?) ?? (map['category_id'] as int?),
+      categoryId: (map['effective_category_id'] as int?) ??
+          (map['category_id'] as int?),
       pageNumber: (map['page_number'] as int?) ?? 1,
       noteText: (map['note_text'] as String?) ?? '',
       pdfTitle: map['pdf_title'] as String?,

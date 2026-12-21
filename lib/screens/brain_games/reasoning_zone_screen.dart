@@ -9,7 +9,7 @@ import '../../widgets/gk_reasoning_import_modal.dart';
 import 'reasoning_game_play_screen.dart';
 
 class ReasoningZoneScreen extends StatefulWidget {
-  const ReasoningZoneScreen({Key? key}) : super(key: key);
+  const ReasoningZoneScreen({super.key});
 
   @override
   State<ReasoningZoneScreen> createState() => _ReasoningZoneScreenState();
@@ -28,7 +28,8 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
-    final localeCode = Provider.of<SettingsProvider>(context, listen: false).appLocaleCode;
+    final localeCode =
+        Provider.of<SettingsProvider>(context, listen: false).appLocaleCode;
     _useHindi = localeCode == 'hi';
     ReasoningProgressService.instance.initialize();
     _loadImportedCount();
@@ -41,7 +42,8 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
   }
 
   Future<void> _loadImportedCount() async {
-    final c = await ReasoningProgressService.instance.getImportedQuestionCount();
+    final c =
+        await ReasoningProgressService.instance.getImportedQuestionCount();
     final hist = await ReasoningProgressService.instance.getRecentScores();
     final imp = await ReasoningProgressService.instance.getImportedQuestions();
     if (mounted) {
@@ -70,7 +72,9 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
     final optC = TextEditingController(text: q.options[2]);
     final optD = TextEditingController(text: q.options[3]);
     final expCtrl = TextEditingController(
-      text: _useHindi && q.explanationHi.isNotEmpty ? q.explanationHi : q.explanation,
+      text: _useHindi && q.explanationHi.isNotEmpty
+          ? q.explanationHi
+          : q.explanation,
     );
     int correctIdx = q.correctIndex;
     ReasoningCategory cat = q.category;
@@ -80,7 +84,9 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlg) => AlertDialog(
-          title: Text(_useHindi ? 'आयातित प्रश्न संपादित करें' : 'Edit Imported Reasoning Question'),
+          title: Text(_useHindi
+              ? 'आयातित प्रश्न संपादित करें'
+              : 'Edit Imported Reasoning Question'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -88,16 +94,27 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
                 TextField(
                   controller: qEnCtrl,
                   maxLines: 2,
-                  decoration: const InputDecoration(labelText: 'Question (EN)', isDense: true, border: OutlineInputBorder()),
+                  decoration: const InputDecoration(
+                      labelText: 'Question (EN)',
+                      isDense: true,
+                      border: OutlineInputBorder()),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: qHiCtrl,
                   maxLines: 2,
-                  decoration: const InputDecoration(labelText: 'प्रश्न (हिंदी)', isDense: true, border: OutlineInputBorder()),
+                  decoration: const InputDecoration(
+                      labelText: 'प्रश्न (हिंदी)',
+                      isDense: true,
+                      border: OutlineInputBorder()),
                 ),
                 const SizedBox(height: 8),
-                for (final pair in [('A', optA), ('B', optB), ('C', optC), ('D', optD)])
+                for (final pair in [
+                  ('A', optA),
+                  ('B', optB),
+                  ('C', optC),
+                  ('D', optD)
+                ])
                   Padding(
                     padding: const EdgeInsets.only(bottom: 6),
                     child: TextField(
@@ -114,7 +131,10 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
                     Expanded(
                       child: DropdownButtonFormField<int>(
                         value: correctIdx,
-                        decoration: const InputDecoration(labelText: 'Correct', isDense: true, border: OutlineInputBorder()),
+                        decoration: const InputDecoration(
+                            labelText: 'Correct',
+                            isDense: true,
+                            border: OutlineInputBorder()),
                         items: const [
                           DropdownMenuItem(value: 0, child: Text('Option A')),
                           DropdownMenuItem(value: 1, child: Text('Option B')),
@@ -128,11 +148,17 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
                     Expanded(
                       child: DropdownButtonFormField<ReasoningDifficulty>(
                         value: diff,
-                        decoration: const InputDecoration(labelText: 'Level', isDense: true, border: OutlineInputBorder()),
+                        decoration: const InputDecoration(
+                            labelText: 'Level',
+                            isDense: true,
+                            border: OutlineInputBorder()),
                         items: ReasoningDifficulty.values
-                            .map((d) => DropdownMenuItem(value: d, child: Text(d.localizedLabel(_useHindi))))
+                            .map((d) => DropdownMenuItem(
+                                value: d,
+                                child: Text(d.localizedLabel(_useHindi))))
                             .toList(),
-                        onChanged: (v) => setDlg(() => diff = v ?? ReasoningDifficulty.easy),
+                        onChanged: (v) =>
+                            setDlg(() => diff = v ?? ReasoningDifficulty.easy),
                       ),
                     ),
                   ],
@@ -140,9 +166,14 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
                 const SizedBox(height: 8),
                 DropdownButtonFormField<ReasoningCategory>(
                   value: cat,
-                  decoration: const InputDecoration(labelText: 'Category', isDense: true, border: OutlineInputBorder()),
+                  decoration: const InputDecoration(
+                      labelText: 'Category',
+                      isDense: true,
+                      border: OutlineInputBorder()),
                   items: kReasoningCategories
-                      .map((m) => DropdownMenuItem(value: m.category, child: Text(m.localizedTitle(_useHindi))))
+                      .map((m) => DropdownMenuItem(
+                          value: m.category,
+                          child: Text(m.localizedTitle(_useHindi))))
                       .toList(),
                   onChanged: (v) => setDlg(() => cat = v ?? q.category),
                 ),
@@ -150,15 +181,22 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
                 TextField(
                   controller: expCtrl,
                   maxLines: 2,
-                  decoration: const InputDecoration(labelText: 'Explanation', isDense: true, border: OutlineInputBorder()),
+                  decoration: const InputDecoration(
+                      labelText: 'Explanation',
+                      isDense: true,
+                      border: OutlineInputBorder()),
                 ),
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(_useHindi ? 'रद्द करें' : 'Cancel')),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(_useHindi ? 'रद्द करें' : 'Cancel')),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: AppDesign.primary, foregroundColor: Colors.white),
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: AppDesign.primary,
+                  foregroundColor: Colors.white),
               onPressed: () => Navigator.pop(ctx, true),
               child: Text(_useHindi ? 'सहेजें' : 'Save'),
             ),
@@ -168,11 +206,18 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
     );
 
     if (saved == true) {
-      final opts = [optA.text.trim(), optB.text.trim(), optC.text.trim(), optD.text.trim()];
+      final opts = [
+        optA.text.trim(),
+        optB.text.trim(),
+        optC.text.trim(),
+        optD.text.trim()
+      ];
       if (opts.any((o) => o.isEmpty)) return;
       final updated = ReasoningQuestion(
         id: q.id,
-        question: qEnCtrl.text.trim().isNotEmpty ? qEnCtrl.text.trim() : qHiCtrl.text.trim(),
+        question: qEnCtrl.text.trim().isNotEmpty
+            ? qEnCtrl.text.trim()
+            : qHiCtrl.text.trim(),
         questionHi: qHiCtrl.text.trim(),
         options: opts,
         optionsHi: q.optionsHi,
@@ -205,21 +250,28 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
     final hi = _useHindi;
 
     return Scaffold(
-      backgroundColor: isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
+      backgroundColor:
+          isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
       appBar: AppBar(
-        title: Text(hi ? 'रीजनिंग गेम ज़ोन' : 'Reasoning Game Zone', style: AppDesign.appTitle(isDark)),
+        title: Text(hi ? 'रीजनिंग गेम ज़ोन' : 'Reasoning Game Zone',
+            style: AppDesign.appTitle(isDark)),
         actions: [
           TextButton.icon(
             onPressed: () => setState(() => _useHindi = !_useHindi),
-            icon: const Icon(Icons.translate_rounded, size: 17, color: AppDesign.primary),
+            icon: const Icon(Icons.translate_rounded,
+                size: 17, color: AppDesign.primary),
             label: Text(
               hi ? 'हिंदी' : 'EN',
-              style: const TextStyle(fontWeight: FontWeight.w800, color: AppDesign.primary),
+              style: const TextStyle(
+                  fontWeight: FontWeight.w800, color: AppDesign.primary),
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.upload_file_rounded, color: AppDesign.primary),
-            tooltip: hi ? 'CSV / XLSX / JSON आयात करें' : 'Import CSV / XLSX / JSON Questions',
+            icon:
+                const Icon(Icons.upload_file_rounded, color: AppDesign.primary),
+            tooltip: hi
+                ? 'CSV / XLSX / JSON आयात करें'
+                : 'Import CSV / XLSX / JSON Questions',
             onPressed: _importReasoningFile,
           ),
         ],
@@ -228,7 +280,8 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
           indicatorColor: AppDesign.primary,
           labelColor: AppDesign.primary,
           unselectedLabelColor: AppDesign.textSecondary,
-          labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+          labelStyle:
+              const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
           tabs: [
             Tab(text: hi ? '20 रीजनिंग गेम्स' : '20 Reasoning Games'),
             Tab(text: hi ? 'इतिहास व पुरस्कार' : 'Rewards & History'),
@@ -254,7 +307,8 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
   }
 
   Widget _buildGamesTab(ReasoningStats stats, bool isDark, bool hi) {
-    final dailyCat = kReasoningCategories[DateTime.now().day % kReasoningCategories.length];
+    final dailyCat =
+        kReasoningCategories[DateTime.now().day % kReasoningCategories.length];
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -269,13 +323,32 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
               children: [
                 Row(
                   children: [
-                    _miniStat(Icons.bolt_rounded, 'XP', '${stats.xp}', AppDesign.purpleBg, AppDesign.primary, isDark),
+                    _miniStat(Icons.bolt_rounded, 'XP', '${stats.xp}',
+                        AppDesign.purpleBg, AppDesign.primary, isDark),
                     const SizedBox(width: 8),
-                    _miniStat(Icons.monetization_on_rounded, 'Coins', '${stats.coins}', AppDesign.orangeBg, AppDesign.orangeAccent, isDark),
+                    _miniStat(
+                        Icons.monetization_on_rounded,
+                        'Coins',
+                        '${stats.coins}',
+                        AppDesign.orangeBg,
+                        AppDesign.orangeAccent,
+                        isDark),
                     const SizedBox(width: 8),
-                    _miniStat(Icons.local_fire_department_rounded, 'Streak', '${stats.streak}d', AppDesign.greenBg, AppDesign.greenAccent, isDark),
+                    _miniStat(
+                        Icons.local_fire_department_rounded,
+                        'Streak',
+                        '${stats.streak}d',
+                        AppDesign.greenBg,
+                        AppDesign.greenAccent,
+                        isDark),
                     const SizedBox(width: 8),
-                    _miniStat(Icons.military_tech_rounded, 'Lvl', '${stats.level}', AppDesign.blueBg, AppDesign.blueAccent, isDark),
+                    _miniStat(
+                        Icons.military_tech_rounded,
+                        'Lvl',
+                        '${stats.level}',
+                        AppDesign.blueBg,
+                        AppDesign.blueAccent,
+                        isDark),
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -284,11 +357,13 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
                   children: [
                     Text(
                       'Completed: ${stats.completedCategoriesCount}/20 Games',
-                      style: AppDesign.cardSubtitle.copyWith(fontWeight: FontWeight.w600),
+                      style: AppDesign.cardSubtitle
+                          .copyWith(fontWeight: FontWeight.w600),
                     ),
                     Text(
                       'Accuracy: ${stats.accuracyPercent.toStringAsFixed(0)}% • Avg ${stats.avgSolveSeconds.toStringAsFixed(1)}s',
-                      style: AppDesign.cardSubtitle.copyWith(fontWeight: FontWeight.w600),
+                      style: AppDesign.cardSubtitle
+                          .copyWith(fontWeight: FontWeight.w600),
                     ),
                   ],
                 ),
@@ -341,29 +416,42 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
                       children: [
                         Text(
                           stats.isDailyChallengeDoneToday
-                              ? (hi ? 'दैनिक चुनौती पूर्ण!' : 'Daily Challenge Completed!')
-                              : (hi ? 'दैनिक चुनौती: ${dailyCat.localizedTitle(hi)}' : 'Daily Challenge: ${dailyCat.title}'),
-                          style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w700),
+                              ? (hi
+                                  ? 'दैनिक चुनौती पूर्ण!'
+                                  : 'Daily Challenge Completed!')
+                              : (hi
+                                  ? 'दैनिक चुनौती: ${dailyCat.localizedTitle(hi)}'
+                                  : 'Daily Challenge: ${dailyCat.title}'),
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           stats.isDailyChallengeDoneToday
                               ? 'Bonus +50 XP & +25 Coins claimed today'
                               : 'Play now for +50 XP & +25 Bonus Coins',
-                          style: TextStyle(color: Colors.white.withOpacity(0.9), fontSize: 10.5),
+                          style: TextStyle(
+                              color: Colors.white.withOpacity(0.9),
+                              fontSize: 10.5),
                         ),
                       ],
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Text(
                       stats.isDailyChallengeDoneToday ? 'Replay' : 'Play',
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppDesign.primary),
+                      style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: AppDesign.primary),
                     ),
                   ),
                 ],
@@ -375,10 +463,12 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
           // 3. Target Exam Filter Chips
           Row(
             children: [
-              Text('Target Exam:', style: AppDesign.sectionTitle(isDark).copyWith(fontSize: 13)),
+              Text('Target Exam:',
+                  style: AppDesign.sectionTitle(isDark).copyWith(fontSize: 13)),
               const Spacer(),
               if (_importedCount > 0)
-                Text('$_importedCount CSV Qs', style: AppDesign.seeAllStyle.copyWith(fontSize: 11)),
+                Text('$_importedCount CSV Qs',
+                    style: AppDesign.seeAllStyle.copyWith(fontSize: 11)),
             ],
           ),
           const SizedBox(height: 6),
@@ -395,7 +485,11 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: sel ? Colors.white : (isDark ? Colors.white70 : AppDesign.textPrimaryLight),
+                        color: sel
+                            ? Colors.white
+                            : (isDark
+                                ? Colors.white70
+                                : AppDesign.textPrimaryLight),
                       ),
                     ),
                     selected: sel,
@@ -411,7 +505,8 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
           const SizedBox(height: 12),
 
           // 4. All 20 Reasoning Game Cards (2-Column Grid)
-          Text(hi ? 'सभी 20 रीजनिंग श्रेणियाँ' : 'All 20 Reasoning Games', style: AppDesign.sectionTitle(isDark)),
+          Text(hi ? 'सभी 20 रीजनिंग श्रेणियाँ' : 'All 20 Reasoning Games',
+              style: AppDesign.sectionTitle(isDark)),
           const SizedBox(height: 8),
           GridView.builder(
             shrinkWrap: true,
@@ -426,7 +521,8 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
             itemBuilder: (ctx, idx) {
               final meta = kReasoningCategories[idx];
               final maxLvl = stats.unlockedDifficultyIndex(meta.category) + 1;
-              final plays = stats.categoryCompletedCount[meta.category.name] ?? 0;
+              final plays =
+                  stats.categoryCompletedCount[meta.category.name] ?? 0;
 
               return InkWell(
                 borderRadius: BorderRadius.circular(AppDesign.tileRadius),
@@ -444,7 +540,8 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
                 },
                 child: Container(
                   padding: const EdgeInsets.all(11),
-                  decoration: AppDesign.cardDecoration(isDark, radius: AppDesign.tileRadius),
+                  decoration: AppDesign.cardDecoration(isDark,
+                      radius: AppDesign.tileRadius),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -454,21 +551,28 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
                           Container(
                             padding: const EdgeInsets.all(7),
                             decoration: BoxDecoration(
-                              color: isDark ? meta.color.withOpacity(0.18) : meta.bgColor,
+                              color: isDark
+                                  ? meta.color.withOpacity(0.18)
+                                  : meta.bgColor,
                               borderRadius: BorderRadius.circular(11),
                             ),
                             child: Icon(meta.icon, color: meta.color, size: 18),
                           ),
                           const Spacer(),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
-                              color: isDark ? Colors.white10 : AppDesign.purpleBg,
+                              color:
+                                  isDark ? Colors.white10 : AppDesign.purpleBg,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
                               'Lvl $maxLvl/4',
-                              style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: AppDesign.primary),
+                              style: const TextStyle(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppDesign.primary),
                             ),
                           ),
                         ],
@@ -480,7 +584,8 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
                             meta.localizedTitle(hi),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: AppDesign.cardTitle(isDark).copyWith(fontSize: 12.5),
+                            style: AppDesign.cardTitle(isDark)
+                                .copyWith(fontSize: 12.5),
                           ),
                           const SizedBox(height: 2),
                           Text(
@@ -489,7 +594,8 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
                                 : meta.localizedSubtitle(hi),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: AppDesign.cardSubtitle.copyWith(fontSize: 9.5),
+                            style:
+                                AppDesign.cardSubtitle.copyWith(fontSize: 9.5),
                           ),
                         ],
                       ),
@@ -504,7 +610,8 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
     );
   }
 
-  Widget _buildRewardsTab(ReasoningStats stats, String userName, bool isDark, bool hi) {
+  Widget _buildRewardsTab(
+      ReasoningStats stats, String userName, bool isDark, bool hi) {
     final leaderboard = [
       (name: userName, xp: stats.xp, isMe: true),
       (name: 'Aarav (SSC Topper)', xp: 420, isMe: false),
@@ -535,10 +642,14 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
               final unlocked = stats.unlockedBadges.contains(b.id);
               return Container(
                 padding: const EdgeInsets.all(10),
-                decoration: AppDesign.cardDecoration(isDark, radius: AppDesign.tileRadius).copyWith(
+                decoration: AppDesign.cardDecoration(isDark,
+                        radius: AppDesign.tileRadius)
+                    .copyWith(
                   color: unlocked
                       ? (isDark ? AppDesign.cardDark : Colors.white)
-                      : (isDark ? AppDesign.scaffoldDark : const Color(0xFFF3F4F6)),
+                      : (isDark
+                          ? AppDesign.scaffoldDark
+                          : const Color(0xFFF3F4F6)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -578,11 +689,17 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
             },
           ),
           const SizedBox(height: 16),
-          Text(hi ? 'आपका हाल का अभ्यास इतिहास' : 'Your Recent Performance History', style: AppDesign.sectionTitle(isDark)),
+          Text(
+              hi
+                  ? 'आपका हाल का अभ्यास इतिहास'
+                  : 'Your Recent Performance History',
+              style: AppDesign.sectionTitle(isDark)),
           const SizedBox(height: 8),
           if (_history.isEmpty)
             Text(
-              hi ? 'स्कोर इतिहास देखने के लिए कोई रीजनिंग गेम खेलें।' : 'Play any reasoning category to record your personal session history.',
+              hi
+                  ? 'स्कोर इतिहास देखने के लिए कोई रीजनिंग गेम खेलें।'
+                  : 'Play any reasoning category to record your personal session history.',
               style: const TextStyle(fontSize: 12, color: Colors.grey),
             )
           else
@@ -591,7 +708,8 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
               final dt = DateTime.fromMillisecondsSinceEpoch(s.createdAt);
               return Container(
                 margin: const EdgeInsets.only(bottom: 7),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                 decoration: AppDesign.cardDecoration(isDark, radius: 12),
                 child: Row(
                   children: [
@@ -601,38 +719,50 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(meta.localizedTitle(hi), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                          Text(meta.localizedTitle(hi),
+                              style: const TextStyle(
+                                  fontSize: 12.5, fontWeight: FontWeight.w700)),
                           Text(
                             '${s.difficulty.localizedLabel(hi)} • ${DateFormat('dd MMM hh:mm a', 'en_US').format(dt)}',
-                            style: const TextStyle(fontSize: 10.5, color: Colors.grey),
+                            style: const TextStyle(
+                                fontSize: 10.5, color: Colors.grey),
                           ),
                         ],
                       ),
                     ),
                     Text(
                       '${s.score}/${s.totalQuestions} (${s.accuracyPercent.round()}%)',
-                      style: const TextStyle(fontWeight: FontWeight.w800, color: AppDesign.primary, fontSize: 12),
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: AppDesign.primary,
+                          fontSize: 12),
                     ),
                   ],
                 ),
               );
             }),
           const SizedBox(height: 14),
-          Text(hi ? 'लीडरबोर्ड रैंकिंग' : 'Reasoning Leaderboard', style: AppDesign.sectionTitle(isDark)),
+          Text(hi ? 'लीडरबोर्ड रैंकिंग' : 'Reasoning Leaderboard',
+              style: AppDesign.sectionTitle(isDark)),
           const SizedBox(height: 8),
           ...List.generate(leaderboard.length, (idx) {
             final row = leaderboard[idx];
             return Container(
               margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: AppDesign.cardDecoration(isDark, radius: AppDesign.innerRadius).copyWith(
-                color: row.isMe ? (isDark ? const Color(0xFF312E81) : AppDesign.purpleBg) : null,
+              decoration: AppDesign.cardDecoration(isDark,
+                      radius: AppDesign.innerRadius)
+                  .copyWith(
+                color: row.isMe
+                    ? (isDark ? const Color(0xFF312E81) : AppDesign.purpleBg)
+                    : null,
               ),
               child: Row(
                 children: [
                   CircleAvatar(
                     radius: 14,
-                    backgroundColor: idx == 0 ? Colors.amber : AppDesign.primarySoft,
+                    backgroundColor:
+                        idx == 0 ? Colors.amber : AppDesign.primarySoft,
                     child: Text(
                       '${idx + 1}',
                       style: TextStyle(
@@ -646,12 +776,16 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
                   Expanded(
                     child: Text(
                       row.isMe ? '${row.name} (You)' : row.name,
-                      style: AppDesign.cardTitle(isDark).copyWith(fontSize: 12.5),
+                      style:
+                          AppDesign.cardTitle(isDark).copyWith(fontSize: 12.5),
                     ),
                   ),
                   Text(
                     '${row.xp} XP',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppDesign.primary),
+                    style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: AppDesign.primary),
                   ),
                 ],
               ),
@@ -674,10 +808,13 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppDesign.primary,
                     foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
                   ),
                   icon: const Icon(Icons.upload_file_rounded, size: 18),
-                  label: Text(hi ? 'CSV / XLSX / JSON प्रश्न आयात करें' : 'Import CSV / XLSX / JSON'),
+                  label: Text(hi
+                      ? 'CSV / XLSX / JSON प्रश्न आयात करें'
+                      : 'Import CSV / XLSX / JSON'),
                   onPressed: _importReasoningFile,
                 ),
               ),
@@ -703,29 +840,35 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
                     final opts = q.localizedOptions(hi);
                     return Card(
                       margin: const EdgeInsets.only(bottom: 8),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14)),
                       child: ListTile(
                         title: Text(
                           q.localizedQuestion(hi),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                          style: const TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.w700),
                         ),
                         subtitle: Text(
                           '${getReasoningMeta(q.category).localizedTitle(hi)} • ${q.difficulty.localizedLabel(hi)} • ${opts[q.correctIndex]}',
-                          style: const TextStyle(fontSize: 11, color: AppDesign.greenAccent),
+                          style: const TextStyle(
+                              fontSize: 11, color: AppDesign.greenAccent),
                         ),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             IconButton(
-                              icon: const Icon(Icons.edit_outlined, size: 19, color: AppDesign.blueAccent),
+                              icon: const Icon(Icons.edit_outlined,
+                                  size: 19, color: AppDesign.blueAccent),
                               onPressed: () => _editImportedDialog(q),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.delete_outline, size: 19, color: Colors.red),
+                              icon: const Icon(Icons.delete_outline,
+                                  size: 19, color: Colors.red),
                               onPressed: () async {
-                                await ReasoningProgressService.instance.deleteImportedQuestion(q.id);
+                                await ReasoningProgressService.instance
+                                    .deleteImportedQuestion(q.id);
                                 await _loadImportedCount();
                               },
                             ),
@@ -740,7 +883,8 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
     );
   }
 
-  Widget _miniStat(IconData icon, String label, String val, Color bg, Color col, bool isDark) {
+  Widget _miniStat(IconData icon, String label, String val, Color bg, Color col,
+      bool isDark) {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 6),
@@ -752,8 +896,14 @@ class _ReasoningZoneScreenState extends State<ReasoningZoneScreen>
           children: [
             Icon(icon, size: 16, color: col),
             const SizedBox(height: 3),
-            Text(val, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: isDark ? Colors.white : AppDesign.textPrimaryLight)),
-            Text(label, style: const TextStyle(fontSize: 9.5, color: AppDesign.textSecondary)),
+            Text(val,
+                style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: isDark ? Colors.white : AppDesign.textPrimaryLight)),
+            Text(label,
+                style: const TextStyle(
+                    fontSize: 9.5, color: AppDesign.textSecondary)),
           ],
         ),
       ),

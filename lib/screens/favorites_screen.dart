@@ -4,7 +4,7 @@ import '../models/pdf_document.dart';
 import 'pdf_reader_screen.dart';
 
 class FavoritesScreen extends StatefulWidget {
-  const FavoritesScreen({Key? key}) : super(key: key);
+  const FavoritesScreen({super.key});
 
   @override
   State<FavoritesScreen> createState() => _FavoritesScreenState();
@@ -55,11 +55,13 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.star_outline, size: 64, color: Colors.grey[400]),
+                      Icon(Icons.star_outline,
+                          size: 64, color: Colors.grey[400]),
                       const SizedBox(height: 16),
                       const Text(
                         'No Favorites Yet',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                            fontSize: 18, fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 8),
                       const Text(
@@ -76,14 +78,19 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                     final pdf = _favorites[index];
                     return Card(
                       margin: const EdgeInsets.only(bottom: 10),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
                       child: ListTile(
                         leading: const CircleAvatar(
                           backgroundColor: Color(0xFFEFF6FF),
-                          child: Icon(Icons.picture_as_pdf, color: Color(0xFF3B82F6)),
+                          child: Icon(Icons.picture_as_pdf,
+                              color: Color(0xFF3B82F6)),
                         ),
-                        title: Text(pdf.title, style: const TextStyle(fontWeight: FontWeight.bold)),
-                        subtitle: Text('Page ${pdf.lastPage} of ${pdf.totalPages}'),
+                        title: Text(pdf.title,
+                            style:
+                                const TextStyle(fontWeight: FontWeight.bold)),
+                        subtitle:
+                            Text('Page ${pdf.lastPage} of ${pdf.totalPages}'),
                         trailing: IconButton(
                           icon: const Icon(Icons.star, color: Colors.amber),
                           onPressed: () => _removeFavorite(pdf),
@@ -91,7 +98,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                         onTap: () {
                           Navigator.push(
                             context,
-                            MaterialPageRoute(builder: (_) => PdfReaderScreen(pdf: pdf)),
+                            MaterialPageRoute(
+                                builder: (_) => PdfReaderScreen(pdf: pdf)),
                           ).then((_) => _loadFavorites());
                         },
                       ),

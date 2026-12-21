@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/question.dart';
 import '../models/user_profile.dart';
-import 'offline_quiz_generator.dart';
 
 class AiService {
   // Provider IDs
@@ -12,9 +11,21 @@ class AiService {
   static const String providerDeepSeek = 'deepseek';
 
   static const List<Map<String, String>> providers = [
-    {'id': providerGemini, 'name': 'Google Gemini (100% Free)', 'badge': 'FREE'},
-    {'id': providerOpenAi, 'name': 'OpenAI ChatGPT (Paid API)', 'badge': 'PAID'},
-    {'id': providerClaude, 'name': 'Anthropic Claude (Paid API)', 'badge': 'PAID'},
+    {
+      'id': providerGemini,
+      'name': 'Google Gemini (100% Free)',
+      'badge': 'FREE'
+    },
+    {
+      'id': providerOpenAi,
+      'name': 'OpenAI ChatGPT (Paid API)',
+      'badge': 'PAID'
+    },
+    {
+      'id': providerClaude,
+      'name': 'Anthropic Claude (Paid API)',
+      'badge': 'PAID'
+    },
     {'id': providerDeepSeek, 'name': 'DeepSeek AI (Paid API)', 'badge': 'PAID'},
   ];
 
@@ -22,7 +33,10 @@ class AiService {
     switch (provider) {
       case providerOpenAi:
         return [
-          {'id': 'gpt-4o-mini', 'name': 'ChatGPT GPT-4o Mini (Requires Credits)'},
+          {
+            'id': 'gpt-4o-mini',
+            'name': 'ChatGPT GPT-4o Mini (Requires Credits)'
+          },
           {'id': 'gpt-4o', 'name': 'ChatGPT GPT-4o (Paid)'},
         ];
       case providerClaude:
@@ -38,10 +52,22 @@ class AiService {
       case providerGemini:
       default:
         return [
-          {'id': 'gemini-2.5-flash', 'name': 'Gemini 2.5 Flash (Recommended • Free)'},
-          {'id': 'gemini-2.5-flash-lite', 'name': 'Gemini 2.5 Flash Lite (Ultra Fast • Free)'},
-          {'id': 'gemini-2.0-flash', 'name': 'Gemini 2.0 Flash (Stable • Free)'},
-          {'id': 'gemini-flash-lite-latest', 'name': 'Gemini Flash Lite Latest (Free)'},
+          {
+            'id': 'gemini-2.5-flash',
+            'name': 'Gemini 2.5 Flash (Recommended • Free)'
+          },
+          {
+            'id': 'gemini-2.5-flash-lite',
+            'name': 'Gemini 2.5 Flash Lite (Ultra Fast • Free)'
+          },
+          {
+            'id': 'gemini-2.0-flash',
+            'name': 'Gemini 2.0 Flash (Stable • Free)'
+          },
+          {
+            'id': 'gemini-flash-lite-latest',
+            'name': 'Gemini Flash Lite Latest (Free)'
+          },
           {'id': 'gemini-3.5-flash', 'name': 'Gemini 3.5 Flash'},
           {'id': 'gemini-3.5-flash-lite', 'name': 'Gemini 3.5 Flash Lite'},
         ];
@@ -101,9 +127,11 @@ class AiService {
       'gemini-flash-lite-latest',
     ]);
     final seen = <String>{};
-    return candidateModels.where((m) => seen.add(m)).map((m) =>
-      'https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=$key'
-    ).toList();
+    return candidateModels
+        .where((m) => seen.add(m))
+        .map((m) =>
+            'https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=$key')
+        .toList();
   }
 
   static Future<bool> testApiKey({
@@ -115,55 +143,62 @@ class AiService {
     try {
       switch (provider) {
         case providerOpenAi:
-          final response = await http.post(
-            Uri.parse('https://api.openai.com/v1/chat/completions'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer ${apiKey.trim()}',
-            },
-            body: jsonEncode({
-              'model': model.isNotEmpty ? model : 'gpt-4o-mini',
-              'messages': [
-                {'role': 'user', 'content': 'Ping test. Reply with OK.'}
-              ],
-              'max_tokens': 10,
-            }),
-          ).timeout(const Duration(seconds: 15));
+          final response = await http
+              .post(
+                Uri.parse('https://api.openai.com/v1/chat/completions'),
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': 'Bearer ${apiKey.trim()}',
+                },
+                body: jsonEncode({
+                  'model': model.isNotEmpty ? model : 'gpt-4o-mini',
+                  'messages': [
+                    {'role': 'user', 'content': 'Ping test. Reply with OK.'}
+                  ],
+                  'max_tokens': 10,
+                }),
+              )
+              .timeout(const Duration(seconds: 15));
           return response.statusCode == 200;
 
         case providerClaude:
-          final response = await http.post(
-            Uri.parse('https://api.anthropic.com/v1/messages'),
-            headers: {
-              'Content-Type': 'application/json',
-              'x-api-key': apiKey.trim(),
-              'anthropic-version': '2023-06-01',
-            },
-            body: jsonEncode({
-              'model': model.isNotEmpty ? model : 'claude-3-5-haiku-20241022',
-              'max_tokens': 10,
-              'messages': [
-                {'role': 'user', 'content': 'Ping test. Reply with OK.'}
-              ],
-            }),
-          ).timeout(const Duration(seconds: 15));
+          final response = await http
+              .post(
+                Uri.parse('https://api.anthropic.com/v1/messages'),
+                headers: {
+                  'Content-Type': 'application/json',
+                  'x-api-key': apiKey.trim(),
+                  'anthropic-version': '2023-06-01',
+                },
+                body: jsonEncode({
+                  'model':
+                      model.isNotEmpty ? model : 'claude-3-5-haiku-20241022',
+                  'max_tokens': 10,
+                  'messages': [
+                    {'role': 'user', 'content': 'Ping test. Reply with OK.'}
+                  ],
+                }),
+              )
+              .timeout(const Duration(seconds: 15));
           return response.statusCode == 200;
 
         case providerDeepSeek:
-          final response = await http.post(
-            Uri.parse('https://api.deepseek.com/chat/completions'),
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer ${apiKey.trim()}',
-            },
-            body: jsonEncode({
-              'model': model.isNotEmpty ? model : 'deepseek-chat',
-              'messages': [
-                {'role': 'user', 'content': 'Ping test. Reply with OK.'}
-              ],
-              'max_tokens': 10,
-            }),
-          ).timeout(const Duration(seconds: 15));
+          final response = await http
+              .post(
+                Uri.parse('https://api.deepseek.com/chat/completions'),
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': 'Bearer ${apiKey.trim()}',
+                },
+                body: jsonEncode({
+                  'model': model.isNotEmpty ? model : 'deepseek-chat',
+                  'messages': [
+                    {'role': 'user', 'content': 'Ping test. Reply with OK.'}
+                  ],
+                  'max_tokens': 10,
+                }),
+              )
+              .timeout(const Duration(seconds: 15));
           return response.statusCode == 200;
 
         case providerGemini:
@@ -171,19 +206,21 @@ class AiService {
           final endpoints = _getGeminiEndpoints(model, apiKey);
           for (final ep in endpoints) {
             try {
-              final response = await http.post(
-                Uri.parse(ep),
-                headers: {'Content-Type': 'application/json'},
-                body: jsonEncode({
-                  'contents': [
-                    {
-                      'parts': [
-                        {'text': 'Ping test. Reply with OK.'}
+              final response = await http
+                  .post(
+                    Uri.parse(ep),
+                    headers: {'Content-Type': 'application/json'},
+                    body: jsonEncode({
+                      'contents': [
+                        {
+                          'parts': [
+                            {'text': 'Ping test. Reply with OK.'}
+                          ]
+                        }
                       ]
-                    }
-                  ]
-                }),
-              ).timeout(const Duration(seconds: 15));
+                    }),
+                  )
+                  .timeout(const Duration(seconds: 15));
               if (response.statusCode == 200) return true;
               if (_isInvalidApiKeyError(response.statusCode, response.body)) {
                 return false;
@@ -208,12 +245,17 @@ class AiService {
     int? categoryId,
   }) async {
     if (apiKey.trim().isEmpty) {
-      throw Exception('API Key is not configured for $provider. Please add it in Settings.');
+      throw Exception(
+          'API Key is not configured for $provider. Please add it in Settings.');
     }
 
-    final cleanCat = (category != null && category.trim().isNotEmpty && category != 'General')
+    final cleanCat = (category != null &&
+            category.trim().isNotEmpty &&
+            category != 'General')
         ? category.trim()
-        : (prompt.trim().isNotEmpty ? prompt.trim().split('\n').first : 'General');
+        : (prompt.trim().isNotEmpty
+            ? prompt.trim().split('\n').first
+            : 'General');
 
     final systemInstruction = '''
 You are an expert exam preparation quiz master.
@@ -247,23 +289,29 @@ Do not wrap with commentary. Return raw valid JSON.
 
     switch (provider) {
       case providerOpenAi:
-        final response = await http.post(
-          Uri.parse('https://api.openai.com/v1/chat/completions'),
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ${apiKey.trim()}',
-          },
-            body: jsonEncode({
-              'model': model.isNotEmpty ? model : 'gpt-4o-mini',
-              'messages': [
-                {'role': 'system', 'content': systemInstruction},
-                {'role': 'user', 'content': 'Generate quiz for topic / text:\n$prompt'}
-              ],
-              'temperature': 0.4,
-            }),
-          ).timeout(const Duration(seconds: 25));
+        final response = await http
+            .post(
+              Uri.parse('https://api.openai.com/v1/chat/completions'),
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ${apiKey.trim()}',
+              },
+              body: jsonEncode({
+                'model': model.isNotEmpty ? model : 'gpt-4o-mini',
+                'messages': [
+                  {'role': 'system', 'content': systemInstruction},
+                  {
+                    'role': 'user',
+                    'content': 'Generate quiz for topic / text:\n$prompt'
+                  }
+                ],
+                'temperature': 0.4,
+              }),
+            )
+            .timeout(const Duration(seconds: 25));
         if (response.statusCode != 200) {
-          throw Exception('OpenAI API error (${response.statusCode}): ${response.body}');
+          throw Exception(
+              'OpenAI API error (${response.statusCode}): ${response.body}');
         }
         final Map<String, dynamic> data = jsonDecode(response.body);
         final List<dynamic>? choices = data['choices'] as List<dynamic>?;
@@ -275,24 +323,30 @@ Do not wrap with commentary. Return raw valid JSON.
         break;
 
       case providerClaude:
-        final response = await http.post(
-          Uri.parse('https://api.anthropic.com/v1/messages'),
-          headers: {
-            'Content-Type': 'application/json',
-            'x-api-key': apiKey.trim(),
-            'anthropic-version': '2023-06-01',
-          },
-          body: jsonEncode({
-            'model': model.isNotEmpty ? model : 'claude-3-5-haiku-20241022',
-            'max_tokens': 2048,
-            'system': systemInstruction,
-            'messages': [
-              {'role': 'user', 'content': 'Generate quiz for topic / text:\n$prompt'}
-            ],
-          }),
-        ).timeout(const Duration(seconds: 25));
+        final response = await http
+            .post(
+              Uri.parse('https://api.anthropic.com/v1/messages'),
+              headers: {
+                'Content-Type': 'application/json',
+                'x-api-key': apiKey.trim(),
+                'anthropic-version': '2023-06-01',
+              },
+              body: jsonEncode({
+                'model': model.isNotEmpty ? model : 'claude-3-5-haiku-20241022',
+                'max_tokens': 2048,
+                'system': systemInstruction,
+                'messages': [
+                  {
+                    'role': 'user',
+                    'content': 'Generate quiz for topic / text:\n$prompt'
+                  }
+                ],
+              }),
+            )
+            .timeout(const Duration(seconds: 25));
         if (response.statusCode != 200) {
-          throw Exception('Claude API error (${response.statusCode}): ${response.body}');
+          throw Exception(
+              'Claude API error (${response.statusCode}): ${response.body}');
         }
         final Map<String, dynamic> data = jsonDecode(response.body);
         final List<dynamic>? contentList = data['content'] as List<dynamic>?;
@@ -303,23 +357,29 @@ Do not wrap with commentary. Return raw valid JSON.
         break;
 
       case providerDeepSeek:
-        final response = await http.post(
-          Uri.parse('https://api.deepseek.com/chat/completions'),
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ${apiKey.trim()}',
-          },
-          body: jsonEncode({
-            'model': model.isNotEmpty ? model : 'deepseek-chat',
-            'messages': [
-              {'role': 'system', 'content': systemInstruction},
-              {'role': 'user', 'content': 'Generate quiz for topic / text:\n$prompt'}
-            ],
-            'temperature': 0.4,
-          }),
-        ).timeout(const Duration(seconds: 25));
+        final response = await http
+            .post(
+              Uri.parse('https://api.deepseek.com/chat/completions'),
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ${apiKey.trim()}',
+              },
+              body: jsonEncode({
+                'model': model.isNotEmpty ? model : 'deepseek-chat',
+                'messages': [
+                  {'role': 'system', 'content': systemInstruction},
+                  {
+                    'role': 'user',
+                    'content': 'Generate quiz for topic / text:\n$prompt'
+                  }
+                ],
+                'temperature': 0.4,
+              }),
+            )
+            .timeout(const Duration(seconds: 25));
         if (response.statusCode != 200) {
-          throw Exception('DeepSeek API error (${response.statusCode}): ${response.body}');
+          throw Exception(
+              'DeepSeek API error (${response.statusCode}): ${response.body}');
         }
         final Map<String, dynamic> data = jsonDecode(response.body);
         final List<dynamic>? choices = data['choices'] as List<dynamic>?;
@@ -337,23 +397,28 @@ Do not wrap with commentary. Return raw valid JSON.
         http.Response? lastResponse;
         for (final ep in endpoints) {
           try {
-            final response = await http.post(
-              Uri.parse(ep),
-              headers: {'Content-Type': 'application/json'},
-              body: jsonEncode({
-                'contents': [
-                  {
-                    'parts': [
-                      {'text': '$systemInstruction\n\nTopic / Notes content:\n$prompt'}
-                    ]
-                  }
-                ],
-                'generationConfig': {
-                  'temperature': 0.3,
-                  'maxOutputTokens': 8192,
-                }
-              }),
-            ).timeout(const Duration(seconds: 20));
+            final response = await http
+                .post(
+                  Uri.parse(ep),
+                  headers: {'Content-Type': 'application/json'},
+                  body: jsonEncode({
+                    'contents': [
+                      {
+                        'parts': [
+                          {
+                            'text':
+                                '$systemInstruction\n\nTopic / Notes content:\n$prompt'
+                          }
+                        ]
+                      }
+                    ],
+                    'generationConfig': {
+                      'temperature': 0.3,
+                      'maxOutputTokens': 8192,
+                    }
+                  }),
+                )
+                .timeout(const Duration(seconds: 20));
             lastResponse = response;
             if (response.statusCode == 200) {
               break;
@@ -367,7 +432,8 @@ Do not wrap with commentary. Return raw valid JSON.
         }
 
         if (lastResponse == null || lastResponse.statusCode != 200) {
-          throw Exception(_formatGeminiError(lastResponse?.statusCode, lastResponse?.body));
+          throw Exception(
+              _formatGeminiError(lastResponse?.statusCode, lastResponse?.body));
         }
 
         final Map<String, dynamic> data = jsonDecode(lastResponse.body);
@@ -487,7 +553,10 @@ Do not wrap with commentary. Return raw valid JSON.
                 final objStr = candidate.substring(start, i + 1);
                 try {
                   final obj = jsonDecode(objStr);
-                  if (obj is Map && (obj.containsKey('question') || obj.containsKey('question_text') || obj.containsKey('questionText'))) {
+                  if (obj is Map &&
+                      (obj.containsKey('question') ||
+                          obj.containsKey('question_text') ||
+                          obj.containsKey('questionText'))) {
                     parsedList.add(obj);
                   }
                 } catch (_) {}
@@ -500,14 +569,18 @@ Do not wrap with commentary. Return raw valid JSON.
     }
 
     if (parsedList.isEmpty) {
-      throw Exception('AI did not return valid quiz questions. Please retry or use Offline Generator.');
+      throw Exception(
+          'AI did not return valid quiz questions. Please retry or use Offline Generator.');
     }
 
     final result = <QuizQuestion>[];
     for (final item in parsedList) {
       if (item is! Map) continue;
       final map = Map<String, dynamic>.from(item);
-      final qText = (map['question'] ?? map['question_text'] ?? map['questionText'] ?? '').toString().trim();
+      final qText =
+          (map['question'] ?? map['question_text'] ?? map['questionText'] ?? '')
+              .toString()
+              .trim();
       if (qText.isEmpty) continue;
 
       String optA = (map['optionA'] ?? map['option_a'] ?? '').toString().trim();
@@ -515,7 +588,8 @@ Do not wrap with commentary. Return raw valid JSON.
       String optC = (map['optionC'] ?? map['option_c'] ?? '').toString().trim();
       String optD = (map['optionD'] ?? map['option_d'] ?? '').toString().trim();
       if (optA.isEmpty && map['options'] is List) {
-        final opts = (map['options'] as List).map((e) => e.toString().trim()).toList();
+        final opts =
+            (map['options'] as List).map((e) => e.toString().trim()).toList();
         if (opts.isNotEmpty) optA = opts[0];
         if (opts.length > 1) optB = opts[1];
         if (opts.length > 2) optC = opts[2];
@@ -526,7 +600,10 @@ Do not wrap with commentary. Return raw valid JSON.
       if (optC.isEmpty) optC = 'Option C';
       if (optD.isEmpty) optD = 'Option D';
 
-      final rawIdx = map['correctIndex'] ?? map['correctOptionIndex'] ?? map['correct_index'] ?? map['answer'];
+      final rawIdx = map['correctIndex'] ??
+          map['correctOptionIndex'] ??
+          map['correct_index'] ??
+          map['answer'];
 
       result.add(QuizQuestion(
         questionText: qText,
@@ -536,16 +613,18 @@ Do not wrap with commentary. Return raw valid JSON.
         optionD: optD,
         correctOptionIndex: _parseCorrectIndex(rawIdx),
         explanation: (map['explanation'] ?? '').toString().trim(),
-        subject: (map['subject'] ?? fallbackSubject).toString().trim().isNotEmpty
-            ? (map['subject'] ?? fallbackSubject).toString().trim()
-            : fallbackSubject,
+        subject:
+            (map['subject'] ?? fallbackSubject).toString().trim().isNotEmpty
+                ? (map['subject'] ?? fallbackSubject).toString().trim()
+                : fallbackSubject,
         examId: examId,
         categoryId: categoryId,
       ));
     }
 
     if (result.isEmpty) {
-      throw Exception('AI returned empty quiz questions. Please retry or use Offline Generator.');
+      throw Exception(
+          'AI returned empty quiz questions. Please retry or use Offline Generator.');
     }
 
     return result.take(count).toList();
@@ -577,21 +656,24 @@ Do not wrap with commentary. Return raw valid JSON.
         }
         messages.add({'role': 'user', 'content': userPrompt});
 
-        final response = await http.post(
-          Uri.parse('https://api.openai.com/v1/chat/completions'),
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ${apiKey.trim()}',
-          },
-          body: jsonEncode({
-            'model': model.isNotEmpty ? model : 'gpt-4o-mini',
-            'messages': messages,
-            'temperature': 0.5,
-            'max_tokens': maxTokens,
-          }),
-        ).timeout(const Duration(seconds: 25));
+        final response = await http
+            .post(
+              Uri.parse('https://api.openai.com/v1/chat/completions'),
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ${apiKey.trim()}',
+              },
+              body: jsonEncode({
+                'model': model.isNotEmpty ? model : 'gpt-4o-mini',
+                'messages': messages,
+                'temperature': 0.5,
+                'max_tokens': maxTokens,
+              }),
+            )
+            .timeout(const Duration(seconds: 25));
         if (response.statusCode != 200) {
-          throw Exception('OpenAI error (${response.statusCode}): ${response.body}');
+          throw Exception(
+              'OpenAI error (${response.statusCode}): ${response.body}');
         }
         final Map<String, dynamic> data = jsonDecode(response.body);
         final choices = data['choices'] as List<dynamic>?;
@@ -611,22 +693,25 @@ Do not wrap with commentary. Return raw valid JSON.
         }
         messages.add({'role': 'user', 'content': userPrompt});
 
-        final response = await http.post(
-          Uri.parse('https://api.anthropic.com/v1/messages'),
-          headers: {
-            'Content-Type': 'application/json',
-            'x-api-key': apiKey.trim(),
-            'anthropic-version': '2023-06-01',
-          },
-          body: jsonEncode({
-            'model': model.isNotEmpty ? model : 'claude-3-5-haiku-20241022',
-            'max_tokens': maxTokens,
-            'system': systemPrompt,
-            'messages': messages,
-          }),
-        ).timeout(const Duration(seconds: 25));
+        final response = await http
+            .post(
+              Uri.parse('https://api.anthropic.com/v1/messages'),
+              headers: {
+                'Content-Type': 'application/json',
+                'x-api-key': apiKey.trim(),
+                'anthropic-version': '2023-06-01',
+              },
+              body: jsonEncode({
+                'model': model.isNotEmpty ? model : 'claude-3-5-haiku-20241022',
+                'max_tokens': maxTokens,
+                'system': systemPrompt,
+                'messages': messages,
+              }),
+            )
+            .timeout(const Duration(seconds: 25));
         if (response.statusCode != 200) {
-          throw Exception('Claude error (${response.statusCode}): ${response.body}');
+          throw Exception(
+              'Claude error (${response.statusCode}): ${response.body}');
         }
         final Map<String, dynamic> data = jsonDecode(response.body);
         final contentList = data['content'] as List<dynamic>?;
@@ -647,21 +732,24 @@ Do not wrap with commentary. Return raw valid JSON.
         }
         messages.add({'role': 'user', 'content': userPrompt});
 
-        final response = await http.post(
-          Uri.parse('https://api.deepseek.com/chat/completions'),
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ${apiKey.trim()}',
-          },
-          body: jsonEncode({
-            'model': model.isNotEmpty ? model : 'deepseek-chat',
-            'messages': messages,
-            'temperature': 0.5,
-            'max_tokens': maxTokens,
-          }),
-        ).timeout(const Duration(seconds: 25));
+        final response = await http
+            .post(
+              Uri.parse('https://api.deepseek.com/chat/completions'),
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ${apiKey.trim()}',
+              },
+              body: jsonEncode({
+                'model': model.isNotEmpty ? model : 'deepseek-chat',
+                'messages': messages,
+                'temperature': 0.5,
+                'max_tokens': maxTokens,
+              }),
+            )
+            .timeout(const Duration(seconds: 25));
         if (response.statusCode != 200) {
-          throw Exception('DeepSeek error (${response.statusCode}): ${response.body}');
+          throw Exception(
+              'DeepSeek error (${response.statusCode}): ${response.body}');
         }
         final Map<String, dynamic> data = jsonDecode(response.body);
         final choices = data['choices'] as List<dynamic>?;
@@ -679,28 +767,34 @@ Do not wrap with commentary. Return raw valid JSON.
         for (final h in history) {
           contents.add({
             'role': h['role'] == 'user' ? 'user' : 'model',
-            'parts': [{'text': h['content'] ?? ''}],
+            'parts': [
+              {'text': h['content'] ?? ''}
+            ],
           });
         }
         contents.add({
           'role': 'user',
-          'parts': [{'text': '$systemPrompt\n\n$userPrompt'}],
+          'parts': [
+            {'text': '$systemPrompt\n\n$userPrompt'}
+          ],
         });
 
         http.Response? lastResponse;
         for (final ep in endpoints) {
           try {
-            final res = await http.post(
-              Uri.parse(ep),
-              headers: {'Content-Type': 'application/json'},
-              body: jsonEncode({
-                'contents': contents,
-                'generationConfig': {
-                  'temperature': 0.5,
-                  'maxOutputTokens': maxTokens,
-                }
-              }),
-            ).timeout(const Duration(seconds: 25));
+            final res = await http
+                .post(
+                  Uri.parse(ep),
+                  headers: {'Content-Type': 'application/json'},
+                  body: jsonEncode({
+                    'contents': contents,
+                    'generationConfig': {
+                      'temperature': 0.5,
+                      'maxOutputTokens': maxTokens,
+                    }
+                  }),
+                )
+                .timeout(const Duration(seconds: 25));
             lastResponse = res;
             if (res.statusCode == 200) break;
           } catch (_) {
@@ -709,7 +803,8 @@ Do not wrap with commentary. Return raw valid JSON.
         }
 
         if (lastResponse == null || lastResponse.statusCode != 200) {
-          throw Exception('Gemini error (${lastResponse?.statusCode ?? "Unknown"}): ${lastResponse?.body ?? "No response"}');
+          throw Exception(
+              'Gemini error (${lastResponse?.statusCode ?? "Unknown"}): ${lastResponse?.body ?? "No response"}');
         }
 
         final Map<String, dynamic> data = jsonDecode(lastResponse.body);
@@ -735,11 +830,16 @@ Do not wrap with commentary. Return raw valid JSON.
     String? contextNotes,
     UserProfile? userProfile,
   }) async {
-    final userName = userProfile?.name.trim().isNotEmpty == true ? userProfile!.name : 'the student';
-    final targetExams = userProfile?.targetExams.isNotEmpty == true ? userProfile!.targetExams.join(', ') : 'competitive examinations';
+    final userName = userProfile?.name.trim().isNotEmpty == true
+        ? userProfile!.name
+        : 'the student';
+    final targetExams = userProfile?.targetExams.isNotEmpty == true
+        ? userProfile!.targetExams.join(', ')
+        : 'competitive examinations';
     final strengths = userProfile?.strongAreas ?? 'General awareness';
     final weakAreas = userProfile?.weakAreas ?? 'General revision';
-    final prefLang = userProfile?.preferredLanguage ?? 'English / Hindi (Hinglish)';
+    final prefLang =
+        userProfile?.preferredLanguage ?? 'English / Hindi (Hinglish)';
     final customNotes = userProfile?.customBioNotes ?? '';
 
     final systemPrompt = '''
@@ -782,8 +882,12 @@ Rules for your responses:
     String? questionText,
     UserProfile? userProfile,
   }) async {
-    final userName = userProfile?.name.trim().isNotEmpty == true ? userProfile!.name : 'the student';
-    final targetExams = userProfile?.targetExams.isNotEmpty == true ? userProfile!.targetExams.join(', ') : 'competitive exams';
+    final userName = userProfile?.name.trim().isNotEmpty == true
+        ? userProfile!.name
+        : 'the student';
+    final targetExams = userProfile?.targetExams.isNotEmpty == true
+        ? userProfile!.targetExams.join(', ')
+        : 'competitive exams';
 
     final systemPrompt = '''
 You are Aarna (आर्ना), expert AI study mentor and doubt solver in the SmartDesk app.
@@ -802,31 +906,35 @@ Format cleanly with clear bold headers, bullet points, and readable Unicode math
         : 'Please solve this question from the image step-by-step.';
 
     if (provider == providerOpenAi) {
-      final response = await http.post(
-        Uri.parse('https://api.openai.com/v1/chat/completions'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer ${apiKey.trim()}',
-        },
-        body: jsonEncode({
-          'model': model.isNotEmpty ? model : 'gpt-4o-mini',
-          'messages': [
-            {'role': 'system', 'content': systemPrompt},
-            {
-              'role': 'user',
-              'content': [
-                {'type': 'text', 'text': userText},
+      final response = await http
+          .post(
+            Uri.parse('https://api.openai.com/v1/chat/completions'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ${apiKey.trim()}',
+            },
+            body: jsonEncode({
+              'model': model.isNotEmpty ? model : 'gpt-4o-mini',
+              'messages': [
+                {'role': 'system', 'content': systemPrompt},
                 {
-                  'type': 'image_url',
-                  'image_url': {'url': 'data:image/jpeg;base64,$base64Image'}
+                  'role': 'user',
+                  'content': [
+                    {'type': 'text', 'text': userText},
+                    {
+                      'type': 'image_url',
+                      'image_url': {
+                        'url': 'data:image/jpeg;base64,$base64Image'
+                      }
+                    }
+                  ]
                 }
-              ]
-            }
-          ],
-          'temperature': 0.4,
-          'max_tokens': 4096,
-        }),
-      ).timeout(const Duration(seconds: 30));
+              ],
+              'temperature': 0.4,
+              'max_tokens': 4096,
+            }),
+          )
+          .timeout(const Duration(seconds: 30));
       if (response.statusCode != 200) {
         throw Exception('OpenAI error: ${response.body}');
       }
@@ -836,37 +944,40 @@ Format cleanly with clear bold headers, bullet points, and readable Unicode math
     }
 
     if (provider == providerClaude) {
-      final response = await http.post(
-        Uri.parse('https://api.anthropic.com/v1/messages'),
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': apiKey.trim(),
-          'anthropic-version': '2023-06-01',
-        },
-        body: jsonEncode({
-          'model': model.isNotEmpty ? model : 'claude-3-5-haiku-20241022',
-          'max_tokens': 4096,
-          'system': systemPrompt,
-          'messages': [
-            {
-              'role': 'user',
-              'content': [
+      final response = await http
+          .post(
+            Uri.parse('https://api.anthropic.com/v1/messages'),
+            headers: {
+              'Content-Type': 'application/json',
+              'x-api-key': apiKey.trim(),
+              'anthropic-version': '2023-06-01',
+            },
+            body: jsonEncode({
+              'model': model.isNotEmpty ? model : 'claude-3-5-haiku-20241022',
+              'max_tokens': 4096,
+              'system': systemPrompt,
+              'messages': [
                 {
-                  'type': 'image',
-                  'source': {
-                    'type': 'base64',
-                    'media_type': 'image/jpeg',
-                    'data': base64Image,
-                  }
-                },
-                {'type': 'text', 'text': userText},
-              ]
-            }
-          ],
-        }),
-      ).timeout(const Duration(seconds: 30));
+                  'role': 'user',
+                  'content': [
+                    {
+                      'type': 'image',
+                      'source': {
+                        'type': 'base64',
+                        'media_type': 'image/jpeg',
+                        'data': base64Image,
+                      }
+                    },
+                    {'type': 'text', 'text': userText},
+                  ]
+                }
+              ],
+            }),
+          )
+          .timeout(const Duration(seconds: 30));
       if (response.statusCode != 200) {
-        throw Exception('Claude Vision error (${response.statusCode}): ${response.body}');
+        throw Exception(
+            'Claude Vision error (${response.statusCode}): ${response.body}');
       }
       final Map<String, dynamic> data = jsonDecode(response.body);
       final contentList = data['content'] as List<dynamic>?;
@@ -877,7 +988,8 @@ Format cleanly with clear bold headers, bullet points, and readable Unicode math
     }
 
     if (provider == providerDeepSeek) {
-      throw Exception('DeepSeek API does not support image Vision doubts. Switch to Google Gemini, OpenAI, or Claude in Settings for photo doubt solving.');
+      throw Exception(
+          'DeepSeek API does not support image Vision doubts. Switch to Google Gemini, OpenAI, or Claude in Settings for photo doubt solving.');
     }
 
     // Default to Gemini Multimodal
@@ -900,24 +1012,27 @@ Format cleanly with clear bold headers, bullet points, and readable Unicode math
     http.Response? lastResponse;
     for (final ep in endpoints) {
       try {
-        final res = await http.post(
-          Uri.parse(ep),
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({
-            'contents': contents,
-            'generationConfig': {
-              'temperature': 0.4,
-              'maxOutputTokens': 4096,
-            }
-          }),
-        ).timeout(const Duration(seconds: 30));
+        final res = await http
+            .post(
+              Uri.parse(ep),
+              headers: {'Content-Type': 'application/json'},
+              body: jsonEncode({
+                'contents': contents,
+                'generationConfig': {
+                  'temperature': 0.4,
+                  'maxOutputTokens': 4096,
+                }
+              }),
+            )
+            .timeout(const Duration(seconds: 30));
         lastResponse = res;
         if (res.statusCode == 200) break;
       } catch (_) {}
     }
 
     if (lastResponse == null || lastResponse.statusCode != 200) {
-      throw Exception('Gemini Vision error (${lastResponse?.statusCode ?? "Timeout"}): ${lastResponse?.body ?? "Unable to connect"}');
+      throw Exception(
+          'Gemini Vision error (${lastResponse?.statusCode ?? "Timeout"}): ${lastResponse?.body ?? "Unable to connect"}');
     }
 
     final Map<String, dynamic> data = jsonDecode(lastResponse.body);
@@ -969,7 +1084,8 @@ Do not wrap with markdown backticks or extra text. Output valid raw JSON only.
     final cleaned = raw.replaceAll(RegExp(r'```json|```'), '').trim();
     final firstBracket = cleaned.indexOf('[');
     if (firstBracket == -1) {
-      throw Exception('Could not parse flashcards JSON from AI response:\n$raw');
+      throw Exception(
+          'Could not parse flashcards JSON from AI response:\n$raw');
     }
 
     String candidateJson = cleaned.substring(firstBracket);
@@ -992,22 +1108,27 @@ Do not wrap with markdown backticks or extra text. Output valid raw JSON only.
       final lastBrace = candidateJson.lastIndexOf('}');
       if (lastBrace != -1) {
         try {
-          decoded = jsonDecode('${candidateJson.substring(0, lastBrace + 1)}]') as List<dynamic>;
+          decoded = jsonDecode('${candidateJson.substring(0, lastBrace + 1)}]')
+              as List<dynamic>;
         } catch (e2) {
-          throw Exception('Failed to parse flashcard JSON: $e2\nCandidate: $candidateJson');
+          throw Exception(
+              'Failed to parse flashcard JSON: $e2\nCandidate: $candidateJson');
         }
       } else {
         rethrow;
       }
     }
 
-    return decoded.map((item) {
-      final map = item as Map<String, dynamic>;
-      return {
-        'question': map['question']?.toString() ?? '',
-        'answer': map['answer']?.toString() ?? '',
-      };
-    }).where((c) => c['question']!.isNotEmpty && c['answer']!.isNotEmpty).toList();
+    return decoded
+        .map((item) {
+          final map = item as Map<String, dynamic>;
+          return {
+            'question': map['question']?.toString() ?? '',
+            'answer': map['answer']?.toString() ?? '',
+          };
+        })
+        .where((c) => c['question']!.isNotEmpty && c['answer']!.isNotEmpty)
+        .toList();
   }
 
   static Future<Map<String, dynamic>> generateStudyNotes({
@@ -1053,7 +1174,8 @@ Do not wrap with markdown backticks. Return valid raw JSON only.
     final firstBrace = cleaned.indexOf('{');
     final lastBrace = cleaned.lastIndexOf('}');
     if (firstBrace == -1 || lastBrace == -1) {
-      throw Exception('Could not parse study notes JSON from AI response:\n$raw');
+      throw Exception(
+          'Could not parse study notes JSON from AI response:\n$raw');
     }
 
     final jsonStr = cleaned.substring(firstBrace, lastBrace + 1);

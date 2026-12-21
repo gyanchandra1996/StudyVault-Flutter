@@ -27,7 +27,9 @@ void main() {
     );
   }
 
-  testWidgets('SmartDeskCloudyHeroBanner renders details and handles all 4 taps', (tester) async {
+  testWidgets(
+      'SmartDeskCloudyHeroBanner renders details and handles all 4 taps',
+      (tester) async {
     int weatherTaps = 0;
     int dateTaps = 0;
     int aqiTaps = 0;
@@ -74,7 +76,9 @@ void main() {
     expect(greetingTaps, 1);
   });
 
-  testWidgets('SmartDeskCloudyHeroBanner has no overflow across phone widths and dark/Hindi', (tester) async {
+  testWidgets(
+      'SmartDeskCloudyHeroBanner has no overflow across phone widths and dark/Hindi',
+      (tester) async {
     for (final width in [320.0, 360.0, 393.0, 412.0]) {
       await tester.binding.setSurfaceSize(Size(width, 800));
       await tester.pumpWidget(
@@ -94,12 +98,14 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(tester.takeException(), isNull, reason: 'Overflow or error at width $width');
+      expect(tester.takeException(), isNull,
+          reason: 'Overflow or error at width $width');
     }
     addTearDown(() => tester.binding.setSurfaceSize(null));
   });
 
-  testWidgets('Custom icons render cleanly for every weather condition', (tester) async {
+  testWidgets('Custom icons render cleanly for every weather condition',
+      (tester) async {
     final codes = [
       (0, true),
       (0, false),

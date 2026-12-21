@@ -27,7 +27,8 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  test('HandbookHiData translates every core entry across all 5 non-Hindi tabs', () {
+  test('HandbookHiData translates every core entry across all 5 non-Hindi tabs',
+      () {
     final maps = {
       'math': HandbookData.mathFormulas,
       'english': HandbookData.englishGrammar,
@@ -42,18 +43,23 @@ void main() {
         final desc = item['desc']!;
         final hiTitle = HandbookHiData.translateTitle(tabId, title, true);
         final hiDesc = HandbookHiData.translateDesc(tabId, title, desc, true);
-        expect(hiDesc, isNot(equals(desc)), reason: 'Missing Hindi desc for $tabId -> $title');
+        expect(hiDesc, isNot(equals(desc)),
+            reason: 'Missing Hindi desc for $tabId -> $title');
         if (tabId != 'history') {
-          expect(hiTitle, isNot(equals(title)), reason: 'Missing Hindi title for $tabId -> $title');
+          expect(hiTitle, isNot(equals(title)),
+              reason: 'Missing Hindi title for $tabId -> $title');
         }
       }
     });
   });
 
-  test('DailyBriefingService supports add, bulk import with author, edit, and delete', () async {
+  test(
+      'DailyBriefingService supports add, bulk import with author, edit, and delete',
+      () async {
     await DailyBriefingService.instance.reloadFromPrefs();
     final added = await DailyBriefingService.instance.addBulkCustomEntries(
-      rawText: 'Consistency wins exams | SmartDesk\nRevise daily to remember longer\nConsistency wins exams | Dup',
+      rawText:
+          'Consistency wins exams | SmartDesk\nRevise daily to remember longer\nConsistency wins exams | Dup',
       type: 'quote',
       topic: 'Motivation',
     );
@@ -71,15 +77,19 @@ void main() {
       text: 'Discipline beats motivation',
       subtitle: 'Updated Author',
     );
-    final updated = DailyBriefingService.instance.customItems.firstWhere((e) => e.id == target.id);
+    final updated = DailyBriefingService.instance.customItems
+        .firstWhere((e) => e.id == target.id);
     expect(updated.text, 'Discipline beats motivation');
     expect(updated.subtitle, 'Updated Author');
 
     await DailyBriefingService.instance.deleteCustomEntry(target.id);
-    expect(DailyBriefingService.instance.customItems.any((e) => e.id == target.id), isFalse);
+    expect(
+        DailyBriefingService.instance.customItems.any((e) => e.id == target.id),
+        isFalse);
   });
 
-  testWidgets('QR Code Generator handles long English and Hindi text', (tester) async {
+  testWidgets('QR Code Generator handles long English and Hindi text',
+      (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Builder(
@@ -110,7 +120,9 @@ void main() {
     expect(find.textContaining('/ 2953 UTF-8 bytes'), findsOneWidget);
   });
 
-  testWidgets('Home Instant Study Actions order is File Viewer, Audio Recorder, QR Scanner', (tester) async {
+  testWidgets(
+      'Home Instant Study Actions order is File Viewer, Audio Recorder, QR Scanner',
+      (tester) async {
     await tester.binding.setSurfaceSize(const Size(412, 915));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -141,7 +153,8 @@ void main() {
     expect(audioDx, lessThan(qrScannerDx));
   });
 
-  testWidgets('QuickRevisionHandbookModal renders bilingual Hindi mode cleanly', (tester) async {
+  testWidgets('QuickRevisionHandbookModal renders bilingual Hindi mode cleanly',
+      (tester) async {
     await tester.binding.setSurfaceSize(const Size(412, 915));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -168,7 +181,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('QrScannerScreen uses transparent AppBar and renders cleanly', (tester) async {
+  testWidgets('QrScannerScreen uses transparent AppBar and renders cleanly',
+      (tester) async {
     await tester.pumpWidget(const MaterialApp(home: QrScannerScreen()));
     await tester.pump();
     final appBar = tester.widget<AppBar>(find.byType(AppBar));
@@ -176,10 +190,12 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('AllInOneFileViewerScreen renders exact reference layout cleanly', (tester) async {
+  testWidgets('AllInOneFileViewerScreen renders exact reference layout cleanly',
+      (tester) async {
     for (final size in [const Size(360, 800), const Size(412, 915)]) {
       await tester.binding.setSurfaceSize(size);
-      await tester.pumpWidget(const MaterialApp(home: AllInOneFileViewerScreen()));
+      await tester
+          .pumpWidget(const MaterialApp(home: AllInOneFileViewerScreen()));
       await tester.pumpAndSettle();
 
       expect(find.text('My Document Viewer'), findsOneWidget);
@@ -197,7 +213,8 @@ void main() {
       expect(find.text('My Creation'), findsOneWidget);
       expect(find.text('Images to PDF'), findsOneWidget);
       expect(find.text('Start Now'), findsOneWidget);
-      expect(tester.takeException(), isNull, reason: 'Overflow or error at $size');
+      expect(tester.takeException(), isNull,
+          reason: 'Overflow or error at $size');
     }
     addTearDown(() => tester.binding.setSurfaceSize(null));
   });

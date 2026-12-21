@@ -42,11 +42,13 @@ class StopwatchService extends ChangeNotifier {
 
   bool get isRunning => _isRunning;
   List<StopwatchLap> get laps => List.unmodifiable(_laps);
-  List<Map<String, dynamic>> get savedSessions => List.unmodifiable(_savedSessions);
+  List<Map<String, dynamic>> get savedSessions =>
+      List.unmodifiable(_savedSessions);
 
   int get elapsedMs {
     if (_isRunning && _startEpochMs != null) {
-      final delta = (DateTime.now().millisecondsSinceEpoch - _startEpochMs!).clamp(0, 864000000);
+      final delta = (DateTime.now().millisecondsSinceEpoch - _startEpochMs!)
+          .clamp(0, 864000000);
       return _accumulatedMs + delta;
     }
     return _accumulatedMs;
@@ -78,13 +80,17 @@ class StopwatchService extends ChangeNotifier {
         _accumulatedMs = (m['accumulatedMs'] as num?)?.toInt() ?? 0;
         _startEpochMs = (m['startEpochMs'] as num?)?.toInt();
         final rawLaps = (m['laps'] as List<dynamic>?) ?? const [];
-        _laps = rawLaps.map((e) => StopwatchLap.fromJson(Map<String, dynamic>.from(e as Map))).toList();
+        _laps = rawLaps
+            .map((e) =>
+                StopwatchLap.fromJson(Map<String, dynamic>.from(e as Map)))
+            .toList();
       }
 
       final sessRaw = prefs.getString(_sessionsKey);
       if (sessRaw != null && sessRaw.isNotEmpty) {
         final decoded = jsonDecode(sessRaw) as List<dynamic>;
-        _savedSessions = decoded.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        _savedSessions =
+            decoded.map((e) => Map<String, dynamic>.from(e as Map)).toList();
       }
       notifyListeners();
     } catch (_) {}
@@ -116,7 +122,8 @@ class StopwatchService extends ChangeNotifier {
   void pause() {
     if (!_isRunning) return;
     if (_startEpochMs != null) {
-      _accumulatedMs += (DateTime.now().millisecondsSinceEpoch - _startEpochMs!).clamp(0, 864000000);
+      _accumulatedMs += (DateTime.now().millisecondsSinceEpoch - _startEpochMs!)
+          .clamp(0, 864000000);
       _startEpochMs = null;
     }
     _isRunning = false;

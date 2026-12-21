@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../providers/settings_provider.dart';
 
 class SyllabusTrackerModal extends StatefulWidget {
-  const SyllabusTrackerModal({Key? key}) : super(key: key);
+  const SyllabusTrackerModal({super.key});
 
   @override
   State<SyllabusTrackerModal> createState() => _SyllabusTrackerModalState();
@@ -143,7 +143,8 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
   Future<void> _loadAllSyllabusData() async {
     final prefs = await SharedPreferences.getInstance();
     final savedChecked = prefs.getStringList('syllabus_checked_topics') ?? [];
-    final savedStarred = prefs.getStringList('syllabus_revision_stars_v1') ?? [];
+    final savedStarred =
+        prefs.getStringList('syllabus_revision_stars_v1') ?? [];
     final savedExam = prefs.getString('syllabus_selected_exam') ?? 'upsc';
 
     final Map<String, Map<String, dynamic>> merged = {};
@@ -164,10 +165,12 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
         final decoded = jsonDecode(customExamsJson) as Map<String, dynamic>;
         _customExams = decoded.map((k, v) => MapEntry(k, v.toString()));
         _customExams.forEach((id, title) {
-          merged.putIfAbsent(id, () => {
-                'title': title,
-                'subjects': <String, List<String>>{},
-              });
+          merged.putIfAbsent(
+              id,
+              () => {
+                    'title': title,
+                    'subjects': <String, List<String>>{},
+                  });
         });
       } catch (_) {}
     }
@@ -177,14 +180,17 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
       try {
         final decoded = jsonDecode(customSubjectsJson) as Map<String, dynamic>;
         decoded.forEach((examId, subObj) {
-          final examSubs = merged.putIfAbsent(examId, () => {
-                'title': _customExams[examId] ?? examId.toUpperCase(),
-                'subjects': <String, List<String>>{},
-              })['subjects'] as Map<String, List<String>>;
+          final examSubs = merged.putIfAbsent(
+              examId,
+              () => {
+                    'title': _customExams[examId] ?? examId.toUpperCase(),
+                    'subjects': <String, List<String>>{},
+                  })['subjects'] as Map<String, List<String>>;
 
           final subMap = subObj as Map<String, dynamic>;
           subMap.forEach((subName, topicsList) {
-            final list = (topicsList as List<dynamic>).map((e) => e.toString()).toList();
+            final list =
+                (topicsList as List<dynamic>).map((e) => e.toString()).toList();
             examSubs[subName] = list;
             _customSubjects.putIfAbsent(examId, () => {})[subName] = list;
           });
@@ -193,7 +199,8 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
     }
 
     final activeExam = merged.containsKey(savedExam) ? savedExam : 'upsc';
-    final initialSubjects = (merged[activeExam]?['subjects'] as Map<String, List<String>>?) ?? {};
+    final initialSubjects =
+        (merged[activeExam]?['subjects'] as Map<String, List<String>>?) ?? {};
 
     setState(() {
       _examSyllabi = merged;
@@ -210,9 +217,12 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
   Future<void> _saveCustomData() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('syllabus_custom_exams_v2', jsonEncode(_customExams));
-    await prefs.setString('syllabus_custom_subjects_v2', jsonEncode(_customSubjects));
-    await prefs.setStringList('syllabus_checked_topics', _checkedTopics.toList());
-    await prefs.setStringList('syllabus_revision_stars_v1', _starredTopics.toList());
+    await prefs.setString(
+        'syllabus_custom_subjects_v2', jsonEncode(_customSubjects));
+    await prefs.setStringList(
+        'syllabus_checked_topics', _checkedTopics.toList());
+    await prefs.setStringList(
+        'syllabus_revision_stars_v1', _starredTopics.toList());
     await prefs.setString('syllabus_selected_exam', _selectedExam);
   }
 
@@ -225,7 +235,8 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
       }
     });
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList('syllabus_checked_topics', _checkedTopics.toList());
+    await prefs.setStringList(
+        'syllabus_checked_topics', _checkedTopics.toList());
   }
 
   Future<void> _toggleStar(String topicKey) async {
@@ -237,11 +248,13 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
       }
     });
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList('syllabus_revision_stars_v1', _starredTopics.toList());
+    await prefs.setStringList(
+        'syllabus_revision_stars_v1', _starredTopics.toList());
   }
 
   Future<void> _setExam(String examId) async {
-    final subs = (_examSyllabi[examId]?['subjects'] as Map<String, List<String>>?) ?? {};
+    final subs =
+        (_examSyllabi[examId]?['subjects'] as Map<String, List<String>>?) ?? {};
     setState(() {
       _selectedExam = examId;
       _expandedSubjects.clear();
@@ -265,7 +278,8 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
           children: [
             Icon(Icons.create_new_folder_outlined, color: _primary),
             SizedBox(width: 8),
-            Text('Add Subject / Category', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            Text('Add Subject / Category',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           ],
         ),
         content: Column(
@@ -282,7 +296,8 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
               decoration: InputDecoration(
                 labelText: 'Category / Subject Name *',
                 hintText: 'e.g. General Science, Ethics',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 isDense: true,
               ),
             ),
@@ -292,34 +307,39 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
               decoration: InputDecoration(
                 labelText: 'First Topic Title (Optional)',
                 hintText: 'e.g. Fundamental Concepts & Principles',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 isDense: true,
               ),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: _primary,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10)),
             ),
             onPressed: () {
               final subName = nameController.text.trim();
               final topic = firstTopicController.text.trim();
               if (subName.isNotEmpty) {
                 final currentExam = _examSyllabi[_selectedExam]!;
-                final subjects = currentExam['subjects'] as Map<String, List<String>>;
+                final subjects =
+                    currentExam['subjects'] as Map<String, List<String>>;
 
                 setState(() {
                   final list = subjects.putIfAbsent(subName, () => []);
                   if (topic.isNotEmpty && !list.contains(topic)) {
                     list.add(topic);
                   }
-                  final customList =
-                      _customSubjects.putIfAbsent(_selectedExam, () => {}).putIfAbsent(subName, () => []);
+                  final customList = _customSubjects
+                      .putIfAbsent(_selectedExam, () => {})
+                      .putIfAbsent(subName, () => []);
                   if (topic.isNotEmpty && !customList.contains(topic)) {
                     customList.add(topic);
                   }
@@ -355,7 +375,8 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
           children: [
             Icon(Icons.school_outlined, color: _primary),
             SizedBox(width: 8),
-            Text('Add Target Exam / Syllabus', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            Text('Add Target Exam / Syllabus',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           ],
         ),
         content: Column(
@@ -372,7 +393,8 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
               decoration: InputDecoration(
                 labelText: 'Exam Name *',
                 hintText: 'e.g. State PSC, Railway RRB, CTET',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 isDense: true,
               ),
             ),
@@ -382,19 +404,22 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
               decoration: InputDecoration(
                 labelText: 'First Subject (Optional)',
                 hintText: 'e.g. General Studies & Aptitude',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 isDense: true,
               ),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: _primary,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10)),
             ),
             onPressed: () {
               final title = examTitleController.text.trim();
@@ -442,7 +467,8 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: Text('Add Topic to $subjectName', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+        title: Text('Add Topic to $subjectName',
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
         content: TextField(
           controller: topicController,
           autofocus: true,
@@ -454,22 +480,28 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: _primary,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10)),
             ),
             onPressed: () {
               final top = topicController.text.trim();
               if (top.isNotEmpty) {
                 final currentExam = _examSyllabi[_selectedExam]!;
-                final subjects = currentExam['subjects'] as Map<String, List<String>>;
+                final subjects =
+                    currentExam['subjects'] as Map<String, List<String>>;
 
                 setState(() {
                   subjects.putIfAbsent(subjectName, () => []).add(top);
-                  _customSubjects.putIfAbsent(_selectedExam, () => {}).putIfAbsent(subjectName, () => []).add(top);
+                  _customSubjects
+                      .putIfAbsent(_selectedExam, () => {})
+                      .putIfAbsent(subjectName, () => [])
+                      .add(top);
                   _expandedSubjects.add(subjectName);
                 });
 
@@ -505,9 +537,13 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
           label: 'Undo',
           onPressed: () {
             setState(() {
-              final subjects = _examSyllabi[_selectedExam]!['subjects'] as Map<String, List<String>>;
+              final subjects = _examSyllabi[_selectedExam]!['subjects']
+                  as Map<String, List<String>>;
               subjects.putIfAbsent(subjectName, () => []).add(topic);
-              _customSubjects.putIfAbsent(_selectedExam, () => {}).putIfAbsent(subjectName, () => []).add(topic);
+              _customSubjects
+                  .putIfAbsent(_selectedExam, () => {})
+                  .putIfAbsent(subjectName, () => [])
+                  .add(topic);
               if (wasChecked) _checkedTopics.add(key);
               if (wasStarred) _starredTopics.add(key);
             });
@@ -524,12 +560,16 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Text('Delete Custom Exam?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-        content: Text('Remove "$title" and all its custom subjects from Syllabus Tracker?'),
+        title: const Text('Delete Custom Exam?',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        content: Text(
+            'Remove "$title" and all its custom subjects from Syllabus Tracker?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red, foregroundColor: Colors.white),
             onPressed: () {
               Navigator.pop(ctx);
               setState(() {
@@ -557,7 +597,8 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
 
     if (_isLoading) {
       return const Dialog(
-        child: Padding(padding: EdgeInsets.all(28), child: CircularProgressIndicator()),
+        child: Padding(
+            padding: EdgeInsets.all(28), child: CircularProgressIndicator()),
       );
     }
 
@@ -578,7 +619,8 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
     });
 
     final pendingTopics = (totalTopics - completedTopics).clamp(0, totalTopics);
-    final progressRatio = totalTopics > 0 ? (completedTopics / totalTopics).clamp(0.0, 1.0) : 0.0;
+    final progressRatio =
+        totalTopics > 0 ? (completedTopics / totalTopics).clamp(0.0, 1.0) : 0.0;
     final pct = (progressRatio * 100).round();
     final query = _searchQuery.trim().toLowerCase();
 
@@ -609,7 +651,8 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
                       color: Colors.white.withOpacity(0.18),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.fact_check_rounded, color: Colors.white, size: 22),
+                    child: const Icon(Icons.fact_check_rounded,
+                        color: Colors.white, size: 22),
                   ),
                   const SizedBox(width: 12),
                   const Expanded(
@@ -618,19 +661,25 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
                       children: [
                         Text(
                           'Syllabus Tracker',
-                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 17),
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 17),
                         ),
                         Text(
                           'Track chapters, pending topics & revision stars',
-                          style: TextStyle(color: Colors.white70, fontSize: 11.5),
+                          style:
+                              TextStyle(color: Colors.white70, fontSize: 11.5),
                         ),
                       ],
                     ),
                   ),
-                  if (settings.canDelete && _customExams.containsKey(_selectedExam))
+                  if (settings.canDelete &&
+                      _customExams.containsKey(_selectedExam))
                     IconButton(
                       tooltip: 'Delete Custom Exam',
-                      icon: const Icon(Icons.delete_outline_rounded, color: Colors.white70, size: 20),
+                      icon: const Icon(Icons.delete_outline_rounded,
+                          color: Colors.white70, size: 20),
                       onPressed: () => _deleteCustomExam(_selectedExam),
                     ),
                   IconButton(
@@ -664,20 +713,26 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
                         onTap: _showAddCustomExamDialog,
                         borderRadius: BorderRadius.circular(20),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 11, vertical: 7),
                           decoration: BoxDecoration(
                             color: _primary.withOpacity(0.10),
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: _primary.withOpacity(0.35)),
+                            border:
+                                Border.all(color: _primary.withOpacity(0.35)),
                           ),
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.add_rounded, size: 15, color: _primary),
+                              Icon(Icons.add_rounded,
+                                  size: 15, color: _primary),
                               SizedBox(width: 3),
                               Text(
                                 'New Exam',
-                                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: _primary),
+                                style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: _primary),
                               ),
                             ],
                           ),
@@ -699,7 +754,10 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
                     decoration: BoxDecoration(
                       color: isDark ? const Color(0xFF1E293B) : Colors.white,
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: isDark ? Colors.white10 : const Color(0xFFE9E5FF)),
+                      border: Border.all(
+                          color: isDark
+                              ? Colors.white10
+                              : const Color(0xFFE9E5FF)),
                       boxShadow: [
                         BoxShadow(
                           color: _primary.withOpacity(0.06),
@@ -719,7 +777,9 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
                               CircularProgressIndicator(
                                 value: progressRatio,
                                 strokeWidth: 6.5,
-                                backgroundColor: isDark ? Colors.white12 : const Color(0xFFEDE9FE),
+                                backgroundColor: isDark
+                                    ? Colors.white12
+                                    : const Color(0xFFEDE9FE),
                                 valueColor: AlwaysStoppedAnimation<Color>(
                                   pct == 100 ? _emerald : _primary,
                                 ),
@@ -747,7 +807,9 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 14.5,
-                                  color: isDark ? Colors.white : const Color(0xFF1E293B),
+                                  color: isDark
+                                      ? Colors.white
+                                      : const Color(0xFF1E293B),
                                 ),
                               ),
                               const SizedBox(height: 6),
@@ -755,9 +817,12 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
                                 spacing: 6,
                                 runSpacing: 4,
                                 children: [
-                                  _miniStatBadge('$completedTopics Done', _emerald),
-                                  _miniStatBadge('$pendingTopics Left', const Color(0xFFEA580C)),
-                                  _miniStatBadge('$starredCount Rev ★', const Color(0xFFF59E0B)),
+                                  _miniStatBadge(
+                                      '$completedTopics Done', _emerald),
+                                  _miniStatBadge('$pendingTopics Left',
+                                      const Color(0xFFEA580C)),
+                                  _miniStatBadge('$starredCount Rev ★',
+                                      const Color(0xFFF59E0B)),
                                 ],
                               ),
                             ],
@@ -774,7 +839,8 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
                     decoration: InputDecoration(
                       hintText: 'Search subjects or topics...',
                       hintStyle: const TextStyle(fontSize: 12.5),
-                      prefixIcon: const Icon(Icons.search_rounded, size: 19, color: _primary),
+                      prefixIcon: const Icon(Icons.search_rounded,
+                          size: 19, color: _primary),
                       suffixIcon: _searchQuery.isNotEmpty
                           ? IconButton(
                               icon: const Icon(Icons.close_rounded, size: 18),
@@ -785,15 +851,23 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
                             )
                           : null,
                       filled: true,
-                      fillColor: isDark ? const Color(0xFF1E293B) : Colors.white,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      fillColor:
+                          isDark ? const Color(0xFF1E293B) : Colors.white,
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide(color: isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
+                        borderSide: BorderSide(
+                            color: isDark
+                                ? Colors.white12
+                                : const Color(0xFFE2E8F0)),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide(color: isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
+                        borderSide: BorderSide(
+                            color: isDark
+                                ? Colors.white12
+                                : const Color(0xFFE2E8F0)),
                       ),
                       isDense: true,
                     ),
@@ -826,12 +900,14 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.folder_open_rounded, size: 48, color: _primary.withOpacity(0.5)),
+                            Icon(Icons.folder_open_rounded,
+                                size: 48, color: _primary.withOpacity(0.5)),
                             const SizedBox(height: 10),
                             Text(
                               'No subjects added to ${examData['title']} yet.\nTap "Add Subject / Category" below to start!',
                               textAlign: TextAlign.center,
-                              style: const TextStyle(color: Colors.grey, fontSize: 13),
+                              style: const TextStyle(
+                                  color: Colors.grey, fontSize: 13),
                             ),
                           ],
                         ),
@@ -844,15 +920,20 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
                         final entry = subjects.entries.elementAt(idx);
                         final subName = entry.key;
                         final allTopicList = entry.value;
-                        final color = _subjectPalette[idx % _subjectPalette.length];
+                        final color =
+                            _subjectPalette[idx % _subjectPalette.length];
 
                         final subCompleted = allTopicList.where((t) {
-                          return _checkedTopics.contains('$_selectedExam::$subName::$t');
+                          return _checkedTopics
+                              .contains('$_selectedExam::$subName::$t');
                         }).length;
-                        final subRatio = allTopicList.isNotEmpty ? subCompleted / allTopicList.length : 0.0;
+                        final subRatio = allTopicList.isNotEmpty
+                            ? subCompleted / allTopicList.length
+                            : 0.0;
 
                         // Filter topics by search & filter chip
-                        final subMatchesQuery = query.isNotEmpty && subName.toLowerCase().contains(query);
+                        final subMatchesQuery = query.isNotEmpty &&
+                            subName.toLowerCase().contains(query);
                         final visibleTopics = allTopicList.where((t) {
                           final key = '$_selectedExam::$subName::$t';
                           final isDone = _checkedTopics.contains(key);
@@ -861,13 +942,16 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
                           if (_filterMode == 'pending' && isDone) return false;
                           if (_filterMode == 'done' && !isDone) return false;
                           if (_filterMode == 'starred' && !isStar) return false;
-                          if (query.isNotEmpty && !subMatchesQuery && !t.toLowerCase().contains(query)) {
+                          if (query.isNotEmpty &&
+                              !subMatchesQuery &&
+                              !t.toLowerCase().contains(query)) {
                             return false;
                           }
                           return true;
                         }).toList();
 
-                        if ((query.isNotEmpty || _filterMode != 'all') && visibleTopics.isEmpty) {
+                        if ((query.isNotEmpty || _filterMode != 'all') &&
+                            visibleTopics.isEmpty) {
                           return const SizedBox.shrink();
                         }
 
@@ -878,12 +962,15 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
                         return Container(
                           margin: const EdgeInsets.only(bottom: 10),
                           decoration: BoxDecoration(
-                            color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                            color:
+                                isDark ? const Color(0xFF1E293B) : Colors.white,
                             borderRadius: BorderRadius.circular(18),
                             border: Border.all(
                               color: isExpanded
                                   ? color.withOpacity(0.40)
-                                  : (isDark ? Colors.white10 : const Color(0xFFE9E5FF)),
+                                  : (isDark
+                                      ? Colors.white10
+                                      : const Color(0xFFE9E5FF)),
                             ),
                           ),
                           child: Column(
@@ -900,7 +987,8 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
                                   });
                                 },
                                 child: Padding(
-                                  padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
+                                  padding:
+                                      const EdgeInsets.fromLTRB(12, 12, 10, 12),
                                   child: Row(
                                     children: [
                                       Container(
@@ -908,14 +996,17 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
                                         height: 38,
                                         decoration: BoxDecoration(
                                           color: color.withOpacity(0.12),
-                                          borderRadius: BorderRadius.circular(11),
+                                          borderRadius:
+                                              BorderRadius.circular(11),
                                         ),
-                                        child: Icon(Icons.menu_book_rounded, color: color, size: 19),
+                                        child: Icon(Icons.menu_book_rounded,
+                                            color: color, size: 19),
                                       ),
                                       const SizedBox(width: 11),
                                       Expanded(
                                         child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
                                           children: [
                                             Row(
                                               children: [
@@ -923,28 +1014,46 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
                                                   child: Text(
                                                     subName,
                                                     style: TextStyle(
-                                                      fontWeight: FontWeight.bold,
+                                                      fontWeight:
+                                                          FontWeight.bold,
                                                       fontSize: 13.5,
-                                                      color: isDark ? Colors.white : const Color(0xFF1E293B),
+                                                      color: isDark
+                                                          ? Colors.white
+                                                          : const Color(
+                                                              0xFF1E293B),
                                                     ),
                                                   ),
                                                 ),
                                                 Container(
-                                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 2),
                                                   decoration: BoxDecoration(
-                                                    color: (allTopicList.isNotEmpty &&
-                                                            subCompleted == allTopicList.length)
-                                                        ? _emerald.withOpacity(0.14)
-                                                        : color.withOpacity(0.10),
-                                                    borderRadius: BorderRadius.circular(10),
+                                                    color: (allTopicList
+                                                                .isNotEmpty &&
+                                                            subCompleted ==
+                                                                allTopicList
+                                                                    .length)
+                                                        ? _emerald
+                                                            .withOpacity(0.14)
+                                                        : color
+                                                            .withOpacity(0.10),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            10),
                                                   ),
                                                   child: Text(
                                                     '$subCompleted/${allTopicList.length}',
                                                     style: TextStyle(
                                                       fontSize: 11,
-                                                      fontWeight: FontWeight.bold,
-                                                      color: (allTopicList.isNotEmpty &&
-                                                              subCompleted == allTopicList.length)
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      color: (allTopicList
+                                                                  .isNotEmpty &&
+                                                              subCompleted ==
+                                                                  allTopicList
+                                                                      .length)
                                                           ? _emerald
                                                           : color,
                                                     ),
@@ -954,13 +1063,20 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
                                             ),
                                             const SizedBox(height: 6),
                                             ClipRRect(
-                                              borderRadius: BorderRadius.circular(4),
+                                              borderRadius:
+                                                  BorderRadius.circular(4),
                                               child: LinearProgressIndicator(
                                                 value: subRatio,
                                                 minHeight: 5,
-                                                backgroundColor: isDark ? Colors.white10 : Colors.grey.shade200,
-                                                valueColor: AlwaysStoppedAnimation<Color>(
-                                                  subRatio == 1.0 ? _emerald : color,
+                                                backgroundColor: isDark
+                                                    ? Colors.white10
+                                                    : Colors.grey.shade200,
+                                                valueColor:
+                                                    AlwaysStoppedAnimation<
+                                                        Color>(
+                                                  subRatio == 1.0
+                                                      ? _emerald
+                                                      : color,
                                                 ),
                                               ),
                                             ),
@@ -969,7 +1085,9 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
                                       ),
                                       const SizedBox(width: 6),
                                       Icon(
-                                        isExpanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                                        isExpanded
+                                            ? Icons.keyboard_arrow_up_rounded
+                                            : Icons.keyboard_arrow_down_rounded,
                                         color: Colors.grey,
                                       ),
                                     ],
@@ -977,39 +1095,62 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
                                 ),
                               ),
                               if (isExpanded) ...[
-                                Divider(height: 1, color: isDark ? Colors.white10 : Colors.grey.shade200),
+                                Divider(
+                                    height: 1,
+                                    color: isDark
+                                        ? Colors.white10
+                                        : Colors.grey.shade200),
                                 if (visibleTopics.isEmpty)
                                   const Padding(
                                     padding: EdgeInsets.all(14),
-                                    child: Text('No topics in this subject yet.', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                                    child: Text(
+                                        'No topics in this subject yet.',
+                                        style: TextStyle(
+                                            fontSize: 12, color: Colors.grey)),
                                   )
                                 else
                                   ...visibleTopics.map((topic) {
-                                    final key = '$_selectedExam::$subName::$topic';
-                                    final isChecked = _checkedTopics.contains(key);
-                                    final isStarred = _starredTopics.contains(key);
-                                    final isCustomTopic = _customSubjects[_selectedExam]?[subName]?.contains(topic) == true;
+                                    final key =
+                                        '$_selectedExam::$subName::$topic';
+                                    final isChecked =
+                                        _checkedTopics.contains(key);
+                                    final isStarred =
+                                        _starredTopics.contains(key);
+                                    final isCustomTopic =
+                                        _customSubjects[_selectedExam]?[subName]
+                                                ?.contains(topic) ==
+                                            true;
 
                                     return InkWell(
                                       onTap: () => _toggleTopic(key),
                                       child: Padding(
-                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 12, vertical: 8),
                                         child: Row(
                                           children: [
                                             AnimatedContainer(
-                                              duration: const Duration(milliseconds: 160),
+                                              duration: const Duration(
+                                                  milliseconds: 160),
                                               width: 22,
                                               height: 22,
                                               decoration: BoxDecoration(
-                                                color: isChecked ? _emerald : Colors.transparent,
-                                                borderRadius: BorderRadius.circular(7),
+                                                color: isChecked
+                                                    ? _emerald
+                                                    : Colors.transparent,
+                                                borderRadius:
+                                                    BorderRadius.circular(7),
                                                 border: Border.all(
-                                                  color: isChecked ? _emerald : Colors.grey.shade400,
+                                                  color: isChecked
+                                                      ? _emerald
+                                                      : Colors.grey.shade400,
                                                   width: 1.8,
                                                 ),
                                               ),
                                               child: isChecked
-                                                  ? const Icon(Icons.check_rounded, size: 15, color: Colors.white)
+                                                  ? const Icon(
+                                                      Icons.check_rounded,
+                                                      size: 15,
+                                                      color: Colors.white)
                                                   : null,
                                             ),
                                             const SizedBox(width: 10),
@@ -1019,30 +1160,54 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
                                                 style: TextStyle(
                                                   fontSize: 12.8,
                                                   height: 1.3,
-                                                  decoration: isChecked ? TextDecoration.lineThrough : null,
+                                                  decoration: isChecked
+                                                      ? TextDecoration
+                                                          .lineThrough
+                                                      : null,
                                                   color: isChecked
                                                       ? Colors.grey
-                                                      : (isDark ? Colors.white : const Color(0xFF1E293B)),
-                                                  fontWeight: isChecked ? FontWeight.normal : FontWeight.w500,
+                                                      : (isDark
+                                                          ? Colors.white
+                                                          : const Color(
+                                                              0xFF1E293B)),
+                                                  fontWeight: isChecked
+                                                      ? FontWeight.normal
+                                                      : FontWeight.w500,
                                                 ),
                                               ),
                                             ),
                                             IconButton(
-                                              visualDensity: VisualDensity.compact,
-                                              tooltip: isStarred ? 'Remove Revision Star' : 'Flag for Revision',
+                                              visualDensity:
+                                                  VisualDensity.compact,
+                                              tooltip: isStarred
+                                                  ? 'Remove Revision Star'
+                                                  : 'Flag for Revision',
                                               icon: Icon(
-                                                isStarred ? Icons.star_rounded : Icons.star_outline_rounded,
+                                                isStarred
+                                                    ? Icons.star_rounded
+                                                    : Icons
+                                                        .star_outline_rounded,
                                                 size: 19,
-                                                color: isStarred ? const Color(0xFFF59E0B) : Colors.grey.shade400,
+                                                color: isStarred
+                                                    ? const Color(0xFFF59E0B)
+                                                    : Colors.grey.shade400,
                                               ),
                                               onPressed: () => _toggleStar(key),
                                             ),
-                                            if (settings.canDelete && isCustomTopic)
+                                            if (settings.canDelete &&
+                                                isCustomTopic)
                                               IconButton(
-                                                visualDensity: VisualDensity.compact,
+                                                visualDensity:
+                                                    VisualDensity.compact,
                                                 tooltip: 'Remove Topic',
-                                                icon: const Icon(Icons.delete_outline_rounded, size: 17, color: Colors.redAccent),
-                                                onPressed: () => _deleteCustomTopic(subName, topic),
+                                                icon: const Icon(
+                                                    Icons
+                                                        .delete_outline_rounded,
+                                                    size: 17,
+                                                    color: Colors.redAccent),
+                                                onPressed: () =>
+                                                    _deleteCustomTopic(
+                                                        subName, topic),
                                               ),
                                           ],
                                         ),
@@ -1051,19 +1216,27 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
                                   }),
                                 if (settings.canEdit)
                                   Padding(
-                                    padding: const EdgeInsets.fromLTRB(12, 2, 12, 10),
+                                    padding: const EdgeInsets.fromLTRB(
+                                        12, 2, 12, 10),
                                     child: Align(
                                       alignment: Alignment.centerLeft,
                                       child: TextButton.icon(
-                                        icon: Icon(Icons.add_circle_outline_rounded, size: 15, color: color),
+                                        icon: Icon(
+                                            Icons.add_circle_outline_rounded,
+                                            size: 15,
+                                            color: color),
                                         label: Text(
                                           'Add topic to $subName',
-                                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color),
+                                          style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                              color: color),
                                         ),
                                         style: TextButton.styleFrom(
                                           visualDensity: VisualDensity.compact,
                                         ),
-                                        onPressed: () => _showAddTopicDialog(subName),
+                                        onPressed: () =>
+                                            _showAddTopicDialog(subName),
                                       ),
                                     ),
                                   ),
@@ -1082,19 +1255,25 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
                 decoration: BoxDecoration(
                   color: isDark ? const Color(0xFF1E293B) : Colors.white,
                   border: Border(
-                    top: BorderSide(color: isDark ? Colors.white10 : const Color(0xFFE9E5FF)),
+                    top: BorderSide(
+                        color:
+                            isDark ? Colors.white10 : const Color(0xFFE9E5FF)),
                   ),
                 ),
                 child: SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(
-                    icon: const Icon(Icons.add_circle_outline_rounded, size: 18),
-                    label: const Text('Add Subject / Category', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold)),
+                    icon:
+                        const Icon(Icons.add_circle_outline_rounded, size: 18),
+                    label: const Text('Add Subject / Category',
+                        style: TextStyle(
+                            fontSize: 13.5, fontWeight: FontWeight.bold)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _primary,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14)),
                     ),
                     onPressed: _showAddSubjectCategoryDialog,
                   ),
@@ -1115,7 +1294,8 @@ class _SyllabusTrackerModalState extends State<SyllabusTrackerModal> {
       ),
       child: Text(
         text,
-        style: TextStyle(fontSize: 10.8, fontWeight: FontWeight.bold, color: color),
+        style: TextStyle(
+            fontSize: 10.8, fontWeight: FontWeight.bold, color: color),
       ),
     );
   }

@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -18,7 +18,6 @@ import 'storage_screen.dart';
 import 'recycle_bin_screen.dart';
 import 'document_vault_screen.dart';
 import 'tools_hub_screen.dart';
-import 'brain_games/brain_games_hub_screen.dart';
 import 'user_manual_screen.dart';
 import 'registration_screen.dart';
 import '../widgets/ai_assistant_modal.dart';
@@ -40,7 +39,7 @@ import '../widgets/app_logo.dart';
 class SettingsScreen extends StatefulWidget {
   final VoidCallback? onOpenDrawer;
 
-  const SettingsScreen({Key? key, this.onOpenDrawer}) : super(key: key);
+  const SettingsScreen({super.key, this.onOpenDrawer});
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -63,7 +62,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final settings = Provider.of<SettingsProvider>(context);
-    if (_lastSyncedProvider != settings.aiProvider || (_apiKeyController.text.isEmpty && settings.activeApiKey.isNotEmpty)) {
+    if (_lastSyncedProvider != settings.aiProvider ||
+        (_apiKeyController.text.isEmpty && settings.activeApiKey.isNotEmpty)) {
       _lastSyncedProvider = settings.aiProvider;
       _apiKeyController.text = settings.activeApiKey;
     }
@@ -76,7 +76,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _showEditProfileDialog(BuildContext context, SettingsProvider settings) {
-    final nameController = TextEditingController(text: settings.userProfile.name);
+    final nameController =
+        TextEditingController(text: settings.userProfile.name);
     const primaryBlue = Color(0xFF5B3DF5);
 
     showDialog(
@@ -84,15 +85,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
           final profilePic = settings.userProfile.profilePicturePath;
-          final hasImage = profilePic.isNotEmpty && !kIsWeb && File(profilePic).existsSync();
+          final hasImage =
+              profilePic.isNotEmpty && !kIsWeb && File(profilePic).existsSync();
 
           return AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             title: Row(
               children: const [
                 Icon(Icons.account_circle, color: primaryBlue, size: 26),
                 SizedBox(width: 8),
-                Text('Candidate Profile', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+                Text('Candidate Profile',
+                    style:
+                        TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
               ],
             ),
             content: SingleChildScrollView(
@@ -105,13 +110,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         CircleAvatar(
                           radius: 46,
                           backgroundColor: primaryBlue.withOpacity(0.12),
-                          backgroundImage: hasImage ? FileImage(File(profilePic)) : null,
+                          backgroundImage:
+                              hasImage ? FileImage(File(profilePic)) : null,
                           child: !hasImage
                               ? Text(
                                   settings.userProfile.name.isNotEmpty
-                                      ? settings.userProfile.name[0].toUpperCase()
+                                      ? settings.userProfile.name[0]
+                                          .toUpperCase()
                                       : 'M',
-                                  style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: primaryBlue),
+                                  style: const TextStyle(
+                                      fontSize: 32,
+                                      fontWeight: FontWeight.bold,
+                                      color: primaryBlue),
                                 )
                               : null,
                         ),
@@ -123,13 +133,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               try {
                                 final res = await FilePicker.platform.pickFiles(
                                   type: FileType.custom,
-                                  allowedExtensions: ['jpg', 'jpeg', 'png', 'webp'],
+                                  allowedExtensions: [
+                                    'jpg',
+                                    'jpeg',
+                                    'png',
+                                    'webp'
+                                  ],
                                 );
-                                if (res != null && res.files.single.path != null) {
+                                if (res != null &&
+                                    res.files.single.path != null) {
                                   final srcPath = res.files.single.path!;
-                                  final appDir = await getApplicationDocumentsDirectory();
+                                  final appDir =
+                                      await getApplicationDocumentsDirectory();
                                   final ext = p.extension(srcPath);
-                                  final destPath = p.join(appDir.path, 'profile_${DateTime.now().millisecondsSinceEpoch}$ext');
+                                  final destPath = p.join(appDir.path,
+                                      'profile_${DateTime.now().millisecondsSinceEpoch}$ext');
                                   await File(srcPath).copy(destPath);
                                   await settings.updateProfilePicture(destPath);
                                   setDialogState(() {});
@@ -137,14 +155,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 }
                               } catch (e) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('Failed to update photo: $e')),
+                                  SnackBar(
+                                      content:
+                                          Text('Failed to update photo: $e')),
                                 );
                               }
                             },
                             child: Container(
                               padding: const EdgeInsets.all(7),
-                              decoration: const BoxDecoration(color: primaryBlue, shape: BoxShape.circle),
-                              child: const Icon(Icons.camera_alt, color: Colors.white, size: 18),
+                              decoration: const BoxDecoration(
+                                  color: primaryBlue, shape: BoxShape.circle),
+                              child: const Icon(Icons.camera_alt,
+                                  color: Colors.white, size: 18),
                             ),
                           ),
                         ),
@@ -171,10 +193,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: const [
-                        Text('Security & App Access', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: primaryBlue)),
+                        Text('Security & App Access',
+                            style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                                color: primaryBlue)),
                         SizedBox(height: 4),
-                        Text('• Set custom 4-digit App PIN for daily secure access', style: TextStyle(fontSize: 11)),
-                        Text('• Encrypted and stored safely on this device', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                        Text(
+                            '• Set custom 4-digit App PIN for daily secure access',
+                            style: TextStyle(fontSize: 11)),
+                        Text('• Encrypted and stored safely on this device',
+                            style: TextStyle(fontSize: 11, color: Colors.grey)),
                       ],
                     ),
                   ),
@@ -187,11 +216,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: const Text('Cancel'),
               ),
               ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: primaryBlue, foregroundColor: Colors.white),
+                style: ElevatedButton.styleFrom(
+                    backgroundColor: primaryBlue,
+                    foregroundColor: Colors.white),
                 onPressed: () {
                   final newName = nameController.text.trim();
                   if (newName.isNotEmpty) {
-                    final updated = settings.userProfile.copyWith(name: newName);
+                    final updated =
+                        settings.userProfile.copyWith(name: newName);
                     settings.updateUserProfile(updated);
                   }
                   Navigator.pop(ctx);
@@ -233,1456 +265,1723 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-          // Candidate Profile Card (Upload Photo, Rename, Logout)
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: AppDesign.heroGradient,
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+            // Candidate Profile Card (Upload Photo, Rename, Logout)
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: AppDesign.heroGradient,
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                      color: AppDesign.primary.withOpacity(0.28),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4)),
+                ],
               ),
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(color: AppDesign.primary.withOpacity(0.28), blurRadius: 12, offset: const Offset(0, 4)),
-              ],
-            ),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Stack(
-                      children: [
-                        CircleAvatar(
-                          radius: 30,
-                          backgroundColor: Colors.white.withOpacity(0.2),
-                          backgroundImage: hasProfilePic ? FileImage(File(userProfile.profilePicturePath)) : null,
-                          child: !hasProfilePic
-                              ? Text(
-                                  userProfile.name.isNotEmpty ? userProfile.name[0].toUpperCase() : 'M',
-                                  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white),
-                                )
-                              : null,
-                        ),
-                        Positioned(
-                          bottom: 0,
-                          right: 0,
-                          child: InkWell(
-                            onTap: () => _showEditProfileDialog(context, settings),
-                            child: Container(
-                              padding: const EdgeInsets.all(4),
-                              decoration: const BoxDecoration(color: Colors.amber, shape: BoxShape.circle),
-                              child: const Icon(Icons.camera_alt, color: Colors.black87, size: 12),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Stack(
+                        children: [
+                          CircleAvatar(
+                            radius: 30,
+                            backgroundColor: Colors.white.withOpacity(0.2),
+                            backgroundImage: hasProfilePic
+                                ? FileImage(
+                                    File(userProfile.profilePicturePath))
+                                : null,
+                            child: !hasProfilePic
+                                ? Text(
+                                    userProfile.name.isNotEmpty
+                                        ? userProfile.name[0].toUpperCase()
+                                        : 'M',
+                                    style: const TextStyle(
+                                        fontSize: 24,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.white),
+                                  )
+                                : null,
+                          ),
+                          Positioned(
+                            bottom: 0,
+                            right: 0,
+                            child: InkWell(
+                              onTap: () =>
+                                  _showEditProfileDialog(context, settings),
+                              child: Container(
+                                padding: const EdgeInsets.all(4),
+                                decoration: const BoxDecoration(
+                                    color: Colors.amber,
+                                    shape: BoxShape.circle),
+                                child: const Icon(Icons.camera_alt,
+                                    color: Colors.black87, size: 12),
+                              ),
                             ),
                           ),
+                        ],
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              userProfile.name.isNotEmpty
+                                  ? userProfile.name
+                                  : 'Scholar Candidate',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15.0),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              settings.isLockEnabled &&
+                                      settings.isBiometricEnabled
+                                  ? 'Protected with PIN & Biometric'
+                                  : (settings.isLockEnabled
+                                      ? 'Protected with 4-Digit PIN'
+                                      : (settings.isBiometricEnabled
+                                          ? 'Protected with Biometric Unlock'
+                                          : 'No Lock Enabled (Direct Login)')),
+                              style: TextStyle(
+                                  color: Colors.white.withOpacity(0.85),
+                                  fontSize: 10.0),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.edit, color: Colors.white70),
+                        tooltip: 'Edit Profile & Photo',
+                        onPressed: () =>
+                            _showEditProfileDialog(context, settings),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  const Divider(color: Colors.white24, height: 1),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      TextButton.icon(
+                        style: TextButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          backgroundColor: Colors.white.withOpacity(0.14),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 8),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            side: BorderSide(
+                                color: Colors.white.withOpacity(0.28)),
+                          ),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        icon: const Icon(Icons.lock_reset_rounded,
+                            size: 16, color: Colors.white),
+                        label: const Text(
+                          'Change App PIN',
+                          style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600),
+                        ),
+                        onPressed: () => _showSetPinDialog(context, settings),
+                      ),
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          backgroundColor: Colors.white.withOpacity(0.14),
+                          side:
+                              BorderSide(color: Colors.white.withOpacity(0.55)),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 8),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12)),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        icon: const Icon(Icons.logout_rounded,
+                            size: 16, color: Colors.white),
+                        label: const Text(
+                          'Logout',
+                          style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600),
+                        ),
+                        onPressed: () async {
+                          final nav = Navigator.of(context);
+                          await settings.logout();
+                          nav.pushAndRemoveUntil(
+                            MaterialPageRoute(
+                                builder: (_) => const MainScreen()),
+                            (route) => false,
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Quick Access to ID Vault & Exam Tools
+            Card(
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16)),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    const CircleAvatar(
+                      backgroundColor: AppDesign.purpleBg,
+                      child: Icon(Icons.translate_rounded,
+                          color: AppDesign.primary),
                     ),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            userProfile.name.isNotEmpty ? userProfile.name : 'Scholar Candidate',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15.0),
+                            l10n.chooseLanguage,
+                            style: const TextStyle(
+                                fontSize: 13.5, fontWeight: FontWeight.bold),
                           ),
-                          const SizedBox(height: 2),
                           Text(
-                            settings.isLockEnabled && settings.isBiometricEnabled
-                                ? 'Protected with PIN & Biometric'
-                                : (settings.isLockEnabled
-                                    ? 'Protected with 4-Digit PIN'
-                                    : (settings.isBiometricEnabled
-                                        ? 'Protected with Biometric Unlock'
-                                        : 'No Lock Enabled (Direct Login)')),
-                            style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 10.0),
+                            isHi
+                                ? 'हिन्दी सक्रिय • डेटा सुरक्षित रहता है'
+                                : 'English active • Preserves all data',
+                            style: const TextStyle(
+                                fontSize: 11, color: Colors.grey),
                           ),
                         ],
                       ),
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.edit, color: Colors.white70),
-                      tooltip: 'Edit Profile & Photo',
-                      onPressed: () => _showEditProfileDialog(context, settings),
+                    SegmentedButton<String>(
+                      segments: const [
+                        ButtonSegment(
+                            value: 'en',
+                            label: Text('EN', style: TextStyle(fontSize: 11))),
+                        ButtonSegment(
+                            value: 'hi',
+                            label:
+                                Text('हिन्दी', style: TextStyle(fontSize: 11))),
+                      ],
+                      selected: {settings.appLocaleCode},
+                      onSelectionChanged: (sel) =>
+                          settings.setAppLocale(sel.first),
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                const Divider(color: Colors.white24, height: 1),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    TextButton.icon(
-                      style: TextButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        backgroundColor: Colors.white.withOpacity(0.14),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          side: BorderSide(color: Colors.white.withOpacity(0.28)),
-                        ),
-                        visualDensity: VisualDensity.compact,
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // Quick Access to ID Vault & Exam Tools
+            Row(
+              children: [
+                Expanded(
+                  child: InkWell(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const DocumentVaultScreen()),
+                      );
+                    },
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 12),
+                      decoration: AppDesign.pastelGradientDecoration(
+                        isDark: isDark,
+                        startColor: AppDesign.purpleBg,
+                        endColor: AppDesign.purpleBgEnd,
+                        accentColor: AppDesign.primary,
+                        radius: 14,
                       ),
-                      icon: const Icon(Icons.lock_reset_rounded, size: 16, color: Colors.white),
-                      label: const Text(
-                        'Change App PIN',
-                        style: TextStyle(fontSize: 12, color: Colors.white, fontWeight: FontWeight.w600),
+                      child: const Row(
+                        children: [
+                          Icon(Icons.shield_rounded,
+                              color: AppDesign.primary, size: 20),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'ID Vault',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 13),
+                            ),
+                          ),
+                          Icon(Icons.chevron_right_rounded,
+                              color: AppDesign.primary, size: 18),
+                        ],
                       ),
-                      onPressed: () => _showSetPinDialog(context, settings),
                     ),
-                    OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        backgroundColor: Colors.white.withOpacity(0.14),
-                        side: BorderSide(color: Colors.white.withOpacity(0.55)),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        visualDensity: VisualDensity.compact,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: InkWell(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const ToolsHubScreen()),
+                      );
+                    },
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 12),
+                      decoration: AppDesign.pastelGradientDecoration(
+                        isDark: isDark,
+                        startColor: AppDesign.greenBg,
+                        endColor: AppDesign.greenBgEnd,
+                        accentColor: AppDesign.greenAccent,
+                        radius: 14,
                       ),
-                      icon: const Icon(Icons.logout_rounded, size: 16, color: Colors.white),
-                      label: const Text(
-                        'Logout',
-                        style: TextStyle(fontSize: 12, color: Colors.white, fontWeight: FontWeight.w600),
+                      child: const Row(
+                        children: [
+                          Icon(Icons.handyman_rounded,
+                              color: AppDesign.greenAccent, size: 20),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Utility Suite',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 13),
+                            ),
+                          ),
+                          Icon(Icons.chevron_right_rounded,
+                              color: AppDesign.greenAccent, size: 18),
+                        ],
                       ),
-                      onPressed: () async {
-                        final nav = Navigator.of(context);
-                        await settings.logout();
-                        nav.pushAndRemoveUntil(
-                          MaterialPageRoute(builder: (_) => const MainScreen()),
-                          (route) => false,
-                        );
-                      },
                     ),
-                  ],
+                  ),
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: 16),
+            const SizedBox(height: 16),
+            // Master Edit & View Control Section
+            const MasterEditViewControlSection(),
+            const SizedBox(height: 16),
 
-          // Quick Access to ID Vault & Exam Tools
-          Card(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Row(
-                children: [
-                  const CircleAvatar(
-                    backgroundColor: AppDesign.purpleBg,
-                    child: Icon(Icons.translate_rounded, color: AppDesign.primary),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.chooseLanguage,
-                          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
-                        ),
-                        Text(
-                          isHi ? 'हिन्दी सक्रिय • डेटा सुरक्षित रहता है' : 'English active • Preserves all data',
-                          style: const TextStyle(fontSize: 11, color: Colors.grey),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SegmentedButton<String>(
-                    segments: const [
-                      ButtonSegment(value: 'en', label: Text('EN', style: TextStyle(fontSize: 11))),
-                      ButtonSegment(value: 'hi', label: Text('हिन्दी', style: TextStyle(fontSize: 11))),
-                    ],
-                    selected: {settings.appLocaleCode},
-                    onSelectionChanged: (sel) => settings.setAppLocale(sel.first),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          // Quick Access to ID Vault & Exam Tools
-          Row(
-            children: [
-              Expanded(
-                child: InkWell(
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const DocumentVaultScreen()),
-                    );
-                  },
-                  borderRadius: BorderRadius.circular(14),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                    decoration: AppDesign.pastelGradientDecoration(
-                      isDark: isDark,
-                      startColor: AppDesign.purpleBg,
-                      endColor: AppDesign.purpleBgEnd,
-                      accentColor: AppDesign.primary,
-                      radius: 14,
-                    ),
-                    child: const Row(
-                      children: [
-                        Icon(Icons.shield_rounded, color: AppDesign.primary, size: 20),
-                        SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'ID Vault',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                          ),
-                        ),
-                        Icon(Icons.chevron_right_rounded, color: AppDesign.primary, size: 18),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: InkWell(
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const ToolsHubScreen()),
-                    );
-                  },
-                  borderRadius: BorderRadius.circular(14),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                    decoration: AppDesign.pastelGradientDecoration(
-                      isDark: isDark,
-                      startColor: AppDesign.greenBg,
-                      endColor: AppDesign.greenBgEnd,
-                      accentColor: AppDesign.greenAccent,
-                      radius: 14,
-                    ),
-                    child: const Row(
-                      children: [
-                        Icon(Icons.handyman_rounded, color: AppDesign.greenAccent, size: 20),
-                        SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Utility Suite',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                          ),
-                        ),
-                        Icon(Icons.chevron_right_rounded, color: AppDesign.greenAccent, size: 18),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          // Master Edit & View Control Section
-          const MasterEditViewControlSection(),
-          const SizedBox(height: 16),
-
-          // App Security & PIN Lock Section
-          Card(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.lock_outline_rounded, color: Colors.amber),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Security for ${userProfile.name.isNotEmpty ? userProfile.name : 'This Profile'}',
-                          style: const TextStyle(fontSize: 13.2, fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                      TextButton.icon(
-                        icon: const Icon(Icons.person_add_alt_1_rounded, size: 15),
-                        label: const Text('Add Profile', style: TextStyle(fontSize: 11.5)),
-                        onPressed: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const RegistrationScreen(isAddingNewProfile: true)),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Turn PIN lock or Biometric unlock ON/OFF separately for this profile. Only the selected profile\'s lock will be asked on login.',
-                    style: TextStyle(fontSize: 11.0, color: Colors.grey),
-                  ),
-                  const SizedBox(height: 12),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Enable 4-Digit PIN Lock'),
-                    subtitle: Text(
-                      settings.isLockEnabled ? 'PIN required to open this profile' : 'Off • PIN not required',
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                    value: settings.isLockEnabled,
-                    onChanged: (val) {
-                      if (val) {
-                        _showSetPinDialog(context, settings);
-                      } else {
-                        settings.setLockPin(false, settings.userProfile.pin);
-                      }
-                    },
-                  ),
-                  if (settings.isLockEnabled) ...[
+            // App Security & PIN Lock Section
+            Card(
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16)),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'Status: PIN Active (****)',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.green),
+                        const Icon(Icons.lock_outline_rounded,
+                            color: Colors.amber),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Security for ${userProfile.name.isNotEmpty ? userProfile.name : 'This Profile'}',
+                            style: const TextStyle(
+                                fontSize: 13.2, fontWeight: FontWeight.bold),
+                          ),
                         ),
                         TextButton.icon(
-                          icon: const Icon(Icons.edit, size: 16),
-                          label: const Text('Change PIN'),
-                          onPressed: () => _showSetPinDialog(context, settings),
+                          icon: const Icon(Icons.person_add_alt_1_rounded,
+                              size: 15),
+                          label: const Text('Add Profile',
+                              style: TextStyle(fontSize: 11.5)),
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const RegistrationScreen(
+                                    isAddingNewProfile: true)),
+                          ),
                         ),
                       ],
                     ),
-                  ],
-                  const Divider(height: 16),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    secondary: Icon(
-                      Icons.fingerprint_rounded,
-                      color: _biometricSupported ? settings.activeAccentColor : Colors.grey,
-                    ),
-                    title: const Text('Fingerprint / Face Unlock'),
-                    subtitle: Text(
-                      _biometricSupported
-                          ? (settings.isBiometricEnabled
-                              ? 'Biometric unlock ON for this profile'
-                              : 'Off • Use device fingerprint or face to unlock')
-                          : 'Biometric hardware not available or not enrolled',
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                    value: settings.isBiometricEnabled && _biometricSupported,
-                    onChanged: _biometricSupported
-                        ? (val) async {
-                            if (val) {
-                              final ok = await BiometricService.authenticate(
-                                reason: 'Confirm biometrics to enable Fingerprint / Face Unlock',
-                              );
-                              if (ok) {
-                                await settings.setBiometricEnabled(true);
-                              }
-                            } else {
-                              await settings.setBiometricEnabled(false);
-                            }
-                          }
-                        : null,
-                  ),
-                  if (settings.allProfiles.length > 1) ...[
-                    const Divider(height: 16),
-                    const Text('Switch Saved Profile', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.grey)),
                     const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
-                      children: settings.allProfiles.map((p) {
-                        final isCurrent = p.id == userProfile.id;
-                        final locked = p.isLockEnabled || p.isBiometricEnabled;
-                        return ChoiceChip(
-                          avatar: Icon(
-                            isCurrent ? Icons.check_circle_rounded : (locked ? Icons.lock_rounded : Icons.person_rounded),
-                            size: 15,
-                            color: isCurrent ? Colors.white : settings.activeAccentColor,
-                          ),
-                          label: Text(p.name.isNotEmpty ? p.name : 'Student'),
-                          selected: isCurrent,
-                          onSelected: (_) async {
-                            if (isCurrent) return;
-                            final nav = Navigator.of(context);
-                            final study = Provider.of<StudyProvider>(context, listen: false);
-                            if (locked) {
-                              await settings.switchProfile(p.id, keepLoggedOut: true);
-                            } else {
-                              await settings.switchProfile(p.id);
-                              await study.resetAndReloadForProfile();
-                            }
-                            nav.pushAndRemoveUntil(
-                              MaterialPageRoute(builder: (_) => const MainScreen()),
-                              (route) => false,
-                            );
-                          },
-                        );
-                      }).toList(),
+                    const Text(
+                      'Turn PIN lock or Biometric unlock ON/OFF separately for this profile. Only the selected profile\'s lock will be asked on login.',
+                      style: TextStyle(fontSize: 11.0, color: Colors.grey),
                     ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Multi-AI Agents Configuration Section
-          Card(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: const [
-                      Icon(Icons.auto_awesome, color: AppDesign.primary),
-                      SizedBox(width: 8),
-                      Text(
-                        'AI Study Agents & Quiz Master',
-                        style: TextStyle(fontSize: 13.2, fontWeight: FontWeight.bold),
+                    const SizedBox(height: 12),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Enable 4-Digit PIN Lock'),
+                      subtitle: Text(
+                        settings.isLockEnabled
+                            ? 'PIN required to open this profile'
+                            : 'Off • PIN not required',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                      value: settings.isLockEnabled,
+                      onChanged: (val) {
+                        if (val) {
+                          _showSetPinDialog(context, settings);
+                        } else {
+                          settings.setLockPin(false, settings.userProfile.pin);
+                        }
+                      },
+                    ),
+                    if (settings.isLockEnabled) ...[
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Status: PIN Active (****)',
+                            style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.green),
+                          ),
+                          TextButton.icon(
+                            icon: const Icon(Icons.edit, size: 16),
+                            label: const Text('Change PIN'),
+                            onPressed: () =>
+                                _showSetPinDialog(context, settings),
+                          ),
+                        ],
                       ),
                     ],
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Generate high-yield exam quizzes, explanations, and summaries with ChatGPT, Claude, Gemini, or DeepSeek.',
-                    style: TextStyle(fontSize: 11.0, color: Colors.grey),
-                  ),
-                  const SizedBox(height: 12),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Enable AI Features'),
-                    value: settings.isAiEnabled,
-                    onChanged: (val) => settings.setAiEnabled(val),
-                  ),
-                  if (settings.isAiEnabled) ...[
-                    const Divider(height: 20),
-                    const Text(
-                      'Select AI Agent / Engine:',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                    const Divider(height: 16),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      secondary: Icon(
+                        Icons.fingerprint_rounded,
+                        color: _biometricSupported
+                            ? settings.activeAccentColor
+                            : Colors.grey,
+                      ),
+                      title: const Text('Fingerprint / Face Unlock'),
+                      subtitle: Text(
+                        _biometricSupported
+                            ? (settings.isBiometricEnabled
+                                ? 'Biometric unlock ON for this profile'
+                                : 'Off • Use device fingerprint or face to unlock')
+                            : 'Biometric hardware not available or not enrolled',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                      value: settings.isBiometricEnabled && _biometricSupported,
+                      onChanged: _biometricSupported
+                          ? (val) async {
+                              if (val) {
+                                final ok = await BiometricService.authenticate(
+                                  reason:
+                                      'Confirm biometrics to enable Fingerprint / Face Unlock',
+                                );
+                                if (ok) {
+                                  await settings.setBiometricEnabled(true);
+                                }
+                              } else {
+                                await settings.setBiometricEnabled(false);
+                              }
+                            }
+                          : null,
                     ),
+                    if (settings.allProfiles.length > 1) ...[
+                      const Divider(height: 16),
+                      const Text('Switch Saved Profile',
+                          style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.grey)),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: settings.allProfiles.map((p) {
+                          final isCurrent = p.id == userProfile.id;
+                          final locked =
+                              p.isLockEnabled || p.isBiometricEnabled;
+                          return ChoiceChip(
+                            avatar: Icon(
+                              isCurrent
+                                  ? Icons.check_circle_rounded
+                                  : (locked
+                                      ? Icons.lock_rounded
+                                      : Icons.person_rounded),
+                              size: 15,
+                              color: isCurrent
+                                  ? Colors.white
+                                  : settings.activeAccentColor,
+                            ),
+                            label: Text(p.name.isNotEmpty ? p.name : 'Student'),
+                            selected: isCurrent,
+                            onSelected: (_) async {
+                              if (isCurrent) return;
+                              final nav = Navigator.of(context);
+                              final study = Provider.of<StudyProvider>(context,
+                                  listen: false);
+                              if (locked) {
+                                await settings.switchProfile(p.id,
+                                    keepLoggedOut: true);
+                              } else {
+                                await settings.switchProfile(p.id);
+                                await study.resetAndReloadForProfile();
+                              }
+                              nav.pushAndRemoveUntil(
+                                MaterialPageRoute(
+                                    builder: (_) => const MainScreen()),
+                                (route) => false,
+                              );
+                            },
+                          );
+                        }).toList(),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Multi-AI Agents Configuration Section
+            Card(
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16)),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: const [
+                        Icon(Icons.auto_awesome, color: AppDesign.primary),
+                        SizedBox(width: 8),
+                        Text(
+                          'AI Study Agents & Quiz Master',
+                          style: TextStyle(
+                              fontSize: 13.2, fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Generate high-yield exam quizzes, explanations, and summaries with ChatGPT, Claude, Gemini, or DeepSeek.',
+                      style: TextStyle(fontSize: 11.0, color: Colors.grey),
+                    ),
+                    const SizedBox(height: 12),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Enable AI Features'),
+                      value: settings.isAiEnabled,
+                      onChanged: (val) => settings.setAiEnabled(val),
+                    ),
+                    if (settings.isAiEnabled) ...[
+                      const Divider(height: 20),
+                      const Text(
+                        'Select AI Agent / Engine:',
+                        style: TextStyle(
+                            fontSize: 13, fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          _buildProviderChip(
+                            label: 'Google Gemini (100% Free)',
+                            providerId: AiService.providerGemini,
+                            icon: Icons.bolt,
+                            settings: settings,
+                          ),
+                          _buildProviderChip(
+                            label: 'OpenAI ChatGPT (Paid Key)',
+                            providerId: AiService.providerOpenAi,
+                            icon: Icons.smart_toy_outlined,
+                            settings: settings,
+                          ),
+                          _buildProviderChip(
+                            label: 'Anthropic Claude (Paid Key)',
+                            providerId: AiService.providerClaude,
+                            icon: Icons.psychology_outlined,
+                            settings: settings,
+                          ),
+                          _buildProviderChip(
+                            label: 'DeepSeek AI (Paid Key)',
+                            providerId: AiService.providerDeepSeek,
+                            icon: Icons.code,
+                            settings: settings,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.green.withOpacity(0.08),
+                          borderRadius: BorderRadius.circular(8),
+                          border:
+                              Border.all(color: Colors.green.withOpacity(0.2)),
+                        ),
+                        child: Row(
+                          children: const [
+                            Icon(Icons.check_circle_outline,
+                                color: Colors.green, size: 18),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Google Gemini is 100% Free (No credit card needed). OpenAI & Claude require a paid billing account.',
+                                style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.green,
+                                    fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            '${settings.activeProviderDisplayName} API Key:',
+                            style: const TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 13),
+                          ),
+                          TextButton.icon(
+                            icon: const Icon(Icons.key, size: 16),
+                            label: const Text('Generate / Get Key',
+                                style: TextStyle(
+                                    fontSize: 12, fontWeight: FontWeight.bold)),
+                            onPressed: () {
+                              showDialog(
+                                context: context,
+                                builder: (_) => ApiKeyGeneratorModal(
+                                    initialProvider: settings.aiProvider),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      TextField(
+                        controller: _apiKeyController,
+                        obscureText: true,
+                        decoration: InputDecoration(
+                          labelText:
+                              '${settings.activeProviderDisplayName} API Key',
+                          hintText: _getApiKeyHint(settings.aiProvider),
+                          border: const OutlineInputBorder(),
+                          suffixIcon: IconButton(
+                            icon: const Icon(Icons.save),
+                            tooltip: 'Save Key',
+                            onPressed: () {
+                              settings.setProviderApiKey(settings.aiProvider,
+                                  _apiKeyController.text.trim());
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                    content: Text(
+                                        '${settings.activeProviderDisplayName} API Key saved!')),
+                              );
+                            },
+                          ),
+                        ),
+                        onChanged: (v) => settings.setProviderApiKey(
+                            settings.aiProvider, v.trim()),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text('Model / Agent:'),
+                          DropdownButton<String>(
+                            value: _getSafeModelValue(
+                                settings.aiModel, settings.aiProvider),
+                            items: AiService.getModelsForProvider(
+                                    settings.aiProvider)
+                                .map<DropdownMenuItem<String>>((m) {
+                              return DropdownMenuItem<String>(
+                                value: m['id']!,
+                                child: Text(m['name']!),
+                              );
+                            }).toList(),
+                            onChanged: (v) {
+                              if (v != null) settings.setAiModel(v);
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          icon: settings.isTestingApiKey
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child:
+                                      CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.network_check),
+                          label: Text(
+                            settings.isTestingApiKey
+                                ? 'Testing...'
+                                : 'Test ${settings.activeProviderDisplayName} Connection',
+                          ),
+                          onPressed: settings.isTestingApiKey
+                              ? null
+                              : () async {
+                                  await settings.testApiKey();
+                                },
+                        ),
+                      ),
+                      if (settings.apiTestResult != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          settings.apiTestResult!,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: settings.apiTestResult!.startsWith('✓')
+                                ? Colors.green
+                                : Colors.red,
+                          ),
+                        ),
+                      ],
+                      const Divider(height: 24),
+                      const Row(
+                        children: [
+                          Icon(Icons.style_outlined,
+                              size: 18, color: AppDesign.primary),
+                          SizedBox(width: 8),
+                          Text(
+                            'AI Flashcard Generator',
+                            style: TextStyle(
+                                fontSize: 14, fontWeight: FontWeight.bold),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Enable AI Flashcards Generation'),
+                        subtitle: const Text(
+                            'Allow generating flashcards with AI from topics or notes'),
+                        value: settings.isAiFlashcardsEnabled,
+                        onChanged: (val) =>
+                            settings.setAiFlashcardsEnabled(val),
+                      ),
+                      if (settings.isAiFlashcardsEnabled) ...[
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text('Cards Generated per Batch:'),
+                            DropdownButton<int>(
+                              value: [3, 5, 8, 10, 15, 20]
+                                      .contains(settings.aiFlashcardCount)
+                                  ? settings.aiFlashcardCount
+                                  : 5,
+                              items: [3, 5, 8, 10, 15, 20].map((count) {
+                                return DropdownMenuItem<int>(
+                                  value: count,
+                                  child: Text('$count Flashcards'),
+                                );
+                              }).toList(),
+                              onChanged: (v) {
+                                if (v != null) settings.setAiFlashcardCount(v);
+                              },
+                            ),
+                          ],
+                        ),
+                      ],
+                      const Divider(height: 24),
+                      const Row(
+                        children: [
+                          Icon(Icons.quiz_outlined,
+                              size: 18, color: AppDesign.primary),
+                          SizedBox(width: 8),
+                          Text(
+                            'AI Quiz & Mock Test Generator',
+                            style: TextStyle(
+                                fontSize: 14, fontWeight: FontWeight.bold),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Enable AI Quiz Generator'),
+                        subtitle: const Text(
+                            'Generate custom MCQs with timers and negative marking'),
+                        value: settings.isAiQuizEnabled,
+                        onChanged: (val) => settings.setAiQuizEnabled(val),
+                      ),
+                      const Divider(height: 24),
+                      const Row(
+                        children: [
+                          Icon(Icons.question_answer_outlined,
+                              size: 18, color: AppDesign.blueAccent),
+                          SizedBox(width: 8),
+                          Text(
+                            'AI Tutor / Doubt Solver',
+                            style: TextStyle(
+                                fontSize: 14, fontWeight: FontWeight.bold),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Enable AI Tutor / Doubt Solver'),
+                        subtitle: const Text(
+                            'Interactive AI chat assistant to ask questions and clarify concepts'),
+                        value: settings.isAiTutorEnabled,
+                        onChanged: (val) => settings.setAiTutorEnabled(val),
+                      ),
+                      const Divider(height: 24),
+                      const Row(
+                        children: [
+                          Icon(Icons.auto_stories_outlined,
+                              size: 18, color: AppDesign.greenAccent),
+                          SizedBox(width: 8),
+                          Text(
+                            'AI PDF Notes Generator',
+                            style: TextStyle(
+                                fontSize: 14, fontWeight: FontWeight.bold),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Enable AI Notes to PDF'),
+                        subtitle: const Text(
+                            'Synthesize comprehensive study notes and compile directly into PDF'),
+                        value: settings.isAiPdfNotesEnabled,
+                        onChanged: (val) => settings.setAiPdfNotesEnabled(val),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Appearance & Theme Center
+            Card(
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16)),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: const [
+                        Icon(Icons.palette_outlined, color: AppDesign.primary),
+                        SizedBox(width: 8),
+                        Text(
+                          'Appearance & Theme Center',
+                          style: TextStyle(
+                              fontSize: 13.2, fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    const Text('Base Theme Style:',
+                        style: TextStyle(
+                            fontWeight: FontWeight.w600, fontSize: 11.8)),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        _buildProviderChip(
-                          label: 'Google Gemini (100% Free)',
-                          providerId: AiService.providerGemini,
-                          icon: Icons.bolt,
-                          settings: settings,
+                        ChoiceChip(
+                          label: const Text('Light Paper'),
+                          selected: settings.themeStyle == 'light',
+                          onSelected: (val) {
+                            if (val) settings.setThemeStyle('light');
+                          },
                         ),
-                        _buildProviderChip(
-                          label: 'OpenAI ChatGPT (Paid Key)',
-                          providerId: AiService.providerOpenAi,
-                          icon: Icons.smart_toy_outlined,
-                          settings: settings,
+                        ChoiceChip(
+                          label: const Text('Dark Slate'),
+                          selected: settings.themeStyle == 'dark',
+                          onSelected: (val) {
+                            if (val) settings.setThemeStyle('dark');
+                          },
                         ),
-                        _buildProviderChip(
-                          label: 'Anthropic Claude (Paid Key)',
-                          providerId: AiService.providerClaude,
-                          icon: Icons.psychology_outlined,
-                          settings: settings,
+                        ChoiceChip(
+                          label: const Text('AMOLED Black'),
+                          selected: settings.themeStyle == 'amoled',
+                          onSelected: (val) {
+                            if (val) settings.setThemeStyle('amoled');
+                          },
                         ),
-                        _buildProviderChip(
-                          label: 'DeepSeek AI (Paid Key)',
-                          providerId: AiService.providerDeepSeek,
-                          icon: Icons.code,
-                          settings: settings,
+                        ChoiceChip(
+                          label: const Text('Warm Sepia'),
+                          selected: settings.themeStyle == 'sepia',
+                          onSelected: (val) {
+                            if (val) settings.setThemeStyle('sepia');
+                          },
+                        ),
+                        ChoiceChip(
+                          label: const Text('Nordic Frost'),
+                          selected: settings.themeStyle == 'nordic',
+                          onSelected: (val) {
+                            if (val) settings.setThemeStyle('nordic');
+                          },
+                        ),
+                        ChoiceChip(
+                          label: const Text('Forest Matcha'),
+                          selected: settings.themeStyle == 'forest',
+                          onSelected: (val) {
+                            if (val) settings.setThemeStyle('forest');
+                          },
+                        ),
+                        ChoiceChip(
+                          label: const Text('Twilight Warmth'),
+                          selected: settings.themeStyle == 'twilight',
+                          onSelected: (val) {
+                            if (val) settings.setThemeStyle('twilight');
+                          },
+                        ),
+                        ChoiceChip(
+                          label: const Text('Ocean Breeze'),
+                          selected: settings.themeStyle == 'ocean',
+                          onSelected: (val) {
+                            if (val) settings.setThemeStyle('ocean');
+                          },
+                        ),
+                        ChoiceChip(
+                          label: const Text('Royal Lavender'),
+                          selected: settings.themeStyle == 'lavender',
+                          onSelected: (val) {
+                            if (val) settings.setThemeStyle('lavender');
+                          },
+                        ),
+                        ChoiceChip(
+                          label: const Text('Midnight Indigo'),
+                          selected: settings.themeStyle == 'midnight',
+                          onSelected: (val) {
+                            if (val) settings.setThemeStyle('midnight');
+                          },
+                        ),
+                        ChoiceChip(
+                          label: const Text('Rose Petal'),
+                          selected: settings.themeStyle == 'rose',
+                          onSelected: (val) {
+                            if (val) settings.setThemeStyle('rose');
+                          },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    const Text('Accent Theme Color:',
+                        style: TextStyle(
+                            fontWeight: FontWeight.w600, fontSize: 13)),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 10,
+                      children: [
+                        _buildAccentCircle(context, settings, 'indigo',
+                            AppDesign.primary, 'Indigo'),
+                        _buildAccentCircle(context, settings, 'emerald',
+                            const Color(0xFF10B981), 'Emerald'),
+                        _buildAccentCircle(context, settings, 'amethyst',
+                            const Color(0xFF8B5CF6), 'Amethyst'),
+                        _buildAccentCircle(context, settings, 'amber',
+                            const Color(0xFFF59E0B), 'Amber'),
+                        _buildAccentCircle(context, settings, 'crimson',
+                            const Color(0xFFEF4444), 'Crimson'),
+                        _buildAccentCircle(context, settings, 'cyan',
+                            const Color(0xFF06B6D4), 'Cyan'),
+                        _buildAccentCircle(context, settings, 'coral',
+                            const Color(0xFFF43F5E), 'Coral'),
+                        _buildAccentCircle(context, settings, 'cobalt',
+                            const Color(0xFF2563EB), 'Cobalt'),
+                        _buildAccentCircle(context, settings, 'teal',
+                            const Color(0xFF0D9488), 'Teal'),
+                        _buildAccentCircle(context, settings, 'magenta',
+                            const Color(0xFFD946EF), 'Magenta'),
+                        _buildAccentCircle(context, settings, 'lime',
+                            const Color(0xFF65A30D), 'Lime'),
+                        _buildAccentCircle(context, settings, 'slate',
+                            const Color(0xFF475569), 'Slate'),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    const Divider(height: 1),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        const Icon(Icons.text_fields_rounded,
+                            size: 18, color: AppDesign.primary),
+                        const SizedBox(width: 6),
+                        const Expanded(
+                          child: Text(
+                            'App Font Size',
+                            style: TextStyle(
+                                fontWeight: FontWeight.w700, fontSize: 13),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: settings.activeAccentColor.withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            '${(settings.fontScale * 100).round()}%',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              color: settings.activeAccentColor,
+                            ),
+                          ),
+                        ),
+                        if ((settings.fontScale - 1.0).abs() > 0.01) ...[
+                          const SizedBox(width: 6),
+                          TextButton(
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 2),
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            onPressed: () => settings.resetFontScale(),
+                            child: const Text('Reset',
+                                style: TextStyle(fontSize: 11.5)),
+                          ),
+                        ],
+                      ],
+                    ),
+                    Slider(
+                      value: settings.fontScale.clamp(0.85, 1.30),
+                      min: 0.85,
+                      max: 1.30,
+                      divisions: 9,
+                      label: '${(settings.fontScale * 100).round()}%',
+                      activeColor: settings.activeAccentColor,
+                      onChanged: (v) => settings.setFontScale(v),
+                    ),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? Colors.white.withOpacity(0.05)
+                            : const Color(0xFFF6F5FF),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: settings.activeAccentColor.withOpacity(0.20),
+                        ),
+                      ),
+                      child: const Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Preview Heading • अध्ययन पूर्वावलोकन',
+                            style: TextStyle(
+                                fontWeight: FontWeight.w700, fontSize: 13),
+                          ),
+                          SizedBox(height: 3),
+                          Text(
+                            'Adjust the slider for comfortable reading without breaking cards or layout.',
+                            style:
+                                TextStyle(fontSize: 11.5, color: Colors.grey),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Reading & Document Defaults
+            Card(
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16)),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: const [
+                        Icon(Icons.menu_book_outlined, color: Colors.teal),
+                        SizedBox(width: 8),
+                        Text(
+                          'Reading Experience Defaults',
+                          style: TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text('Default Eye-Comfort Filter:'),
+                        DropdownButton<String>(
+                          value: settings.readerFilter,
+                          items: const [
+                            DropdownMenuItem(
+                                value: 'original', child: Text('Clear Day')),
+                            DropdownMenuItem(
+                                value: 'sepia', child: Text('Warm Sepia')),
+                            DropdownMenuItem(
+                                value: 'night', child: Text('Night Vision')),
+                          ],
+                          onChanged: (v) {
+                            if (v != null) settings.setReaderFilter(v);
+                          },
                         ),
                       ],
                     ),
                     const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Colors.green.withOpacity(0.08),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.green.withOpacity(0.2)),
-                      ),
-                      child: Row(
-                        children: const [
-                          Icon(Icons.check_circle_outline, color: Colors.green, size: 18),
-                          SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Google Gemini is 100% Free (No credit card needed). OpenAI & Claude require a paid billing account.',
-                              style: TextStyle(fontSize: 12, color: Colors.green, fontWeight: FontWeight.w600),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          '${settings.activeProviderDisplayName} API Key:',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                        ),
-                        TextButton.icon(
-                          icon: const Icon(Icons.key, size: 16),
-                          label: const Text('Generate / Get Key', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                          onPressed: () {
-                            showDialog(
-                              context: context,
-                              builder: (_) => ApiKeyGeneratorModal(initialProvider: settings.aiProvider),
-                            );
-                          },
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    TextField(
-                      controller: _apiKeyController,
-                      obscureText: true,
-                      decoration: InputDecoration(
-                        labelText: '${settings.activeProviderDisplayName} API Key',
-                        hintText: _getApiKeyHint(settings.aiProvider),
-                        border: const OutlineInputBorder(),
-                        suffixIcon: IconButton(
-                          icon: const Icon(Icons.save),
-                          tooltip: 'Save Key',
-                          onPressed: () {
-                            settings.setProviderApiKey(settings.aiProvider, _apiKeyController.text.trim());
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('${settings.activeProviderDisplayName} API Key saved!')),
-                            );
-                          },
-                        ),
-                      ),
-                      onChanged: (v) => settings.setProviderApiKey(settings.aiProvider, v.trim()),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text('Model / Agent:'),
+                        const Text('PDF Page Scroll Mode:'),
                         DropdownButton<String>(
-                          value: _getSafeModelValue(settings.aiModel, settings.aiProvider),
-                          items: AiService.getModelsForProvider(settings.aiProvider).map<DropdownMenuItem<String>>((m) {
-                            return DropdownMenuItem<String>(
-                              value: m['id']!,
-                              child: Text(m['name']!),
-                            );
-                          }).toList(),
+                          value: settings.scrollDirection,
+                          items: const [
+                            DropdownMenuItem(
+                                value: 'vertical',
+                                child: Text('Continuous Vertical')),
+                            DropdownMenuItem(
+                                value: 'horizontal',
+                                child: Text('Horizontal Page Flip')),
+                          ],
                           onChanged: (v) {
-                            if (v != null) settings.setAiModel(v);
+                            if (v != null) settings.setScrollDirection(v);
                           },
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        icon: settings.isTestingApiKey
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : const Icon(Icons.network_check),
-                        label: Text(
-                          settings.isTestingApiKey
-                              ? 'Testing...'
-                              : 'Test ${settings.activeProviderDisplayName} Connection',
-                        ),
-                        onPressed: settings.isTestingApiKey
-                            ? null
-                            : () async {
-                                await settings.testApiKey();
-                              },
-                      ),
-                    ),
-                    if (settings.apiTestResult != null) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        settings.apiTestResult!,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: settings.apiTestResult!.startsWith('✓') ? Colors.green : Colors.red,
-                        ),
-                      ),
-                    ],
-                    const Divider(height: 24),
-                    const Row(
-                      children: [
-                        Icon(Icons.style_outlined, size: 18, color: AppDesign.primary),
-                        SizedBox(width: 8),
-                        Text(
-                          'AI Flashcard Generator',
-                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Enable AI Flashcards Generation'),
-                      subtitle: const Text('Allow generating flashcards with AI from topics or notes'),
-                      value: settings.isAiFlashcardsEnabled,
-                      onChanged: (val) => settings.setAiFlashcardsEnabled(val),
-                    ),
-                    if (settings.isAiFlashcardsEnabled) ...[
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text('Cards Generated per Batch:'),
-                          DropdownButton<int>(
-                            value: [3, 5, 8, 10, 15, 20].contains(settings.aiFlashcardCount)
-                                ? settings.aiFlashcardCount
-                                : 5,
-                            items: [3, 5, 8, 10, 15, 20].map((count) {
-                              return DropdownMenuItem<int>(
-                                value: count,
-                                child: Text('$count Flashcards'),
-                              );
-                            }).toList(),
-                            onChanged: (v) {
-                              if (v != null) settings.setAiFlashcardCount(v);
-                            },
-                          ),
-                        ],
-                      ),
-                    ],
-                    const Divider(height: 24),
-                    const Row(
-                      children: [
-                        Icon(Icons.quiz_outlined, size: 18, color: AppDesign.primary),
-                        SizedBox(width: 8),
-                        Text(
-                          'AI Quiz & Mock Test Generator',
-                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Enable AI Quiz Generator'),
-                      subtitle: const Text('Generate custom MCQs with timers and negative marking'),
-                      value: settings.isAiQuizEnabled,
-                      onChanged: (val) => settings.setAiQuizEnabled(val),
-                    ),
-                    const Divider(height: 24),
-                    const Row(
-                      children: [
-                        Icon(Icons.question_answer_outlined, size: 18, color: AppDesign.blueAccent),
-                        SizedBox(width: 8),
-                        Text(
-                          'AI Tutor / Doubt Solver',
-                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Enable AI Tutor / Doubt Solver'),
-                      subtitle: const Text('Interactive AI chat assistant to ask questions and clarify concepts'),
-                      value: settings.isAiTutorEnabled,
-                      onChanged: (val) => settings.setAiTutorEnabled(val),
-                    ),
-                    const Divider(height: 24),
-                    const Row(
-                      children: [
-                        Icon(Icons.auto_stories_outlined, size: 18, color: AppDesign.greenAccent),
-                        SizedBox(width: 8),
-                        Text(
-                          'AI PDF Notes Generator',
-                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Enable AI Notes to PDF'),
-                      subtitle: const Text('Synthesize comprehensive study notes and compile directly into PDF'),
-                      value: settings.isAiPdfNotesEnabled,
-                      onChanged: (val) => settings.setAiPdfNotesEnabled(val),
-                    ),
                   ],
-                ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 16),
+            const SizedBox(height: 16),
 
-          // Appearance & Theme Center
-          Card(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
+            // Study Data & Tools Section
+            Card(
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16)),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: const [
-                      Icon(Icons.palette_outlined, color: AppDesign.primary),
-                      SizedBox(width: 8),
-                      Text(
-                        'Appearance & Theme Center',
-                        style: TextStyle(fontSize: 13.2, fontWeight: FontWeight.bold),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  const Text('Base Theme Style:', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.8)),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      ChoiceChip(
-                        label: const Text('Light Paper'),
-                        selected: settings.themeStyle == 'light',
-                        onSelected: (val) {
-                          if (val) settings.setThemeStyle('light');
-                        },
-                      ),
-                      ChoiceChip(
-                        label: const Text('Dark Slate'),
-                        selected: settings.themeStyle == 'dark',
-                        onSelected: (val) {
-                          if (val) settings.setThemeStyle('dark');
-                        },
-                      ),
-                      ChoiceChip(
-                        label: const Text('AMOLED Black'),
-                        selected: settings.themeStyle == 'amoled',
-                        onSelected: (val) {
-                          if (val) settings.setThemeStyle('amoled');
-                        },
-                      ),
-                      ChoiceChip(
-                        label: const Text('Warm Sepia'),
-                        selected: settings.themeStyle == 'sepia',
-                        onSelected: (val) {
-                          if (val) settings.setThemeStyle('sepia');
-                        },
-                      ),
-                      ChoiceChip(
-                        label: const Text('Nordic Frost'),
-                        selected: settings.themeStyle == 'nordic',
-                        onSelected: (val) {
-                          if (val) settings.setThemeStyle('nordic');
-                        },
-                      ),
-                      ChoiceChip(
-                        label: const Text('Forest Matcha'),
-                        selected: settings.themeStyle == 'forest',
-                        onSelected: (val) {
-                          if (val) settings.setThemeStyle('forest');
-                        },
-                      ),
-                      ChoiceChip(
-                        label: const Text('Twilight Warmth'),
-                        selected: settings.themeStyle == 'twilight',
-                        onSelected: (val) {
-                          if (val) settings.setThemeStyle('twilight');
-                        },
-                      ),
-                      ChoiceChip(
-                        label: const Text('Ocean Breeze'),
-                        selected: settings.themeStyle == 'ocean',
-                        onSelected: (val) {
-                          if (val) settings.setThemeStyle('ocean');
-                        },
-                      ),
-                      ChoiceChip(
-                        label: const Text('Royal Lavender'),
-                        selected: settings.themeStyle == 'lavender',
-                        onSelected: (val) {
-                          if (val) settings.setThemeStyle('lavender');
-                        },
-                      ),
-                      ChoiceChip(
-                        label: const Text('Midnight Indigo'),
-                        selected: settings.themeStyle == 'midnight',
-                        onSelected: (val) {
-                          if (val) settings.setThemeStyle('midnight');
-                        },
-                      ),
-                      ChoiceChip(
-                        label: const Text('Rose Petal'),
-                        selected: settings.themeStyle == 'rose',
-                        onSelected: (val) {
-                          if (val) settings.setThemeStyle('rose');
-                        },
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  const Text('Accent Theme Color:', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 10,
-                    children: [
-                      _buildAccentCircle(context, settings, 'indigo', AppDesign.primary, 'Indigo'),
-                      _buildAccentCircle(context, settings, 'emerald', const Color(0xFF10B981), 'Emerald'),
-                      _buildAccentCircle(context, settings, 'amethyst', const Color(0xFF8B5CF6), 'Amethyst'),
-                      _buildAccentCircle(context, settings, 'amber', const Color(0xFFF59E0B), 'Amber'),
-                      _buildAccentCircle(context, settings, 'crimson', const Color(0xFFEF4444), 'Crimson'),
-                      _buildAccentCircle(context, settings, 'cyan', const Color(0xFF06B6D4), 'Cyan'),
-                      _buildAccentCircle(context, settings, 'coral', const Color(0xFFF43F5E), 'Coral'),
-                      _buildAccentCircle(context, settings, 'cobalt', const Color(0xFF2563EB), 'Cobalt'),
-                      _buildAccentCircle(context, settings, 'teal', const Color(0xFF0D9488), 'Teal'),
-                      _buildAccentCircle(context, settings, 'magenta', const Color(0xFFD946EF), 'Magenta'),
-                      _buildAccentCircle(context, settings, 'lime', const Color(0xFF65A30D), 'Lime'),
-                      _buildAccentCircle(context, settings, 'slate', const Color(0xFF475569), 'Slate'),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  const Divider(height: 1),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      const Icon(Icons.text_fields_rounded, size: 18, color: AppDesign.primary),
-                      const SizedBox(width: 6),
-                      const Expanded(
-                        child: Text(
-                          'App Font Size',
-                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: settings.activeAccentColor.withOpacity(0.12),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          '${(settings.fontScale * 100).round()}%',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w800,
-                            color: settings.activeAccentColor,
-                          ),
-                        ),
-                      ),
-                      if ((settings.fontScale - 1.0).abs() > 0.01) ...[
-                        const SizedBox(width: 6),
-                        TextButton(
-                          style: TextButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          onPressed: () => settings.resetFontScale(),
-                          child: const Text('Reset', style: TextStyle(fontSize: 11.5)),
-                        ),
-                      ],
-                    ],
-                  ),
-                  Slider(
-                    value: settings.fontScale.clamp(0.85, 1.30),
-                    min: 0.85,
-                    max: 1.30,
-                    divisions: 9,
-                    label: '${(settings.fontScale * 100).round()}%',
-                    activeColor: settings.activeAccentColor,
-                    onChanged: (v) => settings.setFontScale(v),
-                  ),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: isDark ? Colors.white.withOpacity(0.05) : const Color(0xFFF6F5FF),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: settings.activeAccentColor.withOpacity(0.20),
-                      ),
-                    ),
-                    child: const Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Preview Heading • अध्ययन पूर्वावलोकन',
-                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-                        ),
-                        SizedBox(height: 3),
-                        Text(
-                          'Adjust the slider for comfortable reading without breaking cards or layout.',
-                          style: TextStyle(fontSize: 11.5, color: Colors.grey),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Reading & Document Defaults
-          Card(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: const [
-                      Icon(Icons.menu_book_outlined, color: Colors.teal),
-                      SizedBox(width: 8),
-                      Text(
-                        'Reading Experience Defaults',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text('Default Eye-Comfort Filter:'),
-                      DropdownButton<String>(
-                        value: settings.readerFilter,
-                        items: const [
-                          DropdownMenuItem(value: 'original', child: Text('Clear Day')),
-                          DropdownMenuItem(value: 'sepia', child: Text('Warm Sepia')),
-                          DropdownMenuItem(value: 'night', child: Text('Night Vision')),
-                        ],
-                        onChanged: (v) {
-                          if (v != null) settings.setReaderFilter(v);
-                        },
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text('PDF Page Scroll Mode:'),
-                      DropdownButton<String>(
-                        value: settings.scrollDirection,
-                        items: const [
-                          DropdownMenuItem(value: 'vertical', child: Text('Continuous Vertical')),
-                          DropdownMenuItem(value: 'horizontal', child: Text('Horizontal Page Flip')),
-                        ],
-                        onChanged: (v) {
-                          if (v != null) settings.setScrollDirection(v);
-                        },
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Study Data & Tools Section
-          Card(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFF3E8FF),
-                    child: Icon(Icons.style, color: Color(0xFF9333EA)),
-                  ),
-                  title: const Text('Flashcards & Spaced Repetition', style: TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: const Text('SM-2 Algorithm memory deck'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const FlashcardsScreen()),
-                  ),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFFEF3C7),
-                    child: Icon(Icons.note_alt_outlined, color: Color(0xFFD97706)),
-                  ),
-                  title: const Text('Study Notes & Bookmarks', style: TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: const Text('Quick exam references & highlights'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const NotesScreen()),
-                  ),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFE0E7FF),
-                    child: Icon(Icons.history, color: Color(0xFF4F46E5)),
-                  ),
-                  title: const Text('Recent Study Materials', style: TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: const Text('Chronological document history'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const RecentScreen()),
-                  ),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFEFF6FF),
-                    child: Icon(Icons.pie_chart_outline, color: AppDesign.primary),
-                  ),
-                  title: const Text('Storage Usage', style: TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: const Text('View and clean offline storage'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const StorageScreen()),
-                  ),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFFEE2E2),
-                    child: Icon(Icons.delete_outline, color: Colors.red),
-                  ),
-                  title: const Text('Recycle Bin', style: TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: const Text('Soft-deleted documents'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const RecycleBinScreen()),
-                  ),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFE0F2FE),
-                    child: Icon(Icons.cloud_sync, color: Color(0xFF0284C7)),
-                  ),
-                  title: const Text('1-Click Backup & Restore', style: TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: const Text('Export/import offline SQLite data & questions'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => showDialog(
-                    context: context,
-                    builder: (_) => const BackupRestoreModal(),
-                  ),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFCCFBF1),
-                    child: Icon(Icons.table_view_rounded, color: Color(0xFF0F766E)),
-                  ),
-                  title: const Text('Master Import Data (Excel / CSV)', style: TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: const Text('Bulk import Handbook formulas, Quizzes, Flashcards, Categories & Notes together'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => showDialog(
-                    context: context,
-                    builder: (_) => const MasterExcelImportModal(),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // PDF Utilities & General Tools Suite
-          Card(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: const [
-                      Icon(Icons.build_circle_outlined, color: Colors.deepOrange),
-                      SizedBox(width: 8),
-                      Text(
-                        'PDF Utilities & Study Tools',
-                        style: TextStyle(fontSize: 13.2, fontWeight: FontWeight.bold),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Convert images to PDF, merge documents, trim or delete pages, and ask AI academic questions.',
-                    style: TextStyle(fontSize: 11.0, color: Colors.grey),
-                  ),
-                  const SizedBox(height: 12),
                   ListTile(
-                    contentPadding: EdgeInsets.zero,
                     leading: const CircleAvatar(
-                      backgroundColor: Color(0xFFFFEDD5),
-                      child: Icon(Icons.build, color: Colors.deepOrange, size: 20),
+                      backgroundColor: Color(0xFFF3E8FF),
+                      child: Icon(Icons.style, color: Color(0xFF9333EA)),
                     ),
-                    title: const Text('Open Utility Tools', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.2)),
-                    subtitle: const Text('Image to PDF • Merge • Edit • PDF to Image', style: TextStyle(fontSize: 10.0)),
-                    trailing: const Icon(Icons.arrow_forward_ios, size: 14),
-                    onTap: () {
-                      showDialog(
-                        context: context,
-                        builder: (_) => PdfToolsModal(onUpdated: () {}),
-                      );
-                    },
+                    title: const Text('Flashcards & Spaced Repetition',
+                        style: TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: const Text('SM-2 Algorithm memory deck'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const FlashcardsScreen()),
+                    ),
                   ),
-                  if (settings.isAiEnabled) ...[
-                    const Divider(height: 8),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const CircleAvatar(
-                        backgroundColor: Color(0xFFCCFBF1),
-                        child: Icon(Icons.picture_as_pdf, color: Colors.teal, size: 20),
-                      ),
-                      title: const Text('AI PDF Notes Generator', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.2)),
-                      subtitle: const Text('Draft and compile real PDF study notes', style: TextStyle(fontSize: 10.0)),
-                      trailing: const Icon(Icons.arrow_forward_ios, size: 14),
-                      onTap: () {
-                        showDialog(
-                          context: context,
-                          builder: (_) => AiNotesGeneratorModal(onGenerated: () {}),
-                        );
-                      },
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const CircleAvatar(
+                      backgroundColor: Color(0xFFFEF3C7),
+                      child: Icon(Icons.note_alt_outlined,
+                          color: Color(0xFFD97706)),
                     ),
-                    const Divider(height: 8),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: CircleAvatar(
-                        backgroundColor: settings.activeAccentColor.withOpacity(0.15),
-                        child: Text('आ', style: TextStyle(color: settings.activeAccentColor, fontWeight: FontWeight.bold, fontSize: 14)),
-                      ),
-                      title: const Text('Aarna AI Study Assistant (आर्ना)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.2)),
-                      subtitle: Text(
-                        settings.isAiEnabled && settings.activeApiKey.isNotEmpty
-                            ? 'Gemini Linked • Ask doubts, problem solving, concepts'
-                            : 'Built-in Offline Engine • Always replies',
-                        style: const TextStyle(fontSize: 10.0),
-                      ),
-                      trailing: const Icon(Icons.arrow_forward_ios, size: 14),
-                      onTap: () {
-                        showDialog(
-                          context: context,
-                          builder: (_) => const AiAssistantModal(),
-                        );
-                      },
+                    title: const Text('Study Notes & Bookmarks',
+                        style: TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: const Text('Quick exam references & highlights'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const NotesScreen()),
                     ),
-                    const Divider(height: 8),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const CircleAvatar(
-                        backgroundColor: Color(0xFFE0F2FE),
-                        child: Icon(Icons.record_voice_over_rounded, color: Color(0xFF0284C7), size: 20),
-                      ),
-                      title: const Text('Aarna Voice & Speech Settings', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.2)),
-                      subtitle: Text(
-                        'Speed: ${settings.ttsSpeechRate.toStringAsFixed(2)} • Accent: ${settings.ttsPreferredLocale.toUpperCase()}',
-                        style: const TextStyle(fontSize: 10.0),
-                      ),
-                      trailing: const Icon(Icons.arrow_forward_ios, size: 14),
-                      onTap: () => showVoiceSettingsSheet(context),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const CircleAvatar(
+                      backgroundColor: Color(0xFFE0E7FF),
+                      child: Icon(Icons.history, color: Color(0xFF4F46E5)),
                     ),
-                    const Divider(height: 8),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const CircleAvatar(
-                        backgroundColor: Color(0xFFFEF3C7),
-                        child: Icon(Icons.badge_outlined, color: Colors.amber, size: 20),
-                      ),
-                      title: const Text('My Profile & Aarna Memory ("About Me")', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.2)),
-                      subtitle: Text(
-                        '${settings.userProfile.name} • ${settings.userProfile.targetExams.firstOrNull ?? "General"} • Tap to update',
-                        style: const TextStyle(fontSize: 10.0),
-                      ),
-                      trailing: const Icon(Icons.arrow_forward_ios, size: 14),
-                      onTap: () {
-                        showDialog(
-                          context: context,
-                          builder: (_) => const AarnaProfileDialog(),
-                        );
-                      },
+                    title: const Text('Recent Study Materials',
+                        style: TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: const Text('Chronological document history'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const RecentScreen()),
                     ),
-                  ],
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const CircleAvatar(
+                      backgroundColor: Color(0xFFEFF6FF),
+                      child: Icon(Icons.pie_chart_outline,
+                          color: AppDesign.primary),
+                    ),
+                    title: const Text('Storage Usage',
+                        style: TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: const Text('View and clean offline storage'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const StorageScreen()),
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const CircleAvatar(
+                      backgroundColor: Color(0xFFFEE2E2),
+                      child: Icon(Icons.delete_outline, color: Colors.red),
+                    ),
+                    title: const Text('Recycle Bin',
+                        style: TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: const Text('Soft-deleted documents'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const RecycleBinScreen()),
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const CircleAvatar(
+                      backgroundColor: Color(0xFFE0F2FE),
+                      child: Icon(Icons.cloud_sync, color: Color(0xFF0284C7)),
+                    ),
+                    title: const Text('1-Click Backup & Restore',
+                        style: TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: const Text(
+                        'Export/import offline SQLite data & questions'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => showDialog(
+                      context: context,
+                      builder: (_) => const BackupRestoreModal(),
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const CircleAvatar(
+                      backgroundColor: Color(0xFFCCFBF1),
+                      child: Icon(Icons.table_view_rounded,
+                          color: Color(0xFF0F766E)),
+                    ),
+                    title: const Text('Master Import Data (Excel / CSV)',
+                        style: TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: const Text(
+                        'Bulk import Handbook formulas, Quizzes, Flashcards, Categories & Notes together'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => showDialog(
+                      context: context,
+                      builder: (_) => const MasterExcelImportModal(),
+                    ),
+                  ),
                 ],
               ),
             ),
-          ),
-          const SizedBox(height: 16),
+            const SizedBox(height: 16),
 
-          // Daily Quotes, GK & Goals Reminder
-          AnimatedBuilder(
-            animation: DailyBriefingService.instance,
-            builder: (context, _) {
-              final db = DailyBriefingService.instance;
-              return Card(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            // PDF Utilities & General Tools Suite
+            Card(
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16)),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: const [
+                        Icon(Icons.build_circle_outlined,
+                            color: Colors.deepOrange),
+                        SizedBox(width: 8),
+                        Text(
+                          'PDF Utilities & Study Tools',
+                          style: TextStyle(
+                              fontSize: 13.2, fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Convert images to PDF, merge documents, trim or delete pages, and ask AI academic questions.',
+                      style: TextStyle(fontSize: 11.0, color: Colors.grey),
+                    ),
+                    const SizedBox(height: 12),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const CircleAvatar(
+                        backgroundColor: Color(0xFFFFEDD5),
+                        child: Icon(Icons.build,
+                            color: Colors.deepOrange, size: 20),
+                      ),
+                      title: const Text('Open Utility Tools',
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 12.2)),
+                      subtitle: const Text(
+                          'Image to PDF • Merge • Edit • PDF to Image',
+                          style: TextStyle(fontSize: 10.0)),
+                      trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+                      onTap: () {
+                        showDialog(
+                          context: context,
+                          builder: (_) => PdfToolsModal(onUpdated: () {}),
+                        );
+                      },
+                    ),
+                    if (settings.isAiEnabled) ...[
+                      const Divider(height: 8),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const CircleAvatar(
+                          backgroundColor: Color(0xFFCCFBF1),
+                          child: Icon(Icons.picture_as_pdf,
+                              color: Colors.teal, size: 20),
+                        ),
+                        title: const Text('AI PDF Notes Generator',
+                            style: TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 12.2)),
+                        subtitle: const Text(
+                            'Draft and compile real PDF study notes',
+                            style: TextStyle(fontSize: 10.0)),
+                        trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+                        onTap: () {
+                          showDialog(
+                            context: context,
+                            builder: (_) =>
+                                AiNotesGeneratorModal(onGenerated: () {}),
+                          );
+                        },
+                      ),
+                      const Divider(height: 8),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: CircleAvatar(
+                          backgroundColor:
+                              settings.activeAccentColor.withOpacity(0.15),
+                          child: Text('आ',
+                              style: TextStyle(
+                                  color: settings.activeAccentColor,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14)),
+                        ),
+                        title: const Text('Aarna AI Study Assistant (आर्ना)',
+                            style: TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 12.2)),
+                        subtitle: Text(
+                          settings.isAiEnabled &&
+                                  settings.activeApiKey.isNotEmpty
+                              ? 'Gemini Linked • Ask doubts, problem solving, concepts'
+                              : 'Built-in Offline Engine • Always replies',
+                          style: const TextStyle(fontSize: 10.0),
+                        ),
+                        trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+                        onTap: () {
+                          showDialog(
+                            context: context,
+                            builder: (_) => const AiAssistantModal(),
+                          );
+                        },
+                      ),
+                      const Divider(height: 8),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const CircleAvatar(
+                          backgroundColor: Color(0xFFE0F2FE),
+                          child: Icon(Icons.record_voice_over_rounded,
+                              color: Color(0xFF0284C7), size: 20),
+                        ),
+                        title: const Text('Aarna Voice & Speech Settings',
+                            style: TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 12.2)),
+                        subtitle: Text(
+                          'Speed: ${settings.ttsSpeechRate.toStringAsFixed(2)} • Accent: ${settings.ttsPreferredLocale.toUpperCase()}',
+                          style: const TextStyle(fontSize: 10.0),
+                        ),
+                        trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+                        onTap: () => showVoiceSettingsSheet(context),
+                      ),
+                      const Divider(height: 8),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const CircleAvatar(
+                          backgroundColor: Color(0xFFFEF3C7),
+                          child: Icon(Icons.badge_outlined,
+                              color: Colors.amber, size: 20),
+                        ),
+                        title: const Text(
+                            'My Profile & Aarna Memory ("About Me")',
+                            style: TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 12.2)),
+                        subtitle: Text(
+                          '${settings.userProfile.name} • ${settings.userProfile.targetExams.firstOrNull ?? "General"} • Tap to update',
+                          style: const TextStyle(fontSize: 10.0),
+                        ),
+                        trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+                        onTap: () {
+                          showDialog(
+                            context: context,
+                            builder: (_) => const AarnaProfileDialog(),
+                          );
+                        },
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Daily Quotes, GK & Goals Reminder
+            AnimatedBuilder(
+              animation: DailyBriefingService.instance,
+              builder: (context, _) {
+                final db = DailyBriefingService.instance;
+                return Card(
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16)),
+                  child: Column(
+                    children: [
+                      SwitchListTile(
+                        secondary: const CircleAvatar(
+                          backgroundColor: Color(0xFFFEF3C7),
+                          child: Icon(Icons.wb_sunny_rounded,
+                              color: Color(0xFFD97706)),
+                        ),
+                        title: const Text(
+                          'Startup Quotes, GK & Daily Goals',
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 12.8),
+                        ),
+                        subtitle: Text(
+                          db.enabled
+                              ? 'Shown ${db.frequency == 'once_per_day' ? 'once a day' : 'on every app open'} • ${db.selectedTopics.length} topics'
+                              : 'Disabled on app open',
+                          style: const TextStyle(fontSize: 10.5),
+                        ),
+                        value: db.enabled,
+                        onChanged: (v) => db.setEnabled(v),
+                      ),
+                      const Divider(height: 1),
+                      SwitchListTile(
+                        dense: true,
+                        secondary: const Icon(
+                            Icons.notifications_active_rounded,
+                            color: Color(0xFF5B3DF5)),
+                        title: const Text(
+                          'Quote & GK App Notifications',
+                          style: TextStyle(
+                              fontSize: 12.2, fontWeight: FontWeight.w600),
+                        ),
+                        subtitle: Text(
+                          db.notifyQuotesEnabled
+                              ? '${db.notifyContentMode == 'quote' ? 'Quotes' : (db.notifyContentMode == 'gk' ? 'GK' : 'Quotes & GK')} • ${TimeOfDay(hour: db.notifyHour, minute: db.notifyMinute).format(context)}'
+                              : 'Tap to receive quote messages as phone notifications',
+                          style: const TextStyle(fontSize: 10.5),
+                        ),
+                        value: db.notifyQuotesEnabled,
+                        onChanged: (v) => db.setNotifyQuotesEnabled(v),
+                      ),
+                      if (db.notifyQuotesEnabled) ...[
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: [
+                                  ChoiceChip(
+                                    label: const Text('Quotes',
+                                        style: TextStyle(fontSize: 11)),
+                                    selected: db.notifyContentMode == 'quote',
+                                    onSelected: (_) =>
+                                        db.setNotifyContentMode('quote'),
+                                  ),
+                                  ChoiceChip(
+                                    label: const Text('GK',
+                                        style: TextStyle(fontSize: 11)),
+                                    selected: db.notifyContentMode == 'gk',
+                                    onSelected: (_) =>
+                                        db.setNotifyContentMode('gk'),
+                                  ),
+                                  ChoiceChip(
+                                    label: const Text('Both',
+                                        style: TextStyle(fontSize: 11)),
+                                    selected: db.notifyContentMode == 'both',
+                                    onSelected: (_) =>
+                                        db.setNotifyContentMode('both'),
+                                  ),
+                                  ActionChip(
+                                    avatar: const Icon(Icons.schedule_rounded,
+                                        size: 15),
+                                    label: Text(
+                                      TimeOfDay(
+                                              hour: db.notifyHour,
+                                              minute: db.notifyMinute)
+                                          .format(context),
+                                      style: const TextStyle(fontSize: 11),
+                                    ),
+                                    onPressed: () async {
+                                      final picked = await showTimePicker(
+                                        context: context,
+                                        initialTime: TimeOfDay(
+                                            hour: db.notifyHour,
+                                            minute: db.notifyMinute),
+                                      );
+                                      if (picked != null) {
+                                        await db.setNotifyTime(
+                                            picked.hour, picked.minute);
+                                      }
+                                    },
+                                  ),
+                                  ActionChip(
+                                    avatar: const Icon(Icons.send_rounded,
+                                        size: 15, color: Color(0xFF5B3DF5)),
+                                    label: const Text('Test Quote',
+                                        style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600)),
+                                    onPressed: () async {
+                                      await db.sendQuoteNotificationNow();
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                          const SnackBar(
+                                              content: Text(
+                                                  'Quote notification sent!')),
+                                        );
+                                      }
+                                    },
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                      const Divider(height: 1),
+                      ListTile(
+                        dense: true,
+                        leading: const Icon(Icons.tune_rounded,
+                            color: Color(0xFF5B3DF5)),
+                        title: Text(
+                          isHi
+                              ? 'कोट्स, GK और दैनिक लक्ष्य सेट करें'
+                              : 'Customize Quotes, GK & Daily Checklist',
+                          style: const TextStyle(
+                              fontSize: 12.2, fontWeight: FontWeight.w600),
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => showDailyBriefingDialog(context),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        dense: true,
+                        leading: const Icon(Icons.format_quote_rounded,
+                            color: Color(0xFF5B3DF5)),
+                        title: Text(
+                          isHi
+                              ? 'स्टार्टअप कोट्स जोड़ें / प्रबंधित करें'
+                              : 'Add & Manage Startup Quotes',
+                          style: const TextStyle(
+                              fontSize: 12.2, fontWeight: FontWeight.w600),
+                        ),
+                        subtitle: Text(
+                          isHi
+                              ? '${db.customItems.length} कस्टम कोट्स • बल्क पेस्ट, एडिट व डिलीट'
+                              : '${db.customItems.length} custom quotes • bulk import, edit & delete',
+                          style: const TextStyle(fontSize: 10.2),
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => showManageQuotesSheet(context),
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        dense: true,
+                        leading: const Icon(Icons.mic_rounded,
+                            color: Color(0xFF5B3DF5)),
+                        title: const Text('Audio Recorder & Saved Voice Memos',
+                            style: TextStyle(
+                                fontSize: 12.2, fontWeight: FontWeight.w600)),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => showAudioRecorderSheet(context),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 16),
+
+            // User Manual (Hindi & English) & Guided Tour
+            Card(
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16)),
+              child: ListTile(
+                leading: const CircleAvatar(
+                  backgroundColor: AppDesign.purpleBg,
+                  child:
+                      Icon(Icons.menu_book_rounded, color: AppDesign.primary),
+                ),
+                title: Text(
+                  l10n.menuUserManual,
+                  style: const TextStyle(
+                      fontWeight: FontWeight.bold, fontSize: 13),
+                ),
+                subtitle: Text(
+                  isHi
+                      ? '27 विषयों का हिन्दी व English ऑफ़लाइन गाइड'
+                      : '27 illustrated step-by-step offline guides (EN / HI)',
+                  style: const TextStyle(fontSize: 10.5),
+                ),
+                trailing: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppDesign.primary,
+                    foregroundColor: Colors.white,
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  ),
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const UserManualScreen()),
+                  ),
+                  child: Text(isHi ? 'खोलें' : 'Open',
+                      style: const TextStyle(fontSize: 12)),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // App Guided Tour & Walkthrough
+            Card(
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16)),
+              child: ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: settings.activeAccentColor.withOpacity(0.15),
+                  child: Icon(Icons.explore_outlined,
+                      color: settings.activeAccentColor),
+                ),
+                title: const Text('App Tour & Section Walkthrough',
+                    style:
+                        TextStyle(fontWeight: FontWeight.bold, fontSize: 12.2)),
+                subtitle: const Text(
+                    'Replay the step-by-step feature intro tour',
+                    style: TextStyle(fontSize: 10.0)),
+                trailing: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: settings.activeAccentColor,
+                    foregroundColor: Colors.white,
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  ),
+                  child:
+                      const Text('Replay Tour', style: TextStyle(fontSize: 12)),
+                  onPressed: () {
+                    showDialog(
+                      context: context,
+                      barrierDismissible: false,
+                      builder: (ctx) => AppIntroWalkthrough(
+                        onComplete: () => Navigator.pop(ctx),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Developer Credit & App Info Card
+            Card(
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16)),
+              elevation: 2,
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  gradient: LinearGradient(
+                    colors: [
+                      settings.activeAccentColor.withOpacity(0.08),
+                      settings.activeAccentColor.withOpacity(0.02),
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                ),
+                padding: const EdgeInsets.all(20),
                 child: Column(
                   children: [
-                    SwitchListTile(
-                      secondary: const CircleAvatar(
-                        backgroundColor: Color(0xFFFEF3C7),
-                        child: Icon(Icons.wb_sunny_rounded, color: Color(0xFFD97706)),
-                      ),
-                      title: const Text(
-                        'Startup Quotes, GK & Daily Goals',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.8),
-                      ),
-                      subtitle: Text(
-                        db.enabled
-                            ? 'Shown ${db.frequency == 'once_per_day' ? 'once a day' : 'on every app open'} • ${db.selectedTopics.length} topics'
-                            : 'Disabled on app open',
-                        style: const TextStyle(fontSize: 10.5),
-                      ),
-                      value: db.enabled,
-                      onChanged: (v) => db.setEnabled(v),
+                    const AppLogo(size: 62),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'SmartDesk',
+                      style:
+                          TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
                     ),
-                    const Divider(height: 1),
-                    SwitchListTile(
-                      dense: true,
-                      secondary: const Icon(Icons.notifications_active_rounded, color: Color(0xFF5B3DF5)),
-                      title: const Text(
-                        'Quote & GK App Notifications',
-                        style: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w600),
-                      ),
-                      subtitle: Text(
-                        db.notifyQuotesEnabled
-                            ? '${db.notifyContentMode == 'quote' ? 'Quotes' : (db.notifyContentMode == 'gk' ? 'GK' : 'Quotes & GK')} • ${TimeOfDay(hour: db.notifyHour, minute: db.notifyMinute).format(context)}'
-                            : 'Tap to receive quote messages as phone notifications',
-                        style: const TextStyle(fontSize: 10.5),
-                      ),
-                      value: db.notifyQuotesEnabled,
-                      onChanged: (v) => db.setNotifyQuotesEnabled(v),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Version 3.0.1 • Smart Study & Exam Workspace',
+                      style: TextStyle(fontSize: 12, color: Colors.grey),
                     ),
-                    if (db.notifyQuotesEnabled) ...[
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              children: [
-                                ChoiceChip(
-                                  label: const Text('Quotes', style: TextStyle(fontSize: 11)),
-                                  selected: db.notifyContentMode == 'quote',
-                                  onSelected: (_) => db.setNotifyContentMode('quote'),
-                                ),
-                                ChoiceChip(
-                                  label: const Text('GK', style: TextStyle(fontSize: 11)),
-                                  selected: db.notifyContentMode == 'gk',
-                                  onSelected: (_) => db.setNotifyContentMode('gk'),
-                                ),
-                                ChoiceChip(
-                                  label: const Text('Both', style: TextStyle(fontSize: 11)),
-                                  selected: db.notifyContentMode == 'both',
-                                  onSelected: (_) => db.setNotifyContentMode('both'),
-                                ),
-                                ActionChip(
-                                  avatar: const Icon(Icons.schedule_rounded, size: 15),
-                                  label: Text(
-                                    TimeOfDay(hour: db.notifyHour, minute: db.notifyMinute).format(context),
-                                    style: const TextStyle(fontSize: 11),
-                                  ),
-                                  onPressed: () async {
-                                    final picked = await showTimePicker(
-                                      context: context,
-                                      initialTime: TimeOfDay(hour: db.notifyHour, minute: db.notifyMinute),
-                                    );
-                                    if (picked != null) {
-                                      await db.setNotifyTime(picked.hour, picked.minute);
-                                    }
-                                  },
-                                ),
-                                ActionChip(
-                                  avatar: const Icon(Icons.send_rounded, size: 15, color: Color(0xFF5B3DF5)),
-                                  label: const Text('Test Quote', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
-                                  onPressed: () async {
-                                    await db.sendQuoteNotificationNow();
-                                    if (context.mounted) {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(content: Text('Quote notification sent!')),
-                                      );
-                                    }
-                                  },
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: settings.activeAccentColor.withOpacity(0.12),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                            color:
+                                settings.activeAccentColor.withOpacity(0.25)),
                       ),
-                    ],
-                    const Divider(height: 1),
-                    ListTile(
-                      dense: true,
-                      leading: const Icon(Icons.tune_rounded, color: Color(0xFF5B3DF5)),
-                      title: Text(
-                        isHi ? 'कोट्स, GK और दैनिक लक्ष्य सेट करें' : 'Customize Quotes, GK & Daily Checklist',
-                        style: const TextStyle(fontSize: 12.2, fontWeight: FontWeight.w600),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.favorite,
+                              size: 16, color: Colors.red),
+                          const SizedBox(width: 8),
+                          const Text(
+                            'Developed by Gyanchandra',
+                            style: TextStyle(
+                                fontSize: 13, fontWeight: FontWeight.bold),
+                          ),
+                        ],
                       ),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => showDailyBriefingDialog(context),
                     ),
-                    const Divider(height: 1),
-                    ListTile(
-                      dense: true,
-                      leading: const Icon(Icons.format_quote_rounded, color: Color(0xFF5B3DF5)),
-                      title: Text(
-                        isHi ? 'स्टार्टअप कोट्स जोड़ें / प्रबंधित करें' : 'Add & Manage Startup Quotes',
-                        style: const TextStyle(fontSize: 12.2, fontWeight: FontWeight.w600),
-                      ),
-                      subtitle: Text(
-                        isHi
-                            ? '${db.customItems.length} कस्टम कोट्स • बल्क पेस्ट, एडिट व डिलीट'
-                            : '${db.customItems.length} custom quotes • bulk import, edit & delete',
-                        style: const TextStyle(fontSize: 10.2),
-                      ),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => showManageQuotesSheet(context),
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      dense: true,
-                      leading: const Icon(Icons.mic_rounded, color: Color(0xFF5B3DF5)),
-                      title: const Text('Audio Recorder & Saved Voice Memos', style: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w600)),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => showAudioRecorderSheet(context),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-          const SizedBox(height: 16),
-
-          // User Manual (Hindi & English) & Guided Tour
-          Card(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            child: ListTile(
-              leading: const CircleAvatar(
-                backgroundColor: AppDesign.purpleBg,
-                child: Icon(Icons.menu_book_rounded, color: AppDesign.primary),
-              ),
-              title: Text(
-                l10n.menuUserManual,
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-              ),
-              subtitle: Text(
-                isHi ? '27 विषयों का हिन्दी व English ऑफ़लाइन गाइड' : '27 illustrated step-by-step offline guides (EN / HI)',
-                style: const TextStyle(fontSize: 10.5),
-              ),
-              trailing: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppDesign.primary,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                ),
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const UserManualScreen()),
-                ),
-                child: Text(isHi ? 'खोलें' : 'Open', style: const TextStyle(fontSize: 12)),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          // App Guided Tour & Walkthrough
-          Card(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            child: ListTile(
-              leading: CircleAvatar(
-                backgroundColor: settings.activeAccentColor.withOpacity(0.15),
-                child: Icon(Icons.explore_outlined, color: settings.activeAccentColor),
-              ),
-              title: const Text('App Tour & Section Walkthrough', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.2)),
-              subtitle: const Text('Replay the step-by-step feature intro tour', style: TextStyle(fontSize: 10.0)),
-              trailing: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: settings.activeAccentColor,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                ),
-                child: const Text('Replay Tour', style: TextStyle(fontSize: 12)),
-                onPressed: () {
-                  showDialog(
-                    context: context,
-                    barrierDismissible: false,
-                    builder: (ctx) => AppIntroWalkthrough(
-                      onComplete: () => Navigator.pop(ctx),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Developer Credit & App Info Card
-          Card(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            elevation: 2,
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                gradient: LinearGradient(
-                  colors: [
-                    settings.activeAccentColor.withOpacity(0.08),
-                    settings.activeAccentColor.withOpacity(0.02),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-              ),
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                children: [
-                  const AppLogo(size: 62),
-                  const SizedBox(height: 10),
-                  const Text(
-                    'SmartDesk',
-                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Version 3.0.1 • Smart Study & Exam Workspace',
-                    style: TextStyle(fontSize: 12, color: Colors.grey),
-                  ),
-                  const SizedBox(height: 14),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: settings.activeAccentColor.withOpacity(0.12),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: settings.activeAccentColor.withOpacity(0.25)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
+                    const SizedBox(height: 14),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      alignment: WrapAlignment.center,
                       children: [
-                        const Icon(Icons.favorite, size: 16, color: Colors.red),
-                        const SizedBox(width: 8),
-                        const Text(
-                          'Developed by Gyanchandra',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-                        ),
+                        _buildInfoBadge('Flutter 3.27'),
+                        _buildInfoBadge('100% Offline SQLite'),
+                        _buildInfoBadge('Material 3'),
+                        _buildInfoBadge('Multi-AI Agent Engine'),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 14),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    alignment: WrapAlignment.center,
-                    children: [
-                      _buildInfoBadge('Flutter 3.27'),
-                      _buildInfoBadge('100% Offline SQLite'),
-                      _buildInfoBadge('Material 3'),
-                      _buildInfoBadge('Multi-AI Agent Engine'),
-                    ],
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 24),
+            const SizedBox(height: 24),
           ],
         ),
       ),
@@ -1697,7 +1996,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }) {
     final isSelected = settings.aiProvider == providerId;
     return ChoiceChip(
-      avatar: Icon(icon, size: 16, color: isSelected ? Colors.white : settings.activeAccentColor),
+      avatar: Icon(icon,
+          size: 16,
+          color: isSelected ? Colors.white : settings.activeAccentColor),
       label: Text(label),
       selected: isSelected,
       onSelected: (val) {
@@ -1724,7 +2025,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   String _getSafeModelValue(String currentModel, String provider) {
-    final validModels = AiService.getModelsForProvider(provider).map((e) => e['id']).toList();
+    final validModels =
+        AiService.getModelsForProvider(provider).map((e) => e['id']).toList();
     if (validModels.contains(currentModel)) {
       return currentModel;
     }
@@ -1738,7 +2040,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         color: Colors.grey.withOpacity(0.12),
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Text(text, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600)),
+      child: Text(text,
+          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600)),
     );
   }
 
@@ -1762,7 +2065,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 maxLength: 4,
                 obscureText: true,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 24, letterSpacing: 10, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                    fontSize: 24,
+                    letterSpacing: 10,
+                    fontWeight: FontWeight.bold),
                 decoration: InputDecoration(
                   counterText: '',
                   errorText: error.isNotEmpty ? error : null,
@@ -1785,7 +2091,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   settings.setLockPin(true, pin);
                   Navigator.pop(ctx);
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('PIN lock enabled successfully!')),
+                    const SnackBar(
+                        content: Text('PIN lock enabled successfully!')),
                   );
                 }
               },
@@ -1797,7 +2104,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildAccentCircle(BuildContext context, SettingsProvider settings, String accentName, Color color, String label) {
+  Widget _buildAccentCircle(BuildContext context, SettingsProvider settings,
+      String accentName, Color color, String label) {
     final isSelected = settings.accentName == accentName;
     return GestureDetector(
       onTap: () => settings.setAccentName(accentName),
@@ -1823,7 +2131,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
               ],
             ),
-            child: isSelected ? const Icon(Icons.check, color: Colors.white, size: 20) : null,
+            child: isSelected
+                ? const Icon(Icons.check, color: Colors.white, size: 20)
+                : null,
           ),
           const SizedBox(height: 4),
           Text(

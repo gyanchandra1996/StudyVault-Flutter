@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:open_file/open_file.dart';
 import 'package:provider/provider.dart';
@@ -11,7 +11,7 @@ import '../services/share_service.dart';
 import '../theme/app_design.dart';
 
 class MasterExcelImportModal extends StatefulWidget {
-  const MasterExcelImportModal({Key? key}) : super(key: key);
+  const MasterExcelImportModal({super.key});
 
   @override
   State<MasterExcelImportModal> createState() => _MasterExcelImportModalState();
@@ -84,7 +84,8 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
     try {
       final file = await MasterExcelService.saveMasterTemplateFile();
       if (mounted) setState(() => _isBusy = false);
-      await ShareService.shareFile(file.path, title: 'SmartDesk Master Import Template.xlsx');
+      await ShareService.shareFile(file.path,
+          title: 'SmartDesk Master Import Template.xlsx');
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -108,7 +109,8 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
         _isBusy = false;
         _infoMessage = 'Exported all data to Excel: ${file.path}';
       });
-      await ShareService.shareFile(file.path, title: 'SmartDesk Master Data Export.xlsx');
+      await ShareService.shareFile(file.path,
+          title: 'SmartDesk Master Data Export.xlsx');
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -132,7 +134,8 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
         _isBusy = false;
         _infoMessage = 'Master CSV template saved: ${file.path}';
       });
-      await ShareService.shareFile(file.path, title: 'SmartDesk Master Import Template.csv');
+      await ShareService.shareFile(file.path,
+          title: 'SmartDesk Master Import Template.csv');
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -156,7 +159,8 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
         _isBusy = false;
         _infoMessage = 'Exported all data to Master CSV: ${file.path}';
       });
-      await ShareService.shareFile(file.path, title: 'SmartDesk Master Data Export.csv');
+      await ShareService.shareFile(file.path,
+          title: 'SmartDesk Master Data Export.csv');
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -229,7 +233,8 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
       );
 
       if (mounted) {
-        await Provider.of<StudyProvider>(context, listen: false).loadInitialData(force: true);
+        await Provider.of<StudyProvider>(context, listen: false)
+            .loadInitialData(force: true);
         setState(() {
           _commitResult = summary;
           _isBusy = false;
@@ -282,7 +287,8 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                       color: Colors.white.withOpacity(0.18),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.table_view_rounded, color: Colors.white, size: 24),
+                    child: const Icon(Icons.table_view_rounded,
+                        color: Colors.white, size: 24),
                   ),
                   const SizedBox(width: 12),
                   const Expanded(
@@ -291,7 +297,10 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                       children: [
                         Text(
                           'Master Excel & CSV Import',
-                          style: TextStyle(color: Colors.white, fontSize: 16.5, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 16.5,
+                              fontWeight: FontWeight.bold),
                         ),
                         Text(
                           'Import Handbook, Quizzes, Flashcards, Categories & Notes from .csv or .xlsx',
@@ -322,11 +331,13 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                         decoration: BoxDecoration(
                           color: Colors.orange.withOpacity(0.12),
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: Colors.orange.withOpacity(0.35)),
+                          border: Border.all(
+                              color: Colors.orange.withOpacity(0.35)),
                         ),
                         child: const Row(
                           children: [
-                            Icon(Icons.lock_outline, size: 18, color: Colors.orange),
+                            Icon(Icons.lock_outline,
+                                size: 18, color: Colors.orange),
                             SizedBox(width: 8),
                             Expanded(
                               child: Text(
@@ -341,7 +352,10 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                     // Step 1: Template & Export Buttons
                     const Text(
                       '1. MASTER TEMPLATE & EXPORT (.csv / .xlsx)',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey),
+                      style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.grey),
                     ),
                     const SizedBox(height: 8),
                     Wrap(
@@ -349,28 +363,38 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                       runSpacing: 8,
                       children: [
                         OutlinedButton.icon(
-                          icon: const Icon(Icons.table_chart_outlined, size: 16, color: Colors.teal),
-                          label: const Text('Sample Master .csv', style: TextStyle(fontSize: 12)),
+                          icon: const Icon(Icons.table_chart_outlined,
+                              size: 16, color: Colors.teal),
+                          label: const Text('Sample Master .csv',
+                              style: TextStyle(fontSize: 12)),
                           onPressed: _isBusy ? null : _downloadCsvTemplate,
                         ),
                         OutlinedButton.icon(
-                          icon: const Icon(Icons.upload_file_rounded, size: 16, color: Colors.green),
-                          label: const Text('Export Data (.csv)', style: TextStyle(fontSize: 12)),
+                          icon: const Icon(Icons.upload_file_rounded,
+                              size: 16, color: Colors.green),
+                          label: const Text('Export Data (.csv)',
+                              style: TextStyle(fontSize: 12)),
                           onPressed: _isBusy ? null : _exportCurrentToCsv,
                         ),
                         OutlinedButton.icon(
-                          icon: const Icon(Icons.download_rounded, size: 16, color: Colors.teal),
-                          label: const Text('Open Sample .xlsx', style: TextStyle(fontSize: 12)),
+                          icon: const Icon(Icons.download_rounded,
+                              size: 16, color: Colors.teal),
+                          label: const Text('Open Sample .xlsx',
+                              style: TextStyle(fontSize: 12)),
                           onPressed: _isBusy ? null : _downloadTemplate,
                         ),
                         OutlinedButton.icon(
-                          icon: const Icon(Icons.share_outlined, size: 16, color: AppDesign.primary),
-                          label: const Text('Share .xlsx', style: TextStyle(fontSize: 12)),
+                          icon: const Icon(Icons.share_outlined,
+                              size: 16, color: AppDesign.primary),
+                          label: const Text('Share .xlsx',
+                              style: TextStyle(fontSize: 12)),
                           onPressed: _isBusy ? null : _shareTemplate,
                         ),
                         OutlinedButton.icon(
-                          icon: const Icon(Icons.upload_rounded, size: 16, color: primaryBlue),
-                          label: const Text('Export Data (.xlsx)', style: TextStyle(fontSize: 12)),
+                          icon: const Icon(Icons.upload_rounded,
+                              size: 16, color: primaryBlue),
+                          label: const Text('Export Data (.xlsx)',
+                              style: TextStyle(fontSize: 12)),
                           onPressed: _isBusy ? null : _exportCurrentToExcel,
                         ),
                       ],
@@ -381,9 +405,12 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF0FDF4),
+                        color: isDark
+                            ? const Color(0xFF1E293B)
+                            : const Color(0xFFF0FDF4),
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.teal.withOpacity(0.25)),
+                        border:
+                            Border.all(color: Colors.teal.withOpacity(0.25)),
                       ),
                       child: const Text(
                         'Supported formats:\n'
@@ -398,21 +425,26 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                     // Target Exam Dropdown
                     if (study.exams.isNotEmpty) ...[
                       DropdownButtonFormField<int?>(
-                        value: study.exams.any((e) => e.id == _selectedExamId) ? _selectedExamId : null,
+                        value: study.exams.any((e) => e.id == _selectedExamId)
+                            ? _selectedExamId
+                            : null,
                         decoration: const InputDecoration(
-                          labelText: 'Link Imported Quizzes & Categories to Exam',
+                          labelText:
+                              'Link Imported Quizzes & Categories to Exam',
                           border: OutlineInputBorder(),
                           isDense: true,
                         ),
                         items: [
-                          const DropdownMenuItem<int?>(value: null, child: Text('All / General Exams')),
+                          const DropdownMenuItem<int?>(
+                              value: null, child: Text('All / General Exams')),
                           ...study.exams.map((e) => DropdownMenuItem<int?>(
                                 value: e.id,
                                 child: Text(e.title),
                               )),
                         ],
                         onChanged: (v) async {
-                          final cats = await CategoryRepo().getCategoriesFlatByExam(v);
+                          final cats =
+                              await CategoryRepo().getCategoriesFlatByExam(v);
                           if (!mounted) return;
                           setState(() {
                             _selectedExamId = v;
@@ -431,13 +463,15 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF0D9488),
                           foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12)),
                         ),
                         icon: _isBusy
                             ? const SizedBox(
                                 width: 18,
                                 height: 18,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2, color: Colors.white),
                               )
                             : const Icon(Icons.file_open_outlined),
                         label: Text(
@@ -458,13 +492,18 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                         decoration: BoxDecoration(
                           color: Colors.red.withOpacity(0.1),
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: Colors.red.withOpacity(0.35)),
+                          border:
+                              Border.all(color: Colors.red.withOpacity(0.35)),
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.error_outline, color: Colors.red, size: 18),
+                            const Icon(Icons.error_outline,
+                                color: Colors.red, size: 18),
                             const SizedBox(width: 8),
-                            Expanded(child: Text(_errorMessage!, style: const TextStyle(fontSize: 12, color: Colors.red))),
+                            Expanded(
+                                child: Text(_errorMessage!,
+                                    style: const TextStyle(
+                                        fontSize: 12, color: Colors.red))),
                           ],
                         ),
                       ),
@@ -477,13 +516,18 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                         decoration: BoxDecoration(
                           color: Colors.green.withOpacity(0.1),
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: Colors.green.withOpacity(0.35)),
+                          border:
+                              Border.all(color: Colors.green.withOpacity(0.35)),
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.check_circle_outline, color: Colors.green, size: 18),
+                            const Icon(Icons.check_circle_outline,
+                                color: Colors.green, size: 18),
                             const SizedBox(width: 8),
-                            Expanded(child: Text(_infoMessage!, style: const TextStyle(fontSize: 12, color: Colors.green))),
+                            Expanded(
+                                child: Text(_infoMessage!,
+                                    style: const TextStyle(
+                                        fontSize: 12, color: Colors.green))),
                           ],
                         ),
                       ),
@@ -494,7 +538,10 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                       const SizedBox(height: 16),
                       Text(
                         'DETECTED SHEETS: ${parsed.detectedSheetNames.join(", ")}',
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey),
+                        style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.grey),
                       ),
                       const SizedBox(height: 8),
                       Card(
@@ -511,7 +558,8 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                               title: 'Handbook Formulas & Notes',
                               count: parsed.handbookItems.length,
                               value: _importHandbook,
-                              onChanged: (v) => setState(() => _importHandbook = v),
+                              onChanged: (v) =>
+                                  setState(() => _importHandbook = v),
                             ),
                             const Divider(height: 1),
                             _buildImportToggle(
@@ -520,7 +568,8 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                               title: 'Quiz Questions (MCQs)',
                               count: parsed.quizItems.length,
                               value: _importQuizzes,
-                              onChanged: (v) => setState(() => _importQuizzes = v),
+                              onChanged: (v) =>
+                                  setState(() => _importQuizzes = v),
                             ),
                             const Divider(height: 1),
                             _buildImportToggle(
@@ -529,7 +578,8 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                               title: 'Flashcards',
                               count: parsed.flashcardItems.length,
                               value: _importFlashcards,
-                              onChanged: (v) => setState(() => _importFlashcards = v),
+                              onChanged: (v) =>
+                                  setState(() => _importFlashcards = v),
                             ),
                             const Divider(height: 1),
                             _buildImportToggle(
@@ -538,7 +588,8 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                               title: 'Categories & Subfolders',
                               count: parsed.categoryItems.length,
                               value: _importCategories,
-                              onChanged: (v) => setState(() => _importCategories = v),
+                              onChanged: (v) =>
+                                  setState(() => _importCategories = v),
                             ),
                             const Divider(height: 1),
                             _buildImportToggle(
@@ -547,54 +598,66 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                               title: 'Study Notes',
                               count: parsed.noteItems.length,
                               value: _importNotes,
-                              onChanged: (v) => setState(() => _importNotes = v),
+                              onChanged: (v) =>
+                                  setState(() => _importNotes = v),
                             ),
                           ],
                         ),
                       ),
-
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('Skip Duplicate Records', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
-                        subtitle: const Text('Avoid importing questions, formulas, or cards that already exist', style: TextStyle(fontSize: 11)),
+                        title: const Text('Skip Duplicate Records',
+                            style: TextStyle(
+                                fontSize: 13.5, fontWeight: FontWeight.w600)),
+                        subtitle: const Text(
+                            'Avoid importing questions, formulas, or cards that already exist',
+                            style: TextStyle(fontSize: 11)),
                         value: _skipDuplicates,
                         activeColor: Colors.teal,
                         onChanged: (v) => setState(() => _skipDuplicates = v),
                       ),
-
                       if (_importQuizzes && parsed.quizItems.isNotEmpty) ...[
                         Builder(
                           builder: (_) {
                             final missingCatCount = parsed.quizItems
-                                .where((q) => q.category.trim().isEmpty && q.subcategory.trim().isEmpty)
+                                .where((q) =>
+                                    q.category.trim().isEmpty &&
+                                    q.subcategory.trim().isEmpty)
                                 .length;
                             final existingNames = _availableCategories
                                 .map((c) => c.title.trim().toLowerCase())
                                 .toSet();
                             final detectedQuizCats = parsed.quizItems
                                 .map((q) {
-                                  final segs = MasterExcelService.splitCategorySegments(q.category, q.subcategory);
+                                  final segs =
+                                      MasterExcelService.splitCategorySegments(
+                                          q.category, q.subcategory);
                                   return segs.join(' › ');
                                 })
                                 .where((s) => s.isNotEmpty)
                                 .toSet()
                                 .toList();
-                            final catHierarchyRows = <({String path, bool exists})>[];
+                            final catHierarchyRows =
+                                <({String path, bool exists})>[];
                             final seenPaths = <String>{};
                             for (final c in parsed.categoryItems) {
-                              final segs = MasterExcelService.splitCategorySegments(c.category, c.subcategory);
+                              final segs =
+                                  MasterExcelService.splitCategorySegments(
+                                      c.category, c.subcategory);
                               if (segs.isEmpty) continue;
                               final path = segs.join(' › ');
                               if (seenPaths.add(path.toLowerCase())) {
                                 catHierarchyRows.add((
                                   path: path,
-                                  exists: existingNames.contains(segs.last.toLowerCase()),
+                                  exists: existingNames
+                                      .contains(segs.last.toLowerCase()),
                                 ));
                               }
                             }
                             for (final path in detectedQuizCats) {
                               if (seenPaths.add(path.toLowerCase())) {
-                                final lastSeg = path.split(' › ').last.trim().toLowerCase();
+                                final lastSeg =
+                                    path.split(' › ').last.trim().toLowerCase();
                                 catHierarchyRows.add((
                                   path: path,
                                   exists: existingNames.contains(lastSeg),
@@ -608,20 +671,26 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                                 if (catHierarchyRows.isNotEmpty) ...[
                                   const Text(
                                     'Category Hierarchy Preview (Existing vs New):',
-                                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppDesign.primary),
+                                    style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppDesign.primary),
                                   ),
                                   const SizedBox(height: 6),
                                   Wrap(
                                     spacing: 6,
                                     runSpacing: 6,
-                                    children: catHierarchyRows.take(12).map((row) {
+                                    children:
+                                        catHierarchyRows.take(12).map((row) {
                                       return Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 8, vertical: 4),
                                         decoration: BoxDecoration(
                                           color: row.exists
                                               ? Colors.green.withOpacity(0.1)
                                               : Colors.blue.withOpacity(0.1),
-                                          borderRadius: BorderRadius.circular(8),
+                                          borderRadius:
+                                              BorderRadius.circular(8),
                                           border: Border.all(
                                             color: row.exists
                                                 ? Colors.green.withOpacity(0.35)
@@ -633,7 +702,9 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                                           style: TextStyle(
                                             fontSize: 10.5,
                                             fontWeight: FontWeight.w600,
-                                            color: row.exists ? Colors.green.shade800 : Colors.blue.shade800,
+                                            color: row.exists
+                                                ? Colors.green.shade800
+                                                : Colors.blue.shade800,
                                           ),
                                         ),
                                       );
@@ -648,26 +719,37 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                                   decoration: BoxDecoration(
                                     color: AppDesign.primary.withOpacity(0.04),
                                     borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(color: AppDesign.primary.withOpacity(0.15)),
+                                    border: Border.all(
+                                        color: AppDesign.primary
+                                            .withOpacity(0.15)),
                                   ),
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         'Sample Questions Preview (${parsed.quizItems.length} total):',
-                                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                                        style: const TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.bold),
                                       ),
                                       const SizedBox(height: 4),
                                       ...parsed.quizItems.take(3).map((q) {
-                                        final segs = MasterExcelService.splitCategorySegments(q.category, q.subcategory);
-                                        final catLabel = segs.isNotEmpty ? segs.join(' › ') : 'Uncategorized';
+                                        final segs = MasterExcelService
+                                            .splitCategorySegments(
+                                                q.category, q.subcategory);
+                                        final catLabel = segs.isNotEmpty
+                                            ? segs.join(' › ')
+                                            : 'Uncategorized';
                                         return Padding(
-                                          padding: const EdgeInsets.only(bottom: 3),
+                                          padding:
+                                              const EdgeInsets.only(bottom: 3),
                                           child: Text(
                                             '• [$catLabel] ${q.questionText}',
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(fontSize: 11),
+                                            style:
+                                                const TextStyle(fontSize: 11),
                                           ),
                                         );
                                       }),
@@ -681,47 +763,66 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                                     decoration: BoxDecoration(
                                       color: Colors.orange.withOpacity(0.1),
                                       borderRadius: BorderRadius.circular(10),
-                                      border: Border.all(color: Colors.orange.withOpacity(0.35)),
+                                      border: Border.all(
+                                          color:
+                                              Colors.orange.withOpacity(0.35)),
                                     ),
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
                                         Text(
                                           '⚠️ $missingCatCount quiz row(s) have no Category in the Excel file.',
-                                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.deepOrange),
+                                          style: const TextStyle(
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.deepOrange),
                                         ),
                                         const SizedBox(height: 6),
                                         DropdownButtonFormField<String?>(
-                                          value: _availableCategories.any((c) => c.title == _fallbackCategory)
+                                          value: _availableCategories.any((c) =>
+                                                  c.title == _fallbackCategory)
                                               ? _fallbackCategory
                                               : null,
                                           isDense: true,
                                           decoration: const InputDecoration(
-                                            labelText: 'Action for uncategorized quiz rows',
+                                            labelText:
+                                                'Action for uncategorized quiz rows',
                                             border: OutlineInputBorder(),
                                             isDense: true,
                                           ),
                                           items: () {
                                             final seenTitles = <String>{};
                                             final uniqueCats = <Category>[];
-                                            for (final c in _availableCategories) {
-                                              if (seenTitles.add(c.title)) uniqueCats.add(c);
+                                            for (final c
+                                                in _availableCategories) {
+                                              if (seenTitles.add(c.title)) {
+                                                uniqueCats.add(c);
+                                              }
                                             }
                                             return [
                                               const DropdownMenuItem<String?>(
                                                 value: null,
-                                                child: Text('Skip uncategorized rows (Recommended)', style: TextStyle(fontSize: 12)),
+                                                child: Text(
+                                                    'Skip uncategorized rows (Recommended)',
+                                                    style: TextStyle(
+                                                        fontSize: 12)),
                                               ),
-                                              ...uniqueCats.map((c) => DropdownMenuItem<String?>(
+                                              ...uniqueCats.map((c) =>
+                                                  DropdownMenuItem<String?>(
                                                     value: c.title,
                                                     child: Text(
-                                                      c.parentId != null ? '↳ ${c.title}' : c.title,
-                                                      style: const TextStyle(fontSize: 12),
+                                                      c.parentId != null
+                                                          ? '↳ ${c.title}'
+                                                          : c.title,
+                                                      style: const TextStyle(
+                                                          fontSize: 12),
                                                     ),
                                                   )),
                                             ];
                                           }(),
-                                          onChanged: (val) => setState(() => _fallbackCategory = val),
+                                          onChanged: (val) => setState(
+                                              () => _fallbackCategory = val),
                                         ),
                                       ],
                                     ),
@@ -732,17 +833,15 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                           },
                         ),
                       ],
-
                       if (parsed.warnings.isNotEmpty) ...[
                         const SizedBox(height: 4),
                         Text(
                           'Notes/Warnings (${parsed.warnings.length}): ${parsed.warnings.take(3).join(" • ")}',
-                          style: const TextStyle(fontSize: 11, color: Colors.orange),
+                          style: const TextStyle(
+                              fontSize: 11, color: Colors.orange),
                         ),
                       ],
-
                       const SizedBox(height: 12),
-
                       SizedBox(
                         width: double.infinity,
                         height: 46,
@@ -750,11 +849,15 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                           style: ElevatedButton.styleFrom(
                             backgroundColor: primaryBlue,
                             foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12)),
                           ),
                           icon: const Icon(Icons.cloud_done_outlined),
-                          label: const Text('Import All Selected Data', style: TextStyle(fontWeight: FontWeight.bold)),
-                          onPressed: _isBusy || parsed.totalCount == 0 ? null : _commitImport,
+                          label: const Text('Import All Selected Data',
+                              style: TextStyle(fontWeight: FontWeight.bold)),
+                          onPressed: _isBusy || parsed.totalCount == 0
+                              ? null
+                              : _commitImport,
                         ),
                       ),
                     ],
@@ -767,7 +870,8 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                         decoration: BoxDecoration(
                           color: Colors.green.withOpacity(0.08),
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.green.withOpacity(0.35)),
+                          border:
+                              Border.all(color: Colors.green.withOpacity(0.35)),
                         ),
                         child: Text(
                           'Import Summary:\n'
@@ -778,7 +882,10 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                           '• Notes Added: ${_commitResult!.notesAdded}\n'
                           '• Duplicates Skipped: ${_commitResult!.skippedDuplicates}'
                           '${_commitResult!.uncategorizedSkipped > 0 ? '\n• Skipped (Missing Category): ${_commitResult!.uncategorizedSkipped}' : ''}',
-                          style: const TextStyle(fontSize: 12, height: 1.45, fontWeight: FontWeight.w500),
+                          style: const TextStyle(
+                              fontSize: 12,
+                              height: 1.45,
+                              fontWeight: FontWeight.w500),
                         ),
                       ),
                     ],
@@ -807,8 +914,10 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
         backgroundColor: color.withOpacity(0.12),
         child: Icon(icon, size: 16, color: color),
       ),
-      title: Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-      subtitle: Text('$count items detected', style: const TextStyle(fontSize: 11)),
+      title: Text(title,
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+      subtitle:
+          Text('$count items detected', style: const TextStyle(fontSize: 11)),
       value: count > 0 && value,
       activeColor: Colors.teal,
       onChanged: count > 0 ? (v) => onChanged(v ?? false) : null,

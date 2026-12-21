@@ -128,7 +128,11 @@ class MasterExcelCommitResult {
   });
 
   int get totalAdded =>
-      categoriesCreated + handbookAdded + quizzesAdded + flashcardsAdded + notesAdded;
+      categoriesCreated +
+      handbookAdded +
+      quizzesAdded +
+      flashcardsAdded +
+      notesAdded;
 }
 
 /// Pure-Dart zero-dependency `.xlsx` & `.csv` workbook reader/writer and
@@ -185,7 +189,17 @@ class MasterExcelService {
         ],
       ],
       'Quiz': [
-        ['Question', 'Option A', 'Option B', 'Option C', 'Option D', 'Correct Option', 'Explanation', 'Category', 'Subcategory'],
+        [
+          'Question',
+          'Option A',
+          'Option B',
+          'Option C',
+          'Option D',
+          'Correct Option',
+          'Explanation',
+          'Category',
+          'Subcategory'
+        ],
         [
           'Which data structure follows LIFO (Last In, First Out)?',
           'Queue',
@@ -211,17 +225,36 @@ class MasterExcelService {
       ],
       'Flashcards': [
         ['Question', 'Answer', 'Category'],
-        ['SI vs CI 2-Year Difference Formula', 'D₂ = P × (R / 100)²', 'Math Formulas'],
-        ['pH range of human blood', '7.35 to 7.45 (slightly basic)', 'General Science'],
+        [
+          'SI vs CI 2-Year Difference Formula',
+          'D₂ = P × (R / 100)²',
+          'Math Formulas'
+        ],
+        [
+          'pH range of human blood',
+          '7.35 to 7.45 (slightly basic)',
+          'General Science'
+        ],
       ],
       'Categories': [
         ['Category', 'Subcategory', 'Description'],
-        ['Computer Science', 'Data Structures', 'Stacks, Queues, Trees & Graphs'],
-        ['General Studies', 'Indian Polity', 'Constitution, Parliament & Judiciary'],
+        [
+          'Computer Science',
+          'Data Structures',
+          'Stacks, Queues, Trees & Graphs'
+        ],
+        [
+          'General Studies',
+          'Indian Polity',
+          'Constitution, Parliament & Judiciary'
+        ],
       ],
       'Notes': [
         ['Title / Topic', 'Note Content'],
-        ['Revision Checklist', 'Revise weak formulas daily for 20 minutes and attempt 15 mixed MCQs.'],
+        [
+          'Revision Checklist',
+          'Revise weak formulas daily for 20 minutes and attempt 15 mixed MCQs.'
+        ],
       ],
     };
     return encodeXlsxSheets(sheets);
@@ -263,7 +296,10 @@ class MasterExcelService {
     final noteRepo = NoteRepo();
 
     final allCats = await catRepo.getAllCategories();
-    final catById = {for (final c in allCats) if (c.id != null) c.id!: c};
+    final catById = {
+      for (final c in allCats)
+        if (c.id != null) c.id!: c
+    };
     final questions = await quizRepo.getAllQuestions();
     final flashcards = await fcRepo.getAllFlashcards();
     final notes = await noteRepo.getAllNotes();
@@ -293,7 +329,17 @@ class MasterExcelService {
     }
 
     final quizRows = <List<String>>[
-      ['Question', 'Option A', 'Option B', 'Option C', 'Option D', 'Correct Option', 'Explanation', 'Category', 'Subcategory'],
+      [
+        'Question',
+        'Option A',
+        'Option B',
+        'Option C',
+        'Option D',
+        'Correct Option',
+        'Explanation',
+        'Category',
+        'Subcategory'
+      ],
     ];
     const letters = ['A', 'B', 'C', 'D'];
     for (final q in questions) {
@@ -336,7 +382,8 @@ class MasterExcelService {
           catRows.add([c.title, '', c.description]);
           exportedIds.add(c.id!);
           addedInPass = true;
-        } else if (exportedIds.contains(c.parentId) && catById.containsKey(c.parentId)) {
+        } else if (exportedIds.contains(c.parentId) &&
+            catById.containsKey(c.parentId)) {
           final pair = _exportCategoryPair(c, catById);
           catRows.add([pair.category, pair.subcategory, c.description]);
           exportedIds.add(c.id!);
@@ -364,7 +411,10 @@ class MasterExcelService {
   }
 
   static String _csvEscape(String value) {
-    if (value.contains(',') || value.contains('"') || value.contains('\n') || value.contains('\r')) {
+    if (value.contains(',') ||
+        value.contains('"') ||
+        value.contains('\n') ||
+        value.contains('\r')) {
       return '"${value.replaceAll('"', '""')}"';
     }
     return value;
@@ -474,7 +524,10 @@ class MasterExcelService {
     final noteRepo = NoteRepo();
 
     final allCats = await catRepo.getAllCategories();
-    final catById = {for (final c in allCats) if (c.id != null) c.id!: c};
+    final catById = {
+      for (final c in allCats)
+        if (c.id != null) c.id!: c
+    };
     final questions = await quizRepo.getAllQuestions();
     final flashcards = await fcRepo.getAllFlashcards();
     final notes = await noteRepo.getAllNotes();
@@ -503,12 +556,37 @@ class MasterExcelService {
       for (final c in allCats) {
         if (c.id == null || exportedIds.contains(c.id)) continue;
         if (c.parentId == null) {
-          rows.add(['Category', c.title, '', '', c.description, '', '', '', '', '', '']);
+          rows.add([
+            'Category',
+            c.title,
+            '',
+            '',
+            c.description,
+            '',
+            '',
+            '',
+            '',
+            '',
+            ''
+          ]);
           exportedIds.add(c.id!);
           added = true;
-        } else if (exportedIds.contains(c.parentId) && catById.containsKey(c.parentId)) {
+        } else if (exportedIds.contains(c.parentId) &&
+            catById.containsKey(c.parentId)) {
           final pair = _exportCategoryPair(c, catById);
-          rows.add(['Category', pair.category, pair.subcategory, '', c.description, '', '', '', '', '', '']);
+          rows.add([
+            'Category',
+            pair.category,
+            pair.subcategory,
+            '',
+            c.description,
+            '',
+            '',
+            '',
+            '',
+            '',
+            ''
+          ]);
           exportedIds.add(c.id!);
           added = true;
         }
@@ -572,12 +650,36 @@ class MasterExcelService {
 
     // Flashcards
     for (final f in flashcards) {
-      rows.add(['Flashcard', f.category, '', f.question, f.answer, '', '', '', '', '', '']);
+      rows.add([
+        'Flashcard',
+        f.category,
+        '',
+        f.question,
+        f.answer,
+        '',
+        '',
+        '',
+        '',
+        '',
+        ''
+      ]);
     }
 
     // Notes
     for (final n in notes) {
-      rows.add(['Note', 'General', '', n.pdfTitle ?? '', n.noteText, '', '', '', '', '', '']);
+      rows.add([
+        'Note',
+        'General',
+        '',
+        n.pdfTitle ?? '',
+        n.noteText,
+        '',
+        '',
+        '',
+        '',
+        '',
+        ''
+      ]);
     }
 
     final dir = await getApplicationDocumentsDirectory();
@@ -594,9 +696,12 @@ class MasterExcelService {
     }
     final lower = filePath.toLowerCase();
     if (lower.endsWith('.xls')) {
-      throw Exception('Legacy binary .xls is not supported. Please save as .xlsx (Excel Workbook) or .csv.');
+      throw Exception(
+          'Legacy binary .xls is not supported. Please save as .xlsx (Excel Workbook) or .csv.');
     }
-    if (lower.endsWith('.csv') || lower.endsWith('.tsv') || lower.endsWith('.txt')) {
+    if (lower.endsWith('.csv') ||
+        lower.endsWith('.tsv') ||
+        lower.endsWith('.txt')) {
       final bytes = await file.readAsBytes();
       final text = utf8.decode(bytes, allowMalformed: true);
       return parseCsvContent(text);
@@ -619,7 +724,9 @@ class MasterExcelService {
       final nonEmpty = row.where((c) => c.trim().isNotEmpty).toList();
       if (nonEmpty.length == 1) {
         final marker = nonEmpty.first.trim();
-        final match = RegExp(r'^(?:#+|---+|===+)\s*([A-Za-z0-9 &_-]+?)\s*(?:---+|===+)?$').firstMatch(marker);
+        final match =
+            RegExp(r'^(?:#+|---+|===+)\s*([A-Za-z0-9 &_-]+?)\s*(?:---+|===+)?$')
+                .firstMatch(marker);
         if (match != null) {
           currentSection = match.group(1)!.trim();
           sections.putIfAbsent(currentSection, () => []);
@@ -652,7 +759,8 @@ class MasterExcelService {
     final sharedStrings = <String>[];
     final sstBytes = _findZipEntry(entries, 'xl/sharedStrings.xml');
     if (sstBytes != null) {
-      sharedStrings.addAll(_parseSharedStrings(utf8.decode(sstBytes, allowMalformed: true)));
+      sharedStrings.addAll(
+          _parseSharedStrings(utf8.decode(sstBytes, allowMalformed: true)));
     }
 
     // 2. Map sheet names to worksheet XML paths
@@ -674,7 +782,8 @@ class MasterExcelService {
 
   // ==================== SHEET CLASSIFICATION ====================
 
-  static MasterExcelParseResult classifySheets(Map<String, List<List<String>>> sheets) {
+  static MasterExcelParseResult classifySheets(
+      Map<String, List<List<String>>> sheets) {
     final handbook = <ExcelHandbookEntry>[];
     final quizzes = <ExcelQuizEntry>[];
     final flashcards = <ExcelFlashcardEntry>[];
@@ -693,21 +802,38 @@ class MasterExcelService {
       // Locate header row within top 10 rows (supports banner/title rows above headers)
       int headerIdx = 0;
       const headerHints = [
-        'question', 'option a', 'opt a', 'option_a', 'formula', 'title',
-        'category', 'subcategory', 'record type', 'data type', 'type',
-        'answer', 'note content', 'description',
+        'question',
+        'option a',
+        'opt a',
+        'option_a',
+        'formula',
+        'title',
+        'category',
+        'subcategory',
+        'record type',
+        'data type',
+        'type',
+        'answer',
+        'note content',
+        'description',
       ];
       for (int i = 0; i < rows.length && i < 10; i++) {
         final candidate = rows[i].map((h) => h.trim().toLowerCase()).toList();
-        final score = candidate.where((c) => headerHints.any((hint) => c == hint || c.contains(hint))).length;
+        final score = candidate
+            .where(
+                (c) => headerHints.any((hint) => c == hint || c.contains(hint)))
+            .length;
         if (score >= 2) {
           headerIdx = i;
           break;
         }
       }
 
-      final header = rows[headerIdx].map((h) => h.trim().toLowerCase()).toList();
-      final dataRows = rows.length > headerIdx + 1 ? rows.sublist(headerIdx + 1) : const <List<String>>[];
+      final header =
+          rows[headerIdx].map((h) => h.trim().toLowerCase()).toList();
+      final dataRows = rows.length > headerIdx + 1
+          ? rows.sublist(headerIdx + 1)
+          : const <List<String>>[];
 
       int findCol(
         List<String> candidates, {
@@ -756,9 +882,11 @@ class MasterExcelService {
           ['category', 'subject', 'tab', 'section'],
           excludeSubstrings: ['sub'],
         );
-        final subCol = findCol(['subcategory', 'sub_category', 'sub category', 'topic']);
+        final subCol =
+            findCol(['subcategory', 'sub_category', 'sub category', 'topic']);
         final titleCol = findCol(['title', 'question', 'name', 'term']);
-        final contentCol = findCol(['formula', 'description', 'desc', 'answer', 'content', 'note']);
+        final contentCol = findCol(
+            ['formula', 'description', 'desc', 'answer', 'content', 'note']);
         final optACol = findCol(['option a', 'opt a', 'option_a']);
         final optBCol = findCol(['option b', 'opt b', 'option_b']);
         final optCCol = findCol(['option c', 'opt c', 'option_c']);
@@ -771,14 +899,21 @@ class MasterExcelService {
           final kind = cellAt(r, typeCol).toLowerCase();
           if (kind.isEmpty) continue;
 
-          if (kind.contains('handbook') || kind.contains('formula') || kind.contains('revision')) {
-            final tab = cellAt(r, catCol).isNotEmpty ? cellAt(r, catCol) : 'General Formulas';
+          if (kind.contains('handbook') ||
+              kind.contains('formula') ||
+              kind.contains('revision')) {
+            final tab = cellAt(r, catCol).isNotEmpty
+                ? cellAt(r, catCol)
+                : 'General Formulas';
             final title = cellAt(r, titleCol);
             final desc = cellAt(r, contentCol);
             if (title.isNotEmpty && desc.isNotEmpty) {
-              handbook.add(ExcelHandbookEntry(tabName: tab, title: title, description: desc));
+              handbook.add(ExcelHandbookEntry(
+                  tabName: tab, title: title, description: desc));
             }
-          } else if (kind.contains('quiz') || kind.contains('mcq') || kind.contains('question')) {
+          } else if (kind.contains('quiz') ||
+              kind.contains('mcq') ||
+              kind.contains('question')) {
             final q = cellAt(r, titleCol);
             final oA = cellAt(r, optACol != -1 ? optACol : contentCol);
             final oB = cellAt(r, optBCol);
@@ -790,7 +925,8 @@ class MasterExcelService {
               final effectiveCat = rawCat.isNotEmpty ? rawCat : rawSub;
               final effectiveSub = rawCat.isNotEmpty ? rawSub : '';
               if (effectiveCat.isEmpty) {
-                warnings.add('$sheetName row ${rIdx + 2}: Missing category for question "$q".');
+                warnings.add(
+                    '$sheetName row ${rIdx + 2}: Missing category for question "$q".');
               }
               quizzes.add(ExcelQuizEntry(
                 questionText: q,
@@ -798,13 +934,15 @@ class MasterExcelService {
                 optionB: oB,
                 optionC: oC,
                 optionD: oD,
-                correctOptionIndex: _parseCorrectIndex(cellAt(r, ansCol), [oA, oB, oC, oD]),
+                correctOptionIndex:
+                    _parseCorrectIndex(cellAt(r, ansCol), [oA, oB, oC, oD]),
                 explanation: cellAt(r, expCol),
                 category: effectiveCat,
                 subcategory: effectiveSub,
               ));
             } else {
-              warnings.add('$sheetName row ${rIdx + 2}: Skipped incomplete Quiz row.');
+              warnings.add(
+                  '$sheetName row ${rIdx + 2}: Skipped incomplete Quiz row.');
             }
           } else if (kind.contains('flash') || kind.contains('card')) {
             final q = cellAt(r, titleCol);
@@ -813,19 +951,28 @@ class MasterExcelService {
               flashcards.add(ExcelFlashcardEntry(
                 question: q,
                 answer: a,
-                category: cellAt(r, catCol).isNotEmpty ? cellAt(r, catCol) : 'General',
+                category: cellAt(r, catCol).isNotEmpty
+                    ? cellAt(r, catCol)
+                    : 'General',
               ));
             }
           } else if (kind.contains('note')) {
             final t = cellAt(r, titleCol);
             final c = cellAt(r, contentCol);
-            final skipTitle = t.isEmpty || t.toLowerCase() == 'study note' || c.startsWith(t);
-            final merged = (!skipTitle && c.isNotEmpty) ? '$t\n\n$c' : (c.isNotEmpty ? c : t);
+            final skipTitle =
+                t.isEmpty || t.toLowerCase() == 'study note' || c.startsWith(t);
+            final merged = (!skipTitle && c.isNotEmpty)
+                ? '$t\n\n$c'
+                : (c.isNotEmpty ? c : t);
             if (merged.isNotEmpty) {
               notes.add(ExcelNoteEntry(title: t, content: merged));
             }
-          } else if (kind.contains('categor') || kind.contains('folder') || kind.contains('subject')) {
-            final cat = cellAt(r, catCol).isNotEmpty ? cellAt(r, catCol) : cellAt(r, titleCol);
+          } else if (kind.contains('categor') ||
+              kind.contains('folder') ||
+              kind.contains('subject')) {
+            final cat = cellAt(r, catCol).isNotEmpty
+                ? cellAt(r, catCol)
+                : cellAt(r, titleCol);
             if (cat.isNotEmpty) {
               categories.add(ExcelCategoryEntry(
                 category: cat,
@@ -840,11 +987,14 @@ class MasterExcelService {
 
       // Mode 2: Dedicated Sheet by Sheet Name or Header Signature
       final sLower = sheetName.toLowerCase();
-      final hasOptionA = findCol(['option a', 'opt a', 'option_a', 'opt1']) != -1;
-      final hasFormulaOrDesc = findCol(['formula', 'description', 'desc']) != -1;
+      final hasOptionA =
+          findCol(['option a', 'opt a', 'option_a', 'opt1']) != -1;
+      final hasFormulaOrDesc =
+          findCol(['formula', 'description', 'desc']) != -1;
       final hasAnswer = findCol(['answer', 'back']) != -1;
       final hasQuestion = findCol(['question', 'front']) != -1;
-      final hasSubcategory = findCol(['subcategory', 'sub_category', 'sub category']) != -1;
+      final hasSubcategory =
+          findCol(['subcategory', 'sub_category', 'sub category']) != -1;
 
       if (sLower.contains('quiz') || sLower.contains('mcq') || hasOptionA) {
         final qCol = findCol(['question', 'q_text', 'prompt']);
@@ -858,7 +1008,8 @@ class MasterExcelService {
           ['category', 'subject', 'section', 'main category'],
           excludeSubstrings: ['sub'],
         );
-        final subCol = findCol(['subcategory', 'sub_category', 'sub category', 'topic']);
+        final subCol =
+            findCol(['subcategory', 'sub_category', 'sub category', 'topic']);
 
         for (int rIdx = 0; rIdx < dataRows.length; rIdx++) {
           final r = dataRows[rIdx];
@@ -868,7 +1019,8 @@ class MasterExcelService {
           final oC = cellAt(r, cCol != -1 ? cCol : 3);
           final oD = cellAt(r, dCol != -1 ? dCol : 4);
           if (qText.isEmpty || oA.isEmpty || oB.isEmpty) {
-            warnings.add('$sheetName row ${rIdx + 2}: Missing question or options.');
+            warnings.add(
+                '$sheetName row ${rIdx + 2}: Missing question or options.');
             continue;
           }
           final rawCat = catCol != -1
@@ -878,7 +1030,8 @@ class MasterExcelService {
           final effectiveCat = rawCat.isNotEmpty ? rawCat : rawSub;
           final effectiveSub = rawCat.isNotEmpty ? rawSub : '';
           if (effectiveCat.isEmpty) {
-            warnings.add('$sheetName row ${rIdx + 2}: Missing category for question "$qText".');
+            warnings.add(
+                '$sheetName row ${rIdx + 2}: Missing category for question "$qText".');
           }
           quizzes.add(ExcelQuizEntry(
             questionText: qText,
@@ -898,10 +1051,19 @@ class MasterExcelService {
       } else if (sLower.contains('handbook') ||
           sLower.contains('formula') ||
           sLower.contains('revision') ||
-          (hasFormulaOrDesc && !hasSubcategory && !sLower.contains('categor'))) {
+          (hasFormulaOrDesc &&
+              !hasSubcategory &&
+              !sLower.contains('categor'))) {
         final tabCol = findCol(['subject / tab', 'tab', 'subject', 'category']);
         final titleCol = findCol(['title', 'topic', 'name', 'term']);
-        final descCol = findCol(['formula / description', 'formula', 'description', 'desc', 'content', 'summary']);
+        final descCol = findCol([
+          'formula / description',
+          'formula',
+          'description',
+          'desc',
+          'content',
+          'summary'
+        ]);
 
         for (final r in dataRows) {
           final tab = cellAt(r, tabCol != -1 ? tabCol : 0);
@@ -915,7 +1077,9 @@ class MasterExcelService {
             ));
           }
         }
-      } else if (sLower.contains('flash') || sLower.contains('card') || (hasQuestion && hasAnswer && !hasOptionA)) {
+      } else if (sLower.contains('flash') ||
+          sLower.contains('card') ||
+          (hasQuestion && hasAnswer && !hasOptionA)) {
         final qCol = findCol(['question', 'front', 'term']);
         final aCol = findCol(['answer', 'back', 'definition']);
         final catCol = findCol(['category', 'subject']);
@@ -937,15 +1101,23 @@ class MasterExcelService {
         for (final r in dataRows) {
           final t = cellAt(r, titleCol != -1 ? titleCol : 0);
           final c = cellAt(r, contentCol != -1 ? contentCol : 1);
-          final skipTitle = t.isEmpty || t.toLowerCase() == 'study note' || c.startsWith(t);
-          final full = (!skipTitle && c.isNotEmpty) ? '$t\n\n$c' : (c.isNotEmpty ? c : t);
+          final skipTitle =
+              t.isEmpty || t.toLowerCase() == 'study note' || c.startsWith(t);
+          final full = (!skipTitle && c.isNotEmpty)
+              ? '$t\n\n$c'
+              : (c.isNotEmpty ? c : t);
           if (full.isNotEmpty) {
             notes.add(ExcelNoteEntry(title: t, content: full));
           }
         }
-      } else if (sLower.contains('categor') || sLower.contains('folder') || sLower.contains('subject') || hasSubcategory) {
-        final catCol = findCol(['category', 'subject', 'parent'], excludeSubstrings: ['sub']);
-        final subCol = findCol(['subcategory', 'sub_category', 'sub category', 'topic']);
+      } else if (sLower.contains('categor') ||
+          sLower.contains('folder') ||
+          sLower.contains('subject') ||
+          hasSubcategory) {
+        final catCol = findCol(['category', 'subject', 'parent'],
+            excludeSubstrings: ['sub']);
+        final subCol =
+            findCol(['subcategory', 'sub_category', 'sub category', 'topic']);
         final descCol = findCol(['description', 'desc']);
         for (final r in dataRows) {
           final cat = cellAt(r, catCol != -1 ? catCol : 0);
@@ -990,7 +1162,8 @@ class MasterExcelService {
 
   /// Splits raw Category and Subcategory strings into an ordered hierarchy path
   /// (supporting nested delimiters like `>` or `›`).
-  static List<String> splitCategorySegments(String rawCat, [String rawSub = '']) {
+  static List<String> splitCategorySegments(String rawCat,
+      [String rawSub = '']) {
     final segments = <String>[];
     for (final part in [rawCat, rawSub]) {
       final trimmed = part.trim();
@@ -1032,7 +1205,8 @@ class MasterExcelService {
     // subcategories are matched accurately instead of creating duplicate root folders.
     final workingCats = List<Category>.from(await catRepo.getAllCategories());
 
-    Category? findBestMatch(String title, {int? parentId, bool anyLevel = false}) {
+    Category? findBestMatch(String title,
+        {int? parentId, bool anyLevel = false}) {
       final lower = title.trim().toLowerCase();
       if (lower.isEmpty) return null;
       Category? best;
@@ -1119,7 +1293,8 @@ class MasterExcelService {
     if (importCategories) {
       for (final c in parsed.categoryItems) {
         if (c.category.trim().isEmpty && c.subcategory.trim().isEmpty) continue;
-        await ensureCategoryPath(c.category, c.subcategory, desc: c.description);
+        await ensureCategoryPath(c.category, c.subcategory,
+            desc: c.description);
       }
     }
 
@@ -1205,7 +1380,9 @@ class MasterExcelService {
       for (final item in parsed.handbookItems) {
         final list = customTabs.putIfAbsent(item.tabName, () => []);
         final exists = skipDuplicates &&
-            list.any((e) => (e['title'] ?? '').trim().toLowerCase() == item.title.trim().toLowerCase());
+            list.any((e) =>
+                (e['title'] ?? '').trim().toLowerCase() ==
+                item.title.trim().toLowerCase());
         if (exists) {
           skipped++;
           continue;
@@ -1214,13 +1391,16 @@ class MasterExcelService {
         handbookAdded++;
       }
 
-      await prefs.setString('revision_handbook_custom_tabs_v2', jsonEncode(customTabs));
+      await prefs.setString(
+          'revision_handbook_custom_tabs_v2', jsonEncode(customTabs));
     }
 
     // 4. Flashcards
     if (importFlashcards && parsed.flashcardItems.isNotEmpty) {
       final existingCards = skipDuplicates
-          ? (await fcRepo.getAllFlashcards()).map((f) => f.question.trim().toLowerCase()).toSet()
+          ? (await fcRepo.getAllFlashcards())
+              .map((f) => f.question.trim().toLowerCase())
+              .toSet()
           : <String>{};
 
       for (final fc in parsed.flashcardItems) {
@@ -1242,7 +1422,9 @@ class MasterExcelService {
     // 5. Study Notes
     if (importNotes && parsed.noteItems.isNotEmpty) {
       final existingNotes = skipDuplicates
-          ? (await noteRepo.getAllNotes()).map((n) => n.noteText.trim().toLowerCase()).toSet()
+          ? (await noteRepo.getAllNotes())
+              .map((n) => n.noteText.trim().toLowerCase())
+              .toSet()
           : <String>{};
 
       for (final n in parsed.noteItems) {
@@ -1320,7 +1502,8 @@ class MasterExcelService {
         result[name] = compressed;
       } else if (method == 8) {
         try {
-          result[name] = Uint8List.fromList(ZLibDecoder(raw: true).convert(compressed));
+          result[name] =
+              Uint8List.fromList(ZLibDecoder(raw: true).convert(compressed));
         } catch (_) {
           // Skip malformed compressed entry rather than crashing entire workbook
         }
@@ -1337,7 +1520,8 @@ class MasterExcelService {
     for (final entry in files.entries) {
       final nameBytes = utf8.encode(entry.key);
       final rawBytes = entry.value;
-      final compressed = Uint8List.fromList(ZLibEncoder(raw: true).convert(rawBytes));
+      final compressed =
+          Uint8List.fromList(ZLibEncoder(raw: true).convert(rawBytes));
       final crc = _crc32(rawBytes);
       final localOffset = out.length;
 
@@ -1410,21 +1594,28 @@ class MasterExcelService {
 
     final contentTypesBuf = StringBuffer()
       ..write('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>')
-      ..write('<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">')
-      ..write('<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>')
+      ..write(
+          '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">')
+      ..write(
+          '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>')
       ..write('<Default Extension="xml" ContentType="application/xml"/>')
-      ..write('<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>')
-      ..write('<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>');
+      ..write(
+          '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>')
+      ..write(
+          '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>');
 
     final workbookBuf = StringBuffer()
       ..write('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>')
-      ..write('<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">')
+      ..write(
+          '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">')
       ..write('<sheets>');
 
     final relsBuf = StringBuffer()
       ..write('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>')
-      ..write('<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">')
-      ..write('<Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>');
+      ..write(
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">')
+      ..write(
+          '<Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>');
 
     for (int i = 0; i < sheetNames.length; i++) {
       final idx = i + 1;
@@ -1438,22 +1629,26 @@ class MasterExcelService {
       );
 
       final wsXml = _buildWorksheetXml(sheets[sheetNames[i]] ?? const []);
-      files['xl/worksheets/sheet$idx.xml'] = Uint8List.fromList(utf8.encode(wsXml));
+      files['xl/worksheets/sheet$idx.xml'] =
+          Uint8List.fromList(utf8.encode(wsXml));
     }
 
     contentTypesBuf.write('</Types>');
     workbookBuf.write('</sheets></workbook>');
     relsBuf.write('</Relationships>');
 
-    files['[Content_Types].xml'] = Uint8List.fromList(utf8.encode(contentTypesBuf.toString()));
+    files['[Content_Types].xml'] =
+        Uint8List.fromList(utf8.encode(contentTypesBuf.toString()));
     files['_rels/.rels'] = Uint8List.fromList(utf8.encode(
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
       '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
       '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
       '</Relationships>',
     ));
-    files['xl/workbook.xml'] = Uint8List.fromList(utf8.encode(workbookBuf.toString()));
-    files['xl/_rels/workbook.xml.rels'] = Uint8List.fromList(utf8.encode(relsBuf.toString()));
+    files['xl/workbook.xml'] =
+        Uint8List.fromList(utf8.encode(workbookBuf.toString()));
+    files['xl/_rels/workbook.xml.rels'] =
+        Uint8List.fromList(utf8.encode(relsBuf.toString()));
     files['xl/styles.xml'] = Uint8List.fromList(utf8.encode(
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
       '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
@@ -1471,7 +1666,8 @@ class MasterExcelService {
   static String _buildWorksheetXml(List<List<String>> rows) {
     final buf = StringBuffer()
       ..write('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>')
-      ..write('<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">')
+      ..write(
+          '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">')
       ..write('<sheetData>');
 
     for (int r = 0; r < rows.length; r++) {
@@ -1482,7 +1678,8 @@ class MasterExcelService {
         final ref = '${_indexToColRef(c)}$rowNum';
         final styleAttr = r == 0 ? ' s="1"' : '';
         final val = _xmlEscape(row[c]);
-        buf.write('<c r="$ref"$styleAttr t="inlineStr"><is><t xml:space="preserve">$val</t></is></c>');
+        buf.write(
+            '<c r="$ref"$styleAttr t="inlineStr"><is><t xml:space="preserve">$val</t></is></c>');
       }
       buf.write('</row>');
     }
@@ -1490,16 +1687,20 @@ class MasterExcelService {
     return buf.toString();
   }
 
-  static List<_SheetSpec> _resolveWorkbookSheets(Map<String, Uint8List> entries) {
+  static List<_SheetSpec> _resolveWorkbookSheets(
+      Map<String, Uint8List> entries) {
     final wbBytes = _findZipEntry(entries, 'xl/workbook.xml');
     if (wbBytes == null) {
       // Fallback: discover xl/worksheets/sheet*.xml directly
       final fallback = entries.keys
-          .where((k) => k.toLowerCase().startsWith('xl/worksheets/') && k.toLowerCase().endsWith('.xml'))
+          .where((k) =>
+              k.toLowerCase().startsWith('xl/worksheets/') &&
+              k.toLowerCase().endsWith('.xml'))
           .toList()
         ..sort();
       return [
-        for (int i = 0; i < fallback.length; i++) _SheetSpec(name: 'Sheet${i + 1}', path: fallback[i]),
+        for (int i = 0; i < fallback.length; i++)
+          _SheetSpec(name: 'Sheet${i + 1}', path: fallback[i]),
       ];
     }
 
@@ -1559,7 +1760,8 @@ class MasterExcelService {
     return strings;
   }
 
-  static List<List<String>> _parseWorksheetRows(String xml, List<String> sharedStrings) {
+  static List<List<String>> _parseWorksheetRows(
+      String xml, List<String> sharedStrings) {
     final rows = <List<String>>[];
     final rowRegex = RegExp(r'<row\b[^>]*>([\s\S]*?)</row>');
     final cellRegex = RegExp(r'<c\b([^>]*?)(?:/>|>([\s\S]*?)</c>)');
@@ -1615,7 +1817,8 @@ class MasterExcelService {
   static String? _extractAttr(String attrs, String name) {
     final m = RegExp('(?:^|\\s)$name\\s*=\\s*"([^"]*)"').firstMatch(attrs);
     if (m != null) return m.group(1);
-    final mSingle = RegExp("(?:^|\\s)$name\\s*=\\s*'([^']*)'").firstMatch(attrs);
+    final mSingle =
+        RegExp("(?:^|\\s)$name\\s*=\\s*'([^']*)'").firstMatch(attrs);
     return mSingle?.group(1);
   }
 

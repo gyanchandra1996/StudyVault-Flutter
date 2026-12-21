@@ -10,10 +10,10 @@ class ReasoningVisualPanel extends StatelessWidget {
   final bool showSolutionOverlay;
 
   const ReasoningVisualPanel({
-    Key? key,
+    super.key,
     required this.question,
     this.showSolutionOverlay = false,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -107,14 +107,18 @@ class _SyllogismVennWidget extends StatelessWidget {
       children: [
         const Text(
           'Syllogism Venn Logic',
-          style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppDesign.primary),
+          style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              color: AppDesign.primary),
         ),
         const SizedBox(height: 6),
         SizedBox(
           height: 124,
           width: double.infinity,
           child: CustomPaint(
-            painter: _SyllogismPainter(mode: mode, labels: labels, isDark: isDark),
+            painter:
+                _SyllogismPainter(mode: mode, labels: labels, isDark: isDark),
           ),
         ),
       ],
@@ -127,7 +131,8 @@ class _SyllogismPainter extends CustomPainter {
   final List<String> labels;
   final bool isDark;
 
-  _SyllogismPainter({required this.mode, required this.labels, required this.isDark});
+  _SyllogismPainter(
+      {required this.mode, required this.labels, required this.isDark});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -139,7 +144,8 @@ class _SyllogismPainter extends CustomPainter {
       const Color(0xFFEA580C),
     ];
 
-    void drawCircle(Offset c, double r, Color col, String label, Offset labelOffset) {
+    void drawCircle(
+        Offset c, double r, Color col, String label, Offset labelOffset) {
       final fill = Paint()..color = col.withOpacity(0.14);
       final stroke = Paint()
         ..color = col
@@ -159,21 +165,33 @@ class _SyllogismPainter extends CustomPainter {
         ),
         textDirection: TextDirection.ltr,
       )..layout();
-      tp.paint(canvas, Offset(c.dx + labelOffset.dx - tp.width / 2, c.dy + labelOffset.dy - tp.height / 2));
+      tp.paint(
+          canvas,
+          Offset(c.dx + labelOffset.dx - tp.width / 2,
+              c.dy + labelOffset.dy - tp.height / 2));
     }
 
     if (mode == 'nested3') {
-      drawCircle(Offset(cx, cy), 56, colors[2], labels.length > 2 ? labels[2] : 'C', const Offset(0, -42));
-      drawCircle(Offset(cx, cy + 6), 40, colors[1], labels.length > 1 ? labels[1] : 'B', const Offset(0, -24));
-      drawCircle(Offset(cx, cy + 12), 22, colors[0], labels.isNotEmpty ? labels[0] : 'A', Offset.zero);
+      drawCircle(Offset(cx, cy), 56, colors[2],
+          labels.length > 2 ? labels[2] : 'C', const Offset(0, -42));
+      drawCircle(Offset(cx, cy + 6), 40, colors[1],
+          labels.length > 1 ? labels[1] : 'B', const Offset(0, -24));
+      drawCircle(Offset(cx, cy + 12), 22, colors[0],
+          labels.isNotEmpty ? labels[0] : 'A', Offset.zero);
     } else if (mode == 'overlap_disjoint') {
-      drawCircle(Offset(cx - 48, cy), 34, colors[0], labels.isNotEmpty ? labels[0] : 'A', const Offset(-12, 0));
-      drawCircle(Offset(cx - 12, cy), 34, colors[1], labels.length > 1 ? labels[1] : 'B', const Offset(12, 0));
-      drawCircle(Offset(cx + 68, cy), 30, colors[2], labels.length > 2 ? labels[2] : 'C', Offset.zero);
+      drawCircle(Offset(cx - 48, cy), 34, colors[0],
+          labels.isNotEmpty ? labels[0] : 'A', const Offset(-12, 0));
+      drawCircle(Offset(cx - 12, cy), 34, colors[1],
+          labels.length > 1 ? labels[1] : 'B', const Offset(12, 0));
+      drawCircle(Offset(cx + 68, cy), 30, colors[2],
+          labels.length > 2 ? labels[2] : 'C', Offset.zero);
     } else {
-      drawCircle(Offset(cx - 44, cy), 34, colors[0], labels.isNotEmpty ? labels[0] : 'A', const Offset(-10, 0));
-      drawCircle(Offset(cx, cy), 34, colors[1], labels.length > 1 ? labels[1] : 'B', const Offset(0, -18));
-      drawCircle(Offset(cx + 44, cy), 34, colors[2], labels.length > 2 ? labels[2] : 'C', const Offset(10, 0));
+      drawCircle(Offset(cx - 44, cy), 34, colors[0],
+          labels.isNotEmpty ? labels[0] : 'A', const Offset(-10, 0));
+      drawCircle(Offset(cx, cy), 34, colors[1],
+          labels.length > 1 ? labels[1] : 'B', const Offset(0, -18));
+      drawCircle(Offset(cx + 44, cy), 34, colors[2],
+          labels.length > 2 ? labels[2] : 'C', const Offset(10, 0));
     }
   }
 
@@ -202,14 +220,18 @@ class _InteractiveVennWidgetState extends State<_InteractiveVennWidget> {
   @override
   Widget build(BuildContext context) {
     final circles = (widget.data['circles'] as num?)?.toInt() ?? 3;
-    final labels = List<String>.from(widget.data['labels'] ?? const ['Set A', 'Set B', 'Set C']);
+    final labels = List<String>.from(
+        widget.data['labels'] ?? const ['Set A', 'Set B', 'Set C']);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           '$circles-Circle Interactive Venn Workspace (Tap or Drag)',
-          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppDesign.greenAccent),
+          style: const TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              color: AppDesign.greenAccent),
         ),
         const SizedBox(height: 8),
         Wrap(
@@ -222,7 +244,11 @@ class _InteractiveVennWidgetState extends State<_InteractiveVennWidget> {
               feedback: Material(
                 color: Colors.transparent,
                 child: Chip(
-                  label: Text(lbl, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.white)),
+                  label: Text(lbl,
+                      style: const TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white)),
                   backgroundColor: AppDesign.primary,
                 ),
               ),
@@ -231,9 +257,14 @@ class _InteractiveVennWidgetState extends State<_InteractiveVennWidget> {
                 decoration: BoxDecoration(
                   color: AppDesign.purpleBg,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppDesign.primary.withOpacity(0.25)),
+                  border:
+                      Border.all(color: AppDesign.primary.withOpacity(0.25)),
                 ),
-                child: Text(lbl, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppDesign.primary)),
+                child: Text(lbl,
+                    style: const TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppDesign.primary)),
               ),
             );
           }).toList(),
@@ -246,7 +277,8 @@ class _InteractiveVennWidgetState extends State<_InteractiveVennWidget> {
                 ? labels[i]
                 : (_placedChips[i] ?? 'Zone ${i + 1}');
             return DragTarget<String>(
-              onAcceptWithDetails: (details) => setState(() => _placedChips[i] = details.data),
+              onAcceptWithDetails: (details) =>
+                  setState(() => _placedChips[i] = details.data),
               builder: (ctx, cand, _) {
                 return GestureDetector(
                   onTap: () {
@@ -264,7 +296,8 @@ class _InteractiveVennWidgetState extends State<_InteractiveVennWidget> {
                       color: cand.isNotEmpty
                           ? AppDesign.primary.withOpacity(0.18)
                           : AppDesign.greenAccent.withOpacity(0.10),
-                      border: Border.all(color: AppDesign.greenAccent, width: 1.6),
+                      border:
+                          Border.all(color: AppDesign.greenAccent, width: 1.6),
                     ),
                     child: Text(
                       placed,
@@ -274,7 +307,9 @@ class _InteractiveVennWidgetState extends State<_InteractiveVennWidget> {
                       style: TextStyle(
                         fontSize: 9.5,
                         fontWeight: FontWeight.w700,
-                        color: widget.isDark ? Colors.white : AppDesign.textPrimaryLight,
+                        color: widget.isDark
+                            ? Colors.white
+                            : AppDesign.textPrimaryLight,
                       ),
                     ),
                   ),
@@ -300,7 +335,8 @@ class _SeatingVisualizerWidget extends StatefulWidget {
   });
 
   @override
-  State<_SeatingVisualizerWidget> createState() => _SeatingVisualizerWidgetState();
+  State<_SeatingVisualizerWidget> createState() =>
+      _SeatingVisualizerWidgetState();
 }
 
 class _SeatingVisualizerWidgetState extends State<_SeatingVisualizerWidget> {
@@ -309,7 +345,8 @@ class _SeatingVisualizerWidgetState extends State<_SeatingVisualizerWidget> {
   @override
   Widget build(BuildContext context) {
     final shape = widget.data['shape'] as String? ?? 'linear';
-    final seats = List<String>.from(widget.data['seats'] ?? const ['1', '2', '3', '4', '5']);
+    final seats = List<String>.from(
+        widget.data['seats'] ?? const ['1', '2', '3', '4', '5']);
 
     Widget seatBadge(int idx) {
       final isSel = _selectedSeat == idx;
@@ -325,7 +362,9 @@ class _SeatingVisualizerWidgetState extends State<_SeatingVisualizerWidget> {
                 ? AppDesign.primary
                 : (widget.revealSeats ? AppDesign.greenBg : Colors.white),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: isSel ? AppDesign.primary : AppDesign.borderLight, width: 1.3),
+            border: Border.all(
+                color: isSel ? AppDesign.primary : AppDesign.borderLight,
+                width: 1.3),
           ),
           child: Text(
             label,
@@ -344,7 +383,10 @@ class _SeatingVisualizerWidgetState extends State<_SeatingVisualizerWidget> {
       children: [
         Text(
           '${shape.toUpperCase()} TABLE (Tap positions to track)',
-          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppDesign.primary),
+          style: const TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              color: AppDesign.primary),
         ),
         const SizedBox(height: 8),
         if (shape == 'linear')
@@ -363,13 +405,21 @@ class _SeatingVisualizerWidgetState extends State<_SeatingVisualizerWidget> {
                   width: 68,
                   height: 68,
                   decoration: BoxDecoration(
-                    shape: shape == 'circular' ? BoxShape.circle : BoxShape.rectangle,
-                    borderRadius: shape == 'circular' ? null : BorderRadius.circular(10),
+                    shape: shape == 'circular'
+                        ? BoxShape.circle
+                        : BoxShape.rectangle,
+                    borderRadius:
+                        shape == 'circular' ? null : BorderRadius.circular(10),
                     color: AppDesign.primary.withOpacity(0.08),
-                    border: Border.all(color: AppDesign.primary.withOpacity(0.35)),
+                    border:
+                        Border.all(color: AppDesign.primary.withOpacity(0.35)),
                   ),
                   child: const Center(
-                    child: Text('CENTER', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.bold, color: AppDesign.primary)),
+                    child: Text('CENTER',
+                        style: TextStyle(
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.bold,
+                            color: AppDesign.primary)),
                   ),
                 ),
                 ...List.generate(seats.length, (i) {
@@ -420,7 +470,11 @@ class _MirrorWaterWidget extends StatelessWidget {
                 : (Matrix4.identity()..scale(-1.0, 1.0)),
             child: original,
           )
-        : const Text('?', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: AppDesign.primary));
+        : const Text('?',
+            style: TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
+                color: AppDesign.primary));
 
     if (isWater) {
       return Column(
@@ -494,7 +548,8 @@ class _PaperFoldingWidget extends StatelessWidget {
   final bool unfolded;
   final bool isDark;
 
-  const _PaperFoldingWidget({required this.holes, required this.unfolded, required this.isDark});
+  const _PaperFoldingWidget(
+      {required this.holes, required this.unfolded, required this.isDark});
 
   @override
   Widget build(BuildContext context) {
@@ -503,7 +558,10 @@ class _PaperFoldingWidget extends StatelessWidget {
       children: [
         Text(
           unfolded ? 'Unfolded Result ($holes Holes)' : 'Folded Paper Sheet',
-          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppDesign.primary),
+          style: const TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              color: AppDesign.primary),
         ),
         const SizedBox(height: 6),
         Container(
@@ -522,11 +580,13 @@ class _PaperFoldingWidget extends StatelessWidget {
                   crossAxisSpacing: 16,
                   children: List.generate(
                     holes.clamp(1, 4),
-                    (_) => const CircleAvatar(backgroundColor: AppDesign.primary),
+                    (_) =>
+                        const CircleAvatar(backgroundColor: AppDesign.primary),
                   ),
                 )
               : const Center(
-                  child: CircleAvatar(radius: 7, backgroundColor: AppDesign.primary),
+                  child: CircleAvatar(
+                      radius: 7, backgroundColor: AppDesign.primary),
                 ),
         ),
       ],

@@ -28,7 +28,8 @@ class _SimonSequenceGameState extends State<SimonSequenceGame> {
 
   static const List<_SimonPadSpec> _pads = [
     _SimonPadSpec('Emerald', Color(0xFF10B981), Icons.eco_rounded),
-    _SimonPadSpec('Crimson', Color(0xFFEF4444), Icons.local_fire_department_rounded),
+    _SimonPadSpec(
+        'Crimson', Color(0xFFEF4444), Icons.local_fire_department_rounded),
     _SimonPadSpec('Amber', Color(0xFFF59E0B), Icons.bolt_rounded),
     _SimonPadSpec('Cobalt', Color(0xFF3B82F6), Icons.water_drop_rounded),
     _SimonPadSpec('Violet', Color(0xFF8B5CF6), Icons.auto_awesome_rounded),
@@ -47,7 +48,8 @@ class _SimonSequenceGameState extends State<SimonSequenceGame> {
   int _tapFlashId = 0;
 
   int get _padCount => _proMode ? 6 : 4;
-  String get _storageKey => '$_bestRoundKeyPrefix${_proMode ? 'pro' : 'classic'}';
+  String get _storageKey =>
+      '$_bestRoundKeyPrefix${_proMode ? 'pro' : 'classic'}';
 
   @override
   void initState() {

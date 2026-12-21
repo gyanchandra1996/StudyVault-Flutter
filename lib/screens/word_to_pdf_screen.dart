@@ -88,9 +88,11 @@ class _WordToPdfScreenState extends State<WordToPdfScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
+      backgroundColor:
+          isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
       appBar: AppBar(
-        title: const Text('Word to PDF Converter', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+        title: const Text('Word to PDF Converter',
+            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
         backgroundColor: AppDesign.primary,
         foregroundColor: Colors.white,
       ),
@@ -107,7 +109,8 @@ class _WordToPdfScreenState extends State<WordToPdfScreen> {
               ),
               child: const Row(
                 children: [
-                  Icon(Icons.picture_as_pdf_rounded, color: Colors.white, size: 32),
+                  Icon(Icons.picture_as_pdf_rounded,
+                      color: Colors.white, size: 32),
                   SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -115,12 +118,16 @@ class _WordToPdfScreenState extends State<WordToPdfScreen> {
                       children: [
                         Text(
                           'DOCX → PDF Offline Engine',
-                          style: TextStyle(color: Colors.white, fontSize: 15.5, fontWeight: FontWeight.w800),
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w800),
                         ),
                         SizedBox(height: 3),
                         Text(
                           'Preserves formatting, tables, lists, images & headers without altering your original Word file.',
-                          style: TextStyle(color: Colors.white70, fontSize: 11.5),
+                          style:
+                              TextStyle(color: Colors.white70, fontSize: 11.5),
                         ),
                       ],
                     ),
@@ -135,14 +142,17 @@ class _WordToPdfScreenState extends State<WordToPdfScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('1. Select Word Document (.docx / .doc)', style: TextStyle(fontWeight: FontWeight.w700)),
+                  const Text('1. Select Word Document (.docx / .doc)',
+                      style: TextStyle(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 10),
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
                       icon: const Icon(Icons.description_rounded),
                       label: Text(
-                        _selectedPath != null ? p.basename(_selectedPath!) : 'Choose DOC or DOCX File',
+                        _selectedPath != null
+                            ? p.basename(_selectedPath!)
+                            : 'Choose DOC or DOCX File',
                       ),
                       onPressed: _converting ? null : _pickWordFile,
                     ),
@@ -165,10 +175,12 @@ class _WordToPdfScreenState extends State<WordToPdfScreen> {
                           backgroundColor: AppDesign.primary,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 13),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14)),
                         ),
                         icon: const Icon(Icons.transform_rounded),
-                        label: const Text('Convert to PDF', style: TextStyle(fontWeight: FontWeight.w800)),
+                        label: const Text('Convert to PDF',
+                            style: TextStyle(fontWeight: FontWeight.w800)),
                         onPressed: _converting ? null : _convert,
                       ),
                     ),
@@ -183,9 +195,14 @@ class _WordToPdfScreenState extends State<WordToPdfScreen> {
                 decoration: AppDesign.cardDecoration(isDark),
                 child: Column(
                   children: [
-                    LinearProgressIndicator(value: _progress, minHeight: 7, color: AppDesign.primary),
+                    LinearProgressIndicator(
+                        value: _progress,
+                        minHeight: 7,
+                        color: AppDesign.primary),
                     const SizedBox(height: 8),
-                    Text('$_statusText (${(_progress * 100).round()}%)', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                    Text('$_statusText (${(_progress * 100).round()}%)',
+                        style: const TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.w600)),
                   ],
                 ),
               ),
@@ -200,7 +217,9 @@ class _WordToPdfScreenState extends State<WordToPdfScreen> {
                       : AppDesign.roseBg.withOpacity(isDark ? 0.2 : 0.85),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: _result!.success ? AppDesign.greenAccent : AppDesign.roseAccent,
+                    color: _result!.success
+                        ? AppDesign.greenAccent
+                        : AppDesign.roseAccent,
                   ),
                 ),
                 child: Column(
@@ -209,8 +228,12 @@ class _WordToPdfScreenState extends State<WordToPdfScreen> {
                     Row(
                       children: [
                         Icon(
-                          _result!.success ? Icons.check_circle_rounded : Icons.error_rounded,
-                          color: _result!.success ? AppDesign.greenAccent : AppDesign.roseAccent,
+                          _result!.success
+                              ? Icons.check_circle_rounded
+                              : Icons.error_rounded,
+                          color: _result!.success
+                              ? AppDesign.greenAccent
+                              : AppDesign.roseAccent,
                         ),
                         const SizedBox(width: 8),
                         Expanded(
@@ -218,28 +241,35 @@ class _WordToPdfScreenState extends State<WordToPdfScreen> {
                             _result!.success
                                 ? 'Converted to PDF (${_result!.pageCount} pages)'
                                 : (_result!.error ?? 'Conversion error'),
-                            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w800, fontSize: 14),
                           ),
                         ),
                       ],
                     ),
                     if (_result!.warning != null) ...[
                       const SizedBox(height: 6),
-                      Text(_result!.warning!, style: const TextStyle(fontSize: 11.5, color: Colors.orange)),
+                      Text(_result!.warning!,
+                          style: const TextStyle(
+                              fontSize: 11.5, color: Colors.orange)),
                     ],
                     if (_result!.success && _result!.pdfPath != null) ...[
                       const SizedBox(height: 6),
                       Text(
                         'Saved: ${_result!.pdfPath}',
-                        style: const TextStyle(fontSize: 11, color: Colors.grey),
+                        style:
+                            const TextStyle(fontSize: 11, color: Colors.grey),
                       ),
                       const SizedBox(height: 12),
                       Row(
                         children: [
                           Expanded(
                             child: ElevatedButton.icon(
-                              style: ElevatedButton.styleFrom(backgroundColor: AppDesign.primary, foregroundColor: Colors.white),
-                              icon: const Icon(Icons.visibility_rounded, size: 17),
+                              style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppDesign.primary,
+                                  foregroundColor: Colors.white),
+                              icon: const Icon(Icons.visibility_rounded,
+                                  size: 17),
                               label: const Text('Open PDF'),
                               onPressed: () {
                                 final f = File(_result!.pdfPath!);
@@ -250,7 +280,8 @@ class _WordToPdfScreenState extends State<WordToPdfScreen> {
                                       pdf: PdfDocument(
                                         title: p.basename(f.path),
                                         localPath: f.path,
-                                        fileSize: f.existsSync() ? f.lengthSync() : 0,
+                                        fileSize:
+                                            f.existsSync() ? f.lengthSync() : 0,
                                         totalPages: _result!.pageCount,
                                       ),
                                     ),

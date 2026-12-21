@@ -19,7 +19,8 @@ class PdfStorageService {
   }
 
   /// Picks one or more PDF files and saves them inside the app's private PDFs folder.
-  static Future<List<PdfDocument>> pickAndSaveMultiplePdfs({int? categoryId, int? examId}) async {
+  static Future<List<PdfDocument>> pickAndSaveMultiplePdfs(
+      {int? categoryId, int? examId}) async {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['pdf'],
@@ -46,7 +47,8 @@ class PdfStorageService {
       final originalFile = File(file.path!);
       if (!await originalFile.exists()) continue;
 
-      final safeName = '${ts}_${i}_${file.name.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_')}';
+      final safeName =
+          '${ts}_${i}_${file.name.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_')}';
       final targetPath = p.join(pdfDir.path, safeName);
 
       final savedFile = await originalFile.copy(targetPath);
@@ -67,8 +69,10 @@ class PdfStorageService {
     return savedDocs;
   }
 
-  static Future<PdfDocument?> pickAndSavePdf({int? categoryId, int? examId}) async {
-    final docs = await pickAndSaveMultiplePdfs(categoryId: categoryId, examId: examId);
+  static Future<PdfDocument?> pickAndSavePdf(
+      {int? categoryId, int? examId}) async {
+    final docs =
+        await pickAndSaveMultiplePdfs(categoryId: categoryId, examId: examId);
     return docs.isNotEmpty ? docs.first : null;
   }
 }

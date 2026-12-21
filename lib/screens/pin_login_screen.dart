@@ -37,7 +37,9 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
     if (!mounted) return;
     setState(() => _biometricAvailable = supported);
     final settings = Provider.of<SettingsProvider>(context, listen: false);
-    if (supported && settings.userProfile.isBiometricEnabled && _autoBioPromptedProfileId != settings.userProfile.id) {
+    if (supported &&
+        settings.userProfile.isBiometricEnabled &&
+        _autoBioPromptedProfileId != settings.userProfile.id) {
       _autoBioPromptedProfileId = settings.userProfile.id;
       await _triggerBiometric(settings);
     }
@@ -46,7 +48,8 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
   Future<void> _finishLogin(SettingsProvider settings) async {
     if (!mounted) return;
     try {
-      await Provider.of<StudyProvider>(context, listen: false).resetAndReloadForProfile();
+      await Provider.of<StudyProvider>(context, listen: false)
+          .resetAndReloadForProfile();
     } catch (_) {}
     if (!mounted) return;
     if (widget.onLoggedIn != null) {
@@ -61,12 +64,16 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
 
   Future<void> _triggerBiometric(SettingsProvider settings) async {
     if (_isAuthenticatingBio || _isChecking) return;
-    if (!settings.userProfile.isBiometricEnabled || !_biometricAvailable) return;
+    if (!settings.userProfile.isBiometricEnabled || !_biometricAvailable) {
+      return;
+    }
     setState(() {
       _isAuthenticatingBio = true;
       _errorMessage = '';
     });
-    final name = settings.userProfile.name.isNotEmpty ? settings.userProfile.name : 'your profile';
+    final name = settings.userProfile.name.isNotEmpty
+        ? settings.userProfile.name
+        : 'your profile';
     final ok = await BiometricService.authenticate(
       reason: 'Verify identity to open $name',
     );
@@ -196,7 +203,8 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
 
     String subtitleText;
     if (showPin && showBio) {
-      subtitleText = 'Enter your 4-digit PIN or use Biometrics to open this profile';
+      subtitleText =
+          'Enter your 4-digit PIN or use Biometrics to open this profile';
     } else if (showPin) {
       subtitleText = 'Enter your 4-digit PIN to open this profile';
     } else if (showBio) {
@@ -234,7 +242,8 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
                       ),
                     ],
                   ),
-                  child: const Icon(Icons.verified_user_rounded, color: Colors.white, size: 30),
+                  child: const Icon(Icons.verified_user_rounded,
+                      color: Colors.white, size: 30),
                 ),
                 const SizedBox(height: 14),
 
@@ -242,7 +251,10 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
                 if (profiles.length > 1) ...[
                   Text(
                     'Select Profile',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: mutedText),
+                    style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: mutedText),
                   ),
                   const SizedBox(height: 8),
                   SizedBox(
@@ -262,13 +274,15 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
                         return GestureDetector(
                           onTap: () async {
                             if (!isSelected) {
-                              await settings.switchProfile(p.id, keepLoggedOut: true);
+                              await settings.switchProfile(p.id,
+                                  keepLoggedOut: true);
                               if (mounted) {
                                 setState(() {
                                   _pinInput = '';
                                   _errorMessage = '';
                                 });
-                                if (_biometricAvailable && p.isBiometricEnabled) {
+                                if (_biometricAvailable &&
+                                    p.isBiometricEnabled) {
                                   _autoBioPromptedProfileId = p.id;
                                   await _triggerBiometric(settings);
                                 }
@@ -284,22 +298,31 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
                                   clipBehavior: Clip.none,
                                   children: [
                                     AnimatedContainer(
-                                      duration: const Duration(milliseconds: 180),
+                                      duration:
+                                          const Duration(milliseconds: 180),
                                       padding: const EdgeInsets.all(2.5),
                                       decoration: BoxDecoration(
                                         shape: BoxShape.circle,
                                         border: Border.all(
-                                          color: isSelected ? accent : Colors.transparent,
+                                          color: isSelected
+                                              ? accent
+                                              : Colors.transparent,
                                           width: 2.5,
                                         ),
                                       ),
                                       child: CircleAvatar(
                                         radius: 24,
-                                        backgroundColor: accent.withOpacity(0.14),
-                                        backgroundImage: pHasPic ? FileImage(File(p.profilePicturePath)) : null,
+                                        backgroundColor:
+                                            accent.withOpacity(0.14),
+                                        backgroundImage: pHasPic
+                                            ? FileImage(
+                                                File(p.profilePicturePath))
+                                            : null,
                                         child: !pHasPic
                                             ? Text(
-                                                p.name.isNotEmpty ? p.name[0].toUpperCase() : 'S',
+                                                p.name.isNotEmpty
+                                                    ? p.name[0].toUpperCase()
+                                                    : 'S',
                                                 style: TextStyle(
                                                   fontSize: 18,
                                                   fontWeight: FontWeight.bold,
@@ -318,10 +341,12 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
                                           decoration: BoxDecoration(
                                             color: accent,
                                             shape: BoxShape.circle,
-                                            border: Border.all(color: cardBg, width: 1.5),
+                                            border: Border.all(
+                                                color: cardBg, width: 1.5),
                                           ),
                                           child: Icon(
-                                            p.isBiometricEnabled && !p.isLockEnabled
+                                            p.isBiometricEnabled &&
+                                                    !p.isLockEnabled
                                                 ? Icons.fingerprint_rounded
                                                 : Icons.lock_rounded,
                                             size: 10,
@@ -339,7 +364,9 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontSize: 10.5,
-                                    fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
+                                    fontWeight: isSelected
+                                        ? FontWeight.w800
+                                        : FontWeight.w500,
                                     color: isSelected ? accent : mutedText,
                                   ),
                                 ),
@@ -356,11 +383,18 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
                   CircleAvatar(
                     radius: 38,
                     backgroundColor: accent.withOpacity(0.14),
-                    backgroundImage: hasValidPic ? FileImage(File(user.profilePicturePath)) : null,
+                    backgroundImage: hasValidPic
+                        ? FileImage(File(user.profilePicturePath))
+                        : null,
                     child: !hasValidPic
                         ? Text(
-                            user.name.isNotEmpty ? user.name[0].toUpperCase() : 'G',
-                            style: TextStyle(fontSize: 30, fontWeight: FontWeight.bold, color: accent),
+                            user.name.isNotEmpty
+                                ? user.name[0].toUpperCase()
+                                : 'G',
+                            style: TextStyle(
+                                fontSize: 30,
+                                fontWeight: FontWeight.bold,
+                                color: accent),
                           )
                         : null,
                   ),
@@ -416,7 +450,10 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
                     Text(
                       _errorMessage,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.redAccent, fontSize: 12, fontWeight: FontWeight.w600),
+                      style: const TextStyle(
+                          color: Colors.redAccent,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600),
                     )
                   else
                     const SizedBox(height: 16),
@@ -428,27 +465,81 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                         children: [
-                          _buildKeypadButton(label: '1', onTap: () => _onDigitPress('1', settings), accent: accent, cardBg: cardBg, textColor: textColor, isDark: isDark),
-                          _buildKeypadButton(label: '2', onTap: () => _onDigitPress('2', settings), accent: accent, cardBg: cardBg, textColor: textColor, isDark: isDark),
-                          _buildKeypadButton(label: '3', onTap: () => _onDigitPress('3', settings), accent: accent, cardBg: cardBg, textColor: textColor, isDark: isDark),
+                          _buildKeypadButton(
+                              label: '1',
+                              onTap: () => _onDigitPress('1', settings),
+                              accent: accent,
+                              cardBg: cardBg,
+                              textColor: textColor,
+                              isDark: isDark),
+                          _buildKeypadButton(
+                              label: '2',
+                              onTap: () => _onDigitPress('2', settings),
+                              accent: accent,
+                              cardBg: cardBg,
+                              textColor: textColor,
+                              isDark: isDark),
+                          _buildKeypadButton(
+                              label: '3',
+                              onTap: () => _onDigitPress('3', settings),
+                              accent: accent,
+                              cardBg: cardBg,
+                              textColor: textColor,
+                              isDark: isDark),
                         ],
                       ),
                       const SizedBox(height: 14),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                         children: [
-                          _buildKeypadButton(label: '4', onTap: () => _onDigitPress('4', settings), accent: accent, cardBg: cardBg, textColor: textColor, isDark: isDark),
-                          _buildKeypadButton(label: '5', onTap: () => _onDigitPress('5', settings), accent: accent, cardBg: cardBg, textColor: textColor, isDark: isDark),
-                          _buildKeypadButton(label: '6', onTap: () => _onDigitPress('6', settings), accent: accent, cardBg: cardBg, textColor: textColor, isDark: isDark),
+                          _buildKeypadButton(
+                              label: '4',
+                              onTap: () => _onDigitPress('4', settings),
+                              accent: accent,
+                              cardBg: cardBg,
+                              textColor: textColor,
+                              isDark: isDark),
+                          _buildKeypadButton(
+                              label: '5',
+                              onTap: () => _onDigitPress('5', settings),
+                              accent: accent,
+                              cardBg: cardBg,
+                              textColor: textColor,
+                              isDark: isDark),
+                          _buildKeypadButton(
+                              label: '6',
+                              onTap: () => _onDigitPress('6', settings),
+                              accent: accent,
+                              cardBg: cardBg,
+                              textColor: textColor,
+                              isDark: isDark),
                         ],
                       ),
                       const SizedBox(height: 14),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                         children: [
-                          _buildKeypadButton(label: '7', onTap: () => _onDigitPress('7', settings), accent: accent, cardBg: cardBg, textColor: textColor, isDark: isDark),
-                          _buildKeypadButton(label: '8', onTap: () => _onDigitPress('8', settings), accent: accent, cardBg: cardBg, textColor: textColor, isDark: isDark),
-                          _buildKeypadButton(label: '9', onTap: () => _onDigitPress('9', settings), accent: accent, cardBg: cardBg, textColor: textColor, isDark: isDark),
+                          _buildKeypadButton(
+                              label: '7',
+                              onTap: () => _onDigitPress('7', settings),
+                              accent: accent,
+                              cardBg: cardBg,
+                              textColor: textColor,
+                              isDark: isDark),
+                          _buildKeypadButton(
+                              label: '8',
+                              onTap: () => _onDigitPress('8', settings),
+                              accent: accent,
+                              cardBg: cardBg,
+                              textColor: textColor,
+                              isDark: isDark),
+                          _buildKeypadButton(
+                              label: '9',
+                              onTap: () => _onDigitPress('9', settings),
+                              accent: accent,
+                              cardBg: cardBg,
+                              textColor: textColor,
+                              isDark: isDark),
                         ],
                       ),
                       const SizedBox(height: 14),
@@ -467,8 +558,21 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
                             )
                           else
                             const SizedBox(width: 68, height: 68),
-                          _buildKeypadButton(label: '0', onTap: () => _onDigitPress('0', settings), accent: accent, cardBg: cardBg, textColor: textColor, isDark: isDark),
-                          _buildKeypadButton(label: '', onTap: _onDeletePress, accent: accent, cardBg: cardBg, textColor: textColor, isDark: isDark, icon: Icons.backspace_outlined),
+                          _buildKeypadButton(
+                              label: '0',
+                              onTap: () => _onDigitPress('0', settings),
+                              accent: accent,
+                              cardBg: cardBg,
+                              textColor: textColor,
+                              isDark: isDark),
+                          _buildKeypadButton(
+                              label: '',
+                              onTap: _onDeletePress,
+                              accent: accent,
+                              cardBg: cardBg,
+                              textColor: textColor,
+                              isDark: isDark,
+                              icon: Icons.backspace_outlined),
                         ],
                       ),
                     ],
@@ -490,9 +594,11 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
                       child: _isAuthenticatingBio || _isChecking
                           ? Padding(
                               padding: const EdgeInsets.all(32),
-                              child: CircularProgressIndicator(color: accent, strokeWidth: 3),
+                              child: CircularProgressIndicator(
+                                  color: accent, strokeWidth: 3),
                             )
-                          : Icon(Icons.fingerprint_rounded, size: 54, color: accent),
+                          : Icon(Icons.fingerprint_rounded,
+                              size: 54, color: accent),
                     ),
                   ),
                   const SizedBox(height: 18),
@@ -500,12 +606,20 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
                     width: double.infinity,
                     height: 48,
                     child: ElevatedButton.icon(
-                      icon: const Icon(Icons.fingerprint_rounded, color: Colors.white),
+                      icon: const Icon(Icons.fingerprint_rounded,
+                          color: Colors.white),
                       label: Text(
-                        _isAuthenticatingBio ? 'Verifying...' : 'Unlock with Biometrics',
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
+                        _isAuthenticatingBio
+                            ? 'Verifying...'
+                            : 'Unlock with Biometrics',
+                        style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white),
                       ),
-                      onPressed: _isAuthenticatingBio ? null : () => _triggerBiometric(settings),
+                      onPressed: _isAuthenticatingBio
+                          ? null
+                          : () => _triggerBiometric(settings),
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -526,7 +640,10 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
                         const SizedBox(height: 10),
                         Text(
                           'Direct Login Enabled',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: textColor),
+                          style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              color: textColor),
                         ),
                         const SizedBox(height: 4),
                         Text(
@@ -543,14 +660,21 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
                                 ? const SizedBox(
                                     width: 18,
                                     height: 18,
-                                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                                    child: CircularProgressIndicator(
+                                        color: Colors.white, strokeWidth: 2),
                                   )
-                                : const Icon(Icons.login_rounded, color: Colors.white),
+                                : const Icon(Icons.login_rounded,
+                                    color: Colors.white),
                             label: Text(
                               'Open ${user.name.isNotEmpty ? user.name : 'Profile'}',
-                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
+                              style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white),
                             ),
-                            onPressed: _isChecking ? null : () => _openWithoutLock(settings),
+                            onPressed: _isChecking
+                                ? null
+                                : () => _openWithoutLock(settings),
                           ),
                         ),
                       ],
@@ -564,16 +688,23 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
 
                 // Safely Add New Profile (keeps all existing profiles & their own isolated data!)
                 TextButton.icon(
-                  icon: Icon(Icons.person_add_alt_1_rounded, size: 17, color: accent),
+                  icon: Icon(Icons.person_add_alt_1_rounded,
+                      size: 17, color: accent),
                   label: Text(
-                    profiles.length > 1 ? 'Add Another Profile' : 'Add New Profile / Switch Account',
-                    style: TextStyle(fontSize: 12.5, color: accent, fontWeight: FontWeight.w700),
+                    profiles.length > 1
+                        ? 'Add Another Profile'
+                        : 'Add New Profile / Switch Account',
+                    style: TextStyle(
+                        fontSize: 12.5,
+                        color: accent,
+                        fontWeight: FontWeight.w700),
                   ),
                   onPressed: () {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => const RegistrationScreen(isAddingNewProfile: true),
+                        builder: (_) =>
+                            const RegistrationScreen(isAddingNewProfile: true),
                       ),
                     );
                   },

@@ -3,10 +3,11 @@ import '../models/gamification_data.dart';
 import '../services/gamification_service.dart';
 
 class GamificationBadgesDialog extends StatefulWidget {
-  const GamificationBadgesDialog({Key? key}) : super(key: key);
+  const GamificationBadgesDialog({super.key});
 
   @override
-  State<GamificationBadgesDialog> createState() => _GamificationBadgesDialogState();
+  State<GamificationBadgesDialog> createState() =>
+      _GamificationBadgesDialogState();
 }
 
 class _GamificationBadgesDialogState extends State<GamificationBadgesDialog> {
@@ -32,7 +33,9 @@ class _GamificationBadgesDialogState extends State<GamificationBadgesDialog> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading || _data == null) {
-      return const Dialog(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()));
+      return const Dialog(
+          child: Padding(
+              padding: EdgeInsets.all(24), child: CircularProgressIndicator()));
     }
 
     final data = _data!;
@@ -53,7 +56,8 @@ class _GamificationBadgesDialogState extends State<GamificationBadgesDialog> {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(24)),
               ),
               child: Row(
                 children: [
@@ -63,7 +67,8 @@ class _GamificationBadgesDialogState extends State<GamificationBadgesDialog> {
                       color: Colors.white.withOpacity(0.2),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.local_fire_department, color: Colors.white, size: 28),
+                    child: const Icon(Icons.local_fire_department,
+                        color: Colors.white, size: 28),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -80,7 +85,8 @@ class _GamificationBadgesDialogState extends State<GamificationBadgesDialog> {
                         ),
                         Text(
                           '${data.levelTitle} • Level ${data.level}',
-                          style: const TextStyle(color: Colors.white70, fontSize: 12),
+                          style: const TextStyle(
+                              color: Colors.white70, fontSize: 12),
                         ),
                       ],
                     ),
@@ -105,7 +111,8 @@ class _GamificationBadgesDialogState extends State<GamificationBadgesDialog> {
                       decoration: BoxDecoration(
                         color: Theme.of(context).cardColor,
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: Colors.orange.shade200.withOpacity(0.5)),
+                        border: Border.all(
+                            color: Colors.orange.shade200.withOpacity(0.5)),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.orange.withOpacity(0.06),
@@ -122,16 +129,20 @@ class _GamificationBadgesDialogState extends State<GamificationBadgesDialog> {
                             children: [
                               Row(
                                 children: [
-                                  const Icon(Icons.bolt, color: Colors.amber, size: 20),
+                                  const Icon(Icons.bolt,
+                                      color: Colors.amber, size: 20),
                                   const SizedBox(width: 6),
                                   Text(
                                     '${data.totalXp} Total XP',
-                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 16),
                                   ),
                                 ],
                               ),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 4),
                                 decoration: BoxDecoration(
                                   color: Colors.orange.shade50,
                                   borderRadius: BorderRadius.circular(12),
@@ -154,16 +165,23 @@ class _GamificationBadgesDialogState extends State<GamificationBadgesDialog> {
                               value: data.levelProgress,
                               minHeight: 10,
                               backgroundColor: Colors.grey.shade200,
-                              valueColor: const AlwaysStoppedAnimation<Color>(Colors.orange),
+                              valueColor: const AlwaysStoppedAnimation<Color>(
+                                  Colors.orange),
                             ),
                           ),
                           const SizedBox(height: 6),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text('Level ${data.level}', style: const TextStyle(fontSize: 11, color: Colors.grey)),
-                              Text('${data.xpToNextLevel} XP to Level ${data.level + 1}',
-                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.orange)),
+                              Text('Level ${data.level}',
+                                  style: const TextStyle(
+                                      fontSize: 11, color: Colors.grey)),
+                              Text(
+                                  '${data.xpToNextLevel} XP to Level ${data.level + 1}',
+                                  style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.orange)),
                             ],
                           ),
                         ],
@@ -178,11 +196,13 @@ class _GamificationBadgesDialogState extends State<GamificationBadgesDialog> {
                       children: [
                         const Text(
                           '🏆 Study Badges & Trophies',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 15),
                         ),
                         Text(
                           '${data.unlockedBadges.length} / ${GamificationService.allBadges.length} Unlocked',
-                          style: const TextStyle(fontSize: 12, color: Colors.grey),
+                          style:
+                              const TextStyle(fontSize: 12, color: Colors.grey),
                         ),
                       ],
                     ),
@@ -195,10 +215,14 @@ class _GamificationBadgesDialogState extends State<GamificationBadgesDialog> {
                         margin: const EdgeInsets.only(bottom: 10),
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: isUnlocked ? badge.color.withOpacity(0.08) : Colors.grey.withOpacity(0.05),
+                          color: isUnlocked
+                              ? badge.color.withOpacity(0.08)
+                              : Colors.grey.withOpacity(0.05),
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color: isUnlocked ? badge.color.withOpacity(0.4) : Colors.grey.withOpacity(0.2),
+                            color: isUnlocked
+                                ? badge.color.withOpacity(0.4)
+                                : Colors.grey.withOpacity(0.2),
                           ),
                         ),
                         child: Row(
@@ -206,7 +230,9 @@ class _GamificationBadgesDialogState extends State<GamificationBadgesDialog> {
                             Container(
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
-                                color: isUnlocked ? badge.color.withOpacity(0.2) : Colors.grey.shade200,
+                                color: isUnlocked
+                                    ? badge.color.withOpacity(0.2)
+                                    : Colors.grey.shade200,
                                 shape: BoxShape.circle,
                               ),
                               child: Icon(
@@ -228,14 +254,17 @@ class _GamificationBadgesDialogState extends State<GamificationBadgesDialog> {
                                           style: TextStyle(
                                             fontWeight: FontWeight.bold,
                                             fontSize: 13,
-                                            color: isUnlocked ? null : Colors.grey,
+                                            color:
+                                                isUnlocked ? null : Colors.grey,
                                           ),
                                         ),
                                       ),
                                       if (isUnlocked)
-                                        const Icon(Icons.check_circle, color: Colors.green, size: 16)
+                                        const Icon(Icons.check_circle,
+                                            color: Colors.green, size: 16)
                                       else
-                                        const Icon(Icons.lock_outline, color: Colors.grey, size: 16),
+                                        const Icon(Icons.lock_outline,
+                                            color: Colors.grey, size: 16),
                                     ],
                                   ),
                                   const SizedBox(height: 2),
@@ -243,7 +272,9 @@ class _GamificationBadgesDialogState extends State<GamificationBadgesDialog> {
                                     badge.description,
                                     style: TextStyle(
                                       fontSize: 11,
-                                      color: isUnlocked ? Colors.grey.shade700 : Colors.grey.shade500,
+                                      color: isUnlocked
+                                          ? Colors.grey.shade700
+                                          : Colors.grey.shade500,
                                     ),
                                   ),
                                 ],
@@ -252,7 +283,7 @@ class _GamificationBadgesDialogState extends State<GamificationBadgesDialog> {
                           ],
                         ),
                       );
-                    }).toList(),
+                    }),
 
                     const SizedBox(height: 12),
                     // How to earn XP card
@@ -268,11 +299,15 @@ class _GamificationBadgesDialogState extends State<GamificationBadgesDialog> {
                         children: [
                           Row(
                             children: [
-                              Icon(Icons.info_outline, size: 16, color: Colors.blue.shade800),
+                              Icon(Icons.info_outline,
+                                  size: 16, color: Colors.blue.shade800),
                               const SizedBox(width: 6),
                               Text(
                                 'How to Earn Daily XP & Keep Streak:',
-                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.blue.shade900),
+                                style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12,
+                                    color: Colors.blue.shade900),
                               ),
                             ],
                           ),

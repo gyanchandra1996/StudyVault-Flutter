@@ -14,7 +14,8 @@ import 'ebook_library_screen.dart';
 import 'pdf_reader_screen.dart';
 
 /// Opens a Continue Reading item from its last saved reading position.
-Future<void> openContinueReadingItem(BuildContext context, RecentFileItem item) async {
+Future<void> openContinueReadingItem(
+    BuildContext context, RecentFileItem item) async {
   if (item.sourceType == 'ebook_repo' && item.sourceId != null) {
     final all = await EbookRepo().getAllEbooks();
     final match = all.where((e) => e.id == item.sourceId).toList();
@@ -23,7 +24,8 @@ Future<void> openContinueReadingItem(BuildContext context, RecentFileItem item) 
       if (ebook.isPdf) {
         if (!File(ebook.filePath).existsSync()) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('E-Book PDF file not found on device.')),
+            const SnackBar(
+                content: Text('E-Book PDF file not found on device.')),
           );
           return;
         }
@@ -83,7 +85,8 @@ Future<void> openContinueReadingItem(BuildContext context, RecentFileItem item) 
   if (context.mounted) {
     if (!File(item.path).existsSync()) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Document file no longer exists on device.')),
+        const SnackBar(
+            content: Text('Document file no longer exists on device.')),
       );
       await RecentFilesRepo.instance.removeAfterFileDeleted(item.path);
       await ContinueReadingService.instance.refresh();
@@ -141,9 +144,12 @@ class _ContinueReadingScreenState extends State<ContinueReadingScreen> {
 
     final filtered = _service.items.where((item) {
       if (_filterType == 'pdf' && !item.fileType.contains('pdf')) return false;
-      if (_filterType == 'ebook' && !item.sourceType.contains('ebook')) return false;
+      if (_filterType == 'ebook' && !item.sourceType.contains('ebook')) {
+        return false;
+      }
       if (_filterType == 'docs' &&
-          (item.fileType.contains('pdf') || item.sourceType.contains('ebook'))) {
+          (item.fileType.contains('pdf') ||
+              item.sourceType.contains('ebook'))) {
         return false;
       }
       if (q.isNotEmpty && !item.title.toLowerCase().contains(q)) return false;
@@ -173,7 +179,8 @@ class _ContinueReadingScreenState extends State<ContinueReadingScreen> {
                   prefixIcon: const Icon(Icons.search),
                   filled: true,
                   fillColor: isDark ? AppDesign.cardDark : Colors.white,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14)),
                   isDense: true,
                 ),
               ),
@@ -224,7 +231,8 @@ class _ContinueReadingScreenState extends State<ContinueReadingScreen> {
                       itemBuilder: (_, idx) => ContinueReadingCardTile(
                         item: filtered[idx],
                         isDark: isDark,
-                        onOpen: () => openContinueReadingItem(context, filtered[idx]),
+                        onOpen: () =>
+                            openContinueReadingItem(context, filtered[idx]),
                         onRemove: () => _service.removeItem(filtered[idx]),
                       ),
                     ),
@@ -253,22 +261,52 @@ class ContinueReadingCardTile extends StatelessWidget {
   ({String badge, Color bg, Color fg, IconData icon}) _styleForType(String ft) {
     final lower = ft.toLowerCase();
     if (lower.contains('ebook')) {
-      return (badge: 'EBOOK', bg: AppDesign.greenBg, fg: AppDesign.greenAccent, icon: Icons.menu_book_rounded);
+      return (
+        badge: 'EBOOK',
+        bg: AppDesign.greenBg,
+        fg: AppDesign.greenAccent,
+        icon: Icons.menu_book_rounded
+      );
     }
     if (lower.contains('pdf')) {
-      return (badge: 'PDF', bg: AppDesign.roseBg, fg: AppDesign.roseAccent, icon: Icons.picture_as_pdf_rounded);
+      return (
+        badge: 'PDF',
+        bg: AppDesign.roseBg,
+        fg: AppDesign.roseAccent,
+        icon: Icons.picture_as_pdf_rounded
+      );
     }
     if (lower.contains('doc')) {
-      return (badge: 'DOCX', bg: AppDesign.blueBg, fg: AppDesign.blueAccent, icon: Icons.description_rounded);
+      return (
+        badge: 'DOCX',
+        bg: AppDesign.blueBg,
+        fg: AppDesign.blueAccent,
+        icon: Icons.description_rounded
+      );
     }
     if (lower.contains('ppt')) {
-      return (badge: 'PPTX', bg: AppDesign.orangeBg, fg: AppDesign.orangeAccent, icon: Icons.slideshow_rounded);
+      return (
+        badge: 'PPTX',
+        bg: AppDesign.orangeBg,
+        fg: AppDesign.orangeAccent,
+        icon: Icons.slideshow_rounded
+      );
     }
     if (lower.contains('xls') || lower.contains('csv')) {
-      return (badge: 'XLSX', bg: AppDesign.greenBg, fg: AppDesign.greenAccent, icon: Icons.table_chart_rounded);
+      return (
+        badge: 'XLSX',
+        bg: AppDesign.greenBg,
+        fg: AppDesign.greenAccent,
+        icon: Icons.table_chart_rounded
+      );
     }
     if (lower == 'md' || lower == 'markdown') {
-      return (badge: 'MD', bg: AppDesign.purpleBg, fg: AppDesign.primary, icon: Icons.article_rounded);
+      return (
+        badge: 'MD',
+        bg: AppDesign.purpleBg,
+        fg: AppDesign.primary,
+        icon: Icons.article_rounded
+      );
     }
     return (
       badge: lower.toUpperCase().isEmpty ? 'FILE' : lower.toUpperCase(),
@@ -282,7 +320,8 @@ class ContinueReadingCardTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final st = _styleForType(item.fileType);
     final pct = item.progressPercent.clamp(0.0, 100.0);
-    final hasCover = item.coverPath.isNotEmpty && File(item.coverPath).existsSync();
+    final hasCover =
+        item.coverPath.isNotEmpty && File(item.coverPath).existsSync();
 
     return Material(
       color: Colors.transparent,
@@ -339,11 +378,17 @@ class ContinueReadingCardTile extends StatelessWidget {
                     Row(
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                          decoration: BoxDecoration(color: st.bg, borderRadius: BorderRadius.circular(6)),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 1.5),
+                          decoration: BoxDecoration(
+                              color: st.bg,
+                              borderRadius: BorderRadius.circular(6)),
                           child: Text(
                             st.badge,
-                            style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: st.fg),
+                            style: TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w800,
+                                color: st.fg),
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -354,7 +399,8 @@ class ContinueReadingCardTile extends StatelessWidget {
                                 : 'Page ${item.lastPage} / ${item.totalPages}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 11, color: Colors.grey),
+                            style: const TextStyle(
+                                fontSize: 11, color: Colors.grey),
                           ),
                         ),
                         Text(
@@ -382,7 +428,8 @@ class ContinueReadingCardTile extends StatelessWidget {
               ),
               IconButton(
                 tooltip: context.l10n.removeFromContinueReading,
-                icon: const Icon(Icons.close_rounded, size: 18, color: Colors.grey),
+                icon: const Icon(Icons.close_rounded,
+                    size: 18, color: Colors.grey),
                 onPressed: onRemove,
               ),
             ],

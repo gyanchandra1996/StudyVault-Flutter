@@ -19,7 +19,7 @@ class QuizRunnerScreen extends StatefulWidget {
   final double marksPerQuestion;
 
   const QuizRunnerScreen({
-    Key? key,
+    super.key,
     required this.questions,
     required this.quizTitle,
     this.categoryName,
@@ -28,7 +28,7 @@ class QuizRunnerScreen extends StatefulWidget {
     this.durationMinutes,
     this.negativeRate = 0.0,
     this.marksPerQuestion = 1.0,
-  }) : super(key: key);
+  });
 
   @override
   State<QuizRunnerScreen> createState() => _QuizRunnerScreenState();
@@ -78,14 +78,16 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Exit Quiz?'),
-        content: const Text('Your current progress will not be saved if you exit now.'),
+        content: const Text(
+            'Your current progress will not be saved if you exit now.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
             child: const Text('Continue Quiz'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Exit'),
           ),
@@ -108,14 +110,20 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Quiz: ${widget.quizTitle}', style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text('Quiz: ${widget.quizTitle}',
+                style: const TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(height: 10),
             Text('• Total Questions: $total'),
-            Text('• Answered: $answered', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.w600)),
+            Text('• Answered: $answered',
+                style: const TextStyle(
+                    color: Colors.green, fontWeight: FontWeight.w600)),
             if (unanswered > 0)
-              Text('• Unanswered: $unanswered', style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.w600)),
+              Text('• Unanswered: $unanswered',
+                  style: const TextStyle(
+                      color: Colors.orange, fontWeight: FontWeight.w600)),
             const SizedBox(height: 12),
-            Text('⏱️ Time Elapsed: ${_formatDuration(_secondsElapsed)}', style: const TextStyle(fontWeight: FontWeight.w500)),
+            Text('⏱️ Time Elapsed: ${_formatDuration(_secondsElapsed)}',
+                style: const TextStyle(fontWeight: FontWeight.w500)),
           ],
         ),
         actions: [
@@ -159,15 +167,23 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
     final percentage = total > 0 ? ((correct / total) * 100).round() : 0;
 
     // Serialize full questions and user answers for permanent local DB offline review and reattempt
-    final questionsJson = jsonEncode(widget.questions.map((q) => q.toMap()).toList());
-    final userAnswersMap = _selectedAnswers.map((k, v) => MapEntry(k.toString(), v));
+    final questionsJson =
+        jsonEncode(widget.questions.map((q) => q.toMap()).toList());
+    final userAnswersMap =
+        _selectedAnswers.map((k, v) => MapEntry(k.toString(), v));
     final userAnswersJson = jsonEncode(userAnswersMap);
 
     final result = QuizResult(
       id: widget.existingResultId,
       quizTitle: widget.quizTitle,
-      categoryName: widget.categoryName ?? (widget.questions.isNotEmpty ? widget.questions.first.subject : 'General'),
-      categoryId: widget.categoryId ?? (widget.questions.isNotEmpty ? widget.questions.first.categoryId : null),
+      categoryName: widget.categoryName ??
+          (widget.questions.isNotEmpty
+              ? widget.questions.first.subject
+              : 'General'),
+      categoryId: widget.categoryId ??
+          (widget.questions.isNotEmpty
+              ? widget.questions.first.categoryId
+              : null),
       totalQuestions: total,
       correctAnswers: correct,
       scorePercentage: percentage,
@@ -183,7 +199,8 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
     }
 
     // Award XP and check streak & badges
-    final isMastery = widget.questions.isNotEmpty && (correct / widget.questions.length) >= 0.8;
+    final isMastery = widget.questions.isNotEmpty &&
+        (correct / widget.questions.length) >= 0.8;
     await GamificationService.recordActivity(
       xp: 25,
       reason: 'Quiz Finished',
@@ -196,8 +213,14 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
       MaterialPageRoute(
         builder: (_) => QuizScorecardScreen(
           quizTitle: widget.quizTitle,
-          categoryName: widget.categoryName ?? (widget.questions.isNotEmpty ? widget.questions.first.subject : 'General'),
-          categoryId: widget.categoryId ?? (widget.questions.isNotEmpty ? widget.questions.first.categoryId : null),
+          categoryName: widget.categoryName ??
+              (widget.questions.isNotEmpty
+                  ? widget.questions.first.subject
+                  : 'General'),
+          categoryId: widget.categoryId ??
+              (widget.questions.isNotEmpty
+                  ? widget.questions.first.categoryId
+                  : null),
           questions: widget.questions,
           selectedAnswers: _selectedAnswers,
           correctCount: correct,
@@ -221,8 +244,12 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
     final q = widget.questions[_currentIndex];
     final selectedOption = _selectedAnswers[_currentIndex];
     final isLowTime = _isTimed && _secondsRemaining <= 60;
-    final timerColor = _isTimed ? (isLowTime ? Colors.red : AppDesign.primary) : AppDesign.primary;
-    final timeStr = _isTimed ? _formatDuration(_secondsRemaining) : _formatDuration(_secondsElapsed);
+    final timerColor = _isTimed
+        ? (isLowTime ? Colors.red : AppDesign.primary)
+        : AppDesign.primary;
+    final timeStr = _isTimed
+        ? _formatDuration(_secondsRemaining)
+        : _formatDuration(_secondsElapsed);
 
     return PopScope(
       canPop: false,
@@ -240,12 +267,14 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
             children: [
               Text(
                 widget.quizTitle,
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                style:
+                    const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 overflow: TextOverflow.ellipsis,
               ),
               Text(
                 'Question ${_currentIndex + 1} of ${widget.questions.length}',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.normal),
+                style: const TextStyle(
+                    fontSize: 12, fontWeight: FontWeight.normal),
               ),
             ],
           ),
@@ -253,17 +282,24 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
             Center(
               child: Container(
                 margin: const EdgeInsets.only(right: 14),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
                   color: timerColor.withOpacity(0.12),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: timerColor.withOpacity(0.4), width: isLowTime ? 1.5 : 1.0),
+                  border: Border.all(
+                      color: timerColor.withOpacity(0.4),
+                      width: isLowTime ? 1.5 : 1.0),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      _isTimed ? (isLowTime ? Icons.alarm_on : Icons.hourglass_bottom) : Icons.timer_outlined,
+                      _isTimed
+                          ? (isLowTime
+                              ? Icons.alarm_on
+                              : Icons.hourglass_bottom)
+                          : Icons.timer_outlined,
                       size: 16,
                       color: timerColor,
                     ),
@@ -329,7 +365,9 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
                         decoration: BoxDecoration(
                           color: bg,
                           shape: BoxShape.circle,
-                          border: isCurrent ? Border.all(color: AppDesign.primary, width: 2) : null,
+                          border: isCurrent
+                              ? Border.all(color: AppDesign.primary, width: 2)
+                              : null,
                         ),
                         child: Text(
                           '${idx + 1}',
@@ -363,27 +401,37 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(
                               color: AppDesign.primary,
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
                               'Q${_currentIndex + 1}',
-                              style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                              style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold),
                             ),
                           ),
                           if (q.subject.isNotEmpty && q.subject != 'General')
                             Text(
                               q.subject,
-                              style: TextStyle(fontSize: 11, color: Colors.grey.shade600, fontStyle: FontStyle.italic),
+                              style: TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.grey.shade600,
+                                  fontStyle: FontStyle.italic),
                             ),
                         ],
                       ),
                       const SizedBox(height: 10),
                       Text(
                         q.questionText,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, height: 1.4),
+                        style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            height: 1.4),
                       ),
                     ],
                   ),
@@ -400,21 +448,33 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
                     return Container(
                       margin: const EdgeInsets.only(bottom: 10),
                       decoration: BoxDecoration(
-                        color: isSelected ? AppDesign.primary.withOpacity(0.08) : Colors.white,
+                        color: isSelected
+                            ? AppDesign.primary.withOpacity(0.08)
+                            : Colors.white,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: isSelected ? AppDesign.primary : Colors.grey.withOpacity(0.3),
+                          color: isSelected
+                              ? AppDesign.primary
+                              : Colors.grey.withOpacity(0.3),
                           width: isSelected ? 2 : 1,
                         ),
                         boxShadow: isSelected
-                            ? [BoxShadow(color: AppDesign.primary.withOpacity(0.1), blurRadius: 4, offset: const Offset(0, 2))]
+                            ? [
+                                BoxShadow(
+                                    color: AppDesign.primary.withOpacity(0.1),
+                                    blurRadius: 4,
+                                    offset: const Offset(0, 2))
+                              ]
                             : null,
                       ),
                       child: ListTile(
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
                         leading: CircleAvatar(
                           radius: 14,
-                          backgroundColor: isSelected ? AppDesign.primary : Colors.grey.withOpacity(0.15),
+                          backgroundColor: isSelected
+                              ? AppDesign.primary
+                              : Colors.grey.withOpacity(0.15),
                           child: Text(
                             String.fromCharCode(65 + idx),
                             style: TextStyle(
@@ -428,11 +488,14 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
                           q.options[idx],
                           style: TextStyle(
                             fontSize: 14,
-                            fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                            fontWeight: isSelected
+                                ? FontWeight.w600
+                                : FontWeight.normal,
                           ),
                         ),
                         trailing: isSelected
-                            ? const Icon(Icons.check_circle, color: AppDesign.primary, size: 20)
+                            ? const Icon(Icons.check_circle,
+                                color: AppDesign.primary, size: 20)
                             : null,
                         onTap: () {
                           setState(() {
@@ -462,7 +525,8 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppDesign.primary,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 20, vertical: 12),
                       ),
                       icon: const Icon(Icons.arrow_forward),
                       label: const Text('Next'),
@@ -473,7 +537,8 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppDesign.greenAccent,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 20, vertical: 12),
                       ),
                       icon: const Icon(Icons.check_circle),
                       label: const Text('Submit Quiz'),

@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -23,11 +23,11 @@ class AiAssistantModal extends StatefulWidget {
   final String? initialImagePath;
 
   const AiAssistantModal({
-    Key? key,
+    super.key,
     this.initialTopic,
     this.contextNotes,
     this.initialImagePath,
-  }) : super(key: key);
+  });
 
   @override
   State<AiAssistantModal> createState() => _AiAssistantModalState();
@@ -64,11 +64,13 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
     },
     {
       'label': '⚡ High-Speed Math Tricks',
-      'prompt': 'Show me essential high-speed quantitative calculation shortcuts.',
+      'prompt':
+          'Show me essential high-speed quantitative calculation shortcuts.',
     },
     {
       'label': '🏛️ Indian Polity Sheet',
-      'prompt': 'Give me high-yield revision points on Fundamental Rights and Constitution.',
+      'prompt':
+          'Give me high-yield revision points on Fundamental Rights and Constitution.',
     },
     {
       'label': '🍅 Pomodoro Technique',
@@ -79,11 +81,14 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
   @override
   void initState() {
     super.initState();
-    if (widget.initialImagePath != null && widget.initialImagePath!.isNotEmpty) {
+    if (widget.initialImagePath != null &&
+        widget.initialImagePath!.isNotEmpty) {
       _attachedImage = File(widget.initialImagePath!);
-      _textController.text = 'Please solve this question from the photo step-by-step.';
+      _textController.text =
+          'Please solve this question from the photo step-by-step.';
     } else if (widget.initialTopic != null && widget.initialTopic!.isNotEmpty) {
-      _textController.text = 'Can you explain the key concepts of "${widget.initialTopic}"?';
+      _textController.text =
+          'Can you explain the key concepts of "${widget.initialTopic}"?';
     }
   }
 
@@ -117,7 +122,8 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
         });
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('📸 Question photo attached! Type optional note or press Send.'),
+            content: Text(
+                '📸 Question photo attached! Type optional note or press Send.'),
             duration: Duration(seconds: 2),
           ),
         );
@@ -132,7 +138,8 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
   void _showImageSourcePicker() {
     showModalBottomSheet(
       context: context,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -161,8 +168,11 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
                   backgroundColor: Colors.deepOrange,
                   child: Icon(Icons.camera_alt, color: Colors.white),
                 ),
-                title: const Text('Open Camera (फोटो खींचें)', style: TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: const Text('Directly snap a photo from book or notebook', style: TextStyle(fontSize: 11)),
+                title: const Text('Open Camera (फोटो खींचें)',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: const Text(
+                    'Directly snap a photo from book or notebook',
+                    style: TextStyle(fontSize: 11)),
                 onTap: () {
                   Navigator.pop(ctx);
                   _pickImage(ImageSource.camera);
@@ -173,8 +183,11 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
                   backgroundColor: AppDesign.primary,
                   child: Icon(Icons.photo_library, color: Colors.white),
                 ),
-                title: const Text('Choose from Gallery (गैलरी से चुनें)', style: TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: const Text('Select a saved question screenshot or photo', style: TextStyle(fontSize: 11)),
+                title: const Text('Choose from Gallery (गैलरी से चुनें)',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: const Text(
+                    'Select a saved question screenshot or photo',
+                    style: TextStyle(fontSize: 11)),
                 onTap: () {
                   Navigator.pop(ctx);
                   _pickImage(ImageSource.gallery);
@@ -207,7 +220,8 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
     });
     _scrollToBottom();
 
-    final isGeminiOnlineLinked = settings.isAiEnabled && settings.activeApiKey.trim().isNotEmpty;
+    final isGeminiOnlineLinked =
+        settings.isAiEnabled && settings.activeApiKey.trim().isNotEmpty;
 
     if (imageToSolve != null) {
       // Multimodal Vision Doubt Solver
@@ -245,14 +259,16 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
           final exams = await _reminderRepo.getAllReminders();
           final dueCount = await _flashcardRepo.getDueCount();
           final offlineReply = AarnaLocalService.generateOfflineResponse(
-            query: text.isNotEmpty ? text : 'Doubt resolution formula and steps',
+            query:
+                text.isNotEmpty ? text : 'Doubt resolution formula and steps',
             profile: settings.userProfile,
             targetExams: exams,
             dueFlashcards: dueCount,
             contextNotes: widget.contextNotes,
           );
 
-          final formattedOffline = '📸 **Aarna Doubt Solver (Offline Mode)**\n\n'
+          final formattedOffline =
+              '📸 **Aarna Doubt Solver (Offline Mode)**\n\n'
               '> *Tip: Enable an AI provider (like free Google Gemini) in Settings with an API key for automated multimodal image transcription and AI problem solving!*\n\n'
               'Here is the structured conceptual breakdown for your target exams:\n\n'
               '$offlineReply';
@@ -278,7 +294,8 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
             _attachedImage = imageToSolve;
             _messages.add({
               'role': 'assistant',
-              'content': '⚠️ *Could not solve image doubt with ${settings.activeProviderDisplayName}:*\n${e.toString().replaceFirst('Exception: ', '')}\n\nYour attached photo is kept below — you can retry or write out the question in text.',
+              'content':
+                  '⚠️ *Could not solve image doubt with ${settings.activeProviderDisplayName}:*\n${e.toString().replaceFirst('Exception: ', '')}\n\nYour attached photo is kept below — you can retry or write out the question in text.',
             });
             _isLoading = false;
           });
@@ -337,7 +354,8 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
           setState(() {
             _messages.add({
               'role': 'assistant',
-              'content': '⚡ *(Aarna Offline Engine — ${settings.activeProviderDisplayName} paused: $errMsg)*\n\n$offlineFallback',
+              'content':
+                  '⚡ *(Aarna Offline Engine — ${settings.activeProviderDisplayName} paused: $errMsg)*\n\n$offlineFallback',
             });
             _isLoading = false;
           });
@@ -377,12 +395,15 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
   void _copyToClipboard(String text) {
     Clipboard.setData(ClipboardData(text: FormattedAiText.toPlainText(text)));
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Copied to clipboard! 📋'), duration: Duration(seconds: 2)),
+      const SnackBar(
+          content: Text('Copied to clipboard! 📋'),
+          duration: Duration(seconds: 2)),
     );
   }
 
   void _saveToNotes(String content) async {
-    final title = 'Aarna Study Note (${DateTime.now().day}/${DateTime.now().month})';
+    final title =
+        'Aarna Study Note (${DateTime.now().day}/${DateTime.now().month})';
     final cleanContent = FormattedAiText.toPlainText(content);
     try {
       await _noteRepo.addNote(
@@ -442,7 +463,8 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
   @override
   Widget build(BuildContext context) {
     final settings = Provider.of<SettingsProvider>(context);
-    final isOnlineLinked = settings.isAiEnabled && settings.activeApiKey.trim().isNotEmpty;
+    final isOnlineLinked =
+        settings.isAiEnabled && settings.activeApiKey.trim().isNotEmpty;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accent = settings.activeAccentColor;
     final userName = settings.userProfile.name;
@@ -459,15 +481,18 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
               padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
               decoration: BoxDecoration(
                 color: accent.withOpacity(0.08),
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-                border: Border(bottom: BorderSide(color: accent.withOpacity(0.2))),
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(20)),
+                border:
+                    Border(bottom: BorderSide(color: accent.withOpacity(0.2))),
               ),
               child: Row(
                 children: [
                   CircleAvatar(
                     backgroundColor: accent,
                     radius: 20,
-                    child: const Icon(Icons.psychology_rounded, color: Colors.white, size: 22),
+                    child: const Icon(Icons.psychology_rounded,
+                        color: Colors.white, size: 22),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -478,25 +503,35 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
                           children: [
                             const Text(
                               'Aarna (आर्ना)',
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 16),
                             ),
                             const SizedBox(width: 6),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
-                                color: isOnlineLinked ? Colors.green.shade50 : Colors.blue.shade50,
+                                color: isOnlineLinked
+                                    ? Colors.green.shade50
+                                    : Colors.blue.shade50,
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
-                                  color: isOnlineLinked ? Colors.green.shade300 : Colors.blue.shade300,
+                                  color: isOnlineLinked
+                                      ? Colors.green.shade300
+                                      : Colors.blue.shade300,
                                 ),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(
-                                    isOnlineLinked ? Icons.cloud_done_rounded : Icons.offline_bolt_rounded,
+                                    isOnlineLinked
+                                        ? Icons.cloud_done_rounded
+                                        : Icons.offline_bolt_rounded,
                                     size: 11,
-                                    color: isOnlineLinked ? Colors.green.shade800 : Colors.blue.shade800,
+                                    color: isOnlineLinked
+                                        ? Colors.green.shade800
+                                        : Colors.blue.shade800,
                                   ),
                                   const SizedBox(width: 3),
                                   Text(
@@ -506,7 +541,9 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
                                     style: TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.bold,
-                                      color: isOnlineLinked ? Colors.green.shade800 : Colors.blue.shade800,
+                                      color: isOnlineLinked
+                                          ? Colors.green.shade800
+                                          : Colors.blue.shade800,
                                     ),
                                   ),
                                 ],
@@ -516,7 +553,8 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
                         ),
                         Text(
                           'Mentor for $userName • Target: ${settings.userProfile.targetExams.join(", ")}',
-                          style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                          style: TextStyle(
+                              fontSize: 11, color: Colors.grey.shade600),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -524,7 +562,8 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.record_voice_over_outlined, size: 21),
+                    icon:
+                        const Icon(Icons.record_voice_over_outlined, size: 21),
                     tooltip: 'Voice & Speech Settings',
                     onPressed: () => showVoiceSettingsSheet(context),
                   ),
@@ -555,16 +594,24 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
                   return Padding(
                     padding: const EdgeInsets.only(right: 6),
                     child: ActionChip(
-                      avatar: isCam ? const Icon(Icons.camera_alt, size: 14, color: Colors.deepOrange) : null,
-                      backgroundColor: isCam ? Colors.orange.shade50 : Theme.of(context).cardColor,
+                      avatar: isCam
+                          ? const Icon(Icons.camera_alt,
+                              size: 14, color: Colors.deepOrange)
+                          : null,
+                      backgroundColor: isCam
+                          ? Colors.orange.shade50
+                          : Theme.of(context).cardColor,
                       side: BorderSide(
-                        color: isCam ? Colors.deepOrange.shade300 : Colors.grey.withOpacity(0.3),
+                        color: isCam
+                            ? Colors.deepOrange.shade300
+                            : Colors.grey.withOpacity(0.3),
                       ),
                       label: Text(
                         q['label']!,
                         style: TextStyle(
                           fontSize: 11,
-                          fontWeight: isCam ? FontWeight.bold : FontWeight.normal,
+                          fontWeight:
+                              isCam ? FontWeight.bold : FontWeight.normal,
                           color: isCam ? Colors.deepOrange.shade900 : null,
                         ),
                       ),
@@ -595,12 +642,14 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
                             CircleAvatar(
                               radius: 36,
                               backgroundColor: accent.withOpacity(0.12),
-                              child: Icon(Icons.auto_awesome, size: 36, color: accent),
+                              child: Icon(Icons.auto_awesome,
+                                  size: 36, color: accent),
                             ),
                             const SizedBox(height: 14),
                             Text(
                               'Namaste, $userName! I am Aarna (आर्ना).',
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 16),
                             ),
                             const SizedBox(height: 6),
                             Text(
@@ -609,15 +658,23 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
                               '• Ask any exam topic, formula, or grammar rule\n'
                               '• Tap "Listen" 🔊 to hear spoken explanations',
                               textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: 12, color: Colors.grey.shade600, height: 1.4),
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey.shade600,
+                                  height: 1.4),
                             ),
                             const SizedBox(height: 16),
                             OutlinedButton.icon(
-                              icon: const Icon(Icons.camera_enhance, size: 18, color: Colors.deepOrange),
-                              label: const Text('Snap & Solve Doubt with Camera', style: TextStyle(color: Colors.deepOrange)),
+                              icon: const Icon(Icons.camera_enhance,
+                                  size: 18, color: Colors.deepOrange),
+                              label: const Text(
+                                  'Snap & Solve Doubt with Camera',
+                                  style: TextStyle(color: Colors.deepOrange)),
                               style: OutlinedButton.styleFrom(
-                                side: BorderSide(color: Colors.deepOrange.shade300),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                                side: BorderSide(
+                                    color: Colors.deepOrange.shade300),
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(20)),
                               ),
                               onPressed: _showImageSourcePicker,
                             ),
@@ -627,7 +684,8 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
                     )
                   : ListView.builder(
                       controller: _scrollController,
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 12),
                       itemCount: _messages.length + (_isLoading ? 1 : 0),
                       itemBuilder: (ctx, idx) {
                         if (idx == _messages.length && _isLoading) {
@@ -638,13 +696,17 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
                                 CircleAvatar(
                                   radius: 14,
                                   backgroundColor: accent,
-                                  child: const Icon(Icons.psychology, size: 14, color: Colors.white),
+                                  child: const Icon(Icons.psychology,
+                                      size: 14, color: Colors.white),
                                 ),
                                 const SizedBox(width: 10),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 14, vertical: 10),
                                   decoration: BoxDecoration(
-                                    color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF6F5FF),
+                                    color: isDark
+                                        ? const Color(0xFF1E293B)
+                                        : const Color(0xFFF6F5FF),
                                     borderRadius: BorderRadius.circular(16),
                                   ),
                                   child: Row(
@@ -653,12 +715,15 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
                                       SizedBox(
                                         width: 14,
                                         height: 14,
-                                        child: CircularProgressIndicator(strokeWidth: 2, color: accent),
+                                        child: CircularProgressIndicator(
+                                            strokeWidth: 2, color: accent),
                                       ),
                                       const SizedBox(width: 8),
                                       const Text(
                                         'Aarna is analyzing and thinking...',
-                                        style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic),
+                                        style: TextStyle(
+                                            fontSize: 12,
+                                            fontStyle: FontStyle.italic),
                                       ),
                                     ],
                                   ),
@@ -671,32 +736,44 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
                         final msg = _messages[idx];
                         final isUser = msg['role'] == 'user';
                         final content = msg['content'] ?? '';
-                        final isSpeakingThis = _currentlySpeakingContent == content;
+                        final isSpeakingThis =
+                            _currentlySpeakingContent == content;
 
                         return Padding(
                           padding: const EdgeInsets.symmetric(vertical: 6),
                           child: Row(
-                            mainAxisAlignment: isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
+                            mainAxisAlignment: isUser
+                                ? MainAxisAlignment.end
+                                : MainAxisAlignment.start,
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               if (!isUser) ...[
                                 CircleAvatar(
                                   radius: 14,
                                   backgroundColor: accent,
-                                  child: const Icon(Icons.psychology, size: 14, color: Colors.white),
+                                  child: const Icon(Icons.psychology,
+                                      size: 14, color: Colors.white),
                                 ),
                                 const SizedBox(width: 8),
                               ],
                               Flexible(
                                 child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 14, vertical: 10),
                                   decoration: BoxDecoration(
                                     color: isUser
                                         ? accent
-                                        : (isDark ? const Color(0xFF1E293B) : const Color(0xFFF6F5FF)),
-                                    borderRadius: BorderRadius.circular(16).copyWith(
-                                      bottomRight: isUser ? const Radius.circular(0) : null,
-                                      bottomLeft: !isUser ? const Radius.circular(0) : null,
+                                        : (isDark
+                                            ? const Color(0xFF1E293B)
+                                            : const Color(0xFFF6F5FF)),
+                                    borderRadius:
+                                        BorderRadius.circular(16).copyWith(
+                                      bottomRight: isUser
+                                          ? const Radius.circular(0)
+                                          : null,
+                                      bottomLeft: !isUser
+                                          ? const Radius.circular(0)
+                                          : null,
                                     ),
                                     boxShadow: [
                                       BoxShadow(
@@ -707,7 +784,8 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
                                     ],
                                   ),
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       if (isUser)
                                         SelectableText(
@@ -721,12 +799,17 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
                                       else
                                         FormattedAiText(
                                           data: content,
-                                          textColor: isDark ? Colors.white : Colors.black87,
+                                          textColor: isDark
+                                              ? Colors.white
+                                              : Colors.black87,
                                           accentColor: accent,
                                         ),
                                       if (!isUser) ...[
                                         const SizedBox(height: 8),
-                                        Divider(color: Colors.grey.withOpacity(0.15), height: 12),
+                                        Divider(
+                                            color:
+                                                Colors.grey.withOpacity(0.15),
+                                            height: 12),
                                         Wrap(
                                           spacing: 12,
                                           runSpacing: 4,
@@ -736,40 +819,67 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
                                               onTap: () {
                                                 if (isSpeakingThis) {
                                                   VoiceService.instance.stop();
-                                                  setState(() => _currentlySpeakingContent = null);
+                                                  setState(() =>
+                                                      _currentlySpeakingContent =
+                                                          null);
                                                 } else {
-                                                  setState(() => _currentlySpeakingContent = content);
+                                                  setState(() =>
+                                                      _currentlySpeakingContent =
+                                                          content);
                                                   VoiceService.instance.speak(
                                                     content,
-                                                    speechRate: settings.ttsSpeechRate,
-                                                    preferredLocale: settings.ttsPreferredLocale,
-                                                    preferredVoiceName: settings.ttsPreferredVoiceName,
+                                                    speechRate:
+                                                        settings.ttsSpeechRate,
+                                                    preferredLocale: settings
+                                                        .ttsPreferredLocale,
+                                                    preferredVoiceName: settings
+                                                        .ttsPreferredVoiceName,
                                                     onStatusChange: (speaking) {
-                                                      if (mounted && !speaking && _currentlySpeakingContent == content) {
-                                                        setState(() => _currentlySpeakingContent = null);
+                                                      if (mounted &&
+                                                          !speaking &&
+                                                          _currentlySpeakingContent ==
+                                                              content) {
+                                                        setState(() =>
+                                                            _currentlySpeakingContent =
+                                                                null);
                                                       }
                                                     },
                                                   );
                                                 }
                                               },
-                                              borderRadius: BorderRadius.circular(4),
+                                              borderRadius:
+                                                  BorderRadius.circular(4),
                                               child: Padding(
-                                                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 4,
+                                                        vertical: 2),
                                                 child: Row(
-                                                  mainAxisSize: MainAxisSize.min,
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
                                                   children: [
                                                     Icon(
-                                                      isSpeakingThis ? Icons.stop_circle : Icons.volume_up_outlined,
+                                                      isSpeakingThis
+                                                          ? Icons.stop_circle
+                                                          : Icons
+                                                              .volume_up_outlined,
                                                       size: 15,
-                                                      color: isSpeakingThis ? Colors.red : Colors.teal,
+                                                      color: isSpeakingThis
+                                                          ? Colors.red
+                                                          : Colors.teal,
                                                     ),
                                                     const SizedBox(width: 4),
                                                     Text(
-                                                      isSpeakingThis ? 'Stop' : 'Listen',
+                                                      isSpeakingThis
+                                                          ? 'Stop'
+                                                          : 'Listen',
                                                       style: TextStyle(
                                                         fontSize: 11,
-                                                        fontWeight: FontWeight.bold,
-                                                        color: isSpeakingThis ? Colors.red : Colors.teal,
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                        color: isSpeakingThis
+                                                            ? Colors.red
+                                                            : Colors.teal,
                                                       ),
                                                     ),
                                                   ],
@@ -779,16 +889,26 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
 
                                             // Copy
                                             InkWell(
-                                              onTap: () => _copyToClipboard(content),
-                                              borderRadius: BorderRadius.circular(4),
+                                              onTap: () =>
+                                                  _copyToClipboard(content),
+                                              borderRadius:
+                                                  BorderRadius.circular(4),
                                               child: const Padding(
-                                                padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                                                padding: EdgeInsets.symmetric(
+                                                    horizontal: 4, vertical: 2),
                                                 child: Row(
-                                                  mainAxisSize: MainAxisSize.min,
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
                                                   children: [
-                                                    Icon(Icons.copy, size: 14, color: Colors.grey),
+                                                    Icon(Icons.copy,
+                                                        size: 14,
+                                                        color: Colors.grey),
                                                     SizedBox(width: 4),
-                                                    Text('Copy', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                                                    Text('Copy',
+                                                        style: TextStyle(
+                                                            fontSize: 11,
+                                                            color:
+                                                                Colors.grey)),
                                                   ],
                                                 ),
                                               ),
@@ -796,16 +916,28 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
 
                                             // Save Note
                                             InkWell(
-                                              onTap: () => _saveToNotes(content),
-                                              borderRadius: BorderRadius.circular(4),
+                                              onTap: () =>
+                                                  _saveToNotes(content),
+                                              borderRadius:
+                                                  BorderRadius.circular(4),
                                               child: const Padding(
-                                                padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                                                padding: EdgeInsets.symmetric(
+                                                    horizontal: 4, vertical: 2),
                                                 child: Row(
-                                                  mainAxisSize: MainAxisSize.min,
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
                                                   children: [
-                                                    Icon(Icons.note_add_outlined, size: 14, color: AppDesign.primary),
+                                                    Icon(
+                                                        Icons.note_add_outlined,
+                                                        size: 14,
+                                                        color:
+                                                            AppDesign.primary),
                                                     SizedBox(width: 4),
-                                                    Text('Save Note', style: TextStyle(fontSize: 11, color: AppDesign.primary)),
+                                                    Text('Save Note',
+                                                        style: TextStyle(
+                                                            fontSize: 11,
+                                                            color: AppDesign
+                                                                .primary)),
                                                   ],
                                                 ),
                                               ),
@@ -814,21 +946,38 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
                                             // + Flashcard
                                             InkWell(
                                               onTap: () {
-                                                final clean = FormattedAiText.toPlainText(content);
+                                                final clean =
+                                                    FormattedAiText.toPlainText(
+                                                        content);
                                                 final firstLine = clean
                                                     .split('\n')
-                                                    .firstWhere((l) => l.trim().isNotEmpty, orElse: () => 'Concept');
-                                                _saveAsFlashcard(firstLine, clean);
+                                                    .firstWhere(
+                                                        (l) =>
+                                                            l.trim().isNotEmpty,
+                                                        orElse: () =>
+                                                            'Concept');
+                                                _saveAsFlashcard(
+                                                    firstLine, clean);
                                               },
-                                              borderRadius: BorderRadius.circular(4),
+                                              borderRadius:
+                                                  BorderRadius.circular(4),
                                               child: const Padding(
-                                                padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                                                padding: EdgeInsets.symmetric(
+                                                    horizontal: 4, vertical: 2),
                                                 child: Row(
-                                                  mainAxisSize: MainAxisSize.min,
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
                                                   children: [
-                                                    Icon(Icons.style_outlined, size: 14, color: AppDesign.primaryLight),
+                                                    Icon(Icons.style_outlined,
+                                                        size: 14,
+                                                        color: AppDesign
+                                                            .primaryLight),
                                                     SizedBox(width: 4),
-                                                    Text('+ Flashcard', style: TextStyle(fontSize: 11, color: AppDesign.primaryLight)),
+                                                    Text('+ Flashcard',
+                                                        style: TextStyle(
+                                                            fontSize: 11,
+                                                            color: AppDesign
+                                                                .primaryLight)),
                                                   ],
                                                 ),
                                               ),
@@ -850,26 +999,34 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
             // Attached Image Preview Pill
             if (_attachedImage != null)
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                 color: Colors.orange.shade50.withOpacity(0.5),
                 child: Row(
                   children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(6),
-                      child: Image.file(_attachedImage!, width: 36, height: 36, fit: BoxFit.cover),
+                      child: Image.file(_attachedImage!,
+                          width: 36, height: 36, fit: BoxFit.cover),
                     ),
                     const SizedBox(width: 10),
                     const Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('📸 Question Image Attached', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                          Text('Aarna Vision will transcribe and solve step-by-step', style: TextStyle(fontSize: 10, color: Colors.grey)),
+                          Text('📸 Question Image Attached',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 12)),
+                          Text(
+                              'Aarna Vision will transcribe and solve step-by-step',
+                              style:
+                                  TextStyle(fontSize: 10, color: Colors.grey)),
                         ],
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.cancel, size: 18, color: Colors.red),
+                      icon:
+                          const Icon(Icons.cancel, size: 18, color: Colors.red),
                       onPressed: () => setState(() => _attachedImage = null),
                     ),
                   ],
@@ -881,14 +1038,17 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
               padding: const EdgeInsets.fromLTRB(10, 8, 8, 12),
               decoration: BoxDecoration(
                 color: Theme.of(context).cardColor,
-                borderRadius: const BorderRadius.vertical(bottom: Radius.circular(20)),
-                border: Border(top: BorderSide(color: Colors.grey.withOpacity(0.15))),
+                borderRadius:
+                    const BorderRadius.vertical(bottom: Radius.circular(20)),
+                border: Border(
+                    top: BorderSide(color: Colors.grey.withOpacity(0.15))),
               ),
               child: Row(
                 children: [
                   // Camera / Image Pick Button
                   IconButton(
-                    icon: const Icon(Icons.camera_alt_outlined, color: Colors.deepOrange),
+                    icon: const Icon(Icons.camera_alt_outlined,
+                        color: Colors.deepOrange),
                     tooltip: 'Snap Doubt with Camera',
                     onPressed: _showImageSourcePicker,
                   ),
@@ -899,15 +1059,21 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
                       decoration: InputDecoration(
                         hintText: _attachedImage != null
                             ? 'Add question details (optional)...'
-                            : (isOnlineLinked ? 'Ask Aarna or Snap Doubt...' : 'Ask Aarna (Built-in Knowledge)...'),
+                            : (isOnlineLinked
+                                ? 'Ask Aarna or Snap Doubt...'
+                                : 'Ask Aarna (Built-in Knowledge)...'),
                         hintStyle: const TextStyle(fontSize: 13),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 10),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(24),
-                          borderSide: BorderSide(color: Colors.grey.withOpacity(0.3)),
+                          borderSide:
+                              BorderSide(color: Colors.grey.withOpacity(0.3)),
                         ),
                         filled: true,
-                        fillColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF6F5FF),
+                        fillColor: isDark
+                            ? const Color(0xFF1E293B)
+                            : const Color(0xFFF6F5FF),
                       ),
                       textCapitalization: TextCapitalization.sentences,
                       onSubmitted: (_) => _sendMessage(),
@@ -918,7 +1084,8 @@ class _AiAssistantModalState extends State<AiAssistantModal> {
                     backgroundColor: accent,
                     radius: 20,
                     child: IconButton(
-                      icon: const Icon(Icons.arrow_upward, color: Colors.white, size: 20),
+                      icon: const Icon(Icons.arrow_upward,
+                          color: Colors.white, size: 20),
                       onPressed: () => _sendMessage(),
                     ),
                   ),

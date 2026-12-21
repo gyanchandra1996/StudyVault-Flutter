@@ -60,9 +60,11 @@ class GkProgressService extends ChangeNotifier {
     _submittedSessions.add(sessionId);
 
     final today = DateFormat('yyyy-MM-dd', 'en_US').format(DateTime.now());
-    final accuracy = totalQuestions == 0 ? 0.0 : (correctCount / totalQuestions);
+    final accuracy =
+        totalQuestions == 0 ? 0.0 : (correctCount / totalQuestions);
     final accPct = (accuracy * 100).round();
-    final earnedXp = (correctCount * difficulty.xpMultiplier) + (accuracy >= 0.8 ? 20 : 0);
+    final earnedXp =
+        (correctCount * difficulty.xpMultiplier) + (accuracy >= 0.8 ? 20 : 0);
 
     int newStreak = _stats.streak;
     if (_stats.lastPlayDate != today) {
@@ -70,7 +72,8 @@ class GkProgressService extends ChangeNotifier {
         newStreak = 1;
       } else {
         try {
-          final last = DateFormat('yyyy-MM-dd', 'en_US').parse(_stats.lastPlayDate);
+          final last =
+              DateFormat('yyyy-MM-dd', 'en_US').parse(_stats.lastPlayDate);
           final now = DateFormat('yyyy-MM-dd', 'en_US').parse(today);
           newStreak = now.difference(last).inDays == 1 ? newStreak + 1 : 1;
         } catch (_) {
@@ -90,7 +93,8 @@ class GkProgressService extends ChangeNotifier {
       totalTimeSeconds: _stats.totalTimeSeconds + totalElapsedSeconds,
       lastPlayDate: today,
       categoryCompletedCount: completedMap,
-      highScorePercent: accPct > _stats.highScorePercent ? accPct : _stats.highScorePercent,
+      highScorePercent:
+          accPct > _stats.highScorePercent ? accPct : _stats.highScorePercent,
     );
     await _saveStats();
 
@@ -106,7 +110,8 @@ class GkProgressService extends ChangeNotifier {
           'score': correctCount,
           'total_questions': totalQuestions,
           'xp_earned': earnedXp,
-          'avg_seconds': totalQuestions == 0 ? 0.0 : totalElapsedSeconds / totalQuestions,
+          'avg_seconds':
+              totalQuestions == 0 ? 0.0 : totalElapsedSeconds / totalQuestions,
           'created_at': DateTime.now().millisecondsSinceEpoch,
         },
         conflictAlgorithm: ConflictAlgorithm.ignore,
@@ -184,16 +189,25 @@ class GkProgressService extends ChangeNotifier {
         .replaceAll(RegExp(r'[?.!,;:"\-()]'), '');
   }
 
-  Future<Set<String>> getExistingNormalizedPrompts(List<GkQuestion> builtIn) async {
+  Future<Set<String>> getExistingNormalizedPrompts(
+      List<GkQuestion> builtIn) async {
     final prompts = <String>{};
     for (final q in builtIn) {
-      if (q.questionEn.trim().isNotEmpty) prompts.add(normalizePrompt(q.questionEn));
-      if (q.questionHi.trim().isNotEmpty) prompts.add(normalizePrompt(q.questionHi));
+      if (q.questionEn.trim().isNotEmpty) {
+        prompts.add(normalizePrompt(q.questionEn));
+      }
+      if (q.questionHi.trim().isNotEmpty) {
+        prompts.add(normalizePrompt(q.questionHi));
+      }
     }
     final imported = await getImportedQuestions();
     for (final q in imported) {
-      if (q.questionEn.trim().isNotEmpty) prompts.add(normalizePrompt(q.questionEn));
-      if (q.questionHi.trim().isNotEmpty) prompts.add(normalizePrompt(q.questionHi));
+      if (q.questionEn.trim().isNotEmpty) {
+        prompts.add(normalizePrompt(q.questionEn));
+      }
+      if (q.questionHi.trim().isNotEmpty) {
+        prompts.add(normalizePrompt(q.questionHi));
+      }
     }
     return prompts;
   }
@@ -244,8 +258,9 @@ class GkProgressService extends ChangeNotifier {
               ? q.createdAt
               : DateTime.now().millisecondsSinceEpoch,
         ).toMap(),
-        conflictAlgorithm:
-            skipDuplicates ? ConflictAlgorithm.ignore : ConflictAlgorithm.replace,
+        conflictAlgorithm: skipDuplicates
+            ? ConflictAlgorithm.ignore
+            : ConflictAlgorithm.replace,
       );
       inserted++;
     }

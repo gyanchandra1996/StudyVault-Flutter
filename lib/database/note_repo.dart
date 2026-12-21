@@ -47,7 +47,8 @@ class NoteRepo {
     List<dynamic> args = [];
     if (search != null && search.trim().isNotEmpty) {
       final like = '%${search.trim()}%';
-      query += ' WHERE (n.note_text LIKE ? OR c.title LIKE ? OR pc.title LIKE ?)';
+      query +=
+          ' WHERE (n.note_text LIKE ? OR c.title LIKE ? OR pc.title LIKE ?)';
       args.addAll([like, like, like]);
     }
     query += ' ORDER BY n.updated_at DESC';
@@ -56,7 +57,8 @@ class NoteRepo {
     return maps.map((m) => PersonalNote.fromMap(m)).toList();
   }
 
-  Future<int> updateNote(int id, String newText, {int? categoryId, bool updateCategory = false}) async {
+  Future<int> updateNote(int id, String newText,
+      {int? categoryId, bool updateCategory = false}) async {
     final db = await _db.database;
     final values = <String, dynamic>{
       'note_text': newText,

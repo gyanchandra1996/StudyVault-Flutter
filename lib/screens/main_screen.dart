@@ -22,7 +22,6 @@ import 'recent_screen.dart';
 import 'favorites_screen.dart';
 import 'storage_screen.dart';
 import 'recycle_bin_screen.dart';
-import 'brain_games/brain_games_hub_screen.dart';
 import 'brain_games/gk_zone_screen.dart';
 import 'brain_games/reasoning_zone_screen.dart';
 import 'alarm_reminder_hub_screen.dart';
@@ -63,7 +62,7 @@ import '../theme/app_design.dart';
 import 'all_in_one_file_viewer_screen.dart';
 
 class MainScreen extends StatefulWidget {
-  const MainScreen({Key? key}) : super(key: key);
+  const MainScreen({super.key});
 
   @override
   State<MainScreen> createState() => _MainScreenState();
@@ -77,7 +76,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   bool _isTaskAlarmShowing = false;
   bool _isExitDialogShowing = false;
   bool _showPipOverlay = false;
-  static const MethodChannel _fileIntentChannel = MethodChannel('com.studyvault.app/file_intent');
+  static const MethodChannel _fileIntentChannel =
+      MethodChannel('com.studyvault.app/file_intent');
   String? _pendingIncomingFilePath;
   bool _hasHandledStartupBriefing = false;
   bool _hasCheckedAutoRestore = false;
@@ -145,7 +145,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     });
     if (!kIsWeb && Platform.isAndroid) {
       try {
-        final initialPath = await _fileIntentChannel.invokeMethod<String>('getInitialFile');
+        final initialPath =
+            await _fileIntentChannel.invokeMethod<String>('getInitialFile');
         if (initialPath != null && initialPath.isNotEmpty && mounted) {
           _pendingIncomingFilePath = initialPath;
           _tryOpenPendingIncomingFile();
@@ -165,7 +166,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       if (!mounted) return;
       Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => AllInOneFileViewerScreen(initialFilePath: path)),
+        MaterialPageRoute(
+            builder: (_) => AllInOneFileViewerScreen(initialFilePath: path)),
       );
     });
   }
@@ -179,9 +181,12 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     _hasHandledStartupBriefing = true;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-      await DailyBriefingService.instance.triggerStartupQuoteNotificationIfNeeded();
-      final launchedFromQuote = await NotificationService.instance.launchedFromDailyQuoteNotification();
-      final shouldShow = launchedFromQuote || await DailyBriefingService.instance.shouldShowOnOpen();
+      await DailyBriefingService.instance
+          .triggerStartupQuoteNotificationIfNeeded();
+      final launchedFromQuote = await NotificationService.instance
+          .launchedFromDailyQuoteNotification();
+      final shouldShow = launchedFromQuote ||
+          await DailyBriefingService.instance.shouldShowOnOpen();
       if (shouldShow && mounted) {
         await showDailyBriefingDialog(context);
       }
@@ -204,9 +209,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     final isHi = settings.appLocaleCode == 'hi';
     final info = found.inspection;
     final total = info.totalRecords;
-    final dateStr = info.exportedAt.isNotEmpty
-        ? info.exportedAt.split('T').first
-        : '';
+    final dateStr =
+        info.exportedAt.isNotEmpty ? info.exportedAt.split('T').first : '';
 
     final shouldRestore = await showDialog<bool>(
       context: context,
@@ -220,7 +224,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             Expanded(
               child: Text(
                 isHi ? 'SmartDesk बैकअप मिला!' : 'SmartDesk Backup Found!',
-                style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800),
+                style: const TextStyle(
+                    fontSize: 16.5, fontWeight: FontWeight.w800),
               ),
             ),
           ],
@@ -259,15 +264,19 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       try {
         await BackupService.restoreBackup(found.path, replaceExisting: true);
         if (!mounted) return;
-        await Provider.of<SettingsProvider>(context, listen: false).reloadFromPrefs();
+        await Provider.of<SettingsProvider>(context, listen: false)
+            .reloadFromPrefs();
         if (!mounted) return;
-        await Provider.of<StudyProvider>(context, listen: false).loadInitialData();
+        await Provider.of<StudyProvider>(context, listen: false)
+            .loadInitialData();
         await ContinueReadingService.instance.refresh();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                isHi ? 'SmartDesk डेटा सफलतापूर्वक रिस्टोर हो गया!' : 'SmartDesk data restored successfully!',
+                isHi
+                    ? 'SmartDesk डेटा सफलतापूर्वक रिस्टोर हो गया!'
+                    : 'SmartDesk data restored successfully!',
               ),
               backgroundColor: const Color(0xFF059669),
             ),
@@ -308,7 +317,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
           children: [
             CircleAvatar(
               backgroundColor: const Color(0xFF5B3DF5).withOpacity(0.15),
-              child: const Icon(Icons.alarm_on_rounded, color: Color(0xFF5B3DF5)),
+              child:
+                  const Icon(Icons.alarm_on_rounded, color: Color(0xFF5B3DF5)),
             ),
             const SizedBox(width: 12),
             const Expanded(
@@ -329,7 +339,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             ),
             if (reminder.note.isNotEmpty) ...[
               const SizedBox(height: 6),
-              Text(reminder.note, style: const TextStyle(fontSize: 13.5, color: Colors.grey)),
+              Text(reminder.note,
+                  style: const TextStyle(fontSize: 13.5, color: Colors.grey)),
             ],
           ],
         ),
@@ -354,7 +365,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF5B3DF5),
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10)),
             ),
             icon: const Icon(Icons.check_rounded, size: 18),
             label: const Text('Mark Done'),
@@ -394,7 +406,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
           context: context,
           barrierDismissible: false,
           builder: (ctx) => AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             title: Row(
               children: [
                 CircleAvatar(
@@ -403,13 +416,16 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                       : AppDesign.greenVivid.withOpacity(0.15),
                   child: Icon(
                     pomodoro.isWorkMode ? Icons.timer : Icons.coffee,
-                    color: pomodoro.isWorkMode ? AppDesign.primary : AppDesign.greenAccent,
+                    color: pomodoro.isWorkMode
+                        ? AppDesign.primary
+                        : AppDesign.greenAccent,
                   ),
                 ),
                 const SizedBox(width: 12),
                 Text(
                   pomodoro.isWorkMode ? 'Focus Time!' : 'Break Time! ☕',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                  style: const TextStyle(
+                      fontWeight: FontWeight.bold, fontSize: 18),
                 ),
               ],
             ),
@@ -423,16 +439,21 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                   _isAlarmShowing = false;
                   Navigator.pop(ctx);
                 },
-                child: const Text('Dismiss', style: TextStyle(fontWeight: FontWeight.bold)),
+                child: const Text('Dismiss',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
               ),
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: pomodoro.isWorkMode ? AppDesign.primary : AppDesign.greenAccent,
+                  backgroundColor: pomodoro.isWorkMode
+                      ? AppDesign.primary
+                      : AppDesign.greenAccent,
                   foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10)),
                 ),
                 icon: const Icon(Icons.play_arrow, size: 18),
-                label: Text(pomodoro.isWorkMode ? 'Start Study Focus' : 'Start Break'),
+                label: Text(
+                    pomodoro.isWorkMode ? 'Start Study Focus' : 'Start Break'),
                 onPressed: () {
                   _isAlarmShowing = false;
                   Navigator.pop(ctx);
@@ -464,7 +485,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
               child: const Icon(Icons.exit_to_app, color: Colors.red, size: 22),
             ),
             const SizedBox(width: 12),
-            const Text('Exit SmartDesk?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Text('Exit SmartDesk?',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           ],
         ),
         content: const Text(
@@ -474,16 +496,19 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Stay / Cancel', style: TextStyle(fontWeight: FontWeight.w600)),
+            child: const Text('Stay / Cancel',
+                style: TextStyle(fontWeight: FontWeight.w600)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10)),
             ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Exit App', style: TextStyle(fontWeight: FontWeight.bold)),
+            child: const Text('Exit App',
+                style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -523,7 +548,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             const SizedBox(width: 6),
             Text(
               isWork ? 'Study Focus' : 'Short Break',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: color),
+              style: TextStyle(
+                  fontSize: 11, fontWeight: FontWeight.bold, color: color),
             ),
             const SizedBox(width: 8),
             Container(
@@ -565,7 +591,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                     const SizedBox(width: 2),
                     Text(
                       pomodoro.isRunning ? 'Pause' : 'Resume',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color),
+                      style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: color),
                     ),
                   ],
                 ),
@@ -574,9 +603,11 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             const SizedBox(width: 4),
             IconButton(
               visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.fullscreen, size: 16, color: Color(0xFF2563EB)),
+              icon: const Icon(Icons.fullscreen,
+                  size: 16, color: Color(0xFF2563EB)),
               tooltip: 'Floating Timer',
-              onPressed: () => setState(() => _showPipOverlay = !_showPipOverlay),
+              onPressed: () =>
+                  setState(() => _showPipOverlay = !_showPipOverlay),
             ),
             IconButton(
               visualDensity: VisualDensity.compact,
@@ -600,7 +631,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final gateState = context.select<SettingsProvider,
+    final gateState = context.select<
+        SettingsProvider,
         ({
           bool isInitialized,
           bool isRegistered,
@@ -612,7 +644,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       (s) => (
         isInitialized: s.isInitialized,
         isRegistered: s.isRegistered,
-        hasAnyProfile: s.allProfiles.any((p) => p.name.trim().isNotEmpty) || s.userProfile.name.trim().isNotEmpty,
+        hasAnyProfile: s.allProfiles.any((p) => p.name.trim().isNotEmpty) ||
+            s.userProfile.name.trim().isNotEmpty,
         hasAnyLock: s.hasAnyLock,
         isAppUnlocked: s.isAppUnlocked,
         profileId: s.userProfile.id,
@@ -656,7 +689,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       }
       if (!_hasCheckedAutoRestore) {
         _hasCheckedAutoRestore = true;
-        WidgetsBinding.instance.addPostFrameCallback((_) => _checkForAutoRestoreBackup());
+        WidgetsBinding.instance
+            .addPostFrameCallback((_) => _checkForAutoRestoreBackup());
       }
       return RegistrationScreen(
         onRegistered: () => setState(() {}),
@@ -674,7 +708,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       if (previous != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
-          Provider.of<StudyProvider>(context, listen: false).resetAndReloadForProfile();
+          Provider.of<StudyProvider>(context, listen: false)
+              .resetAndReloadForProfile();
         });
       }
     }
@@ -706,7 +741,11 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                   builder: (context, pomodoro, _) {
                     _checkAndShowAlarm(pomodoro);
                     final showTopTimer = pomodoro.isRunning ||
-                        pomodoro.remainingSeconds != (pomodoro.isWorkMode ? pomodoro.workMinutes : pomodoro.breakMinutes) * 60;
+                        pomodoro.remainingSeconds !=
+                            (pomodoro.isWorkMode
+                                    ? pomodoro.workMinutes
+                                    : pomodoro.breakMinutes) *
+                                60;
                     if (!showTopTimer) return const SizedBox.shrink();
                     return _buildTopFocusInfoBar(pomodoro, primaryBlue);
                   },
@@ -718,7 +757,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                       children: [
                         DigiHomeScreen(
                           onNavigateToTab: _selectTab,
-                          onTriggerPip: () => setState(() => _showPipOverlay = !_showPipOverlay),
+                          onTriggerPip: () => setState(
+                              () => _showPipOverlay = !_showPipOverlay),
                           onOpenDrawer: _openDrawer,
                         ),
                         _visitedTabs.contains(1)
@@ -726,7 +766,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                             : const SizedBox.shrink(),
                         _visitedTabs.contains(2)
                             ? UtilityHubScreen(
-                                onTriggerPip: () => setState(() => _showPipOverlay = !_showPipOverlay),
+                                onTriggerPip: () => setState(
+                                    () => _showPipOverlay = !_showPipOverlay),
                                 onOpenDrawer: _openDrawer,
                               )
                             : const SizedBox.shrink(),
@@ -748,8 +789,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                 builder: (context, pomodoro, _) {
                   return FloatingPipOverlay(
                     onClose: () => setState(() => _showPipOverlay = false),
-                    onReturnFullScreen: () => setState(() => _showPipOverlay = false),
-                    currentSubject: 'SmartDesk • ${pomodoro.isWorkMode ? "Focus Mode" : "Break Mode"}',
+                    onReturnFullScreen: () =>
+                        setState(() => _showPipOverlay = false),
+                    currentSubject:
+                        'SmartDesk • ${pomodoro.isWorkMode ? "Focus Mode" : "Break Mode"}',
                   );
                 },
               ),
@@ -777,7 +820,9 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         ),
         boxShadow: [
           BoxShadow(
-            color: isDark ? Colors.black.withOpacity(0.28) : AppDesign.primary.withOpacity(0.08),
+            color: isDark
+                ? Colors.black.withOpacity(0.28)
+                : AppDesign.primary.withOpacity(0.08),
             blurRadius: 14,
             offset: const Offset(0, -3),
           ),
@@ -834,7 +879,9 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                         ),
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: isDark ? AppDesign.cardDark : const Color(0xFFEDE9FE),
+                          color: isDark
+                              ? AppDesign.cardDark
+                              : const Color(0xFFEDE9FE),
                           width: 3,
                         ),
                         boxShadow: [
@@ -905,7 +952,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         curve: Curves.easeOutCubic,
-        padding: EdgeInsets.symmetric(horizontal: isActive ? 15 : 10, vertical: 6),
+        padding:
+            EdgeInsets.symmetric(horizontal: isActive ? 15 : 10, vertical: 6),
         decoration: isActive
             ? BoxDecoration(
                 gradient: const LinearGradient(
@@ -953,7 +1001,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     const primaryBlue = Color(0xFF5B3DF5);
     const brightBlue = Color(0xFF8B5CF6);
     final profile = settings.userProfile;
-    final userName = profile.name.trim().isNotEmpty ? profile.name.trim() : 'Scholar';
+    final userName =
+        profile.name.trim().isNotEmpty ? profile.name.trim() : 'Scholar';
     final hasPic = profile.profilePicturePath.isNotEmpty &&
         !kIsWeb &&
         File(profile.profilePicturePath).existsSync();
@@ -974,7 +1023,14 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       String title,
       IconData icon,
       Color color,
-      List<({String key, IconData icon, Color color, String title, VoidCallback onTap})> items,
+      List<
+          ({
+            String key,
+            IconData icon,
+            Color color,
+            String title,
+            VoidCallback onTap
+          })> items,
     })>[
       (
         id: 'home',
@@ -994,7 +1050,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             icon: Icons.menu_book_rounded,
             color: AppDesign.greenAccent,
             title: l10n.menuContinueReading,
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ContinueReadingScreen())),
+            onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => const ContinueReadingScreen())),
           ),
           (
             key: 'weekly_report',
@@ -1002,9 +1061,12 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             color: AppDesign.blueAccent,
             title: l10n.menuWeeklyReport,
             onTap: () => showDialog(
-              context: context,
-              builder: (_) => const Dialog(child: Padding(padding: EdgeInsets.all(12), child: ReadingTrackerCard())),
-            ),
+                  context: context,
+                  builder: (_) => const Dialog(
+                      child: Padding(
+                          padding: EdgeInsets.all(12),
+                          child: ReadingTrackerCard())),
+                ),
           ),
         ],
       ),
@@ -1026,14 +1088,16 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             icon: Icons.track_changes_rounded,
             color: primaryBlue,
             title: l10n.menuTargetExam,
-            onTap: () => showDialog(context: context, builder: (_) => const ExamAnalyticsModal()),
+            onTap: () => showDialog(
+                context: context, builder: (_) => const ExamAnalyticsModal()),
           ),
           (
             key: 'syllabus_tracker',
             icon: Icons.checklist_rtl_rounded,
             color: AppDesign.greenAccent,
             title: l10n.menuSyllabusTracker,
-            onTap: () => showDialog(context: context, builder: (_) => const SyllabusTrackerModal()),
+            onTap: () => showDialog(
+                context: context, builder: (_) => const SyllabusTrackerModal()),
           ),
           (
             key: 'practice_quiz',
@@ -1072,28 +1136,32 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             icon: Icons.style_rounded,
             color: AppDesign.blueAccent,
             title: l10n.menuFlashcards,
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FlashcardsScreen())),
+            onTap: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const FlashcardsScreen())),
           ),
           (
             key: 'ebook_library',
             icon: Icons.local_library_rounded,
             color: AppDesign.greenAccent,
             title: l10n.menuEbookLibrary,
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EbookLibraryScreen())),
+            onTap: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const EbookLibraryScreen())),
           ),
           (
             key: 'gk_games',
             icon: Icons.public_rounded,
             color: const Color(0xFF059669),
             title: l10n.menuGkGames,
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GkZoneScreen())),
+            onTap: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const GkZoneScreen())),
           ),
           (
             key: 'reasoning_games',
             icon: Icons.psychology_rounded,
             color: AppDesign.orangeAccent,
             title: l10n.menuReasoningGames,
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReasoningZoneScreen())),
+            onTap: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const ReasoningZoneScreen())),
           ),
         ],
       ),
@@ -1115,14 +1183,16 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             icon: Icons.history_rounded,
             color: AppDesign.blueAccent,
             title: l10n.menuReadingHistory,
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RecentScreen())),
+            onTap: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const RecentScreen())),
           ),
           (
             key: 'stopwatch',
             icon: Icons.timer_rounded,
             color: AppDesign.orangeAccent,
             title: l10n.menuStopwatch,
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StopwatchScreen())),
+            onTap: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const StopwatchScreen())),
           ),
           (
             key: 'study_timer',
@@ -1136,7 +1206,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             icon: Icons.edit_note_rounded,
             color: Colors.amber.shade800,
             title: 'Study Notes & Handbook',
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotesScreen())),
+            onTap: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const NotesScreen())),
           ),
         ],
       ),
@@ -1201,56 +1272,78 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             icon: Icons.file_present_rounded,
             color: AppDesign.orangeAccent,
             title: l10n.menuFileViewer,
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AllInOneFileViewerScreen())),
+            onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => const AllInOneFileViewerScreen())),
           ),
           (
             key: 'pdf_viewer',
             icon: Icons.picture_as_pdf_rounded,
             color: AppDesign.roseAccent,
             title: l10n.menuPdfViewer,
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AllInOneFileViewerScreen())),
+            onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => const AllInOneFileViewerScreen())),
           ),
           (
             key: 'pdf_edit_library',
             icon: Icons.edit_document,
             color: primaryBlue,
             title: l10n.menuPdfEditLibrary,
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PdfEditLibraryScreen())),
+            onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => const PdfEditLibraryScreen())),
           ),
           (
             key: 'word_viewer',
             icon: Icons.description_rounded,
             color: AppDesign.blueAccent,
             title: l10n.menuWordViewer,
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AllInOneFileViewerScreen())),
+            onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => const AllInOneFileViewerScreen())),
           ),
           (
             key: 'excel_viewer',
             icon: Icons.table_chart_rounded,
             color: AppDesign.greenAccent,
             title: l10n.menuExcelViewer,
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AllInOneFileViewerScreen())),
+            onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => const AllInOneFileViewerScreen())),
           ),
           (
             key: 'ppt_viewer',
             icon: Icons.slideshow_rounded,
             color: AppDesign.orangeAccent,
             title: l10n.menuPptViewer,
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AllInOneFileViewerScreen())),
+            onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => const AllInOneFileViewerScreen())),
           ),
           (
             key: 'markdown_viewer',
             icon: Icons.article_rounded,
             color: primaryBlue,
             title: l10n.menuMarkdownViewer,
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MarkdownViewerScreen())),
+            onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => const MarkdownViewerScreen())),
           ),
           (
             key: 'word_to_pdf',
             icon: Icons.transform_rounded,
             color: AppDesign.primary,
             title: l10n.menuWordToPdf,
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WordToPdfScreen())),
+            onTap: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const WordToPdfScreen())),
           ),
           (
             key: 'import_csv',
@@ -1264,7 +1357,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             icon: Icons.build_rounded,
             color: AppDesign.textSecondary,
             title: 'PDF & Image Tools',
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ToolsHubScreen())),
+            onTap: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const ToolsHubScreen())),
           ),
         ],
       ),
@@ -1279,28 +1373,43 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             icon: Icons.notifications_active_rounded,
             color: primaryBlue,
             title: l10n.menuReminders,
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AlarmReminderHubScreen(initialTab: 0))),
+            onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) =>
+                        const AlarmReminderHubScreen(initialTab: 0))),
           ),
           (
             key: 'alarms',
             icon: Icons.alarm_rounded,
             color: AppDesign.greenAccent,
             title: l10n.menuAlarms,
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AlarmReminderHubScreen(initialTab: 1))),
+            onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) =>
+                        const AlarmReminderHubScreen(initialTab: 1))),
           ),
           (
             key: 'notifications',
             icon: Icons.notifications_rounded,
             color: AppDesign.orangeAccent,
             title: l10n.menuNotifications,
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AlarmReminderHubScreen(initialTab: 3))),
+            onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) =>
+                        const AlarmReminderHubScreen(initialTab: 3))),
           ),
           (
             key: 'study_planner',
             icon: Icons.auto_stories_outlined,
             color: AppDesign.primary,
             title: l10n.menuStudyPlanner,
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QuickRevisionHandbookModal())),
+            onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => const QuickRevisionHandbookModal())),
           ),
         ],
       ),
@@ -1315,7 +1424,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             icon: Icons.lock_rounded,
             color: primaryBlue,
             title: l10n.menuVault,
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DocumentVaultScreen())),
+            onTap: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const DocumentVaultScreen())),
           ),
           (
             key: 'biometric_auth',
@@ -1329,21 +1439,24 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             icon: Icons.cloud_sync_rounded,
             color: AppDesign.greenAccent,
             title: l10n.menuBackupRestore,
-            onTap: () => showDialog(context: context, builder: (_) => const BackupRestoreModal()),
+            onTap: () => showDialog(
+                context: context, builder: (_) => const BackupRestoreModal()),
           ),
           (
             key: 'favorites',
             icon: Icons.star_rounded,
             color: AppDesign.amberAccent,
             title: 'Favorites & Storage',
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FavoritesScreen())),
+            onTap: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const FavoritesScreen())),
           ),
           (
             key: 'storage_bin',
             icon: Icons.pie_chart_outline_rounded,
             color: AppDesign.roseAccent,
             title: 'Storage & Recycle Bin',
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StorageScreen())),
+            onTap: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const StorageScreen())),
           ),
         ],
       ),
@@ -1358,7 +1471,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             icon: Icons.menu_book_rounded,
             color: primaryBlue,
             title: l10n.menuUserManual,
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const UserManualScreen())),
+            onTap: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const UserManualScreen())),
           ),
           (
             key: 'hindi_manual',
@@ -1366,9 +1480,11 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             color: AppDesign.orangeAccent,
             title: l10n.menuHindiManual,
             onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const UserManualScreen(initialLanguageCode: 'hi')),
-            ),
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) =>
+                          const UserManualScreen(initialLanguageCode: 'hi')),
+                ),
           ),
           (
             key: 'english_manual',
@@ -1376,9 +1492,11 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             color: AppDesign.blueAccent,
             title: l10n.menuEnglishManual,
             onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const UserManualScreen(initialLanguageCode: 'en')),
-            ),
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) =>
+                          const UserManualScreen(initialLanguageCode: 'en')),
+                ),
           ),
           (
             key: 'about_app',
@@ -1406,14 +1524,18 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             key: 'language',
             icon: Icons.translate_rounded,
             color: primaryBlue,
-            title: '${l10n.menuLanguage} (${settings.appLocaleCode == "hi" ? "हिन्दी" : "EN"})',
+            title:
+                '${l10n.menuLanguage} (${settings.appLocaleCode == "hi" ? "हिन्दी" : "EN"})',
             onTap: () {
-              settings.setAppLocale(settings.appLocaleCode == 'hi' ? 'en' : 'hi');
+              settings
+                  .setAppLocale(settings.appLocaleCode == 'hi' ? 'en' : 'hi');
             },
           ),
           (
             key: 'theme_mode',
-            icon: settings.isDarkMode ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+            icon: settings.isDarkMode
+                ? Icons.dark_mode_rounded
+                : Icons.light_mode_rounded,
             color: AppDesign.orangeAccent,
             title: l10n.menuDarkLightMode,
             onTap: () => settings.toggleDarkMode(),
@@ -1444,7 +1566,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             icon: Icons.delete_sweep_rounded,
             color: AppDesign.textSecondary,
             title: l10n.menuDataManagement,
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RecycleBinScreen())),
+            onTap: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const RecycleBinScreen())),
           ),
         ],
       ),
@@ -1476,7 +1599,9 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                   CircleAvatar(
                     radius: 26,
                     backgroundColor: Colors.white,
-                    backgroundImage: hasPic ? FileImage(File(profile.profilePicturePath)) : null,
+                    backgroundImage: hasPic
+                        ? FileImage(File(profile.profilePicturePath))
+                        : null,
                     child: !hasPic
                         ? Text(
                             userName[0].toUpperCase(),
@@ -1508,18 +1633,23 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                           targetLabel,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.white70, fontSize: 11.5),
+                          style: const TextStyle(
+                              color: Colors.white70, fontSize: 11.5),
                         ),
                         const SizedBox(height: 5),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 2),
                           decoration: BoxDecoration(
                             color: Colors.white.withOpacity(0.18),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
                             '${l10n.appTitle} • ${settings.appLocaleCode == "hi" ? "हिन्दी" : "EN"}',
-                            style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w600),
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600),
                           ),
                         ),
                       ],
@@ -1552,8 +1682,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                           },
                         ),
                   isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  contentPadding:
+                      const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12)),
                 ),
               ),
             ),
@@ -1572,7 +1704,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                             g.title.toLowerCase().contains(query))
                         .toList();
                 if (visibleItems.isEmpty) return const SizedBox.shrink();
-                final isExpanded = query.isNotEmpty || _expandedDrawerGroups.contains(g.id);
+                final isExpanded =
+                    query.isNotEmpty || _expandedDrawerGroups.contains(g.id);
 
                 return ExpansionTile(
                   key: PageStorageKey('drawer_grp_${g.id}_${query.isNotEmpty}'),
@@ -1587,7 +1720,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                       }
                     });
                   },
-                  tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
+                  tilePadding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
                   childrenPadding: const EdgeInsets.only(bottom: 4),
                   leading: Icon(g.icon, color: g.color, size: 19),
                   title: Text(
@@ -1601,15 +1735,20 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                   ),
                   children: visibleItems.map((it) {
                     final selected = _activeDrawerItemKey == it.key ||
-                        (it.key == 'home_dashboard' && _currentIndex == 0 && _activeDrawerItemKey == 'home_dashboard');
+                        (it.key == 'home_dashboard' &&
+                            _currentIndex == 0 &&
+                            _activeDrawerItemKey == 'home_dashboard');
                     return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 1),
                       child: ListTile(
                         dense: true,
                         visualDensity: VisualDensity.compact,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(11)),
                         selected: selected,
-                        selectedTileColor: primaryBlue.withOpacity(isDark ? 0.25 : 0.10),
+                        selectedTileColor:
+                            primaryBlue.withOpacity(isDark ? 0.25 : 0.10),
                         leading: Container(
                           width: 30,
                           height: 30,
@@ -1622,12 +1761,14 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                         title: Text(
                           it.title,
                           style: TextStyle(
-                            fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                            fontWeight:
+                                selected ? FontWeight.w800 : FontWeight.w600,
                             fontSize: 13,
                           ),
                         ),
                         trailing: selected
-                            ? const Icon(Icons.check_circle, size: 15, color: primaryBlue)
+                            ? const Icon(Icons.check_circle,
+                                size: 15, color: primaryBlue)
                             : null,
                         onTap: () => closeAndRun(it.key, it.onTap),
                       ),
@@ -1652,7 +1793,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                 Expanded(
                   child: Text(
                     settings.isDarkMode ? l10n.darkMode : l10n.lightMode,
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                    style: const TextStyle(
+                        fontSize: 13, fontWeight: FontWeight.w600),
                   ),
                 ),
                 Switch(

@@ -38,7 +38,8 @@ class DocumentViewerWavyHeader extends StatelessWidget {
             child: Row(
               children: [
                 IconButton(
-                  icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 24),
+                  icon: const Icon(Icons.arrow_back_rounded,
+                      color: Colors.white, size: 24),
                   onPressed: onBack,
                 ),
                 if (showLogoBadge) ...[
@@ -59,11 +60,13 @@ class DocumentViewerWavyHeader extends StatelessWidget {
                     child: const Stack(
                       alignment: Alignment.center,
                       children: [
-                        Icon(Icons.description_rounded, color: Color(0xFF5B3DF5), size: 20),
+                        Icon(Icons.description_rounded,
+                            color: Color(0xFF5B3DF5), size: 20),
                         Positioned(
                           bottom: 3,
                           right: 3,
-                          child: Icon(Icons.search_rounded, color: Color(0xFF1E1B4B), size: 12),
+                          child: Icon(Icons.search_rounded,
+                              color: Color(0xFF1E1B4B), size: 12),
                         ),
                       ],
                     ),
@@ -341,7 +344,10 @@ class _FolderMagnifierPainter extends CustomPainter {
 
     // Ground soft shadow
     canvas.drawOval(
-      Rect.fromCenter(center: Offset(w * 0.48, h * 0.88), width: w * 0.76, height: h * 0.14),
+      Rect.fromCenter(
+          center: Offset(w * 0.48, h * 0.88),
+          width: w * 0.76,
+          height: h * 0.14),
       Paint()
         ..color = const Color(0xFF4338CA).withOpacity(0.18)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
@@ -352,8 +358,10 @@ class _FolderMagnifierPainter extends CustomPainter {
       ..color = const Color(0xFFF59E0B)
       ..strokeWidth = 2.0
       ..strokeCap = StrokeCap.round;
-    canvas.drawLine(Offset(w * 0.08, h * 0.18), Offset(w * 0.14, h * 0.24), sparkPaint);
-    canvas.drawLine(Offset(w * 0.15, h * 0.10), Offset(w * 0.18, h * 0.19), sparkPaint);
+    canvas.drawLine(
+        Offset(w * 0.08, h * 0.18), Offset(w * 0.14, h * 0.24), sparkPaint);
+    canvas.drawLine(
+        Offset(w * 0.15, h * 0.10), Offset(w * 0.18, h * 0.19), sparkPaint);
 
     // Back folder tab
     final back = Path()
@@ -394,9 +402,12 @@ class _FolderMagnifierPainter extends CustomPainter {
       ..color = const Color(0xFFCBD5E1)
       ..strokeWidth = 2.6
       ..strokeCap = StrokeCap.round;
-    canvas.drawLine(Offset(-w * 0.17, -h * 0.16), Offset(w * 0.16, -h * 0.16), linePaint);
-    canvas.drawLine(Offset(-w * 0.17, -h * 0.06), Offset(w * 0.14, -h * 0.06), linePaint);
-    canvas.drawLine(Offset(-w * 0.17, h * 0.04), Offset(w * 0.06, h * 0.04), linePaint);
+    canvas.drawLine(
+        Offset(-w * 0.17, -h * 0.16), Offset(w * 0.16, -h * 0.16), linePaint);
+    canvas.drawLine(
+        Offset(-w * 0.17, -h * 0.06), Offset(w * 0.14, -h * 0.06), linePaint);
+    canvas.drawLine(
+        Offset(-w * 0.17, h * 0.04), Offset(w * 0.06, h * 0.04), linePaint);
     canvas.restore();
 
     // Front folder flap (tilted yellow-amber gradient)
@@ -523,7 +534,8 @@ class _ImagesToPdfArtPainter extends CustomPainter {
       height: h * 0.45,
     );
     canvas.save();
-    canvas.clipRRect(RRect.fromRectAndRadius(photoRect, const Radius.circular(4)));
+    canvas.clipRRect(
+        RRect.fromRectAndRadius(photoRect, const Radius.circular(4)));
     canvas.drawRect(
       photoRect,
       Paint()
@@ -542,12 +554,14 @@ class _ImagesToPdfArtPainter extends CustomPainter {
     // Mountains
     final mtn1 = Path()
       ..moveTo(photoRect.left - 2, photoRect.bottom)
-      ..lineTo(photoRect.left + photoRect.width * 0.34, photoRect.top + photoRect.height * 0.35)
+      ..lineTo(photoRect.left + photoRect.width * 0.34,
+          photoRect.top + photoRect.height * 0.35)
       ..lineTo(photoRect.left + photoRect.width * 0.72, photoRect.bottom)
       ..close();
     final mtn2 = Path()
       ..moveTo(photoRect.left + photoRect.width * 0.38, photoRect.bottom)
-      ..lineTo(photoRect.left + photoRect.width * 0.74, photoRect.top + photoRect.height * 0.46)
+      ..lineTo(photoRect.left + photoRect.width * 0.74,
+          photoRect.top + photoRect.height * 0.46)
       ..lineTo(photoRect.right + 2, photoRect.bottom)
       ..close();
     canvas.drawPath(mtn1, Paint()..color = const Color(0xFF16A34A));
@@ -597,14 +611,18 @@ class _ImagesToPdfArtPainter extends CustomPainter {
     );
     // White PDF tag bar
     final tag = RRect.fromRectAndRadius(
-      Rect.fromCenter(center: Offset(0, h * 0.14), width: w * 0.26, height: h * 0.17),
+      Rect.fromCenter(
+          center: Offset(0, h * 0.14), width: w * 0.26, height: h * 0.17),
       const Radius.circular(4),
     );
     canvas.drawRRect(tag, Paint()..color = Colors.white);
     final tp = TextPainter(
       text: const TextSpan(
         text: 'PDF',
-        style: TextStyle(color: Color(0xFFDC2626), fontSize: 8.5, fontWeight: FontWeight.w900),
+        style: TextStyle(
+            color: Color(0xFFDC2626),
+            fontSize: 8.5,
+            fontWeight: FontWeight.w900),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
@@ -624,8 +642,10 @@ class _ImagesToPdfArtPainter extends CustomPainter {
       ..color = const Color(0xFFEF4444)
       ..strokeWidth = 2.0
       ..strokeCap = StrokeCap.round;
-    canvas.drawLine(Offset(w * 0.87, h * 0.10), Offset(w * 0.89, h * 0.02), rayPaint);
-    canvas.drawLine(Offset(w * 0.93, h * 0.16), Offset(w * 0.99, h * 0.10), rayPaint);
+    canvas.drawLine(
+        Offset(w * 0.87, h * 0.10), Offset(w * 0.89, h * 0.02), rayPaint);
+    canvas.drawLine(
+        Offset(w * 0.93, h * 0.16), Offset(w * 0.99, h * 0.10), rayPaint);
   }
 
   @override

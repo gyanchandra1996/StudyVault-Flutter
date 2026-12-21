@@ -11,11 +11,11 @@ class ExamAnalyticsModal extends StatefulWidget {
   final VoidCallback? onRefresh;
 
   const ExamAnalyticsModal({
-    Key? key,
+    super.key,
     this.pastResults,
     this.mistakeQuestions,
     this.onRefresh,
-  }) : super(key: key);
+  });
 
   @override
   State<ExamAnalyticsModal> createState() => _ExamAnalyticsModalState();
@@ -80,14 +80,19 @@ class _ExamAnalyticsModalState extends State<ExamAnalyticsModal> {
       totalCorrect += r.correctAnswers;
       totalSeconds += r.durationSeconds;
 
-      final cat = r.displayCategory.trim().isNotEmpty ? r.displayCategory.trim() : 'General';
+      final cat = r.displayCategory.trim().isNotEmpty
+          ? r.displayCategory.trim()
+          : 'General';
       final current = subjectMap.putIfAbsent(cat, () => [0, 0]);
       current[0] += r.correctAnswers;
       current[1] += r.totalQuestions;
     }
 
-    final overallAccuracy = totalQuestions > 0 ? ((totalCorrect / totalQuestions) * 100).round() : 0;
-    final avgTimePerQ = totalQuestions > 0 ? (totalSeconds / totalQuestions).round() : 0;
+    final overallAccuracy = totalQuestions > 0
+        ? ((totalCorrect / totalQuestions) * 100).round()
+        : 0;
+    final avgTimePerQ =
+        totalQuestions > 0 ? (totalSeconds / totalQuestions).round() : 0;
 
     // Sort subjects by accuracy (weakest first)
     final sortedSubjects = subjectMap.entries.toList()
@@ -97,8 +102,10 @@ class _ExamAnalyticsModalState extends State<ExamAnalyticsModal> {
         return accA.compareTo(accB);
       });
 
-    final weakestSubject = sortedSubjects.isNotEmpty ? sortedSubjects.first.key : null;
-    final strongestSubject = sortedSubjects.isNotEmpty ? sortedSubjects.last.key : null;
+    final weakestSubject =
+        sortedSubjects.isNotEmpty ? sortedSubjects.first.key : null;
+    final strongestSubject =
+        sortedSubjects.isNotEmpty ? sortedSubjects.last.key : null;
 
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
@@ -126,7 +133,8 @@ class _ExamAnalyticsModalState extends State<ExamAnalyticsModal> {
                       color: Colors.white.withOpacity(0.2),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Icon(Icons.analytics, color: Colors.white, size: 24),
+                    child: const Icon(Icons.analytics,
+                        color: Colors.white, size: 24),
                   ),
                   const SizedBox(width: 12),
                   const Expanded(
@@ -135,7 +143,10 @@ class _ExamAnalyticsModalState extends State<ExamAnalyticsModal> {
                       children: [
                         Text(
                           'Mock Test Analytics & Heatmap',
-                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16),
                         ),
                         Text(
                           'Subject accuracy, question speed & revision priorities',
@@ -165,7 +176,11 @@ class _ExamAnalyticsModalState extends State<ExamAnalyticsModal> {
                           title: 'Accuracy',
                           value: '$overallAccuracy%',
                           icon: Icons.track_changes,
-                          color: overallAccuracy >= 70 ? Colors.green : (overallAccuracy >= 50 ? Colors.orange : Colors.red),
+                          color: overallAccuracy >= 70
+                              ? Colors.green
+                              : (overallAccuracy >= 50
+                                  ? Colors.orange
+                                  : Colors.red),
                         ),
                         const SizedBox(width: 10),
                         _buildStatBox(
@@ -207,7 +222,8 @@ class _ExamAnalyticsModalState extends State<ExamAnalyticsModal> {
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 24),
+                            const Icon(Icons.warning_amber_rounded,
+                                color: Colors.orange, size: 24),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Column(
@@ -215,12 +231,16 @@ class _ExamAnalyticsModalState extends State<ExamAnalyticsModal> {
                                 children: [
                                   Text(
                                     'Priority Weak Area: "$weakestSubject"',
-                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 13),
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
                                     'Strongest: $strongestSubject. Revise "$weakestSubject" to maximize your exam score!',
-                                    style: TextStyle(fontSize: 11, color: Colors.grey.shade700),
+                                    style: TextStyle(
+                                        fontSize: 11,
+                                        color: Colors.grey.shade700),
                                   ),
                                 ],
                               ),
@@ -229,12 +249,15 @@ class _ExamAnalyticsModalState extends State<ExamAnalyticsModal> {
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.orange.shade800,
                                 foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 6),
                                 minimumSize: const Size(0, 32),
                               ),
-                              child: const Text('Revise', style: TextStyle(fontSize: 11)),
+                              child: const Text('Revise',
+                                  style: TextStyle(fontSize: 11)),
                               onPressed: () {
-                                final nav = Navigator.of(context, rootNavigator: true);
+                                final nav =
+                                    Navigator.of(context, rootNavigator: true);
                                 final onRefresh = widget.onRefresh;
                                 Navigator.pop(context);
                                 showDialog(
@@ -257,7 +280,10 @@ class _ExamAnalyticsModalState extends State<ExamAnalyticsModal> {
                     // Subject Accuracy Breakdown Bars
                     const Text(
                       'SUBJECT ACCURACY HEATMAP',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey),
+                      style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.grey),
                     ),
                     const SizedBox(height: 10),
 
@@ -298,29 +324,40 @@ class _ExamAnalyticsModalState extends State<ExamAnalyticsModal> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text(
                                     sub,
-                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 13),
                                   ),
                                   Row(
                                     children: [
                                       Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 6, vertical: 2),
                                         decoration: BoxDecoration(
                                           color: statusColor.withOpacity(0.12),
-                                          borderRadius: BorderRadius.circular(4),
+                                          borderRadius:
+                                              BorderRadius.circular(4),
                                         ),
                                         child: Text(
                                           statusLabel,
-                                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: statusColor),
+                                          style: TextStyle(
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.bold,
+                                              color: statusColor),
                                         ),
                                       ),
                                       const SizedBox(width: 8),
                                       Text(
                                         '$pct% ($correct/$total)',
-                                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: statusColor),
+                                        style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.bold,
+                                            color: statusColor),
                                       ),
                                     ],
                                   ),
@@ -333,7 +370,8 @@ class _ExamAnalyticsModalState extends State<ExamAnalyticsModal> {
                                   value: acc.clamp(0.0, 1.0),
                                   minHeight: 7,
                                   backgroundColor: Colors.grey.shade200,
-                                  valueColor: AlwaysStoppedAnimation<Color>(statusColor),
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                      statusColor),
                                 ),
                               ),
                             ],
@@ -376,8 +414,14 @@ class _ExamAnalyticsModalState extends State<ExamAnalyticsModal> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
-                  Text(value, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: color)),
+                  Text(title,
+                      style:
+                          TextStyle(fontSize: 11, color: Colors.grey.shade600)),
+                  Text(value,
+                      style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: color)),
                 ],
               ),
             ),

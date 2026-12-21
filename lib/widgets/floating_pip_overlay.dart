@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/pomodoro_provider.dart';
 import '../services/pip_service.dart';
@@ -10,11 +10,11 @@ class FloatingPipOverlay extends StatefulWidget {
   final String currentSubject;
 
   const FloatingPipOverlay({
-    Key? key,
+    super.key,
     required this.onClose,
     this.onReturnFullScreen,
     this.currentSubject = 'Computer Science • Data Structures',
-  }) : super(key: key);
+  });
 
   @override
   State<FloatingPipOverlay> createState() => _FloatingPipOverlayState();
@@ -34,8 +34,10 @@ class _FloatingPipOverlayState extends State<FloatingPipOverlay> {
     final targetHeight = _isMinimized ? 76.0 : 160.0;
 
     return Positioned(
-      left: _position.dx.clamp(8.0, (size.width - targetWidth - 8.0).clamp(8.0, size.width)),
-      top: _position.dy.clamp(36.0, (size.height - targetHeight - 36.0).clamp(36.0, size.height)),
+      left: _position.dx
+          .clamp(8.0, (size.width - targetWidth - 8.0).clamp(8.0, size.width)),
+      top: _position.dy.clamp(
+          36.0, (size.height - targetHeight - 36.0).clamp(36.0, size.height)),
       child: GestureDetector(
         onPanUpdate: (details) {
           setState(() {
@@ -85,10 +87,12 @@ class _FloatingPipOverlayState extends State<FloatingPipOverlay> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Icon(Icons.play_circle_fill, size: 14, color: Colors.redAccent),
+              const Icon(Icons.play_circle_fill,
+                  size: 14, color: Colors.redAccent),
               InkWell(
                 onTap: () => setState(() => _isMinimized = false),
-                child: const Icon(Icons.fullscreen, size: 16, color: Colors.white70),
+                child: const Icon(Icons.fullscreen,
+                    size: 16, color: Colors.white70),
               ),
             ],
           ),
@@ -124,9 +128,12 @@ class _FloatingPipOverlayState extends State<FloatingPipOverlay> {
 
   /// YouTube-style Floating Timer Player Window
   Widget _buildYouTubeStylePlayer(PomodoroProvider pomodoro) {
-    final totalSeconds = (pomodoro.isWorkMode ? pomodoro.workMinutes : pomodoro.breakMinutes) * 60;
+    final totalSeconds =
+        (pomodoro.isWorkMode ? pomodoro.workMinutes : pomodoro.breakMinutes) *
+            60;
     final progress = totalSeconds > 0
-        ? ((totalSeconds - pomodoro.remainingSeconds) / totalSeconds).clamp(0.0, 1.0)
+        ? ((totalSeconds - pomodoro.remainingSeconds) / totalSeconds)
+            .clamp(0.0, 1.0)
         : 0.0;
 
     return Column(
@@ -150,7 +157,8 @@ class _FloatingPipOverlayState extends State<FloatingPipOverlay> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (pomodoro.isRunning) ...[
-                      const CircleAvatar(radius: 2.5, backgroundColor: Colors.white),
+                      const CircleAvatar(
+                          radius: 2.5, backgroundColor: Colors.white),
                       const SizedBox(width: 3),
                     ],
                     Text(
@@ -195,7 +203,8 @@ class _FloatingPipOverlayState extends State<FloatingPipOverlay> {
                   message: 'Stay over other apps',
                   child: Padding(
                     padding: EdgeInsets.symmetric(horizontal: 4),
-                    child: Icon(Icons.fullscreen, size: 15, color: Color(0xFF60A5FA)),
+                    child: Icon(Icons.fullscreen,
+                        size: 15, color: Color(0xFF60A5FA)),
                   ),
                 ),
               ),
@@ -204,7 +213,8 @@ class _FloatingPipOverlayState extends State<FloatingPipOverlay> {
                 onTap: () => setState(() => _isMinimized = true),
                 child: const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 3),
-                  child: Icon(Icons.keyboard_arrow_down, size: 18, color: Colors.white70),
+                  child: Icon(Icons.keyboard_arrow_down,
+                      size: 18, color: Colors.white70),
                 ),
               ),
               // Close overlay
@@ -234,7 +244,9 @@ class _FloatingPipOverlayState extends State<FloatingPipOverlay> {
               // Subtle background pulse icon
               Center(
                 child: Icon(
-                  pomodoro.isWorkMode ? Icons.school_rounded : Icons.coffee_rounded,
+                  pomodoro.isWorkMode
+                      ? Icons.school_rounded
+                      : Icons.coffee_rounded,
                   size: 42,
                   color: Colors.white.withOpacity(0.08),
                 ),
@@ -253,12 +265,17 @@ class _FloatingPipOverlayState extends State<FloatingPipOverlay> {
                         fontWeight: FontWeight.bold,
                         letterSpacing: 1.2,
                         shadows: [
-                          Shadow(color: Colors.black45, blurRadius: 4, offset: Offset(0, 1)),
+                          Shadow(
+                              color: Colors.black45,
+                              blurRadius: 4,
+                              offset: Offset(0, 1)),
                         ],
                       ),
                     ),
                     Text(
-                      pomodoro.isWorkMode ? 'Active Study Session' : 'Resting Break',
+                      pomodoro.isWorkMode
+                          ? 'Active Study Session'
+                          : 'Resting Break',
                       style: TextStyle(
                         color: Colors.white.withOpacity(0.75),
                         fontSize: 10,
@@ -293,7 +310,9 @@ class _FloatingPipOverlayState extends State<FloatingPipOverlay> {
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                 icon: Icon(
-                  pomodoro.isRunning ? Icons.pause_circle_filled : Icons.play_circle_filled,
+                  pomodoro.isRunning
+                      ? Icons.pause_circle_filled
+                      : Icons.play_circle_filled,
                   color: Colors.white,
                   size: 26,
                 ),

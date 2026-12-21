@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/handbook_data.dart';
 import '../theme/app_design.dart';
@@ -8,10 +8,11 @@ import 'quick_revision_handbook_modal.dart';
 /// Interactive Home widget for quick active-recall revision & direct entry
 /// into the full Exam Revision & Handbook modal.
 class ExamRevisionSpotlightCard extends StatefulWidget {
-  const ExamRevisionSpotlightCard({Key? key}) : super(key: key);
+  const ExamRevisionSpotlightCard({super.key});
 
   @override
-  State<ExamRevisionSpotlightCard> createState() => _ExamRevisionSpotlightCardState();
+  State<ExamRevisionSpotlightCard> createState() =>
+      _ExamRevisionSpotlightCardState();
 }
 
 class _ExamRevisionSpotlightCardState extends State<ExamRevisionSpotlightCard> {
@@ -98,7 +99,8 @@ class _ExamRevisionSpotlightCardState extends State<ExamRevisionSpotlightCard> {
       }
     });
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList('handbook_revised_items_v1', _revisedKeys.toList());
+    await prefs.setStringList(
+        'handbook_revised_items_v1', _revisedKeys.toList());
   }
 
   @override
@@ -106,13 +108,15 @@ class _ExamRevisionSpotlightCardState extends State<ExamRevisionSpotlightCard> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final subject = _subjects[_selectedSubjectIdx];
     final Color subColor = subject['color'] as Color;
-    final List<Map<String, String>> items = subject['data'] as List<Map<String, String>>;
+    final List<Map<String, String>> items =
+        subject['data'] as List<Map<String, String>>;
     final safeIdx = _topicIdx % items.length;
     final current = items[safeIdx];
     final title = current['title'] ?? '';
     final desc = current['desc'] ?? '';
     final tabLabel = subject['tabLabel'] as String;
-    final itemKey = '${tabLabel.trim().toLowerCase()}::${title.trim().toLowerCase()}';
+    final itemKey =
+        '${tabLabel.trim().toLowerCase()}::${title.trim().toLowerCase()}';
     final isRevised = _revisedKeys.contains(itemKey);
 
     return Container(
@@ -131,7 +135,8 @@ class _ExamRevisionSpotlightCardState extends State<ExamRevisionSpotlightCard> {
                     color: subColor.withOpacity(0.12),
                     borderRadius: BorderRadius.circular(11),
                   ),
-                  child: Icon(Icons.auto_stories_rounded, color: subColor, size: 18),
+                  child: Icon(Icons.auto_stories_rounded,
+                      color: subColor, size: 18),
                 ),
                 const SizedBox(width: 9),
                 Expanded(
@@ -160,7 +165,8 @@ class _ExamRevisionSpotlightCardState extends State<ExamRevisionSpotlightCard> {
                       ),
                     ).then((_) => _loadRevised());
                   },
-                  child: const Text('Full Handbook', style: AppDesign.seeAllStyle),
+                  child:
+                      const Text('Full Handbook', style: AppDesign.seeAllStyle),
                 ),
               ],
             ),
@@ -186,16 +192,19 @@ class _ExamRevisionSpotlightCardState extends State<ExamRevisionSpotlightCard> {
                         });
                       },
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 5),
                         decoration: BoxDecoration(
                           color: selected ? c : c.withOpacity(0.08),
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: selected ? c : c.withOpacity(0.25)),
+                          border: Border.all(
+                              color: selected ? c : c.withOpacity(0.25)),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(s['icon'] as IconData, size: 13, color: selected ? Colors.white : c),
+                            Icon(s['icon'] as IconData,
+                                size: 13, color: selected ? Colors.white : c),
                             const SizedBox(width: 4),
                             Text(
                               s['label'] as String,
@@ -235,33 +244,43 @@ class _ExamRevisionSpotlightCardState extends State<ExamRevisionSpotlightCard> {
                     Row(
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 7, vertical: 2),
                           decoration: BoxDecoration(
                             color: subColor.withOpacity(0.14),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
                             '${safeIdx + 1}/${items.length} • ${subject['label']}',
-                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: subColor),
+                            style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: subColor),
                           ),
                         ),
                         const Spacer(),
                         Icon(
-                          _isRevealed ? Icons.visibility_off_outlined : Icons.touch_app_outlined,
+                          _isRevealed
+                              ? Icons.visibility_off_outlined
+                              : Icons.touch_app_outlined,
                           size: 15,
                           color: subColor,
                         ),
                         const SizedBox(width: 4),
                         Text(
                           _isRevealed ? 'Tap to hide' : 'Tap to reveal',
-                          style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: subColor),
+                          style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                              color: subColor),
                         ),
                       ],
                     ),
                     const SizedBox(height: 6),
                     Text(
                       title,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold, fontSize: 13.5),
                     ),
                     if (_isRevealed) ...[
                       const Divider(height: 12),
@@ -302,8 +321,11 @@ class _ExamRevisionSpotlightCardState extends State<ExamRevisionSpotlightCard> {
                   ),
                   style: OutlinedButton.styleFrom(
                     visualDensity: VisualDensity.compact,
-                    side: BorderSide(color: (isRevised ? Colors.green : subColor).withOpacity(0.45)),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    side: BorderSide(
+                        color: (isRevised ? Colors.green : subColor)
+                            .withOpacity(0.45)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10)),
                   ),
                   onPressed: () => _toggleRevised(itemKey),
                 ),
@@ -311,7 +333,8 @@ class _ExamRevisionSpotlightCardState extends State<ExamRevisionSpotlightCard> {
                 TextButton.icon(
                   icon: const Icon(Icons.skip_previous_rounded, size: 16),
                   label: const Text('Prev', style: TextStyle(fontSize: 11.5)),
-                  style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                  style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact),
                   onPressed: () {
                     setState(() {
                       _topicIdx = (_topicIdx - 1 + items.length) % items.length;
@@ -324,10 +347,12 @@ class _ExamRevisionSpotlightCardState extends State<ExamRevisionSpotlightCard> {
                     backgroundColor: subColor,
                     foregroundColor: Colors.white,
                     visualDensity: VisualDensity.compact,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10)),
                   ),
                   icon: const Icon(Icons.skip_next_rounded, size: 16),
-                  label: const Text('Next Topic', style: TextStyle(fontSize: 11.5)),
+                  label: const Text('Next Topic',
+                      style: TextStyle(fontSize: 11.5)),
                   onPressed: () {
                     setState(() {
                       _topicIdx = (_topicIdx + 1) % items.length;

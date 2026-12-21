@@ -54,7 +54,9 @@ class _ManageQuotesSheetState extends State<_ManageQuotesSheet> {
     final isHi = Localizations.localeOf(context).languageCode == 'hi';
     final textCtrl = TextEditingController(text: existing?.text ?? '');
     final authorCtrl = TextEditingController(
-      text: existing != null && existing.subtitle != 'My Saved Highlight' ? existing.subtitle : '',
+      text: existing != null && existing.subtitle != 'My Saved Highlight'
+          ? existing.subtitle
+          : '',
     );
     String type = existing?.type ?? 'quote';
     String topic = existing?.topic ?? 'Motivation';
@@ -63,7 +65,8 @@ class _ManageQuotesSheetState extends State<_ManageQuotesSheet> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlgState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
           title: Text(
             existing != null
                 ? (isHi ? 'कोट / GK संपादित करें' : 'Edit Quote / GK')
@@ -91,11 +94,14 @@ class _ManageQuotesSheetState extends State<_ManageQuotesSheet> {
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
-                  value: DailyBriefingService.allTopics.contains(topic) ? topic : 'Motivation',
+                  value: DailyBriefingService.allTopics.contains(topic)
+                      ? topic
+                      : 'Motivation',
                   decoration: InputDecoration(
                     labelText: isHi ? 'विषय' : 'Topic',
                     isDense: true,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12)),
                   ),
                   items: DailyBriefingService.allTopics
                       .map((t) => DropdownMenuItem(value: t, child: Text(t)))
@@ -109,26 +115,35 @@ class _ManageQuotesSheetState extends State<_ManageQuotesSheet> {
                   controller: textCtrl,
                   maxLines: 3,
                   decoration: InputDecoration(
-                    hintText: isHi ? 'कोट या GK लिखें...' : 'Enter quote or GK fact...',
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    hintText: isHi
+                        ? 'कोट या GK लिखें...'
+                        : 'Enter quote or GK fact...',
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12)),
                   ),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: authorCtrl,
                   decoration: InputDecoration(
-                    labelText: isHi ? 'लेखक / स्रोत (वैकल्पिक)' : 'Author / Source (Optional)',
+                    labelText: isHi
+                        ? 'लेखक / स्रोत (वैकल्पिक)'
+                        : 'Author / Source (Optional)',
                     isDense: true,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12)),
                   ),
                 ),
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(isHi ? 'रद्द करें' : 'Cancel')),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(isHi ? 'रद्द करें' : 'Cancel')),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: _purple, foregroundColor: Colors.white),
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: _purple, foregroundColor: Colors.white),
               onPressed: () async {
                 if (textCtrl.text.trim().isEmpty) return;
                 if (existing != null) {
@@ -169,7 +184,8 @@ class _ManageQuotesSheetState extends State<_ManageQuotesSheet> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlgState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
           title: Text(
             isHi ? 'एक साथ कई कोट जोड़ें' : 'Bulk Import Quotes / GK',
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
@@ -207,7 +223,8 @@ class _ManageQuotesSheetState extends State<_ManageQuotesSheet> {
                   decoration: InputDecoration(
                     labelText: isHi ? 'विषय' : 'Topic',
                     isDense: true,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12)),
                   ),
                   items: DailyBriefingService.allTopics
                       .map((t) => DropdownMenuItem(value: t, child: Text(t)))
@@ -221,17 +238,23 @@ class _ManageQuotesSheetState extends State<_ManageQuotesSheet> {
                   controller: bulkCtrl,
                   maxLines: 6,
                   decoration: InputDecoration(
-                    hintText: isHi ? 'यहाँ कोट्स पेस्ट करें...' : 'Paste multiple quotes here...',
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    hintText: isHi
+                        ? 'यहाँ कोट्स पेस्ट करें...'
+                        : 'Paste multiple quotes here...',
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12)),
                   ),
                 ),
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(isHi ? 'रद्द करें' : 'Cancel')),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(isHi ? 'रद्द करें' : 'Cancel')),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: _purple, foregroundColor: Colors.white),
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: _purple, foregroundColor: Colors.white),
               onPressed: () async {
                 final count = await _service.addBulkCustomEntries(
                   rawText: bulkCtrl.text,
@@ -243,7 +266,9 @@ class _ManageQuotesSheetState extends State<_ManageQuotesSheet> {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(
-                        isHi ? '$count नए कोट / GK जोड़े गए!' : 'Added $count new quotes / GK entries!',
+                        isHi
+                            ? '$count नए कोट / GK जोड़े गए!'
+                            : 'Added $count new quotes / GK entries!',
                       ),
                     ),
                   );
@@ -271,7 +296,8 @@ class _ManageQuotesSheetState extends State<_ManageQuotesSheet> {
         }).toList();
 
         return Padding(
-          padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+          padding:
+              EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
           child: SizedBox(
             height: MediaQuery.of(context).size.height * 0.78,
             child: Column(
@@ -287,7 +313,8 @@ class _ManageQuotesSheetState extends State<_ManageQuotesSheet> {
                           isHi
                               ? 'स्टार्टअप कोट्स मैनेजर (${_service.customItems.length})'
                               : 'Manage Startup Quotes (${_service.customItems.length})',
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                          style: const TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.w800),
                         ),
                       ),
                       TextButton.icon(
@@ -299,7 +326,8 @@ class _ManageQuotesSheetState extends State<_ManageQuotesSheet> {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: _purple,
                           foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 6),
                         ),
                         icon: const Icon(Icons.add, size: 16),
                         label: Text(isHi ? 'नया' : 'Add'),
@@ -313,12 +341,16 @@ class _ManageQuotesSheetState extends State<_ManageQuotesSheet> {
                   child: TextField(
                     controller: _searchCtrl,
                     decoration: InputDecoration(
-                      hintText: isHi ? 'अपने कोट्स खोजें...' : 'Search your custom quotes...',
+                      hintText: isHi
+                          ? 'अपने कोट्स खोजें...'
+                          : 'Search your custom quotes...',
                       prefixIcon: const Icon(Icons.search, size: 19),
                       isDense: true,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12)),
                     ),
-                    onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
+                    onChanged: (v) =>
+                        setState(() => _query = v.trim().toLowerCase()),
                   ),
                 ),
                 const Divider(height: 1),
@@ -339,26 +371,36 @@ class _ManageQuotesSheetState extends State<_ManageQuotesSheet> {
                       : ListView.separated(
                           padding: const EdgeInsets.all(14),
                           itemCount: items.length,
-                          separatorBuilder: (_, __) => const SizedBox(height: 8),
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: 8),
                           itemBuilder: (_, idx) {
                             final item = items[idx];
                             return Card(
                               margin: EdgeInsets.zero,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14)),
                               child: ListTile(
-                                title: Text(item.text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                                subtitle: Text('${item.type.toUpperCase()} • ${item.topic} • ${item.subtitle}',
+                                title: Text(item.text,
+                                    style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600)),
+                                subtitle: Text(
+                                    '${item.type.toUpperCase()} • ${item.topic} • ${item.subtitle}',
                                     style: const TextStyle(fontSize: 10.5)),
                                 trailing: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     IconButton(
-                                      icon: const Icon(Icons.edit_outlined, size: 18, color: _purple),
-                                      onPressed: () => _openAddEditDialog(existing: item),
+                                      icon: const Icon(Icons.edit_outlined,
+                                          size: 18, color: _purple),
+                                      onPressed: () =>
+                                          _openAddEditDialog(existing: item),
                                     ),
                                     IconButton(
-                                      icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
-                                      onPressed: () => _service.deleteCustomEntry(item.id),
+                                      icon: const Icon(Icons.delete_outline,
+                                          size: 18, color: Colors.red),
+                                      onPressed: () =>
+                                          _service.deleteCustomEntry(item.id),
                                     ),
                                   ],
                                 ),
@@ -411,16 +453,21 @@ class _DailyBriefingDialogState extends State<_DailyBriefingDialog> {
     final isHi = Localizations.localeOf(context).languageCode == 'hi';
     final textCtrl = TextEditingController(text: existing?.text ?? '');
     final authorCtrl = TextEditingController(
-      text: existing != null && existing.subtitle != 'My Saved Highlight' ? existing.subtitle : '',
+      text: existing != null && existing.subtitle != 'My Saved Highlight'
+          ? existing.subtitle
+          : '',
     );
     String type = existing?.type ?? 'quote';
     String topic = existing?.topic ??
-        (_service.selectedTopics.isNotEmpty ? _service.selectedTopics.first : 'Motivation');
+        (_service.selectedTopics.isNotEmpty
+            ? _service.selectedTopics.first
+            : 'Motivation');
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlgState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
           title: Text(
             existing != null
                 ? (isHi ? 'कोट / GK संपादित करें' : 'Edit Quote / GK')
@@ -448,11 +495,14 @@ class _DailyBriefingDialogState extends State<_DailyBriefingDialog> {
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
-                  value: DailyBriefingService.allTopics.contains(topic) ? topic : 'Motivation',
+                  value: DailyBriefingService.allTopics.contains(topic)
+                      ? topic
+                      : 'Motivation',
                   decoration: InputDecoration(
                     labelText: isHi ? 'विषय' : 'Topic',
                     isDense: true,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12)),
                   ),
                   items: DailyBriefingService.allTopics
                       .map((t) => DropdownMenuItem(value: t, child: Text(t)))
@@ -469,25 +519,32 @@ class _DailyBriefingDialogState extends State<_DailyBriefingDialog> {
                     hintText: isHi
                         ? 'रोज़ाना दिखने वाला कोट या GK बिंदु लिखें...'
                         : 'Write quote or GK point to revise daily...',
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12)),
                   ),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: authorCtrl,
                   decoration: InputDecoration(
-                    labelText: isHi ? 'लेखक / स्रोत (वैकल्पिक)' : 'Author / Source (Optional)',
+                    labelText: isHi
+                        ? 'लेखक / स्रोत (वैकल्पिक)'
+                        : 'Author / Source (Optional)',
                     isDense: true,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12)),
                   ),
                 ),
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(isHi ? 'रद्द करें' : 'Cancel')),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(isHi ? 'रद्द करें' : 'Cancel')),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: _purple, foregroundColor: Colors.white),
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: _purple, foregroundColor: Colors.white),
               onPressed: () async {
                 if (textCtrl.text.trim().isEmpty) return;
                 if (existing != null) {
@@ -535,14 +592,20 @@ class _DailyBriefingDialogState extends State<_DailyBriefingDialog> {
         final doneCount = goals.where((g) => g.isCompleted).length;
         final totalGoals = goals.length;
         final progress = totalGoals == 0 ? 0.0 : doneCount / totalGoals;
-        final upcomingReminders = TaskReminderService.instance.reminders.where((r) => !r.isCompleted).take(2).toList();
+        final upcomingReminders = TaskReminderService.instance.reminders
+            .where((r) => !r.isCompleted)
+            .take(2)
+            .toList();
 
         return Dialog(
           backgroundColor: cardBg,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-          insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          insetPadding:
+              const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
           child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.84),
+            constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(context).size.height * 0.84),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -555,7 +618,8 @@ class _DailyBriefingDialogState extends State<_DailyBriefingDialog> {
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
-                    borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                    borderRadius:
+                        BorderRadius.vertical(top: Radius.circular(24)),
                   ),
                   child: Row(
                     children: [
@@ -565,7 +629,8 @@ class _DailyBriefingDialogState extends State<_DailyBriefingDialog> {
                           color: Colors.white.withOpacity(0.18),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Icon(Icons.wb_sunny_rounded, color: Colors.amberAccent, size: 22),
+                        child: const Icon(Icons.wb_sunny_rounded,
+                            color: Colors.amberAccent, size: 22),
                       ),
                       const SizedBox(width: 10),
                       const Expanded(
@@ -574,11 +639,15 @@ class _DailyBriefingDialogState extends State<_DailyBriefingDialog> {
                           children: [
                             Text(
                               'Today’s Focus & GK',
-                              style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800),
+                              style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800),
                             ),
                             Text(
                               'Selected Quotes, GK & Daily Targets',
-                              style: TextStyle(color: Colors.white70, fontSize: 11),
+                              style: TextStyle(
+                                  color: Colors.white70, fontSize: 11),
                             ),
                           ],
                         ),
@@ -586,10 +655,13 @@ class _DailyBriefingDialogState extends State<_DailyBriefingDialog> {
                       IconButton(
                         tooltip: 'Customize Topics & Reminder',
                         icon: Icon(
-                          _showCustomize ? Icons.check_circle_outline_rounded : Icons.tune_rounded,
+                          _showCustomize
+                              ? Icons.check_circle_outline_rounded
+                              : Icons.tune_rounded,
                           color: Colors.white,
                         ),
-                        onPressed: () => setState(() => _showCustomize = !_showCustomize),
+                        onPressed: () =>
+                            setState(() => _showCustomize = !_showCustomize),
                       ),
                     ],
                   ),
@@ -611,9 +683,12 @@ class _DailyBriefingDialogState extends State<_DailyBriefingDialog> {
                           width: double.infinity,
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
-                            color: isDark ? const Color(0xFF1E2638) : const Color(0xFFF6F5FF),
+                            color: isDark
+                                ? const Color(0xFF1E2638)
+                                : const Color(0xFFF6F5FF),
                             borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: _purple.withOpacity(0.22)),
+                            border:
+                                Border.all(color: _purple.withOpacity(0.22)),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -621,10 +696,12 @@ class _DailyBriefingDialogState extends State<_DailyBriefingDialog> {
                               Row(
                                 children: [
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 9, vertical: 3),
                                     decoration: BoxDecoration(
                                       color: entry.type == 'quote'
-                                          ? const Color(0xFFF59E0B).withOpacity(0.18)
+                                          ? const Color(0xFFF59E0B)
+                                              .withOpacity(0.18)
                                           : _purple.withOpacity(0.14),
                                       borderRadius: BorderRadius.circular(10),
                                     ),
@@ -633,7 +710,9 @@ class _DailyBriefingDialogState extends State<_DailyBriefingDialog> {
                                       style: TextStyle(
                                         fontSize: 10,
                                         fontWeight: FontWeight.w800,
-                                        color: entry.type == 'quote' ? const Color(0xFFD97706) : _purple,
+                                        color: entry.type == 'quote'
+                                            ? const Color(0xFFD97706)
+                                            : _purple,
                                       ),
                                     ),
                                   ),
@@ -641,22 +720,31 @@ class _DailyBriefingDialogState extends State<_DailyBriefingDialog> {
                                   IconButton(
                                     visualDensity: VisualDensity.compact,
                                     tooltip: 'Add Custom Quote/GK',
-                                    icon: const Icon(Icons.add_circle_outline_rounded, size: 19, color: _purple),
+                                    icon: const Icon(
+                                        Icons.add_circle_outline_rounded,
+                                        size: 19,
+                                        color: _purple),
                                     onPressed: _showAddCustomQuoteOrGkDialog,
                                   ),
                                   IconButton(
                                     visualDensity: VisualDensity.compact,
                                     tooltip: 'Manage Quotes',
-                                    icon: const Icon(Icons.edit_note_rounded, size: 20, color: _purple),
-                                    onPressed: () => showManageQuotesSheet(context),
+                                    icon: const Icon(Icons.edit_note_rounded,
+                                        size: 20, color: _purple),
+                                    onPressed: () =>
+                                        showManageQuotesSheet(context),
                                   ),
                                   IconButton(
                                     visualDensity: VisualDensity.compact,
                                     tooltip: 'Listen',
                                     icon: Icon(
-                                      _isSpeaking ? Icons.stop_circle_rounded : Icons.volume_up_rounded,
+                                      _isSpeaking
+                                          ? Icons.stop_circle_rounded
+                                          : Icons.volume_up_rounded,
                                       size: 19,
-                                      color: _isSpeaking ? Colors.red : Colors.teal,
+                                      color: _isSpeaking
+                                          ? Colors.red
+                                          : Colors.teal,
                                     ),
                                     onPressed: () {
                                       if (_isSpeaking) {
@@ -667,10 +755,15 @@ class _DailyBriefingDialogState extends State<_DailyBriefingDialog> {
                                         VoiceService.instance.speak(
                                           entry.text,
                                           speechRate: settings.ttsSpeechRate,
-                                          preferredLocale: settings.ttsPreferredLocale,
-                                          preferredVoiceName: settings.ttsPreferredVoiceName,
+                                          preferredLocale:
+                                              settings.ttsPreferredLocale,
+                                          preferredVoiceName:
+                                              settings.ttsPreferredVoiceName,
                                           onStatusChange: (s) {
-                                            if (mounted && !s) setState(() => _isSpeaking = false);
+                                            if (mounted && !s) {
+                                              setState(
+                                                  () => _isSpeaking = false);
+                                            }
                                           },
                                         );
                                       }
@@ -680,24 +773,35 @@ class _DailyBriefingDialogState extends State<_DailyBriefingDialog> {
                                     visualDensity: VisualDensity.compact,
                                     tooltip: 'Bookmark',
                                     icon: Icon(
-                                      isBookmarked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+                                      isBookmarked
+                                          ? Icons.bookmark_rounded
+                                          : Icons.bookmark_border_rounded,
                                       size: 19,
-                                      color: isBookmarked ? Colors.amber.shade700 : Colors.grey,
+                                      color: isBookmarked
+                                          ? Colors.amber.shade700
+                                          : Colors.grey,
                                     ),
-                                    onPressed: () => _service.toggleBookmark(entry.id),
+                                    onPressed: () =>
+                                        _service.toggleBookmark(entry.id),
                                   ),
                                 ],
                               ),
                               const SizedBox(height: 8),
                               Text(
                                 entry.text,
-                                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, height: 1.45),
+                                style: const TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                    height: 1.45),
                               ),
                               if (entry.subtitle.isNotEmpty) ...[
                                 const SizedBox(height: 6),
                                 Text(
                                   '— ${entry.subtitle}',
-                                  style: const TextStyle(fontSize: 11, color: Colors.grey, fontStyle: FontStyle.italic),
+                                  style: const TextStyle(
+                                      fontSize: 11,
+                                      color: Colors.grey,
+                                      fontStyle: FontStyle.italic),
                                 ),
                               ],
                               const SizedBox(height: 8),
@@ -706,11 +810,17 @@ class _DailyBriefingDialogState extends State<_DailyBriefingDialog> {
                                 child: TextButton.icon(
                                   style: TextButton.styleFrom(
                                     visualDensity: VisualDensity.compact,
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 10, vertical: 4),
                                   ),
-                                  onPressed: () => setState(() => _feedIndex = (_feedIndex + 1) % feed.length),
-                                  icon: const Icon(Icons.refresh_rounded, size: 16),
-                                  label: const Text('Next Quote / GK', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                                  onPressed: () => setState(() => _feedIndex =
+                                      (_feedIndex + 1) % feed.length),
+                                  icon: const Icon(Icons.refresh_rounded,
+                                      size: 16),
+                                  label: const Text('Next Quote / GK',
+                                      style: TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w700)),
                                 ),
                               ),
                             ],
@@ -722,18 +832,23 @@ class _DailyBriefingDialogState extends State<_DailyBriefingDialog> {
                         // Daily Goals / Tasks To Complete Today
                         Row(
                           children: [
-                            const Icon(Icons.task_alt_rounded, size: 18, color: Color(0xFF10B981)),
+                            const Icon(Icons.task_alt_rounded,
+                                size: 18, color: Color(0xFF10B981)),
                             const SizedBox(width: 6),
                             const Expanded(
                               child: Text(
                                 'Complete Today (Daily Reminder)',
-                                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+                                style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w800),
                               ),
                             ),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF10B981).withOpacity(0.14),
+                                color:
+                                    const Color(0xFF10B981).withOpacity(0.14),
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Text(
@@ -753,7 +868,8 @@ class _DailyBriefingDialogState extends State<_DailyBriefingDialog> {
                           child: LinearProgressIndicator(
                             value: progress,
                             minHeight: 6,
-                            backgroundColor: isDark ? Colors.white12 : Colors.grey.shade200,
+                            backgroundColor:
+                                isDark ? Colors.white12 : Colors.grey.shade200,
                             color: const Color(0xFF10B981),
                           ),
                         ),
@@ -770,12 +886,15 @@ class _DailyBriefingDialogState extends State<_DailyBriefingDialog> {
                                 style: TextStyle(
                                   fontSize: 12.8,
                                   fontWeight: FontWeight.w600,
-                                  decoration: g.isCompleted ? TextDecoration.lineThrough : null,
+                                  decoration: g.isCompleted
+                                      ? TextDecoration.lineThrough
+                                      : null,
                                   color: g.isCompleted ? Colors.grey : null,
                                 ),
                               ),
                               secondary: IconButton(
-                                icon: const Icon(Icons.close_rounded, size: 16, color: Colors.grey),
+                                icon: const Icon(Icons.close_rounded,
+                                    size: 16, color: Colors.grey),
                                 onPressed: () => _service.deleteGoal(g.id),
                               ),
                               onChanged: (_) => _service.toggleGoal(g.id),
@@ -785,21 +904,26 @@ class _DailyBriefingDialogState extends State<_DailyBriefingDialog> {
                           const SizedBox(height: 6),
                           ...upcomingReminders.map((r) => Container(
                                 margin: const EdgeInsets.only(bottom: 4),
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 6),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFF97316).withOpacity(0.10),
+                                  color:
+                                      const Color(0xFFF97316).withOpacity(0.10),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Row(
                                   children: [
-                                    const Icon(Icons.alarm_rounded, size: 15, color: Color(0xFFEA580C)),
+                                    const Icon(Icons.alarm_rounded,
+                                        size: 15, color: Color(0xFFEA580C)),
                                     const SizedBox(width: 6),
                                     Expanded(
                                       child: Text(
                                         r.title,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                                        style: const TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w600),
                                       ),
                                     ),
                                   ],
@@ -814,11 +938,14 @@ class _DailyBriefingDialogState extends State<_DailyBriefingDialog> {
                               child: TextField(
                                 controller: _goalCtrl,
                                 decoration: InputDecoration(
-                                  hintText: 'Add today’s target (e.g. 2 Mock Tests)...',
+                                  hintText:
+                                      'Add today’s target (e.g. 2 Mock Tests)...',
                                   hintStyle: const TextStyle(fontSize: 12),
                                   isDense: true,
-                                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                  contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 12, vertical: 10),
+                                  border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12)),
                                 ),
                                 onSubmitted: (val) async {
                                   await _service.addGoal(val);
@@ -828,8 +955,10 @@ class _DailyBriefingDialogState extends State<_DailyBriefingDialog> {
                             ),
                             const SizedBox(width: 8),
                             IconButton.filled(
-                              style: IconButton.styleFrom(backgroundColor: _purple),
-                              icon: const Icon(Icons.add_rounded, color: Colors.white),
+                              style: IconButton.styleFrom(
+                                  backgroundColor: _purple),
+                              icon: const Icon(Icons.add_rounded,
+                                  color: Colors.white),
                               onPressed: () async {
                                 await _service.addGoal(_goalCtrl.text);
                                 _goalCtrl.clear();
@@ -851,10 +980,12 @@ class _DailyBriefingDialogState extends State<_DailyBriefingDialog> {
                         backgroundColor: _purple,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14)),
                       ),
                       onPressed: () => Navigator.pop(context),
-                      child: const Text('Let’s Start Studying →', style: TextStyle(fontWeight: FontWeight.w800)),
+                      child: const Text('Let’s Start Studying →',
+                          style: TextStyle(fontWeight: FontWeight.w800)),
                     ),
                   ),
                 ),
@@ -879,13 +1010,15 @@ class _DailyBriefingDialogState extends State<_DailyBriefingDialog> {
           SwitchListTile(
             dense: true,
             contentPadding: EdgeInsets.zero,
-            title: const Text('Show automatically on app open', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+            title: const Text('Show automatically on app open',
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
             value: _service.enabled,
             onChanged: (v) => _service.setEnabled(v),
           ),
           Row(
             children: [
-              const Text('Show:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+              const Text('Show:',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
               const SizedBox(width: 8),
               ChoiceChip(
                 label: const Text('Every Open', style: TextStyle(fontSize: 11)),
@@ -901,7 +1034,8 @@ class _DailyBriefingDialogState extends State<_DailyBriefingDialog> {
             ],
           ),
           const SizedBox(height: 8),
-          const Text('Select Quotes & GK Topics:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+          const Text('Select Quotes & GK Topics:',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
           Wrap(
             spacing: 6,
@@ -934,13 +1068,15 @@ class _DailyBriefingDialogState extends State<_DailyBriefingDialog> {
           ),
           if (_service.notifyQuotesEnabled) ...[
             const SizedBox(height: 4),
-            const Text('Notification Content:', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+            const Text('Notification Content:',
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
             const SizedBox(height: 6),
             Wrap(
               spacing: 6,
               children: [
                 ChoiceChip(
-                  label: const Text('Quotes Only', style: TextStyle(fontSize: 11)),
+                  label:
+                      const Text('Quotes Only', style: TextStyle(fontSize: 11)),
                   selected: _service.notifyContentMode == 'quote',
                   onSelected: (_) => _service.setNotifyContentMode('quote'),
                 ),
@@ -957,18 +1093,21 @@ class _DailyBriefingDialogState extends State<_DailyBriefingDialog> {
               ],
             ),
             const SizedBox(height: 8),
-            const Text('When to Notify:', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+            const Text('When to Notify:',
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
             const SizedBox(height: 6),
             Wrap(
               spacing: 6,
               children: [
                 ChoiceChip(
-                  label: const Text('App Start', style: TextStyle(fontSize: 11)),
+                  label:
+                      const Text('App Start', style: TextStyle(fontSize: 11)),
                   selected: _service.notifyScheduleMode == 'on_open',
                   onSelected: (_) => _service.setNotifyScheduleMode('on_open'),
                 ),
                 ChoiceChip(
-                  label: const Text('Daily Time', style: TextStyle(fontSize: 11)),
+                  label:
+                      const Text('Daily Time', style: TextStyle(fontSize: 11)),
                   selected: _service.notifyScheduleMode == 'daily',
                   onSelected: (_) => _service.setNotifyScheduleMode('daily'),
                 ),
@@ -982,24 +1121,30 @@ class _DailyBriefingDialogState extends State<_DailyBriefingDialog> {
             const SizedBox(height: 8),
             Row(
               children: [
-                if (_service.notifyScheduleMode == 'daily' || _service.notifyScheduleMode == 'both')
+                if (_service.notifyScheduleMode == 'daily' ||
+                    _service.notifyScheduleMode == 'both')
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
                       visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 6),
                     ),
                     icon: const Icon(Icons.schedule_rounded, size: 15),
                     label: Text(
                       'Time: ${TimeOfDay(hour: _service.notifyHour, minute: _service.notifyMinute).format(context)}',
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                      style: const TextStyle(
+                          fontSize: 11, fontWeight: FontWeight.w600),
                     ),
                     onPressed: () async {
                       final picked = await showTimePicker(
                         context: context,
-                        initialTime: TimeOfDay(hour: _service.notifyHour, minute: _service.notifyMinute),
+                        initialTime: TimeOfDay(
+                            hour: _service.notifyHour,
+                            minute: _service.notifyMinute),
                       );
                       if (picked != null) {
-                        await _service.setNotifyTime(picked.hour, picked.minute);
+                        await _service.setNotifyTime(
+                            picked.hour, picked.minute);
                       }
                     },
                   ),
@@ -1009,13 +1154,18 @@ class _DailyBriefingDialogState extends State<_DailyBriefingDialog> {
                     visualDensity: VisualDensity.compact,
                     foregroundColor: _purple,
                   ),
-                  icon: const Icon(Icons.notifications_active_outlined, size: 16),
-                  label: const Text('Send Now', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                  icon:
+                      const Icon(Icons.notifications_active_outlined, size: 16),
+                  label: const Text('Send Now',
+                      style: TextStyle(
+                          fontSize: 11.5, fontWeight: FontWeight.w700)),
                   onPressed: () async {
                     await _service.sendQuoteNotificationNow();
                     if (mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Quote notification sent! Check your notification bar.')),
+                        const SnackBar(
+                            content: Text(
+                                'Quote notification sent! Check your notification bar.')),
                       );
                     }
                   },

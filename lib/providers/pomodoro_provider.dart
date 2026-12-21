@@ -133,7 +133,8 @@ class PomodoroProvider extends ChangeNotifier {
     stopAlarm();
     NotificationService.instance.requestPermission();
     _isRunning = true;
-    _targetEndEpochMs = DateTime.now().millisecondsSinceEpoch + (_remainingSeconds * 1000);
+    _targetEndEpochMs =
+        DateTime.now().millisecondsSinceEpoch + (_remainingSeconds * 1000);
     NotificationService.instance.schedulePomodoroCompletion(
       delaySeconds: _remainingSeconds,
       isWorkFinished: _isWorkMode,
@@ -143,7 +144,8 @@ class PomodoroProvider extends ChangeNotifier {
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       final targetMs = _targetEndEpochMs;
       if (targetMs != null) {
-        final left = ((targetMs - DateTime.now().millisecondsSinceEpoch) / 1000).ceil();
+        final left =
+            ((targetMs - DateTime.now().millisecondsSinceEpoch) / 1000).ceil();
         _remainingSeconds = left.clamp(0, 7200);
       } else if (_remainingSeconds > 0) {
         _remainingSeconds--;
@@ -175,7 +177,10 @@ class PomodoroProvider extends ChangeNotifier {
   void pause() {
     final targetMs = _targetEndEpochMs;
     if (_isRunning && targetMs != null) {
-      _remainingSeconds = ((targetMs - DateTime.now().millisecondsSinceEpoch) / 1000).ceil().clamp(0, 7200);
+      _remainingSeconds =
+          ((targetMs - DateTime.now().millisecondsSinceEpoch) / 1000)
+              .ceil()
+              .clamp(0, 7200);
     }
     _targetEndEpochMs = null;
     _isRunning = false;

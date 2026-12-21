@@ -4,5 +4,4 @@
     <include domain="sharedpref" path="." />
     <include domain="file" path="StudyVault_Backups/" />
     <include domain="file" path="voice_memos/" />
-    <exclude domain="cache" path="." />
 </full-backup-content>

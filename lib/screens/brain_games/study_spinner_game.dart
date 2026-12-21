@@ -4,13 +4,14 @@ import 'package:flutter/services.dart';
 import '../../theme/app_design.dart';
 
 class StudySpinnerGame extends StatefulWidget {
-  const StudySpinnerGame({Key? key}) : super(key: key);
+  const StudySpinnerGame({super.key});
 
   @override
   State<StudySpinnerGame> createState() => _StudySpinnerGameState();
 }
 
-class _StudySpinnerGameState extends State<StudySpinnerGame> with SingleTickerProviderStateMixin {
+class _StudySpinnerGameState extends State<StudySpinnerGame>
+    with SingleTickerProviderStateMixin {
   late AnimationController _animController;
   late Animation<double> _animation;
   double _currentAngle = 0.0;
@@ -23,30 +24,102 @@ class _StudySpinnerGameState extends State<StudySpinnerGame> with SingleTickerPr
   final List<List<Map<String, dynamic>>> _modes = [
     // 0: Study Revision Topics
     [
-      {'label': 'Quantitative Aptitude', 'color': Color(0xFFEF4444), 'icon': Icons.calculate},
-      {'label': 'Polity & Constitution', 'color': Color(0xFF3B82F6), 'icon': Icons.gavel},
-      {'label': 'Logical Reasoning', 'color': Color(0xFF10B981), 'icon': Icons.extension},
-      {'label': 'English & Vocab', 'color': Color(0xFFF59E0B), 'icon': Icons.spellcheck},
-      {'label': 'General Science', 'color': Color(0xFF8B5CF6), 'icon': Icons.biotech},
-      {'label': 'Current Affairs', 'color': Color(0xFFEC4899), 'icon': Icons.newspaper},
+      {
+        'label': 'Quantitative Aptitude',
+        'color': Color(0xFFEF4444),
+        'icon': Icons.calculate
+      },
+      {
+        'label': 'Polity & Constitution',
+        'color': Color(0xFF3B82F6),
+        'icon': Icons.gavel
+      },
+      {
+        'label': 'Logical Reasoning',
+        'color': Color(0xFF10B981),
+        'icon': Icons.extension
+      },
+      {
+        'label': 'English & Vocab',
+        'color': Color(0xFFF59E0B),
+        'icon': Icons.spellcheck
+      },
+      {
+        'label': 'General Science',
+        'color': Color(0xFF8B5CF6),
+        'icon': Icons.biotech
+      },
+      {
+        'label': 'Current Affairs',
+        'color': Color(0xFFEC4899),
+        'icon': Icons.newspaper
+      },
     ],
     // 1: Study Break Activities
     [
-      {'label': 'Drink Water 💧', 'color': Color(0xFF0284C7), 'icon': Icons.water_drop},
-      {'label': '5 Min Walk 🚶', 'color': Color(0xFF16A34A), 'icon': Icons.directions_walk},
-      {'label': '10 Pushups / Stretch 🧘', 'color': Color(0xFFDC2626), 'icon': Icons.fitness_center},
-      {'label': 'Eye Rest (20-20-20) 👀', 'color': Color(0xFF7C3AED), 'icon': Icons.visibility},
-      {'label': 'Deep Box Breathing 🫁', 'color': Color(0xFFD97706), 'icon': Icons.air},
-      {'label': 'Quick Brain Warmup 🧠', 'color': Color(0xFFDB2777), 'icon': Icons.psychology},
+      {
+        'label': 'Drink Water 💧',
+        'color': Color(0xFF0284C7),
+        'icon': Icons.water_drop
+      },
+      {
+        'label': '5 Min Walk 🚶',
+        'color': Color(0xFF16A34A),
+        'icon': Icons.directions_walk
+      },
+      {
+        'label': '10 Pushups / Stretch 🧘',
+        'color': Color(0xFFDC2626),
+        'icon': Icons.fitness_center
+      },
+      {
+        'label': 'Eye Rest (20-20-20) 👀',
+        'color': Color(0xFF7C3AED),
+        'icon': Icons.visibility
+      },
+      {
+        'label': 'Deep Box Breathing 🫁',
+        'color': Color(0xFFD97706),
+        'icon': Icons.air
+      },
+      {
+        'label': 'Quick Brain Warmup 🧠',
+        'color': Color(0xFFDB2777),
+        'icon': Icons.psychology
+      },
     ],
     // 2: Rapid Mock Challenges
     [
-      {'label': '10 Rapid MCQs Blitz ⚡', 'color': Color(0xFF2563EB), 'icon': Icons.flash_on},
-      {'label': 'Recall 5 Math Formulas 📐', 'color': Color(0xFF059669), 'icon': Icons.square_foot},
-      {'label': '1 Polity Article Analysis 📜', 'color': Color(0xFFEA580C), 'icon': Icons.menu_book},
-      {'label': '5 Vocab Antonyms Quiz 🔤', 'color': Color(0xFF9333EA), 'icon': Icons.translate},
-      {'label': '1 Reasoning Puzzle 🧩', 'color': Color(0xFF0D9488), 'icon': Icons.grid_4x4},
-      {'label': 'Write 3-Line Summary ✍️', 'color': Color(0xFFE11D48), 'icon': Icons.edit_note},
+      {
+        'label': '10 Rapid MCQs Blitz ⚡',
+        'color': Color(0xFF2563EB),
+        'icon': Icons.flash_on
+      },
+      {
+        'label': 'Recall 5 Math Formulas 📐',
+        'color': Color(0xFF059669),
+        'icon': Icons.square_foot
+      },
+      {
+        'label': '1 Polity Article Analysis 📜',
+        'color': Color(0xFFEA580C),
+        'icon': Icons.menu_book
+      },
+      {
+        'label': '5 Vocab Antonyms Quiz 🔤',
+        'color': Color(0xFF9333EA),
+        'icon': Icons.translate
+      },
+      {
+        'label': '1 Reasoning Puzzle 🧩',
+        'color': Color(0xFF0D9488),
+        'icon': Icons.grid_4x4
+      },
+      {
+        'label': 'Write 3-Line Summary ✍️',
+        'color': Color(0xFFE11D48),
+        'icon': Icons.edit_note
+      },
     ],
     // 3: Custom items
     [
@@ -107,7 +180,6 @@ class _StudySpinnerGameState extends State<StudySpinnerGame> with SingleTickerPr
       HapticFeedback.mediumImpact();
     } catch (_) {}
 
-    final items = _currentItems;
     final random = Random();
     // 5 to 8 full rotations + random slice
     final extraRotations = (5 + random.nextInt(4)) * 2 * pi;
@@ -132,7 +204,8 @@ class _StudySpinnerGameState extends State<StudySpinnerGame> with SingleTickerPr
 
     // Pointer is at the top (angle -pi/2 or 3*pi/2)
     // Normalized angle of the wheel:
-    final normalized = (2 * pi - (_targetAngle % (2 * pi)) + (3 * pi / 2)) % (2 * pi);
+    final normalized =
+        (2 * pi - (_targetAngle % (2 * pi)) + (3 * pi / 2)) % (2 * pi);
     final selectedIndex = (normalized / sliceAngle).floor() % count;
 
     final winner = items[selectedIndex]['label'] as String;
@@ -144,7 +217,8 @@ class _StudySpinnerGameState extends State<StudySpinnerGame> with SingleTickerPr
       HapticFeedback.heavyImpact();
     } catch (_) {}
 
-    _showResultDialog(winner, items[selectedIndex]['color'] as Color, items[selectedIndex]['icon'] as IconData);
+    _showResultDialog(winner, items[selectedIndex]['color'] as Color,
+        items[selectedIndex]['icon'] as IconData);
   }
 
   void _showResultDialog(String result, Color color, IconData icon) {
@@ -227,8 +301,10 @@ class _StudySpinnerGameState extends State<StudySpinnerGame> with SingleTickerPr
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDialogState) {
           return AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            title: const Text('Edit Custom Spinner', style: TextStyle(fontWeight: FontWeight.bold)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: const Text('Edit Custom Spinner',
+                style: TextStyle(fontWeight: FontWeight.bold)),
             content: SizedBox(
               width: double.maxFinite,
               child: Column(
@@ -261,9 +337,14 @@ class _StudySpinnerGameState extends State<StudySpinnerGame> with SingleTickerPr
                               const Color(0xFFEC4899),
                               const Color(0xFF06B6D4),
                             ];
-                            final col = colors[customList.length % colors.length];
+                            final col =
+                                colors[customList.length % colors.length];
                             setDialogState(() {
-                              customList.add({'label': text, 'color': col, 'icon': Icons.star});
+                              customList.add({
+                                'label': text,
+                                'color': col,
+                                'icon': Icons.star
+                              });
                             });
                             setState(() {});
                             textController.clear();
@@ -286,7 +367,8 @@ class _StudySpinnerGameState extends State<StudySpinnerGame> with SingleTickerPr
                         ),
                         title: Text(customList[i]['label'] as String),
                         trailing: IconButton(
-                          icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
+                          icon: const Icon(Icons.delete_outline,
+                              size: 18, color: Colors.red),
                           onPressed: customList.length > 2
                               ? () {
                                   setDialogState(() => customList.removeAt(i));
@@ -318,9 +400,11 @@ class _StudySpinnerGameState extends State<StudySpinnerGame> with SingleTickerPr
     const primaryBlue = AppDesign.primary;
 
     return Scaffold(
-      backgroundColor: isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
+      backgroundColor:
+          isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
       appBar: AppBar(
-        title: const Text('Study Decision Spinner', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        title: const Text('Study Decision Spinner',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
         backgroundColor: isDark ? AppDesign.cardDark : Colors.white,
         foregroundColor: isDark ? Colors.white : AppDesign.primary,
         elevation: 0.5,
@@ -353,7 +437,9 @@ class _StudySpinnerGameState extends State<StudySpinnerGame> with SingleTickerPr
                         labelStyle: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
-                          color: isSel ? Colors.white : (isDark ? Colors.white70 : Colors.black87),
+                          color: isSel
+                              ? Colors.white
+                              : (isDark ? Colors.white70 : Colors.black87),
                         ),
                         onSelected: (val) {
                           if (val && !_isSpinning) {
@@ -384,7 +470,8 @@ class _StudySpinnerGameState extends State<StudySpinnerGame> with SingleTickerPr
                         angle: _currentAngle,
                         child: CustomPaint(
                           size: const Size(300, 300),
-                          painter: _WheelPainter(items: _currentItems, isDark: isDark),
+                          painter: _WheelPainter(
+                              items: _currentItems, isDark: isDark),
                         ),
                       ),
 
@@ -397,7 +484,10 @@ class _StudySpinnerGameState extends State<StudySpinnerGame> with SingleTickerPr
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             gradient: const LinearGradient(
-                              colors: [AppDesign.primaryDeep, AppDesign.primaryLight],
+                              colors: [
+                                AppDesign.primaryDeep,
+                                AppDesign.primaryLight
+                              ],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                             ),
@@ -438,10 +528,13 @@ class _StudySpinnerGameState extends State<StudySpinnerGame> with SingleTickerPr
                               bottomRight: Radius.circular(12),
                             ),
                             boxShadow: [
-                              BoxShadow(color: Colors.black.withOpacity(0.3), blurRadius: 4),
+                              BoxShadow(
+                                  color: Colors.black.withOpacity(0.3),
+                                  blurRadius: 4),
                             ],
                           ),
-                          child: const Icon(Icons.arrow_drop_down, color: Colors.white, size: 24),
+                          child: const Icon(Icons.arrow_drop_down,
+                              color: Colors.white, size: 24),
                         ),
                       ),
                     ],
@@ -458,9 +551,13 @@ class _StudySpinnerGameState extends State<StudySpinnerGame> with SingleTickerPr
                 decoration: BoxDecoration(
                   color: isDark ? const Color(0xFF1E293B) : Colors.white,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
+                  border: Border.all(
+                      color: isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
                   boxShadow: [
-                    BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 10, offset: const Offset(0, 3)),
+                    BoxShadow(
+                        color: Colors.black.withOpacity(0.04),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3)),
                   ],
                 ),
                 child: Column(
@@ -468,12 +565,16 @@ class _StudySpinnerGameState extends State<StudySpinnerGame> with SingleTickerPr
                     Text(
                       _selectedResult != null
                           ? '🎯 Landed On: $_selectedResult'
-                          : (_isSpinning ? '🎡 Wheel is spinning...' : 'Tap SPIN to pick your next session!'),
+                          : (_isSpinning
+                              ? '🎡 Wheel is spinning...'
+                              : 'Tap SPIN to pick your next session!'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 15,
-                        color: _selectedResult != null ? primaryBlue : (isDark ? Colors.white : Colors.black87),
+                        color: _selectedResult != null
+                            ? primaryBlue
+                            : (isDark ? Colors.white : Colors.black87),
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -502,13 +603,15 @@ class _StudySpinnerGameState extends State<StudySpinnerGame> with SingleTickerPr
                   style: ElevatedButton.styleFrom(
                     backgroundColor: primaryBlue,
                     foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16)),
                     elevation: 3,
                   ),
                   icon: const Icon(Icons.refresh_rounded),
                   label: Text(
                     _isSpinning ? 'Spinning...' : 'Spin The Wheel',
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                   onPressed: _isSpinning ? null : _spinWheel,
                 ),

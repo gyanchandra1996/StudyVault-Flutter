@@ -5,7 +5,7 @@ import '../theme/app_design.dart';
 class AppIntroWalkthrough extends StatefulWidget {
   final VoidCallback onComplete;
 
-  const AppIntroWalkthrough({Key? key, required this.onComplete}) : super(key: key);
+  const AppIntroWalkthrough({super.key, required this.onComplete});
 
   static const String prefKey = 'has_completed_app_intro';
 
@@ -109,7 +109,8 @@ class _AppIntroWalkthroughState extends State<AppIntroWalkthrough> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
                       color: color.withOpacity(0.12),
                       borderRadius: BorderRadius.circular(12),
@@ -126,7 +127,8 @@ class _AppIntroWalkthroughState extends State<AppIntroWalkthrough> {
                   ),
                   TextButton(
                     onPressed: _finish,
-                    child: const Text('Skip Tour', style: TextStyle(color: Colors.grey, fontSize: 13)),
+                    child: const Text('Skip Tour',
+                        style: TextStyle(color: Colors.grey, fontSize: 13)),
                   ),
                 ],
               ),
@@ -144,13 +146,15 @@ class _AppIntroWalkthroughState extends State<AppIntroWalkthrough> {
               Text(
                 step['title'] as String,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                style:
+                    const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
               ),
               const SizedBox(height: 4),
               Text(
                 step['subtitle'] as String,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color),
+                style: TextStyle(
+                    fontSize: 12, fontWeight: FontWeight.w600, color: color),
               ),
               const SizedBox(height: 12),
 
@@ -158,7 +162,8 @@ class _AppIntroWalkthroughState extends State<AppIntroWalkthrough> {
               Text(
                 step['description'] as String,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, height: 1.45, color: Colors.grey.shade600),
+                style: TextStyle(
+                    fontSize: 13, height: 1.45, color: Colors.grey.shade600),
               ),
               const SizedBox(height: 20),
 
@@ -187,8 +192,10 @@ class _AppIntroWalkthroughState extends State<AppIntroWalkthrough> {
                   if (_currentStep > 0) ...[
                     OutlinedButton(
                       style: OutlinedButton.styleFrom(
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 12),
                       ),
                       onPressed: () => setState(() => _currentStep--),
                       child: const Text('Back'),
@@ -200,7 +207,8 @@ class _AppIntroWalkthroughState extends State<AppIntroWalkthrough> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: color,
                         foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
                         padding: const EdgeInsets.symmetric(vertical: 12),
                       ),
                       onPressed: () {
@@ -211,8 +219,11 @@ class _AppIntroWalkthroughState extends State<AppIntroWalkthrough> {
                         }
                       },
                       child: Text(
-                        _currentStep == _steps.length - 1 ? "Let's Get Started! 🚀" : 'Next',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                        _currentStep == _steps.length - 1
+                            ? "Let's Get Started! 🚀"
+                            : 'Next',
+                        style: const TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 14),
                       ),
                     ),
                   ),

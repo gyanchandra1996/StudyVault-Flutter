@@ -16,13 +16,13 @@ class QuestionModal extends StatefulWidget {
   final VoidCallback onSaved;
 
   const QuestionModal({
-    Key? key,
+    super.key,
     this.examId,
     this.initialCategory,
     this.initialCategoryId,
     this.existingQuestion,
     required this.onSaved,
-  }) : super(key: key);
+  });
 
   @override
   State<QuestionModal> createState() => _QuestionModalState();
@@ -62,7 +62,8 @@ class _QuestionModalState extends State<QuestionModal> {
       _correctOptionIndex = existing.correctOptionIndex.clamp(0, 3);
       _selectedCategory = existing.subject;
       _selectedCategoryId = existing.categoryId;
-    } else if (widget.initialCategory != null && widget.initialCategory!.isNotEmpty) {
+    } else if (widget.initialCategory != null &&
+        widget.initialCategory!.isNotEmpty) {
       _selectedCategory = widget.initialCategory;
       _selectedCategoryId = widget.initialCategoryId;
     }
@@ -75,8 +76,10 @@ class _QuestionModalState extends State<QuestionModal> {
         widget.examId ?? widget.existingQuestion?.examId,
       ),
     );
-    if (_selectedCategoryId != null && !cats.any((c) => c.id == _selectedCategoryId)) {
-      final existingCat = await _categoryRepo.getCategoryById(_selectedCategoryId!);
+    if (_selectedCategoryId != null &&
+        !cats.any((c) => c.id == _selectedCategoryId)) {
+      final existingCat =
+          await _categoryRepo.getCategoryById(_selectedCategoryId!);
       if (existingCat != null) {
         cats.add(existingCat);
       }
@@ -90,7 +93,10 @@ class _QuestionModalState extends State<QuestionModal> {
           _selectedCategory = match.first.title;
         }
       } else if (_selectedCategory != null) {
-        final match = cats.where((c) => c.title.toLowerCase() == _selectedCategory!.toLowerCase()).toList();
+        final match = cats
+            .where((c) =>
+                c.title.toLowerCase() == _selectedCategory!.toLowerCase())
+            .toList();
         if (match.isNotEmpty) {
           _selectedCategoryId = match.first.id;
           _selectedCategory = match.first.title;
@@ -115,7 +121,9 @@ class _QuestionModalState extends State<QuestionModal> {
     if (!_formKey.currentState!.validate()) return;
 
     final catName = _isCustomCategory
-        ? (_customCategoryController.text.trim().isNotEmpty ? _customCategoryController.text.trim() : 'General')
+        ? (_customCategoryController.text.trim().isNotEmpty
+            ? _customCategoryController.text.trim()
+            : 'General')
         : (_selectedCategory ?? 'General');
 
     final effectiveExamId = widget.examId ?? widget.existingQuestion?.examId;
@@ -159,14 +167,17 @@ class _QuestionModalState extends State<QuestionModal> {
     }
 
     if (mounted) {
-      await Provider.of<StudyProvider>(context, listen: false).loadCategoriesForSelectedExam();
+      await Provider.of<StudyProvider>(context, listen: false)
+          .loadCategoriesForSelectedExam();
     }
     widget.onSaved();
     if (!mounted) return;
     Navigator.pop(context);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(_isEditing ? 'Question updated in Quiz Bank! ✅' : 'Question saved to Quiz Bank! ✅'),
+        content: Text(_isEditing
+            ? 'Question updated in Quiz Bank! ✅'
+            : 'Question saved to Quiz Bank! ✅'),
       ),
     );
   }
@@ -224,7 +235,8 @@ class _QuestionModalState extends State<QuestionModal> {
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(vertical: 8),
                 ),
-                validator: (v) => v == null || v.trim().isEmpty ? 'Option required' : null,
+                validator: (v) =>
+                    v == null || v.trim().isEmpty ? 'Option required' : null,
               ),
             ),
             InkWell(
@@ -236,7 +248,11 @@ class _QuestionModalState extends State<QuestionModal> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (isCorrect) ...[
-                      const Text('Correct', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.green)),
+                      const Text('Correct',
+                          style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.green)),
                       const SizedBox(width: 2),
                     ],
                     Radio<int>(
@@ -244,7 +260,8 @@ class _QuestionModalState extends State<QuestionModal> {
                       groupValue: _correctOptionIndex,
                       activeColor: Colors.green,
                       visualDensity: VisualDensity.compact,
-                      onChanged: (v) => setState(() => _correctOptionIndex = v!),
+                      onChanged: (v) =>
+                          setState(() => _correctOptionIndex = v!),
                     ),
                   ],
                 ),
@@ -276,7 +293,8 @@ class _QuestionModalState extends State<QuestionModal> {
     }
 
     if (_selectedCategory == null && !_isCustomCategory) {
-      if (widget.initialCategory != null && widget.initialCategory!.isNotEmpty) {
+      if (widget.initialCategory != null &&
+          widget.initialCategory!.isNotEmpty) {
         _selectedCategory = widget.initialCategory;
         _selectedCategoryId = widget.initialCategoryId;
       } else if (availableCategories.isNotEmpty) {
@@ -296,7 +314,8 @@ class _QuestionModalState extends State<QuestionModal> {
       dropdownVal = 'id_$_selectedCategoryId';
     } else if (_selectedCategory != null) {
       final match = availableCategories
-          .where((c) => c.title.toLowerCase() == _selectedCategory!.toLowerCase())
+          .where(
+              (c) => c.title.toLowerCase() == _selectedCategory!.toLowerCase())
           .toList();
       if (match.isNotEmpty && match.first.id != null) {
         dropdownVal = 'id_${match.first.id}';
@@ -335,7 +354,8 @@ class _QuestionModalState extends State<QuestionModal> {
                         const SizedBox(width: 10),
                         Text(
                           _isEditing ? 'Edit Question' : 'Add Question to Bank',
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                          style: const TextStyle(
+                              fontSize: 18, fontWeight: FontWeight.bold),
                         ),
                       ],
                     ),
@@ -363,7 +383,8 @@ class _QuestionModalState extends State<QuestionModal> {
                   },
                   borderRadius: BorderRadius.circular(10),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     decoration: BoxDecoration(
                       color: Colors.teal.shade50,
                       borderRadius: BorderRadius.circular(10),
@@ -371,15 +392,20 @@ class _QuestionModalState extends State<QuestionModal> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.table_view_outlined, size: 18, color: Colors.teal),
+                        const Icon(Icons.table_view_outlined,
+                            size: 18, color: Colors.teal),
                         const SizedBox(width: 8),
                         const Expanded(
                           child: Text(
                             'Bulk add questions from Excel/CSV file with sample template.',
-                            style: TextStyle(fontSize: 12, color: Colors.teal, fontWeight: FontWeight.w600),
+                            style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.teal,
+                                fontWeight: FontWeight.w600),
                           ),
                         ),
-                        const Icon(Icons.arrow_forward_ios, size: 12, color: Colors.teal),
+                        const Icon(Icons.arrow_forward_ios,
+                            size: 12, color: Colors.teal),
                       ],
                     ),
                   ),
@@ -388,7 +414,8 @@ class _QuestionModalState extends State<QuestionModal> {
 
                 // Category selector
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                   decoration: BoxDecoration(
                     color: Colors.grey.shade50,
                     borderRadius: BorderRadius.circular(10),
@@ -398,7 +425,9 @@ class _QuestionModalState extends State<QuestionModal> {
                     children: [
                       Icon(Icons.folder_outlined, size: 20, color: accent),
                       const SizedBox(width: 8),
-                      const Text('Category:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                      const Text('Category:',
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 13)),
                       const SizedBox(width: 8),
                       Expanded(
                         child: DropdownButtonHideUnderline(
@@ -413,21 +442,33 @@ class _QuestionModalState extends State<QuestionModal> {
                                   _selectedCategory != null)
                                 DropdownMenuItem(
                                   value: dropdownVal,
-                                  child: Text(_selectedCategory!, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
+                                  child: Text(_selectedCategory!,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 13)),
                                 ),
-                              ...availableCategories.where((c) => c.id != null).map((c) => DropdownMenuItem(
-                                value: 'id_${c.id}',
-                                child: Text(
-                                  labelFor(c),
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 13),
-                                ),
-                              )),
-                              if (!availableCategories.any((c) => c.title.toLowerCase() == 'general'))
-                                const DropdownMenuItem(value: 'title_General', child: Text('General', style: TextStyle(fontSize: 13))),
+                              ...availableCategories
+                                  .where((c) => c.id != null)
+                                  .map((c) => DropdownMenuItem(
+                                        value: 'id_${c.id}',
+                                        child: Text(
+                                          labelFor(c),
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(fontSize: 13),
+                                        ),
+                                      )),
+                              if (!availableCategories.any(
+                                  (c) => c.title.toLowerCase() == 'general'))
+                                const DropdownMenuItem(
+                                    value: 'title_General',
+                                    child: Text('General',
+                                        style: TextStyle(fontSize: 13))),
                               DropdownMenuItem(
                                 value: '__custom__',
-                                child: Text('➕ New Category...', style: TextStyle(color: accent, fontWeight: FontWeight.bold, fontSize: 13)),
+                                child: Text('➕ New Category...',
+                                    style: TextStyle(
+                                        color: accent,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 13)),
                               ),
                             ],
                             onChanged: (val) {
@@ -438,7 +479,9 @@ class _QuestionModalState extends State<QuestionModal> {
                                 });
                               } else if (val != null && val.startsWith('id_')) {
                                 final id = int.tryParse(val.substring(3));
-                                final match = availableCategories.where((c) => c.id == id).toList();
+                                final match = availableCategories
+                                    .where((c) => c.id == id)
+                                    .toList();
                                 if (match.isNotEmpty) {
                                   setState(() {
                                     _isCustomCategory = false;
@@ -446,7 +489,8 @@ class _QuestionModalState extends State<QuestionModal> {
                                     _selectedCategoryId = match.first.id;
                                   });
                                 }
-                              } else if (val != null && val.startsWith('title_')) {
+                              } else if (val != null &&
+                                  val.startsWith('title_')) {
                                 setState(() {
                                   _isCustomCategory = false;
                                   _selectedCategory = val.substring(6);
@@ -468,7 +512,8 @@ class _QuestionModalState extends State<QuestionModal> {
                       labelText: 'New Category Name',
                       hintText: 'e.g. Python, General Knowledge',
                       isDense: true,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10)),
                     ),
                   ),
                 ],
@@ -481,10 +526,13 @@ class _QuestionModalState extends State<QuestionModal> {
                   decoration: InputDecoration(
                     labelText: 'Question Stem (English / Hindi)',
                     hintText: 'Type your question clearly...',
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12)),
                     alignLabelWithHint: true,
                   ),
-                  validator: (v) => v == null || v.trim().isEmpty ? 'Question text is required' : null,
+                  validator: (v) => v == null || v.trim().isEmpty
+                      ? 'Question text is required'
+                      : null,
                 ),
                 const SizedBox(height: 14),
 
@@ -492,25 +540,51 @@ class _QuestionModalState extends State<QuestionModal> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Answer Options (select correct radio):', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                    const Text('Answer Options (select correct radio):',
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 13)),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
                         color: Colors.green.withOpacity(0.12),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
                         'Ans: Option ${String.fromCharCode(65 + _correctOptionIndex)}',
-                        style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 11),
+                        style: const TextStyle(
+                            color: Colors.green,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 11),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 8),
-                _buildOptionField(label: 'Option A', letter: 'A', controller: _optAController, index: 0, accent: accent),
-                _buildOptionField(label: 'Option B', letter: 'B', controller: _optBController, index: 1, accent: accent),
-                _buildOptionField(label: 'Option C', letter: 'C', controller: _optCController, index: 2, accent: accent),
-                _buildOptionField(label: 'Option D', letter: 'D', controller: _optDController, index: 3, accent: accent),
+                _buildOptionField(
+                    label: 'Option A',
+                    letter: 'A',
+                    controller: _optAController,
+                    index: 0,
+                    accent: accent),
+                _buildOptionField(
+                    label: 'Option B',
+                    letter: 'B',
+                    controller: _optBController,
+                    index: 1,
+                    accent: accent),
+                _buildOptionField(
+                    label: 'Option C',
+                    letter: 'C',
+                    controller: _optCController,
+                    index: 2,
+                    accent: accent),
+                _buildOptionField(
+                    label: 'Option D',
+                    letter: 'D',
+                    controller: _optDController,
+                    index: 3,
+                    accent: accent),
                 const SizedBox(height: 10),
 
                 // Explanation field
@@ -520,7 +594,8 @@ class _QuestionModalState extends State<QuestionModal> {
                   decoration: InputDecoration(
                     labelText: 'Explanation / Solution Notes (Optional)',
                     hintText: 'Why is this option correct? Concept details...',
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10)),
                     prefixIcon: const Icon(Icons.lightbulb_outline, size: 20),
                     isDense: true,
                   ),
@@ -533,13 +608,16 @@ class _QuestionModalState extends State<QuestionModal> {
                   height: 48,
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10)),
                       backgroundColor: accent,
                       foregroundColor: Colors.white,
                       elevation: 2,
                     ),
                     icon: const Icon(Icons.check_circle_outline),
-                    label: const Text('Save Question to Bank', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                    label: const Text('Save Question to Bank',
+                        style: TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.bold)),
                     onPressed: _saveQuestion,
                   ),
                 ),

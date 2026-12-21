@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'formatted_ai_text.dart';
 
 /// Cleanly formats study notes, handbook formulas, grammar rules, and timelines
@@ -17,20 +17,20 @@ class FormattedNoteContent extends StatelessWidget {
   final int? maxBlocks;
 
   const FormattedNoteContent({
-    Key? key,
+    super.key,
     required this.data,
     this.textColor,
     this.accentColor = const Color(0xFF5B3DF5),
     this.fontSize = 13.5,
     this.selectable = true,
     this.maxBlocks,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final effectiveTextColor =
-        textColor ?? (isDark ? const Color(0xFFE2E8F0) : const Color(0xFF1E293B));
+    final effectiveTextColor = textColor ??
+        (isDark ? const Color(0xFFE2E8F0) : const Color(0xFF1E293B));
 
     // If text has Markdown fenced code blocks or tables, delegate directly to FormattedAiText
     final normalized = data.replaceAll('\r\n', '\n').trim();
@@ -48,8 +48,9 @@ class FormattedNoteContent extends StatelessWidget {
     }
 
     final items = _parseLines(normalized);
-    final visibleItems =
-        (maxBlocks != null && items.length > maxBlocks!) ? items.sublist(0, maxBlocks!) : items;
+    final visibleItems = (maxBlocks != null && items.length > maxBlocks!)
+        ? items.sublist(0, maxBlocks!)
+        : items;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -69,7 +70,9 @@ class FormattedNoteContent extends StatelessWidget {
     for (int i = 0; i < lines.length - 1; i++) {
       final a = lines[i].trim();
       final b = lines[i + 1].trim();
-      if (a.startsWith('|') && b.startsWith('|') && RegExp(r'^\|[\s:|-]+\|?$').hasMatch(b)) {
+      if (a.startsWith('|') &&
+          b.startsWith('|') &&
+          RegExp(r'^\|[\s:|-]+\|?$').hasMatch(b)) {
         return true;
       }
     }
@@ -100,7 +103,8 @@ class FormattedNoteContent extends StatelessWidget {
 
       // 2. Horizontal divider
       if (RegExp(r'^[-*_]{3,}$').hasMatch(trimmed)) {
-        result.add(const _NoteLine(type: _NoteLineType.divider, text: '', spacingAfter: 6));
+        result.add(const _NoteLine(
+            type: _NoteLineType.divider, text: '', spacingAfter: 6));
         continue;
       }
 
@@ -115,8 +119,10 @@ class FormattedNoteContent extends StatelessWidget {
       }
 
       // 4. Detect indent & marker on the raw line
-      final bulletMatch = RegExp(r'^(\s*)([•◦▪]|[-*+])\s+(.+)$').firstMatch(rawLine);
-      final orderedMatch = RegExp(r'^(\s*)(\d+)[\.\\)]\s+(.+)$').firstMatch(rawLine);
+      final bulletMatch =
+          RegExp(r'^(\s*)([•◦▪]|[-*+])\s+(.+)$').firstMatch(rawLine);
+      final orderedMatch =
+          RegExp(r'^(\s*)(\d+)[\.\\)]\s+(.+)$').firstMatch(rawLine);
 
       int indentLevel = 0;
       _NoteLineType baseType = _NoteLineType.paragraph;
@@ -126,9 +132,10 @@ class FormattedNoteContent extends StatelessWidget {
       if (bulletMatch != null) {
         final spaces = bulletMatch.group(1)?.length ?? 0;
         final marker = bulletMatch.group(2) ?? '•';
-        indentLevel = (spaces >= 2 || marker == '-' || marker == '*') && marker != '•'
-            ? (spaces >= 4 ? 2 : 1)
-            : (spaces ~/ 2).clamp(0, 2);
+        indentLevel =
+            (spaces >= 2 || marker == '-' || marker == '*') && marker != '•'
+                ? (spaces >= 4 ? 2 : 1)
+                : (spaces ~/ 2).clamp(0, 2);
         baseType = _NoteLineType.bullet;
         body = bulletMatch.group(3)!.trim();
       } else if (orderedMatch != null) {
@@ -150,19 +157,26 @@ class FormattedNoteContent extends StatelessWidget {
 
         if (segments.length > 1) {
           // Calculate average segment length to decide split strategy
-          final avgLen = segments.fold<int>(0, (sum, s) => sum + s.length) ~/ segments.length;
+          final avgLen = segments.fold<int>(0, (sum, s) => sum + s.length) ~/
+              segments.length;
           // Detect short formula/data segments (contain =, %, /, digits, math symbols)
-          final shortDataCount = segments.where((s) =>
-              s.length < 28 &&
-              (s.contains('=') || s.contains('%') || s.contains('/') ||
-               RegExp(r'^\d').hasMatch(s))).length;
-          final isShortData = shortDataCount > segments.length / 2 || avgLen < 25;
+          final shortDataCount = segments
+              .where((s) =>
+                  s.length < 28 &&
+                  (s.contains('=') ||
+                      s.contains('%') ||
+                      s.contains('/') ||
+                      RegExp(r'^\d').hasMatch(s)))
+              .length;
+          final isShortData =
+              shortDataCount > segments.length / 2 || avgLen < 25;
 
           if (!isShortData) {
             // Long descriptive segments: split into separate lines
             for (int sIdx = 0; sIdx < segments.length; sIdx++) {
               final seg = segments[sIdx];
-              final segOrdered = RegExp(r'^(\d+)[\.\\)]\s+(.+)$').firstMatch(seg);
+              final segOrdered =
+                  RegExp(r'^(\d+)[\.\\)]\s+(.+)$').firstMatch(seg);
               if (segOrdered != null) {
                 result.add(_NoteLine(
                   type: _NoteLineType.ordered,
@@ -177,7 +191,9 @@ class FormattedNoteContent extends StatelessWidget {
                       ? _NoteLineType.ordered
                       : _NoteLineType.bullet,
                   text: seg,
-                  orderLabel: (baseType == _NoteLineType.ordered && sIdx == 0) ? orderLabel : null,
+                  orderLabel: (baseType == _NoteLineType.ordered && sIdx == 0)
+                      ? orderLabel
+                      : null,
                   indentLevel: (baseType == _NoteLineType.ordered && sIdx > 0)
                       ? (indentLevel + 1).clamp(0, 2)
                       : indentLevel,
@@ -250,7 +266,8 @@ class FormattedNoteContent extends StatelessWidget {
 
       case _NoteLineType.bullet:
         final leftIndent = item.indentLevel * 14.0;
-        final bulletChar = item.indentLevel == 0 ? '•' : (item.indentLevel == 1 ? '◦' : '▪');
+        final bulletChar =
+            item.indentLevel == 0 ? '•' : (item.indentLevel == 1 ? '◦' : '▪');
         return Padding(
           padding: EdgeInsets.only(left: leftIndent),
           child: Row(
@@ -362,7 +379,8 @@ class FormattedNoteContent extends StatelessWidget {
       }
     }
 
-    return _buildFormattedText(text, textColor: textColor, isDark: isDark, baseStyle: baseStyle);
+    return _buildFormattedText(text,
+        textColor: textColor, isDark: isDark, baseStyle: baseStyle);
   }
 
   Widget _buildFormattedText(

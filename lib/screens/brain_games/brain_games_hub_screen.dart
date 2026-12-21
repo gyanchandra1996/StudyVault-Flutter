@@ -16,7 +16,7 @@ import 'gk_zone_screen.dart';
 import '../../theme/app_design.dart';
 
 class BrainGamesHubScreen extends StatelessWidget {
-  const BrainGamesHubScreen({Key? key}) : super(key: key);
+  const BrainGamesHubScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +25,8 @@ class BrainGamesHubScreen extends StatelessWidget {
     final List<Map<String, dynamic>> games = [
       {
         'title': '⚡ Speed Math Blitz',
-        'subtitle': '60-second rapid mental arithmetic (+, -, ×, ÷, squares & %)',
+        'subtitle':
+            '60-second rapid mental arithmetic (+, -, ×, ÷, squares & %)',
         'benefit': 'Boosts calculation speed for Banking & SSC exams',
         'icon': Icons.flash_on_rounded,
         'color': Colors.amber.shade700,
@@ -41,7 +42,8 @@ class BrainGamesHubScreen extends StatelessWidget {
       },
       {
         'title': '🎴 Memory Match Deck',
-        'subtitle': 'Flip & match study mnemonics and exam icons in minimum moves',
+        'subtitle':
+            'Flip & match study mnemonics and exam icons in minimum moves',
         'benefit': 'Enhances working memory & formula retention',
         'icon': Icons.psychology_rounded,
         'color': AppDesign.primaryLight,
@@ -65,15 +67,18 @@ class BrainGamesHubScreen extends StatelessWidget {
       },
       {
         'title': '🔢 Number Sequence Logic',
-        'subtitle': 'Discover patterns, arithmetic differences & geometric progressions',
-        'benefit': 'Strengthens logical deduction for Aptitude & Reasoning sections',
+        'subtitle':
+            'Discover patterns, arithmetic differences & geometric progressions',
+        'benefit':
+            'Strengthens logical deduction for Aptitude & Reasoning sections',
         'icon': Icons.pin_outlined,
         'color': const Color(0xFF0D9488),
         'screen': const NumberSequenceGame(),
       },
       {
         'title': '🧩 Spatial Pattern Matrix',
-        'subtitle': 'Identify the missing symbol in 3×3 logic and reasoning grids',
+        'subtitle':
+            'Identify the missing symbol in 3×3 logic and reasoning grids',
         'benefit': 'Essential for non-verbal reasoning in UPSC, SSC & Railways',
         'icon': Icons.extension_rounded,
         'color': AppDesign.primary,
@@ -81,7 +86,8 @@ class BrainGamesHubScreen extends StatelessWidget {
       },
       {
         'title': '🔍 Odd-One-Out Blitz',
-        'subtitle': '10-second speed challenge to spot the term that does not belong',
+        'subtitle':
+            '10-second speed challenge to spot the term that does not belong',
         'benefit': 'Tests conceptual clarity and rapid classification aptitude',
         'icon': Icons.find_in_page_rounded,
         'color': const Color(0xFF0D9488),
@@ -89,32 +95,40 @@ class BrainGamesHubScreen extends StatelessWidget {
       },
       {
         'title': '❌ Tic-Tac-Toe Blitz',
-        'subtitle': 'Tactical 3×3 strategy vs Aarna AI or local 2-Player friend',
-        'benefit': 'Sharpens forward planning, strategy & cognitive decision speed',
+        'subtitle':
+            'Tactical 3×3 strategy vs Aarna AI or local 2-Player friend',
+        'benefit':
+            'Sharpens forward planning, strategy & cognitive decision speed',
         'icon': Icons.grid_3x3_rounded,
         'color': const Color(0xFF2563EB),
         'screen': const TicTacToeGame(),
       },
       {
         'title': '🎡 Study Decision Spinner',
-        'subtitle': 'Physics wheel to choose revision topics, break activities & challenges',
-        'benefit': 'Eliminates study decision fatigue with engaging spin-to-study',
+        'subtitle':
+            'Physics wheel to choose revision topics, break activities & challenges',
+        'benefit':
+            'Eliminates study decision fatigue with engaging spin-to-study',
         'icon': Icons.motion_photos_on_rounded,
         'color': const Color(0xFFD97706),
         'screen': const StudySpinnerGame(),
       },
       {
         'title': '🔢 2048 Logic Merge',
-        'subtitle': 'Classic 4×4 sliding number merge puzzle with undo & best score',
-        'benefit': 'Strengthens look-ahead planning, pattern recognition & mental math',
+        'subtitle':
+            'Classic 4×4 sliding number merge puzzle with undo & best score',
+        'benefit':
+            'Strengthens look-ahead planning, pattern recognition & mental math',
         'icon': Icons.grid_4x4_rounded,
         'color': const Color(0xFFEA580C),
         'screen': const Game2048Screen(),
       },
       {
         'title': '🎵 Simon Pulse Memory',
-        'subtitle': 'Repeat growing glowing pad sequences in 4-Pad Classic or 6-Pad Pro mode',
-        'benefit': 'Boosts short-term working memory & sustained sequence focus',
+        'subtitle':
+            'Repeat growing glowing pad sequences in 4-Pad Classic or 6-Pad Pro mode',
+        'benefit':
+            'Boosts short-term working memory & sustained sequence focus',
         'icon': Icons.touch_app_rounded,
         'color': const Color(0xFF4F46E5),
         'screen': const SimonSequenceGame(),
@@ -123,7 +137,8 @@ class BrainGamesHubScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Brain Games & Mental Focus', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text('Brain Games & Mental Focus',
+            style: TextStyle(fontWeight: FontWeight.bold)),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -147,7 +162,8 @@ class BrainGamesHubScreen extends StatelessWidget {
                 CircleAvatar(
                   radius: 28,
                   backgroundColor: AppDesign.primary.withOpacity(0.18),
-                  child: const Icon(Icons.psychology, color: AppDesign.primary, size: 36),
+                  child: const Icon(Icons.psychology,
+                      color: AppDesign.primary, size: 36),
                 ),
                 const SizedBox(width: 14),
                 const Expanded(
@@ -156,12 +172,14 @@ class BrainGamesHubScreen extends StatelessWidget {
                     children: [
                       Text(
                         'Cognitive Study Warm-ups',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 16),
                       ),
                       SizedBox(height: 4),
                       Text(
                         'Play 3 minutes before your study session to activate focus, working memory, and speed!',
-                        style: TextStyle(fontSize: 12, color: Colors.grey, height: 1.35),
+                        style: TextStyle(
+                            fontSize: 12, color: Colors.grey, height: 1.35),
                       ),
                     ],
                   ),
@@ -205,7 +223,8 @@ class BrainGamesHubScreen extends StatelessWidget {
                       color: Colors.white.withOpacity(0.18),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: const Icon(Icons.public_rounded, color: Colors.white, size: 26),
+                    child: const Icon(Icons.public_rounded,
+                        color: Colors.white, size: 26),
                   ),
                   const SizedBox(width: 12),
                   const Expanded(
@@ -214,17 +233,24 @@ class BrainGamesHubScreen extends StatelessWidget {
                       children: [
                         Text(
                           'GK Games Zone (हिंदी + English)',
-                          style: TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w800),
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w800),
                         ),
                         SizedBox(height: 3),
                         Text(
                           'इतिहास, भूगोल, विज्ञान, संविधान, खेल, करेंट अफेयर्स & CSV/XLSX/JSON Import',
-                          style: TextStyle(color: Colors.white70, fontSize: 11, height: 1.25),
+                          style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 11,
+                              height: 1.25),
                         ),
                       ],
                     ),
                   ),
-                  const Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 16),
+                  const Icon(Icons.arrow_forward_ios_rounded,
+                      color: Colors.white, size: 16),
                 ],
               ),
             ),
@@ -265,7 +291,8 @@ class BrainGamesHubScreen extends StatelessWidget {
                       color: Colors.white.withOpacity(0.18),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: const Icon(Icons.hub_rounded, color: Colors.white, size: 26),
+                    child: const Icon(Icons.hub_rounded,
+                        color: Colors.white, size: 26),
                   ),
                   const SizedBox(width: 12),
                   const Expanded(
@@ -274,17 +301,24 @@ class BrainGamesHubScreen extends StatelessWidget {
                       children: [
                         Text(
                           'Reasoning Game Zone (20 Games)',
-                          style: TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w800),
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w800),
                         ),
                         SizedBox(height: 3),
                         Text(
                           'Syllogism, Venn Diagram, Seating, Mirror/Water, Number Series & Exam Practice',
-                          style: TextStyle(color: Colors.white70, fontSize: 11, height: 1.25),
+                          style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 11,
+                              height: 1.25),
                         ),
                       ],
                     ),
                   ),
-                  const Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 16),
+                  const Icon(Icons.arrow_forward_ios_rounded,
+                      color: Colors.white, size: 16),
                 ],
               ),
             ),
@@ -301,7 +335,8 @@ class BrainGamesHubScreen extends StatelessWidget {
             final Color color = g['color'] as Color;
             return Card(
               margin: const EdgeInsets.only(bottom: 14),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16)),
               elevation: 2,
               child: InkWell(
                 borderRadius: BorderRadius.circular(16),
@@ -322,7 +357,8 @@ class BrainGamesHubScreen extends StatelessWidget {
                           color: color.withOpacity(0.12),
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        child: Icon(g['icon'] as IconData, color: color, size: 28),
+                        child:
+                            Icon(g['icon'] as IconData, color: color, size: 28),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -331,29 +367,36 @@ class BrainGamesHubScreen extends StatelessWidget {
                           children: [
                             Text(
                               g['title'] as String,
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 16),
                             ),
                             const SizedBox(height: 4),
                             Text(
                               g['subtitle'] as String,
-                              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                              style: TextStyle(
+                                  fontSize: 12, color: Colors.grey.shade600),
                             ),
                             const SizedBox(height: 8),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
                                 color: color.withOpacity(0.08),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
                                 '💡 ${g['benefit']}',
-                                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: color),
+                                style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: color),
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const Icon(Icons.arrow_forward_ios, size: 14, color: Colors.grey),
+                      const Icon(Icons.arrow_forward_ios,
+                          size: 14, color: Colors.grey),
                     ],
                   ),
                 ),

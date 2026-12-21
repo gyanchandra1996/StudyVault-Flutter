@@ -15,7 +15,7 @@ class QuizScorecardScreen extends StatelessWidget {
   final double marksPerQuestion;
 
   const QuizScorecardScreen({
-    Key? key,
+    super.key,
     this.quizTitle = 'Practice Quiz',
     this.categoryName,
     this.categoryId,
@@ -25,7 +25,7 @@ class QuizScorecardScreen extends StatelessWidget {
     required this.durationSeconds,
     this.negativeRate = 0.0,
     this.marksPerQuestion = 1.0,
-  }) : super(key: key);
+  });
 
   String _formatDuration(int seconds) {
     final mins = seconds ~/ 60;
@@ -63,9 +63,13 @@ class QuizScorecardScreen extends StatelessWidget {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(quizTitle, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            Text(quizTitle,
+                overflow: TextOverflow.ellipsis,
+                style:
+                    const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             if (categoryName != null && categoryName!.isNotEmpty)
-              Text('📁 $categoryName', style: const TextStyle(fontSize: 11, color: Colors.grey)),
+              Text('📁 $categoryName',
+                  style: const TextStyle(fontSize: 11, color: Colors.grey)),
           ],
         ),
         leading: IconButton(
@@ -81,12 +85,16 @@ class QuizScorecardScreen extends StatelessWidget {
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [themeColor.withOpacity(0.15), themeColor.withOpacity(0.05)],
+                colors: [
+                  themeColor.withOpacity(0.15),
+                  themeColor.withOpacity(0.05)
+                ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: themeColor.withOpacity(0.3), width: 1.5),
+              border:
+                  Border.all(color: themeColor.withOpacity(0.3), width: 1.5),
             ),
             child: Column(
               children: [
@@ -114,13 +122,17 @@ class QuizScorecardScreen extends StatelessWidget {
                       : isPassed
                           ? '👍 Good Job! Passed with Merit'
                           : '📚 Needs Revision • Practice Makes Perfect!',
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.bold),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 6),
                 Text(
                   quizTitle,
-                  style: TextStyle(fontSize: 13, color: Colors.grey.shade700, fontWeight: FontWeight.w500),
+                  style: TextStyle(
+                      fontSize: 13,
+                      color: Colors.grey.shade700,
+                      fontWeight: FontWeight.w500),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 16),
@@ -156,12 +168,14 @@ class QuizScorecardScreen extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    _buildTag(text: '$correctCount Correct', color: Colors.green),
+                    _buildTag(
+                        text: '$correctCount Correct', color: Colors.green),
                     const SizedBox(width: 8),
                     _buildTag(text: '$incorrectCount Wrong', color: Colors.red),
                     if (skippedCount > 0) ...[
                       const SizedBox(width: 8),
-                      _buildTag(text: '$skippedCount Skipped', color: Colors.grey),
+                      _buildTag(
+                          text: '$skippedCount Skipped', color: Colors.grey),
                     ],
                   ],
                 ),
@@ -182,25 +196,42 @@ class QuizScorecardScreen extends StatelessWidget {
                 children: [
                   Column(
                     children: [
-                      const Text('Gross Marks', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                      const Text('Gross Marks',
+                          style: TextStyle(fontSize: 11, color: Colors.grey)),
                       const SizedBox(height: 2),
-                      Text('+${grossMarks.toStringAsFixed(1)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.green)),
+                      Text('+${grossMarks.toStringAsFixed(1)}',
+                          style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                              color: Colors.green)),
                     ],
                   ),
                   Container(width: 1, height: 28, color: Colors.amber.shade300),
                   Column(
                     children: [
-                      Text('Negative (${(negativeRate * 100).round()}%)', style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                      Text('Negative (${(negativeRate * 100).round()}%)',
+                          style: const TextStyle(
+                              fontSize: 11, color: Colors.grey)),
                       const SizedBox(height: 2),
-                      Text('-${penaltyMarks.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.red)),
+                      Text('-${penaltyMarks.toStringAsFixed(2)}',
+                          style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                              color: Colors.red)),
                     ],
                   ),
                   Container(width: 1, height: 28, color: Colors.amber.shade300),
                   Column(
                     children: [
-                      const Text('Net Score', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                      const Text('Net Score',
+                          style: TextStyle(fontSize: 11, color: Colors.grey)),
                       const SizedBox(height: 2),
-                      Text('${netMarks.toStringAsFixed(2)} / ${totalMarks.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppDesign.primary)),
+                      Text(
+                          '${netMarks.toStringAsFixed(2)} / ${totalMarks.toStringAsFixed(0)}',
+                          style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                              color: AppDesign.primary)),
                     ],
                   ),
                 ],
@@ -218,7 +249,8 @@ class QuizScorecardScreen extends StatelessWidget {
                     backgroundColor: AppDesign.primary,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10)),
                   ),
                   icon: const Icon(Icons.replay),
                   label: const Text(
@@ -245,8 +277,10 @@ class QuizScorecardScreen extends StatelessWidget {
               const SizedBox(width: 10),
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10)),
                 ),
                 icon: const Icon(Icons.home_outlined),
                 label: const Text('Home'),
@@ -256,8 +290,12 @@ class QuizScorecardScreen extends StatelessWidget {
           ),
           Builder(
             builder: (ctx) {
-              final mistakeQuestions = questions.asMap().entries
-                  .where((e) => selectedAnswers[e.key] != null && selectedAnswers[e.key] != e.value.correctOptionIndex)
+              final mistakeQuestions = questions
+                  .asMap()
+                  .entries
+                  .where((e) =>
+                      selectedAnswers[e.key] != null &&
+                      selectedAnswers[e.key] != e.value.correctOptionIndex)
                   .map((e) => e.value)
                   .toList();
 
@@ -272,12 +310,14 @@ class QuizScorecardScreen extends StatelessWidget {
                       backgroundColor: Colors.deepOrange,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 13),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10)),
                     ),
                     icon: const Icon(Icons.fitness_center),
                     label: Text(
                       '🎯 Revise Mistakes Only (${mistakeQuestions.length} Questions)',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold, fontSize: 14),
                     ),
                     onPressed: () {
                       Navigator.push(
@@ -304,7 +344,8 @@ class QuizScorecardScreen extends StatelessWidget {
           // Section Title
           Row(
             children: [
-              const Icon(Icons.analytics_outlined, color: AppDesign.primary, size: 20),
+              const Icon(Icons.analytics_outlined,
+                  color: AppDesign.primary, size: 20),
               const SizedBox(width: 8),
               const Text(
                 'Question by Question Review',
@@ -338,7 +379,8 @@ class QuizScorecardScreen extends StatelessWidget {
               margin: const EdgeInsets.only(bottom: 14),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
-                side: BorderSide(color: statusColor.withOpacity(0.3), width: 1.2),
+                side:
+                    BorderSide(color: statusColor.withOpacity(0.3), width: 1.2),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(14),
@@ -351,10 +393,12 @@ class QuizScorecardScreen extends StatelessWidget {
                       children: [
                         Text(
                           'Question ${idx + 1}',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                          style: const TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 14),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
                             color: statusColor.withOpacity(0.12),
                             borderRadius: BorderRadius.circular(12),
@@ -390,7 +434,10 @@ class QuizScorecardScreen extends StatelessWidget {
                     // Question Text
                     Text(
                       q.questionText,
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, height: 1.3),
+                      style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          height: 1.3),
                     ),
                     const SizedBox(height: 12),
 
@@ -408,20 +455,26 @@ class QuizScorecardScreen extends StatelessWidget {
                       if (isCorrectOption) {
                         optBg = Colors.green.withOpacity(0.12);
                         borderColor = Colors.green;
-                        trailingIcon = const Icon(Icons.check_circle, color: Colors.green, size: 18);
+                        trailingIcon = const Icon(Icons.check_circle,
+                            color: Colors.green, size: 18);
                       } else if (isUserChoice) {
                         optBg = Colors.red.withOpacity(0.12);
                         borderColor = Colors.red;
-                        trailingIcon = const Icon(Icons.cancel, color: Colors.red, size: 18);
+                        trailingIcon = const Icon(Icons.cancel,
+                            color: Colors.red, size: 18);
                       }
 
                       return Container(
                         margin: const EdgeInsets.only(bottom: 8),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 10),
                         decoration: BoxDecoration(
                           color: optBg,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: borderColor, width: (isCorrectOption || isUserChoice) ? 1.5 : 1),
+                          border: Border.all(
+                              color: borderColor,
+                              width:
+                                  (isCorrectOption || isUserChoice) ? 1.5 : 1),
                         ),
                         child: Row(
                           children: [
@@ -437,7 +490,9 @@ class QuizScorecardScreen extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
-                                  color: (isCorrectOption || isUserChoice) ? Colors.white : Colors.black87,
+                                  color: (isCorrectOption || isUserChoice)
+                                      ? Colors.white
+                                      : Colors.black87,
                                 ),
                               ),
                             ),
@@ -447,7 +502,9 @@ class QuizScorecardScreen extends StatelessWidget {
                                 optText,
                                 style: TextStyle(
                                   fontSize: 13,
-                                  fontWeight: (isCorrectOption || isUserChoice) ? FontWeight.bold : FontWeight.normal,
+                                  fontWeight: (isCorrectOption || isUserChoice)
+                                      ? FontWeight.bold
+                                      : FontWeight.normal,
                                 ),
                               ),
                             ),
@@ -465,7 +522,8 @@ class QuizScorecardScreen extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: Colors.blue.withOpacity(0.08),
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.blue.withOpacity(0.2)),
+                          border:
+                              Border.all(color: Colors.blue.withOpacity(0.2)),
                         ),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -474,7 +532,10 @@ class QuizScorecardScreen extends StatelessWidget {
                             Expanded(
                               child: Text(
                                 'Explanation: ${q.explanation}',
-                                style: TextStyle(fontSize: 12, color: Colors.blue.shade900, height: 1.3),
+                                style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.blue.shade900,
+                                    height: 1.3),
                               ),
                             ),
                           ],
@@ -496,7 +557,8 @@ class QuizScorecardScreen extends StatelessWidget {
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppDesign.primary,
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10)),
               ),
               icon: const Icon(Icons.replay),
               label: const Text(
@@ -542,7 +604,8 @@ class QuizScorecardScreen extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               value,
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: color),
+              style: TextStyle(
+                  fontSize: 15, fontWeight: FontWeight.bold, color: color),
             ),
             Text(
               label,
@@ -563,7 +626,8 @@ class QuizScorecardScreen extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: color),
+        style:
+            TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: color),
       ),
     );
   }

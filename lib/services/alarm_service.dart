@@ -16,7 +16,8 @@ class AlarmService extends ChangeNotifier {
   final Map<String, Timer> _fgTimers = {};
 
   List<AlarmItem> get alarms => List.unmodifiable(_alarms);
-  List<AlarmItem> get enabledAlarms => _alarms.where((a) => a.isEnabled).toList();
+  List<AlarmItem> get enabledAlarms =>
+      _alarms.where((a) => a.isEnabled).toList();
 
   AlarmItem? get nextUpcomingAlarm {
     final now = DateTime.now();
@@ -33,7 +34,8 @@ class AlarmService extends ChangeNotifier {
     return best;
   }
 
-  DateTime? nextTriggerFor(AlarmItem alarm) => alarm.computeNextTrigger(DateTime.now());
+  DateTime? nextTriggerFor(AlarmItem alarm) =>
+      alarm.computeNextTrigger(DateTime.now());
 
   Future<void> initialize() async {
     if (_loaded) return;
@@ -68,7 +70,8 @@ class AlarmService extends ChangeNotifier {
     );
 
     final db = await AppDatabase.instance.database;
-    await db.insert('alarms', prepared.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+    await db.insert('alarms', prepared.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace);
 
     final idx = _alarms.indexWhere((a) => a.id == prepared.id);
     if (idx == -1) {
@@ -76,7 +79,8 @@ class AlarmService extends ChangeNotifier {
     } else {
       _alarms[idx] = prepared;
     }
-    _alarms.sort((a, b) => (a.hour * 60 + a.minute).compareTo(b.hour * 60 + b.minute));
+    _alarms.sort(
+        (a, b) => (a.hour * 60 + a.minute).compareTo(b.hour * 60 + b.minute));
 
     if (prepared.isEnabled && nextAt != null) {
       await _scheduleAlarm(prepared, nextAt);
@@ -132,11 +136,16 @@ class AlarmService extends ChangeNotifier {
             DateTime.now().add(const Duration(minutes: 1)),
           );
       await addOrUpdateAlarm(
-        alarm.copyWith(clearSnoozedUntil: true, snoozeCount: 0, nextTriggerAt: nextAt),
+        alarm.copyWith(
+            clearSnoozedUntil: true, snoozeCount: 0, nextTriggerAt: nextAt),
       );
     } else {
       await addOrUpdateAlarm(
-        alarm.copyWith(isEnabled: false, clearSnoozedUntil: true, snoozeCount: 0, clearNextTrigger: true),
+        alarm.copyWith(
+            isEnabled: false,
+            clearSnoozedUntil: true,
+            snoozeCount: 0,
+            clearNextTrigger: true),
       );
     }
   }

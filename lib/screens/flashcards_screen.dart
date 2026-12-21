@@ -1,4 +1,4 @@
-﻿import 'dart:math';
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/settings_provider.dart';
@@ -8,13 +8,14 @@ import '../theme/app_design.dart';
 import '../widgets/ai_flashcard_modal.dart';
 
 class FlashcardsScreen extends StatefulWidget {
-  const FlashcardsScreen({Key? key}) : super(key: key);
+  const FlashcardsScreen({super.key});
 
   @override
   State<FlashcardsScreen> createState() => _FlashcardsScreenState();
 }
 
-class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerProviderStateMixin {
+class _FlashcardsScreenState extends State<FlashcardsScreen>
+    with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final FlashcardRepo _repo = FlashcardRepo();
 
@@ -28,7 +29,12 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
   // Stored Library State (Tab 2)
   List<Flashcard> _allCards = [];
   List<Flashcard> _filteredCards = [];
-  Map<String, int> _stats = {'total': 0, 'due': 0, 'mastered': 0, 'learning': 0};
+  Map<String, int> _stats = {
+    'total': 0,
+    'due': 0,
+    'mastered': 0,
+    'learning': 0
+  };
   final TextEditingController _searchController = TextEditingController();
   String _selectedFilter = 'all'; // 'all', 'due', 'mastered', 'learning'
   final Set<int> _expandedCardIds = {};
@@ -57,28 +63,34 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
       // Seed high-yield starter flashcards for immediate practice
       await _repo.addFlashcard(
         category: 'Data Structures',
-        question: 'What is the LIFO principle and which data structure uses it?',
-        answer: 'LIFO stands for Last In First Out. The Stack data structure follows this principle: elements are pushed and popped only from the top.',
+        question:
+            'What is the LIFO principle and which data structure uses it?',
+        answer:
+            'LIFO stands for Last In First Out. The Stack data structure follows this principle: elements are pushed and popped only from the top.',
       );
       await _repo.addFlashcard(
         category: 'Algorithms',
         question: 'What is the time complexity of Binary Search?',
-        answer: 'O(log n) time complexity because the search space is divided in half with each comparison on a sorted array.',
+        answer:
+            'O(log n) time complexity because the search space is divided in half with each comparison on a sorted array.',
       );
       await _repo.addFlashcard(
         category: 'Operating Systems',
         question: 'What is the difference between a Process and a Thread?',
-        answer: 'A Process is an executing program with its own memory space. A Thread is a lightweight execution unit sharing memory inside a process.',
+        answer:
+            'A Process is an executing program with its own memory space. A Thread is a lightweight execution unit sharing memory inside a process.',
       );
       await _repo.addFlashcard(
         category: 'DBMS',
         question: 'What are the ACID properties in Database Systems?',
-        answer: 'Atomicity (all or nothing), Consistency (preserves validity), Isolation (concurrency control), and Durability (committed changes persist permanently).',
+        answer:
+            'Atomicity (all or nothing), Consistency (preserves validity), Isolation (concurrency control), and Durability (committed changes persist permanently).',
       );
       await _repo.addFlashcard(
         category: 'Computer Networks',
         question: 'What is the primary difference between TCP and UDP?',
-        answer: 'TCP is connection-oriented, reliable, and guarantees order via acknowledgments. UDP is connectionless, ultra-fast, and does not guarantee packet delivery.',
+        answer:
+            'TCP is connection-oriented, reliable, and guarantees order via acknowledgments. UDP is connectionless, ultra-fast, and does not guarantee packet delivery.',
       );
       all = await _repo.getAllFlashcards();
     }
@@ -149,7 +161,8 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
     final isEditing = existing != null;
     final qCtrl = TextEditingController(text: existing?.question ?? '');
     final aCtrl = TextEditingController(text: existing?.answer ?? '');
-    final catCtrl = TextEditingController(text: existing?.category ?? 'General');
+    final catCtrl =
+        TextEditingController(text: existing?.category ?? 'General');
 
     showDialog(
       context: context,
@@ -162,40 +175,51 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
             children: [
               TextField(
                 controller: catCtrl,
-                decoration: const InputDecoration(labelText: 'Topic / Category', border: OutlineInputBorder()),
+                decoration: const InputDecoration(
+                    labelText: 'Topic / Category',
+                    border: OutlineInputBorder()),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: qCtrl,
-                decoration: const InputDecoration(labelText: 'Question / Term', border: OutlineInputBorder()),
+                decoration: const InputDecoration(
+                    labelText: 'Question / Term', border: OutlineInputBorder()),
                 maxLines: 2,
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: aCtrl,
-                decoration: const InputDecoration(labelText: 'Answer / Explanation', border: OutlineInputBorder()),
+                decoration: const InputDecoration(
+                    labelText: 'Answer / Explanation',
+                    border: OutlineInputBorder()),
                 maxLines: 3,
               ),
             ],
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           ElevatedButton(
             onPressed: () async {
-              if (qCtrl.text.trim().isNotEmpty && aCtrl.text.trim().isNotEmpty) {
+              if (qCtrl.text.trim().isNotEmpty &&
+                  aCtrl.text.trim().isNotEmpty) {
                 if (isEditing) {
                   final updated = existing.copyWith(
                     question: qCtrl.text.trim(),
                     answer: aCtrl.text.trim(),
-                    category: catCtrl.text.trim().isNotEmpty ? catCtrl.text.trim() : 'General',
+                    category: catCtrl.text.trim().isNotEmpty
+                        ? catCtrl.text.trim()
+                        : 'General',
                   );
                   await _repo.updateFlashcard(updated);
                 } else {
                   await _repo.addFlashcard(
                     question: qCtrl.text.trim(),
                     answer: aCtrl.text.trim(),
-                    category: catCtrl.text.trim().isNotEmpty ? catCtrl.text.trim() : 'General',
+                    category: catCtrl.text.trim().isNotEmpty
+                        ? catCtrl.text.trim()
+                        : 'General',
                   );
                 }
                 Navigator.pop(ctx);
@@ -214,7 +238,9 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
     _loadData();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Flashcard removed.'), duration: Duration(seconds: 2)),
+        const SnackBar(
+            content: Text('Flashcard removed.'),
+            duration: Duration(seconds: 2)),
       );
     }
   }
@@ -243,11 +269,13 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Flashcards & Memory Deck', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text('Flashcards & Memory Deck',
+            style: TextStyle(fontWeight: FontWeight.bold)),
         actions: [
           if (canUseAi && settings.canEdit)
             IconButton(
-              icon: const Icon(Icons.auto_awesome, color: AppDesign.primaryLight),
+              icon:
+                  const Icon(Icons.auto_awesome, color: AppDesign.primaryLight),
               tooltip: 'Generate Flashcards with AI',
               onPressed: () {
                 showDialog(
@@ -297,7 +325,8 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
   }
 
   // ---------------- TAB 1: REVIEW DECK VIEW ----------------
-  Widget _buildReviewDeckTab(bool canUseAi, Color accent, bool isDark, SettingsProvider settings) {
+  Widget _buildReviewDeckTab(
+      bool canUseAi, Color accent, bool isDark, SettingsProvider settings) {
     if (_dueCards.isEmpty || _currentIndex >= _dueCards.length) {
       return Center(
         child: Padding(
@@ -305,7 +334,8 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.check_circle_outline, size: 72, color: Colors.green),
+              const Icon(Icons.check_circle_outline,
+                  size: 72, color: Colors.green),
               const SizedBox(height: 16),
               const Text(
                 'All Caught Up for Today! 🎉',
@@ -327,8 +357,10 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF5B3DF5),
                       foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 12),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10)),
                     ),
                     icon: const Icon(Icons.shuffle_rounded, size: 18),
                     label: const Text('Practice All Cards (Shuffle)'),
@@ -354,7 +386,8 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
                       onPressed: () {
                         showDialog(
                           context: context,
-                          builder: (_) => AiFlashcardModal(onGenerated: _loadData),
+                          builder: (_) =>
+                              AiFlashcardModal(onGenerated: _loadData),
                         );
                       },
                       icon: const Icon(Icons.auto_awesome, size: 18),
@@ -388,7 +421,8 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
             children: [
               Text(
                 'Card ${_currentIndex + 1} of ${_dueCards.length}',
-                style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.grey),
+                style: const TextStyle(
+                    fontWeight: FontWeight.bold, color: Colors.grey),
               ),
               Text(
                 'Due Today: ${_dueCards.length - _currentIndex}',
@@ -421,7 +455,8 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
                       final isUnder = (ValueKey(_isFlipped) != widget?.key);
                       var tilt = ((animation.value - 0.5).abs() - 0.5) * 0.003;
                       tilt *= isUnder ? -1.0 : 1.0;
-                      final val = isUnder ? min(rotate.value, pi / 2) : rotate.value;
+                      final val =
+                          isUnder ? min(rotate.value, pi / 2) : rotate.value;
                       return Transform(
                         transform: Matrix4.rotationY(val)..setEntry(3, 0, tilt),
                         alignment: Alignment.center,
@@ -430,7 +465,9 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
                     },
                   );
                 },
-                child: _isFlipped ? _buildBackCard(accent, isDark) : _buildFrontCard(accent, isDark),
+                child: _isFlipped
+                    ? _buildBackCard(accent, isDark)
+                    : _buildFrontCard(accent, isDark),
               ),
             ),
           ),
@@ -450,7 +487,8 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
                     onPressed: () => _onRate('again'),
                     child: const Column(
                       children: [
-                        Text('Again', style: TextStyle(fontWeight: FontWeight.bold)),
+                        Text('Again',
+                            style: TextStyle(fontWeight: FontWeight.bold)),
                         Text('1d', style: TextStyle(fontSize: 10)),
                       ],
                     ),
@@ -467,7 +505,8 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
                     onPressed: () => _onRate('hard'),
                     child: const Column(
                       children: [
-                        Text('Hard', style: TextStyle(fontWeight: FontWeight.bold)),
+                        Text('Hard',
+                            style: TextStyle(fontWeight: FontWeight.bold)),
                         Text('2d', style: TextStyle(fontSize: 10)),
                       ],
                     ),
@@ -484,7 +523,8 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
                     onPressed: () => _onRate('good'),
                     child: const Column(
                       children: [
-                        Text('Good', style: TextStyle(fontWeight: FontWeight.bold)),
+                        Text('Good',
+                            style: TextStyle(fontWeight: FontWeight.bold)),
                         Text('3d+', style: TextStyle(fontSize: 10)),
                       ],
                     ),
@@ -501,7 +541,8 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
                     onPressed: () => _onRate('easy'),
                     child: const Column(
                       children: [
-                        Text('Easy', style: TextStyle(fontWeight: FontWeight.bold)),
+                        Text('Easy',
+                            style: TextStyle(fontWeight: FontWeight.bold)),
                         Text('4d+', style: TextStyle(fontSize: 10)),
                       ],
                     ),
@@ -515,7 +556,8 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
               height: 48,
               child: OutlinedButton.icon(
                 icon: const Icon(Icons.touch_app_outlined),
-                label: const Text('Tap Card to Reveal Answer', style: TextStyle(fontWeight: FontWeight.bold)),
+                label: const Text('Tap Card to Reveal Answer',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
                 onPressed: () => setState(() => _isFlipped = true),
               ),
             ),
@@ -560,7 +602,8 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                   decoration: BoxDecoration(
                     color: accent.withOpacity(0.12),
                     borderRadius: BorderRadius.circular(20),
@@ -569,17 +612,23 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.label_important_rounded, size: 14, color: accent),
+                      Icon(Icons.label_important_rounded,
+                          size: 14, color: accent),
                       const SizedBox(width: 4),
                       Text(
                         card.category.toUpperCase(),
-                        style: TextStyle(color: accent, fontWeight: FontWeight.bold, fontSize: 11, letterSpacing: 0.8),
+                        style: TextStyle(
+                            color: accent,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 11,
+                            letterSpacing: 0.8),
                       ),
                     ],
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
                     color: Colors.amber.withOpacity(0.15),
                     borderRadius: BorderRadius.circular(14),
@@ -587,11 +636,15 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.star_rounded, size: 14, color: Colors.amber),
+                      const Icon(Icons.star_rounded,
+                          size: 14, color: Colors.amber),
                       const SizedBox(width: 3),
                       Text(
                         'Box ${card.box}/5',
-                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.amber),
+                        style: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.amber),
                       ),
                     ],
                   ),
@@ -642,7 +695,10 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
                   const SizedBox(width: 8),
                   Text(
                     'Tap to Flip Card 🔄',
-                    style: TextStyle(fontSize: 12, color: accent, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                        fontSize: 12,
+                        color: accent,
+                        fontWeight: FontWeight.bold),
                   ),
                 ],
               ),
@@ -668,7 +724,10 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
           borderRadius: BorderRadius.circular(28),
           gradient: LinearGradient(
             colors: isDark
-                ? [const Color(0xFF064E3B).withOpacity(0.4), const Color(0xFF0F172A)]
+                ? [
+                    const Color(0xFF064E3B).withOpacity(0.4),
+                    const Color(0xFF0F172A)
+                  ]
                 : [const Color(0xFFECFDF5), Colors.white],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -695,11 +754,16 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.check_circle_rounded, size: 16, color: successGreen),
+                  Icon(Icons.check_circle_rounded,
+                      size: 16, color: successGreen),
                   SizedBox(width: 6),
                   Text(
                     'VERIFIED ANSWER',
-                    style: TextStyle(color: successGreen, fontWeight: FontWeight.bold, fontSize: 11, letterSpacing: 1),
+                    style: TextStyle(
+                        color: successGreen,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 11,
+                        letterSpacing: 1),
                   ),
                 ],
               ),
@@ -707,7 +771,11 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
             const SizedBox(height: 16),
             Text(
               'EXPLANATION & REVISION NOTE',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: successGreen, letterSpacing: 1.5),
+              style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  color: successGreen,
+                  letterSpacing: 1.5),
             ),
             const SizedBox(height: 14),
             Expanded(
@@ -729,7 +797,9 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
             const SizedBox(height: 12),
             Text(
               'Rate recall difficulty below to schedule next review:',
-              style: TextStyle(fontSize: 11, color: isDark ? Colors.grey.shade400 : Colors.grey.shade600),
+              style: TextStyle(
+                  fontSize: 11,
+                  color: isDark ? Colors.grey.shade400 : Colors.grey.shade600),
             ),
           ],
         ),
@@ -738,7 +808,8 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
   }
 
   // ---------------- TAB 2: ALL STORED FLASHCARDS BROWSER ----------------
-  Widget _buildStoredLibraryTab(Color accent, bool isDark, bool canUseAi, SettingsProvider settings) {
+  Widget _buildStoredLibraryTab(
+      Color accent, bool isDark, bool canUseAi, SettingsProvider settings) {
     return Column(
       children: [
         // Stats Overview Bar
@@ -746,15 +817,20 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
             color: accent.withOpacity(0.06),
-            border: Border(bottom: BorderSide(color: Colors.grey.withOpacity(0.15))),
+            border: Border(
+                bottom: BorderSide(color: Colors.grey.withOpacity(0.15))),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildStatItem('Total Saved', '${_stats["total"] ?? 0}', AppDesign.primary),
-              _buildStatItem('Due Today', '${_stats["due"] ?? 0}', Colors.orange),
-              _buildStatItem('Mastered', '${_stats["mastered"] ?? 0}', Colors.green),
-              _buildStatItem('Learning', '${_stats["learning"] ?? 0}', Colors.blue),
+              _buildStatItem(
+                  'Total Saved', '${_stats["total"] ?? 0}', AppDesign.primary),
+              _buildStatItem(
+                  'Due Today', '${_stats["due"] ?? 0}', Colors.orange),
+              _buildStatItem(
+                  'Mastered', '${_stats["mastered"] ?? 0}', Colors.green),
+              _buildStatItem(
+                  'Learning', '${_stats["learning"] ?? 0}', Colors.blue),
             ],
           ),
         ),
@@ -773,10 +849,13 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
                       onPressed: () => _searchController.clear(),
                     )
                   : null,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              border:
+                  OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               filled: true,
-              fillColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF6F5FF),
+              fillColor:
+                  isDark ? const Color(0xFF1E293B) : const Color(0xFFF6F5FF),
             ),
           ),
         ),
@@ -789,10 +868,14 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
             child: ListView(
               scrollDirection: Axis.horizontal,
               children: [
-                _buildFilterChip('All Cards (${_allCards.length})', 'all', accent),
-                _buildFilterChip('Due Today (${_stats["due"] ?? 0})', 'due', Colors.orange),
-                _buildFilterChip('Mastered (${_stats["mastered"] ?? 0})', 'mastered', Colors.green),
-                _buildFilterChip('Learning (${_stats["learning"] ?? 0})', 'learning', Colors.blue),
+                _buildFilterChip(
+                    'All Cards (${_allCards.length})', 'all', accent),
+                _buildFilterChip(
+                    'Due Today (${_stats["due"] ?? 0})', 'due', Colors.orange),
+                _buildFilterChip('Mastered (${_stats["mastered"] ?? 0})',
+                    'mastered', Colors.green),
+                _buildFilterChip('Learning (${_stats["learning"] ?? 0})',
+                    'learning', Colors.blue),
               ],
             ),
           ),
@@ -808,11 +891,13 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.style_outlined, size: 56, color: Colors.grey.shade400),
+                        Icon(Icons.style_outlined,
+                            size: 56, color: Colors.grey.shade400),
                         const SizedBox(height: 12),
                         const Text(
                           'No Flashcards Found',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 16),
                         ),
                         const SizedBox(height: 6),
                         Text(
@@ -820,7 +905,8 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
                               ? 'No cards match "${_searchController.text}"'
                               : 'Create your first flashcard or generate a deck with AI!',
                           textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 12, color: Colors.grey),
+                          style:
+                              const TextStyle(fontSize: 12, color: Colors.grey),
                         ),
                         if (settings.canEdit) ...[
                           const SizedBox(height: 16),
@@ -844,7 +930,8 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
                     final isMastered = card.interval >= 14;
 
                     return Card(
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14)),
                       elevation: 1.5,
                       child: InkWell(
                         borderRadius: BorderRadius.circular(14),
@@ -866,11 +953,13 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
                             children: [
                               // Top Tag Row
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
                                   Flexible(
                                     child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 8, vertical: 3),
                                       decoration: BoxDecoration(
                                         color: accent.withOpacity(0.12),
                                         borderRadius: BorderRadius.circular(6),
@@ -879,25 +968,35 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
                                         card.category.toUpperCase(),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: accent),
+                                        style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.bold,
+                                            color: accent),
                                       ),
                                     ),
                                   ),
                                   const SizedBox(width: 8),
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 7, vertical: 2),
                                     decoration: BoxDecoration(
-                                      color: isMastered ? Colors.green.withOpacity(0.12) : Colors.blue.withOpacity(0.12),
+                                      color: isMastered
+                                          ? Colors.green.withOpacity(0.12)
+                                          : Colors.blue.withOpacity(0.12),
                                       borderRadius: BorderRadius.circular(6),
                                     ),
                                     child: Text(
-                                      isMastered ? 'Mastered (${card.interval}d)' : 'Repetition: ${card.repetition}',
+                                      isMastered
+                                          ? 'Mastered (${card.interval}d)'
+                                          : 'Repetition: ${card.repetition}',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
                                         fontSize: 10,
                                         fontWeight: FontWeight.bold,
-                                        color: isMastered ? Colors.green : Colors.blue,
+                                        color: isMastered
+                                            ? Colors.green
+                                            : Colors.blue,
                                       ),
                                     ),
                                   ),
@@ -908,7 +1007,9 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
                               // Question Text
                               Text(
                                 card.question,
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 14.5),
                               ),
                               const SizedBox(height: 6),
 
@@ -916,24 +1017,31 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
                               if (isExpanded) ...[
                                 Container(
                                   width: double.infinity,
-                                  margin: const EdgeInsets.only(top: 8, bottom: 8),
+                                  margin:
+                                      const EdgeInsets.only(top: 8, bottom: 8),
                                   padding: const EdgeInsets.all(12),
                                   decoration: BoxDecoration(
                                     color: accent.withOpacity(0.06),
                                     borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(color: accent.withOpacity(0.2)),
+                                    border: Border.all(
+                                        color: accent.withOpacity(0.2)),
                                   ),
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       const Text(
                                         'ANSWER:',
-                                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.grey),
+                                        style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.grey),
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
                                         card.answer,
-                                        style: const TextStyle(fontSize: 13.5, height: 1.35),
+                                        style: const TextStyle(
+                                            fontSize: 13.5, height: 1.35),
                                       ),
                                     ],
                                   ),
@@ -941,37 +1049,54 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
                               ] else ...[
                                 Text(
                                   'Tap to show answer...',
-                                  style: TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: Colors.grey.shade500),
+                                  style: TextStyle(
+                                      fontSize: 11,
+                                      fontStyle: FontStyle.italic,
+                                      color: Colors.grey.shade500),
                                 ),
                               ],
 
                               // Action Row
-                              Divider(height: 16, color: Colors.grey.withOpacity(0.15)),
+                              Divider(
+                                  height: 16,
+                                  color: Colors.grey.withOpacity(0.15)),
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text(
                                     'Due: ${card.dueDate}',
-                                    style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                                    style: TextStyle(
+                                        fontSize: 11,
+                                        color: Colors.grey.shade600),
                                   ),
                                   Row(
                                     children: [
                                       IconButton(
-                                        icon: const Icon(Icons.refresh, size: 18),
+                                        icon:
+                                            const Icon(Icons.refresh, size: 18),
                                         tooltip: 'Schedule for Review Today',
-                                        onPressed: card.id != null ? () => _resetCardForReview(card.id!) : null,
+                                        onPressed: card.id != null
+                                            ? () =>
+                                                _resetCardForReview(card.id!)
+                                            : null,
                                       ),
                                       if (settings.canEdit)
                                         IconButton(
-                                          icon: const Icon(Icons.edit_outlined, size: 18),
+                                          icon: const Icon(Icons.edit_outlined,
+                                              size: 18),
                                           tooltip: 'Edit Card',
-                                          onPressed: () => _showAddEditCardDialog(card),
+                                          onPressed: () =>
+                                              _showAddEditCardDialog(card),
                                         ),
                                       if (settings.canDelete)
                                         IconButton(
-                                          icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
+                                          icon: const Icon(Icons.delete_outline,
+                                              size: 18, color: Colors.red),
                                           tooltip: 'Delete Card',
-                                          onPressed: card.id != null ? () => _deleteCard(card.id!) : null,
+                                          onPressed: card.id != null
+                                              ? () => _deleteCard(card.id!)
+                                              : null,
                                         ),
                                     ],
                                   ),
@@ -992,7 +1117,9 @@ class _FlashcardsScreenState extends State<FlashcardsScreen> with SingleTickerPr
   Widget _buildStatItem(String label, String value, Color color) {
     return Column(
       children: [
-        Text(value, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: color)),
+        Text(value,
+            style: TextStyle(
+                fontSize: 16, fontWeight: FontWeight.bold, color: color)),
         const SizedBox(height: 2),
         Text(label, style: const TextStyle(fontSize: 11, color: Colors.grey)),
       ],

@@ -69,10 +69,29 @@ class AlarmItem {
     if (sorted.length == 2 && sorted.contains(6) && sorted.contains(7)) {
       return hindi ? 'सप्ताहांत' : 'Weekends';
     }
-    const enDays = {1: 'Mon', 2: 'Tue', 3: 'Wed', 4: 'Thu', 5: 'Fri', 6: 'Sat', 7: 'Sun'};
-    const hiDays = {1: 'सोम', 2: 'मंगल', 3: 'बुध', 4: 'गुरु', 5: 'शुक्र', 6: 'शनि', 7: 'रवि'};
+    const enDays = {
+      1: 'Mon',
+      2: 'Tue',
+      3: 'Wed',
+      4: 'Thu',
+      5: 'Fri',
+      6: 'Sat',
+      7: 'Sun'
+    };
+    const hiDays = {
+      1: 'सोम',
+      2: 'मंगल',
+      3: 'बुध',
+      4: 'गुरु',
+      5: 'शुक्र',
+      6: 'शनि',
+      7: 'रवि'
+    };
     final map = hindi ? hiDays : enDays;
-    return sorted.map((d) => map[d] ?? '').where((s) => s.isNotEmpty).join(', ');
+    return sorted
+        .map((d) => map[d] ?? '')
+        .where((s) => s.isNotEmpty)
+        .join(', ');
   }
 
   DateTime? computeNextTrigger([DateTime? from]) {
@@ -133,8 +152,10 @@ class AlarmItem {
       vibrate: vibrate ?? this.vibrate,
       snoozeMinutes: (snoozeMinutes ?? this.snoozeMinutes).clamp(1, 60),
       snoozeCount: snoozeCount ?? this.snoozeCount,
-      snoozedUntil: clearSnoozedUntil ? null : (snoozedUntil ?? this.snoozedUntil),
-      nextTriggerAt: clearNextTrigger ? null : (nextTriggerAt ?? this.nextTriggerAt),
+      snoozedUntil:
+          clearSnoozedUntil ? null : (snoozedUntil ?? this.snoozedUntil),
+      nextTriggerAt:
+          clearNextTrigger ? null : (nextTriggerAt ?? this.nextTriggerAt),
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? DateTime.now().millisecondsSinceEpoch,
     );
@@ -161,12 +182,15 @@ class AlarmItem {
       };
 
   factory AlarmItem.fromMap(Map<String, dynamic> map) {
-    final id = map['id']?.toString() ?? DateTime.now().millisecondsSinceEpoch.toString();
+    final id = map['id']?.toString() ??
+        DateTime.now().millisecondsSinceEpoch.toString();
     List<int> days = const [];
     try {
       final raw = map['repeat_days_json']?.toString();
       if (raw != null && raw.isNotEmpty) {
-        days = (jsonDecode(raw) as List<dynamic>).map((e) => (e as num).toInt()).toList();
+        days = (jsonDecode(raw) as List<dynamic>)
+            .map((e) => (e as num).toInt())
+            .toList();
       }
     } catch (_) {}
     return AlarmItem(
@@ -178,15 +202,19 @@ class AlarmItem {
       isEnabled: (map['is_enabled'] as int? ?? 1) == 1,
       repeatDays: days,
       ringtoneUri: map['ringtone_uri']?.toString() ?? 'default',
-      ringtoneTitle: map['ringtone_title']?.toString() ?? 'Default System Alarm',
+      ringtoneTitle:
+          map['ringtone_title']?.toString() ?? 'Default System Alarm',
       volume: ((map['volume'] as num?)?.toDouble() ?? 0.85).clamp(0.1, 1.0),
       vibrate: (map['vibrate'] as int? ?? 1) == 1,
       snoozeMinutes: ((map['snooze_minutes'] as int?) ?? 5).clamp(1, 60),
       snoozeCount: (map['snooze_count'] as int?) ?? 0,
       snoozedUntil: DateTime.tryParse(map['snoozed_until']?.toString() ?? ''),
-      nextTriggerAt: DateTime.tryParse(map['next_trigger_at']?.toString() ?? ''),
-      createdAt: (map['created_at'] as int?) ?? DateTime.now().millisecondsSinceEpoch,
-      updatedAt: (map['updated_at'] as int?) ?? DateTime.now().millisecondsSinceEpoch,
+      nextTriggerAt:
+          DateTime.tryParse(map['next_trigger_at']?.toString() ?? ''),
+      createdAt:
+          (map['created_at'] as int?) ?? DateTime.now().millisecondsSinceEpoch,
+      updatedAt:
+          (map['updated_at'] as int?) ?? DateTime.now().millisecondsSinceEpoch,
     );
   }
 }

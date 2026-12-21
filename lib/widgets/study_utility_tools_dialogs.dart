@@ -17,7 +17,8 @@ const Color _kUtilityPurple = Color(0xFF5B3DF5);
 const Color _kUtilityLavender = Color(0xFFF6F5FF);
 
 // ==================== 1. SMART CALCULATOR SUITE (BASIC/SCIENTIFIC, AGE, BMI) ====================
-void showScientificCalculatorDialog(BuildContext context, {int initialTab = 0}) {
+void showScientificCalculatorDialog(BuildContext context,
+    {int initialTab = 0}) {
   showDialog(
     context: context,
     builder: (_) => _ScientificCalculatorDialog(initialTab: initialTab),
@@ -29,10 +30,12 @@ class _ScientificCalculatorDialog extends StatefulWidget {
   const _ScientificCalculatorDialog({this.initialTab = 0});
 
   @override
-  State<_ScientificCalculatorDialog> createState() => _ScientificCalculatorDialogState();
+  State<_ScientificCalculatorDialog> createState() =>
+      _ScientificCalculatorDialogState();
 }
 
-class _ScientificCalculatorDialogState extends State<_ScientificCalculatorDialog> {
+class _ScientificCalculatorDialogState
+    extends State<_ScientificCalculatorDialog> {
   late int _activeTab; // 0: Calc, 1: Age, 2: BMI
 
   // Calc state
@@ -139,7 +142,8 @@ class _ScientificCalculatorDialogState extends State<_ScientificCalculatorDialog
         break;
     }
     setState(() {
-      _expression = '${_formatNum(_firstOperand!)} $_operator ${_formatNum(second)} =';
+      _expression =
+          '${_formatNum(_firstOperand!)} $_operator ${_formatNum(second)} =';
       _display = _formatNum(res);
       _firstOperand = null;
       _operator = null;
@@ -198,7 +202,8 @@ class _ScientificCalculatorDialogState extends State<_ScientificCalculatorDialog
           const Icon(Icons.calculate_rounded, color: _kUtilityPurple),
           const SizedBox(width: 8),
           const Expanded(
-            child: Text('Smart Calculator', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+            child: Text('Smart Calculator',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
           ),
           if (_activeTab == 0) ...[
             if (_scientificMode)
@@ -207,7 +212,8 @@ class _ScientificCalculatorDialogState extends State<_ScientificCalculatorDialog
                 child: ActionChip(
                   label: Text(
                     _useRadians ? 'RAD' : 'DEG',
-                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                        fontSize: 10.5, fontWeight: FontWeight.bold),
                   ),
                   visualDensity: VisualDensity.compact,
                   onPressed: () => setState(() => _useRadians = !_useRadians),
@@ -216,7 +222,9 @@ class _ScientificCalculatorDialogState extends State<_ScientificCalculatorDialog
             ChoiceChip(
               label: Text(
                 _scientificMode ? 'Sci' : 'Basic',
-                style: TextStyle(fontSize: 11, color: _scientificMode ? Colors.white : _kUtilityPurple),
+                style: TextStyle(
+                    fontSize: 11,
+                    color: _scientificMode ? Colors.white : _kUtilityPurple),
               ),
               selected: _scientificMode,
               selectedColor: _kUtilityPurple,
@@ -258,7 +266,9 @@ class _ScientificCalculatorDialogState extends State<_ScientificCalculatorDialog
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close')),
       ],
     );
   }
@@ -363,11 +373,15 @@ class _ScientificCalculatorDialogState extends State<_ScientificCalculatorDialog
                         padding: const EdgeInsets.symmetric(horizontal: 3),
                         child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: isDark ? const Color(0xFF312E81) : const Color(0xFFEDE9FE),
-                            foregroundColor: isDark ? Colors.white : _kUtilityPurple,
+                            backgroundColor: isDark
+                                ? const Color(0xFF312E81)
+                                : const Color(0xFFEDE9FE),
+                            foregroundColor:
+                                isDark ? Colors.white : _kUtilityPurple,
                             elevation: 0,
                             padding: const EdgeInsets.symmetric(vertical: 10),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10)),
                           ),
                           onPressed: () {
                             if (k == 'π') {
@@ -381,7 +395,9 @@ class _ScientificCalculatorDialogState extends State<_ScientificCalculatorDialog
                               _applyUnary(k);
                             }
                           },
-                          child: Text(k, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                          child: Text(k,
+                              style: const TextStyle(
+                                  fontSize: 13, fontWeight: FontWeight.bold)),
                         ),
                       ),
                     );
@@ -402,16 +418,23 @@ class _ScientificCalculatorDialogState extends State<_ScientificCalculatorDialog
                           backgroundColor: k == '='
                               ? _kUtilityPurple
                               : isOp
-                                  ? (isDark ? const Color(0xFF312E81) : const Color(0xFFEDE9FE))
-                                  : (isDark ? const Color(0xFF1E293B) : Colors.grey.shade100),
+                                  ? (isDark
+                                      ? const Color(0xFF312E81)
+                                      : const Color(0xFFEDE9FE))
+                                  : (isDark
+                                      ? const Color(0xFF1E293B)
+                                      : Colors.grey.shade100),
                           foregroundColor: k == '='
                               ? Colors.white
                               : isOp
                                   ? (isDark ? Colors.white : _kUtilityPurple)
-                                  : (isDark ? Colors.white : const Color(0xFF1E293B)),
+                                  : (isDark
+                                      ? Colors.white
+                                      : const Color(0xFF1E293B)),
                           elevation: 0,
                           padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12)),
                         ),
                         onPressed: () {
                           if (k == 'C') {
@@ -428,8 +451,11 @@ class _ScientificCalculatorDialogState extends State<_ScientificCalculatorDialog
                                 _display = '0';
                                 _shouldReset = false;
                               } else {
-                                final trimmed = _display.substring(0, _display.length - 1);
-                                _display = (trimmed.isEmpty || trimmed == '-') ? '0' : trimmed;
+                                final trimmed =
+                                    _display.substring(0, _display.length - 1);
+                                _display = (trimmed.isEmpty || trimmed == '-')
+                                    ? '0'
+                                    : trimmed;
                               }
                             });
                           } else if (k == '±') {
@@ -454,7 +480,9 @@ class _ScientificCalculatorDialogState extends State<_ScientificCalculatorDialog
                             _onDigit(k);
                           }
                         },
-                        child: Text(k, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                        child: Text(k,
+                            style: const TextStyle(
+                                fontSize: 16, fontWeight: FontWeight.bold)),
                       ),
                     ),
                   );
@@ -502,14 +530,17 @@ class _ScientificCalculatorDialogState extends State<_ScientificCalculatorDialog
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Date of Birth', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+        const Text('Date of Birth',
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
         const SizedBox(height: 6),
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(
             minimumSize: const Size(double.infinity, 44),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
-          icon: const Icon(Icons.cake_rounded, size: 18, color: _kUtilityPurple),
+          icon:
+              const Icon(Icons.cake_rounded, size: 18, color: _kUtilityPurple),
           label: Text(DateFormat('dd MMMM yyyy').format(_dob)),
           onPressed: () async {
             final p = await showDatePicker(
@@ -522,14 +553,17 @@ class _ScientificCalculatorDialogState extends State<_ScientificCalculatorDialog
           },
         ),
         const SizedBox(height: 10),
-        const Text('Calculate Age As Of', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+        const Text('Calculate Age As Of',
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
         const SizedBox(height: 6),
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(
             minimumSize: const Size(double.infinity, 44),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
-          icon: const Icon(Icons.calendar_today_rounded, size: 17, color: _kUtilityPurple),
+          icon: const Icon(Icons.calendar_today_rounded,
+              size: 17, color: _kUtilityPurple),
           label: Text(DateFormat('dd MMMM yyyy').format(_asOfDate)),
           onPressed: () async {
             final p = await showDatePicker(
@@ -559,11 +593,15 @@ class _ScientificCalculatorDialogState extends State<_ScientificCalculatorDialog
             ),
             child: Column(
               children: [
-                const Text('Your Exact Age', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                const Text('Your Exact Age',
+                    style: TextStyle(color: Colors.white70, fontSize: 12)),
                 const SizedBox(height: 6),
                 Text(
                   '$years Yrs  •  $months Mos  •  $days Days',
-                  style: const TextStyle(color: Colors.white, fontSize: 17.5, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 17.5,
+                      fontWeight: FontWeight.bold),
                 ),
               ],
             ),
@@ -591,10 +629,12 @@ class _ScientificCalculatorDialogState extends State<_ScientificCalculatorDialog
               style: OutlinedButton.styleFrom(
                 foregroundColor: _kUtilityPurple,
                 side: const BorderSide(color: _kUtilityPurple),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
               ),
               icon: const Icon(Icons.share_rounded, size: 17),
-              label: const Text('Share Age Result', style: TextStyle(fontWeight: FontWeight.bold)),
+              label: const Text('Share Age Result',
+                  style: TextStyle(fontWeight: FontWeight.bold)),
               onPressed: () {
                 final dobStr = DateFormat('dd MMM yyyy').format(_dob);
                 final asOfStr = DateFormat('dd MMM yyyy').format(_asOfDate);
@@ -623,8 +663,13 @@ class _ScientificCalculatorDialogState extends State<_ScientificCalculatorDialog
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFF475569))),
-          Text(val, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: _kUtilityPurple)),
+          Text(label,
+              style: const TextStyle(fontSize: 12, color: Color(0xFF475569))),
+          Text(val,
+              style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.bold,
+                  color: _kUtilityPurple)),
         ],
       ),
     );
@@ -677,7 +722,9 @@ class _ScientificCalculatorDialogState extends State<_ScientificCalculatorDialog
           children: [
             ChoiceChip(
               label: Text('Metric (cm / kg)',
-                  style: TextStyle(fontSize: 11.5, color: _useMetric ? Colors.white : _kUtilityPurple)),
+                  style: TextStyle(
+                      fontSize: 11.5,
+                      color: _useMetric ? Colors.white : _kUtilityPurple)),
               selected: _useMetric,
               selectedColor: _kUtilityPurple,
               onSelected: (_) => setState(() => _useMetric = true),
@@ -685,7 +732,9 @@ class _ScientificCalculatorDialogState extends State<_ScientificCalculatorDialog
             const SizedBox(width: 8),
             ChoiceChip(
               label: Text('Imperial (ft / lb)',
-                  style: TextStyle(fontSize: 11.5, color: !_useMetric ? Colors.white : _kUtilityPurple)),
+                  style: TextStyle(
+                      fontSize: 11.5,
+                      color: !_useMetric ? Colors.white : _kUtilityPurple)),
               selected: !_useMetric,
               selectedColor: _kUtilityPurple,
               onSelected: (_) => setState(() => _useMetric = false),
@@ -700,7 +749,8 @@ class _ScientificCalculatorDialogState extends State<_ScientificCalculatorDialog
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
               labelText: 'Height (cm)',
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              border:
+                  OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               isDense: true,
             ),
           )
@@ -714,7 +764,8 @@ class _ScientificCalculatorDialogState extends State<_ScientificCalculatorDialog
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
                     labelText: 'Feet (ft)',
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12)),
                     isDense: true,
                   ),
                 ),
@@ -723,11 +774,13 @@ class _ScientificCalculatorDialogState extends State<_ScientificCalculatorDialog
               Expanded(
                 child: TextField(
                   controller: _heightInCtrl,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
                     labelText: 'Inches (in)',
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12)),
                     isDense: true,
                   ),
                 ),
@@ -758,18 +811,25 @@ class _ScientificCalculatorDialogState extends State<_ScientificCalculatorDialog
             children: [
               Text(
                 bmi > 0 ? bmi.toStringAsFixed(1) : '--',
-                style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: badgeColor),
+                style: TextStyle(
+                    fontSize: 32,
+                    fontWeight: FontWeight.bold,
+                    color: badgeColor),
               ),
               const SizedBox(height: 4),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                 decoration: BoxDecoration(
                   color: badgeColor,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
                   category,
-                  style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold),
                 ),
               ),
               if (bmi > 0) ...[
@@ -786,7 +846,10 @@ class _ScientificCalculatorDialogState extends State<_ScientificCalculatorDialog
                 const SizedBox(height: 6),
                 Text(
                   'Healthy range: ${minHealthyKg.toStringAsFixed(1)} – ${maxHealthyKg.toStringAsFixed(1)} kg',
-                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                  style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF475569)),
                 ),
               ],
             ],
@@ -800,15 +863,18 @@ class _ScientificCalculatorDialogState extends State<_ScientificCalculatorDialog
               style: OutlinedButton.styleFrom(
                 foregroundColor: _kUtilityPurple,
                 side: const BorderSide(color: _kUtilityPurple),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
               ),
               icon: const Icon(Icons.share_rounded, size: 17),
-              label: const Text('Share BMI Result', style: TextStyle(fontWeight: FontWeight.bold)),
+              label: const Text('Share BMI Result',
+                  style: TextStyle(fontWeight: FontWeight.bold)),
               onPressed: () {
                 final heightDesc = _useMetric
                     ? '${_heightCmCtrl.text.trim()} cm'
                     : '${_heightFtCtrl.text.trim()} ft ${_heightInCtrl.text.trim()} in';
-                final weightDesc = '${_weightCtrl.text.trim()} ${_useMetric ? 'kg' : 'lbs'}';
+                final weightDesc =
+                    '${_weightCtrl.text.trim()} ${_useMetric ? 'kg' : 'lbs'}';
                 ShareService.shareText(
                   '⚖️ BMI Report (SmartDesk)\n'
                   'Height: $heightDesc | Weight: $weightDesc\n'
@@ -880,7 +946,8 @@ class _TimeConverterDialogState extends State<_TimeConverterDialog> {
         children: [
           Icon(Icons.schedule_rounded, color: Color(0xFF059669)),
           SizedBox(width: 8),
-          Text('Time & Date Converter', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+          Text('Time & Date Converter',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
         ],
       ),
       content: SizedBox(
@@ -890,15 +957,18 @@ class _TimeConverterDialogState extends State<_TimeConverterDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Time Unit Converter', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+              const Text('Time Unit Converter',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
               const SizedBox(height: 8),
               TextField(
                 controller: _valCtrl,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   labelText: 'Enter Value',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12)),
                   isDense: true,
                 ),
               ),
@@ -910,31 +980,42 @@ class _TimeConverterDialogState extends State<_TimeConverterDialog> {
                       value: _fromUnit,
                       decoration: InputDecoration(
                         labelText: 'From',
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12)),
                         isDense: true,
                       ),
                       items: _secondsFactor.keys
-                          .map((u) => DropdownMenuItem(value: u, child: Text(u, style: const TextStyle(fontSize: 12.5))))
+                          .map((u) => DropdownMenuItem(
+                              value: u,
+                              child: Text(u,
+                                  style: const TextStyle(fontSize: 12.5))))
                           .toList(),
-                      onChanged: (v) => setState(() => _fromUnit = v ?? 'Hours'),
+                      onChanged: (v) =>
+                          setState(() => _fromUnit = v ?? 'Hours'),
                     ),
                   ),
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 6),
-                    child: Icon(Icons.swap_horiz_rounded, color: _kUtilityPurple),
+                    child:
+                        Icon(Icons.swap_horiz_rounded, color: _kUtilityPurple),
                   ),
                   Expanded(
                     child: DropdownButtonFormField<String>(
                       value: _toUnit,
                       decoration: InputDecoration(
                         labelText: 'To',
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12)),
                         isDense: true,
                       ),
                       items: _secondsFactor.keys
-                          .map((u) => DropdownMenuItem(value: u, child: Text(u, style: const TextStyle(fontSize: 12.5))))
+                          .map((u) => DropdownMenuItem(
+                              value: u,
+                              child: Text(u,
+                                  style: const TextStyle(fontSize: 12.5))))
                           .toList(),
-                      onChanged: (v) => setState(() => _toUnit = v ?? 'Minutes'),
+                      onChanged: (v) =>
+                          setState(() => _toUnit = v ?? 'Minutes'),
                     ),
                   ),
                 ],
@@ -950,18 +1031,26 @@ class _TimeConverterDialogState extends State<_TimeConverterDialog> {
                 child: Text(
                   '${_valCtrl.text.isEmpty ? "0" : _valCtrl.text} $_fromUnit = ${_convertedValue.toStringAsFixed(4).replaceFirst(RegExp(r'\.?0+$'), '')} $_toUnit',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF065F46)),
+                  style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                      color: Color(0xFF065F46)),
                 ),
               ),
               const Divider(height: 22),
-              const Text('World Clock Reference', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+              const Text('World Clock Reference',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
               const SizedBox(height: 6),
-              _tzRow('IST (India, +5:30)', nowUtc.add(const Duration(hours: 5, minutes: 30))),
+              _tzRow('IST (India, +5:30)',
+                  nowUtc.add(const Duration(hours: 5, minutes: 30))),
               _tzRow('UTC / GMT (+0:00)', nowUtc),
-              _tzRow('EST (New York, -5:00)', nowUtc.subtract(const Duration(hours: 5))),
-              _tzRow('JST (Tokyo, +9:00)', nowUtc.add(const Duration(hours: 9))),
+              _tzRow('EST (New York, -5:00)',
+                  nowUtc.subtract(const Duration(hours: 5))),
+              _tzRow(
+                  'JST (Tokyo, +9:00)', nowUtc.add(const Duration(hours: 9))),
               const Divider(height: 22),
-              const Text('Date Difference Calculator', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+              const Text('Date Difference Calculator',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
               const SizedBox(height: 6),
               Row(
                 children: [
@@ -976,7 +1065,8 @@ class _TimeConverterDialogState extends State<_TimeConverterDialog> {
                         );
                         if (p != null) setState(() => _date1 = _dayOnly(p));
                       },
-                      child: Text(DateFormat('dd MMM yy').format(_date1), style: const TextStyle(fontSize: 12)),
+                      child: Text(DateFormat('dd MMM yy').format(_date1),
+                          style: const TextStyle(fontSize: 12)),
                     ),
                   ),
                   const Padding(
@@ -994,7 +1084,8 @@ class _TimeConverterDialogState extends State<_TimeConverterDialog> {
                         );
                         if (p != null) setState(() => _date2 = _dayOnly(p));
                       },
-                      child: Text(DateFormat('dd MMM yy').format(_date2), style: const TextStyle(fontSize: 12)),
+                      child: Text(DateFormat('dd MMM yy').format(_date2),
+                          style: const TextStyle(fontSize: 12)),
                     ),
                   ),
                 ],
@@ -1003,7 +1094,10 @@ class _TimeConverterDialogState extends State<_TimeConverterDialog> {
               Center(
                 child: Text(
                   'Difference: $diffDays Days (${(diffDays / 7).toStringAsFixed(1)} Weeks)',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: _kUtilityPurple),
+                  style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12.5,
+                      color: _kUtilityPurple),
                 ),
               ),
             ],
@@ -1011,7 +1105,9 @@ class _TimeConverterDialogState extends State<_TimeConverterDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close')),
       ],
     );
   }
@@ -1022,9 +1118,11 @@ class _TimeConverterDialogState extends State<_TimeConverterDialog> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFF475569))),
+          Text(label,
+              style: const TextStyle(fontSize: 12, color: Color(0xFF475569))),
           Text(DateFormat('hh:mm a • dd MMM').format(dt),
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+              style:
+                  const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
         ],
       ),
     );
@@ -1047,7 +1145,8 @@ class _UnitConverterDialog extends StatefulWidget {
   State<_UnitConverterDialog> createState() => _UnitConverterDialogState();
 }
 
-class _UnitConverterDialogState extends State<_UnitConverterDialog> with SingleTickerProviderStateMixin {
+class _UnitConverterDialogState extends State<_UnitConverterDialog>
+    with SingleTickerProviderStateMixin {
   late TabController _tabCtrl;
   final _inputCtrl = TextEditingController(text: '1');
 
@@ -1078,7 +1177,11 @@ class _UnitConverterDialogState extends State<_UnitConverterDialog> with SingleT
   String _wtTo = 'Pound (lb)';
 
   // Temperature
-  final List<String> _tempUnits = const ['Celsius (°C)', 'Fahrenheit (°F)', 'Kelvin (K)'];
+  final List<String> _tempUnits = const [
+    'Celsius (°C)',
+    'Fahrenheit (°F)',
+    'Kelvin (K)'
+  ];
   String _tempFrom = 'Celsius (°C)';
   String _tempTo = 'Fahrenheit (°F)';
 
@@ -1125,7 +1228,8 @@ class _UnitConverterDialogState extends State<_UnitConverterDialog> with SingleT
   @override
   void initState() {
     super.initState();
-    _tabCtrl = TabController(length: 4, vsync: this, initialIndex: widget.initialTab.clamp(0, 3));
+    _tabCtrl = TabController(
+        length: 4, vsync: this, initialIndex: widget.initialTab.clamp(0, 3));
     _tabCtrl.addListener(() {
       if (mounted) setState(() {});
     });
@@ -1229,7 +1333,8 @@ class _UnitConverterDialogState extends State<_UnitConverterDialog> with SingleT
     } else {
       setState(() {
         _isFetchingRates = false;
-        _rateError = 'Offline — showing ${_isLiveRate ? "last cached" : "reference"} rates';
+        _rateError =
+            'Offline — showing ${_isLiveRate ? "last cached" : "reference"} rates';
       });
     }
   }
@@ -1274,7 +1379,8 @@ class _UnitConverterDialogState extends State<_UnitConverterDialog> with SingleT
     }
   }
 
-  String _fmt(double v) => v.toStringAsFixed(4).replaceFirst(RegExp(r'\.?0+$'), '');
+  String _fmt(double v) =>
+      v.toStringAsFixed(4).replaceFirst(RegExp(r'\.?0+$'), '');
 
   @override
   Widget build(BuildContext context) {
@@ -1303,7 +1409,8 @@ class _UnitConverterDialogState extends State<_UnitConverterDialog> with SingleT
                 : _curTo;
 
     final resultText = _computeResult();
-    final inputRaw = _inputCtrl.text.trim().isEmpty ? '0' : _inputCtrl.text.trim();
+    final inputRaw =
+        _inputCtrl.text.trim().isEmpty ? '0' : _inputCtrl.text.trim();
     final oneUnitRate = idx == 3 ? _computeCurrencyAmount(1.0) : 0.0;
 
     return AlertDialog(
@@ -1313,7 +1420,8 @@ class _UnitConverterDialogState extends State<_UnitConverterDialog> with SingleT
           const Icon(Icons.swap_horiz_rounded, color: _kUtilityPurple),
           const SizedBox(width: 8),
           const Expanded(
-            child: Text('Unit Converters', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+            child: Text('Unit Converters',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
           ),
           if (idx == 3)
             IconButton(
@@ -1324,9 +1432,11 @@ class _UnitConverterDialogState extends State<_UnitConverterDialog> with SingleT
                   ? const SizedBox(
                       width: 16,
                       height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: _kUtilityPurple),
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: _kUtilityPurple),
                     )
-                  : const Icon(Icons.refresh_rounded, color: _kUtilityPurple, size: 20),
+                  : const Icon(Icons.refresh_rounded,
+                      color: _kUtilityPurple, size: 20),
             ),
         ],
       ),
@@ -1342,7 +1452,8 @@ class _UnitConverterDialogState extends State<_UnitConverterDialog> with SingleT
                 tabAlignment: TabAlignment.start,
                 labelColor: _kUtilityPurple,
                 indicatorColor: _kUtilityPurple,
-                labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                labelStyle:
+                    const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                 tabs: const [
                   Tab(text: 'Length'),
                   Tab(text: 'Weight'),
@@ -1353,11 +1464,13 @@ class _UnitConverterDialogState extends State<_UnitConverterDialog> with SingleT
               const SizedBox(height: 14),
               TextField(
                 controller: _inputCtrl,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true, signed: true),
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   labelText: 'Enter Value',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12)),
                   isDense: true,
                 ),
               ),
@@ -1366,7 +1479,8 @@ class _UnitConverterDialogState extends State<_UnitConverterDialog> with SingleT
                 value: fromVal,
                 decoration: InputDecoration(
                   labelText: 'From',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12)),
                   isDense: true,
                 ),
                 items: currentKeys
@@ -1397,7 +1511,9 @@ class _UnitConverterDialogState extends State<_UnitConverterDialog> with SingleT
                     foregroundColor: _kUtilityPurple,
                   ),
                   icon: const Icon(Icons.swap_vert_rounded, size: 17),
-                  label: const Text('Swap', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                  label: const Text('Swap',
+                      style:
+                          TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                   onPressed: () {
                     setState(() {
                       if (idx == 0) {
@@ -1425,7 +1541,8 @@ class _UnitConverterDialogState extends State<_UnitConverterDialog> with SingleT
                 value: toVal,
                 decoration: InputDecoration(
                   labelText: 'To',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12)),
                   isDense: true,
                 ),
                 items: currentKeys
@@ -1496,7 +1613,9 @@ class _UnitConverterDialogState extends State<_UnitConverterDialog> with SingleT
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 10.5,
-                    color: _rateError != null ? Colors.orange.shade800 : Colors.green.shade700,
+                    color: _rateError != null
+                        ? Colors.orange.shade800
+                        : Colors.green.shade700,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -1507,13 +1626,16 @@ class _UnitConverterDialogState extends State<_UnitConverterDialog> with SingleT
                     style: OutlinedButton.styleFrom(
                       foregroundColor: _kUtilityPurple,
                       side: const BorderSide(color: _kUtilityPurple),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
                     ),
                     icon: const Icon(Icons.share_rounded, size: 17),
-                    label: const Text('Share Conversion', style: TextStyle(fontWeight: FontWeight.bold)),
+                    label: const Text('Share Conversion',
+                        style: TextStyle(fontWeight: FontWeight.bold)),
                     onPressed: () {
                       final rateStamp = _ratesUpdatedAt != null
-                          ? DateFormat('dd MMM yyyy, hh:mm a').format(_ratesUpdatedAt!)
+                          ? DateFormat('dd MMM yyyy, hh:mm a')
+                              .format(_ratesUpdatedAt!)
                           : 'Reference';
                       ShareService.shareText(
                         '💱 Currency Conversion (SmartDesk)\n'
@@ -1531,7 +1653,9 @@ class _UnitConverterDialogState extends State<_UnitConverterDialog> with SingleT
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close')),
       ],
     );
   }
@@ -1571,7 +1695,8 @@ class _TextToolsDialogState extends State<_TextToolsDialog> {
   @override
   Widget build(BuildContext context) {
     final text = _textCtrl.text;
-    final words = text.trim().isEmpty ? 0 : text.trim().split(RegExp(r'\s+')).length;
+    final words =
+        text.trim().isEmpty ? 0 : text.trim().split(RegExp(r'\s+')).length;
     final chars = text.length;
     final lines = text.isEmpty ? 0 : text.split('\n').length;
 
@@ -1581,7 +1706,8 @@ class _TextToolsDialogState extends State<_TextToolsDialog> {
         children: [
           Icon(Icons.text_fields_rounded, color: _kUtilityPurple),
           SizedBox(width: 8),
-          Text('Text Tools (Case & Count)', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+          Text('Text Tools (Case & Count)',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
         ],
       ),
       content: SizedBox(
@@ -1591,7 +1717,8 @@ class _TextToolsDialogState extends State<_TextToolsDialog> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
                   color: Theme.of(context).brightness == Brightness.dark
                       ? const Color(0xFF1E293B)
@@ -1606,7 +1733,9 @@ class _TextToolsDialogState extends State<_TextToolsDialog> {
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 12,
-                        color: Theme.of(context).brightness == Brightness.dark ? Colors.white : _kUtilityPurple,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.white
+                            : _kUtilityPurple,
                       ),
                     ),
                     Text(
@@ -1614,7 +1743,9 @@ class _TextToolsDialogState extends State<_TextToolsDialog> {
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 12,
-                        color: Theme.of(context).brightness == Brightness.dark ? Colors.white : _kUtilityPurple,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.white
+                            : _kUtilityPurple,
                       ),
                     ),
                     Text(
@@ -1622,7 +1753,9 @@ class _TextToolsDialogState extends State<_TextToolsDialog> {
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 12,
-                        color: Theme.of(context).brightness == Brightness.dark ? Colors.white : _kUtilityPurple,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.white
+                            : _kUtilityPurple,
                       ),
                     ),
                   ],
@@ -1635,7 +1768,8 @@ class _TextToolsDialogState extends State<_TextToolsDialog> {
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   hintText: 'Paste or type your notes/essay here...',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14)),
                 ),
               ),
               const SizedBox(height: 10),
@@ -1643,11 +1777,26 @@ class _TextToolsDialogState extends State<_TextToolsDialog> {
                 spacing: 6,
                 runSpacing: 6,
                 children: [
-                  _toolBtn('UPPERCASE', () => setState(() => _textCtrl.text = text.toUpperCase())),
-                  _toolBtn('lowercase', () => setState(() => _textCtrl.text = text.toLowerCase())),
-                  _toolBtn('Title Case', () => setState(() => _textCtrl.text = _toTitleCase(text))),
-                  _toolBtn('Trim Spaces', () => setState(() => _textCtrl.text = text.replaceAll(RegExp(r' +'), ' ').trim())),
-                  _toolBtn('Reverse', () => setState(() => _textCtrl.text = text.split('').reversed.join())),
+                  _toolBtn(
+                      'UPPERCASE',
+                      () =>
+                          setState(() => _textCtrl.text = text.toUpperCase())),
+                  _toolBtn(
+                      'lowercase',
+                      () =>
+                          setState(() => _textCtrl.text = text.toLowerCase())),
+                  _toolBtn(
+                      'Title Case',
+                      () =>
+                          setState(() => _textCtrl.text = _toTitleCase(text))),
+                  _toolBtn(
+                      'Trim Spaces',
+                      () => setState(() => _textCtrl.text =
+                          text.replaceAll(RegExp(r' +'), ' ').trim())),
+                  _toolBtn(
+                      'Reverse',
+                      () => setState(() =>
+                          _textCtrl.text = text.split('').reversed.join())),
                   _toolBtn('Clear', () => setState(() => _textCtrl.clear())),
                 ],
               ),
@@ -1665,14 +1814,20 @@ class _TextToolsDialogState extends State<_TextToolsDialog> {
           },
           child: const Text('Copy'),
         ),
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close')),
       ],
     );
   }
 
   Widget _toolBtn(String label, VoidCallback onTap) {
     return ActionChip(
-      label: Text(label, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: _kUtilityPurple)),
+      label: Text(label,
+          style: const TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              color: _kUtilityPurple)),
       backgroundColor: const Color(0xFFEDE9FE),
       onPressed: onTap,
     );
@@ -1724,7 +1879,9 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not save QR locally: $e'), backgroundColor: Colors.red),
+          SnackBar(
+              content: Text('Could not save QR locally: $e'),
+              backgroundColor: Colors.red),
         );
       }
     }
@@ -1736,7 +1893,8 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
       final double imageSize = n > 65 ? 1024 : (n > 45 ? 840 : 640);
       final double padding = imageSize * 0.075;
       final recorder = ui.PictureRecorder();
-      final canvas = Canvas(recorder, Rect.fromLTWH(0, 0, imageSize, imageSize));
+      final canvas =
+          Canvas(recorder, Rect.fromLTWH(0, 0, imageSize, imageSize));
 
       // White quiet-zone background for reliable scanning
       canvas.drawRect(
@@ -1750,7 +1908,8 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
         for (int c = 0; c < n; c++) {
           if (matrix[r][c]) {
             canvas.drawRect(
-              Rect.fromLTWH(padding + c * cell, padding + r * cell, cell + 0.35, cell + 0.35),
+              Rect.fromLTWH(padding + c * cell, padding + r * cell, cell + 0.35,
+                  cell + 0.35),
               darkPaint,
             );
           }
@@ -1773,18 +1932,22 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
       final bytes = await _renderQrPngBytes(matrix);
       if (bytes == null) return;
       final tempDir = await getTemporaryDirectory();
-      final file = File('${tempDir.path}/smartdesk_qr_${DateTime.now().millisecondsSinceEpoch}.png');
+      final file = File(
+          '${tempDir.path}/smartdesk_qr_${DateTime.now().millisecondsSinceEpoch}.png');
       await file.writeAsBytes(bytes, flush: true);
-      final saved = await ShareService.shareFile(file.path, title: 'QR Code: $text', mimeType: 'image/png');
+      final saved = await ShareService.shareFile(file.path,
+          title: 'QR Code: $text', mimeType: 'image/png');
       if (!saved && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not open share sheet for QR image.')),
+          const SnackBar(
+              content: Text('Could not open share sheet for QR image.')),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Share failed: $e'), backgroundColor: Colors.red),
+          SnackBar(
+              content: Text('Share failed: $e'), backgroundColor: Colors.red),
         );
       }
     } finally {
@@ -1798,8 +1961,10 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
     try {
       final bytes = await _renderQrPngBytes(matrix);
       if (bytes == null) return;
-      final fileName = 'SmartDesk_QR_${DateTime.now().millisecondsSinceEpoch}.png';
-      final savedLocation = await ShareService.saveImageToDownloads(bytes, fileName);
+      final fileName =
+          'SmartDesk_QR_${DateTime.now().millisecondsSinceEpoch}.png';
+      final savedLocation =
+          await ShareService.saveImageToDownloads(bytes, fileName);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -1808,7 +1973,8 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
                 ? 'QR saved to $savedLocation'
                 : 'Failed to save QR image',
           ),
-          backgroundColor: savedLocation != null ? const Color(0xFF059669) : Colors.red,
+          backgroundColor:
+              savedLocation != null ? const Color(0xFF059669) : Colors.red,
         ),
       );
     } finally {
@@ -1840,7 +2006,9 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not save QR locally: $e'), backgroundColor: Colors.red),
+          SnackBar(
+              content: Text('Could not save QR locally: $e'),
+              backgroundColor: Colors.red),
         );
       }
     }
@@ -1854,7 +2022,9 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not save QR locally: $e'), backgroundColor: Colors.red),
+          SnackBar(
+              content: Text('Could not save QR locally: $e'),
+              backgroundColor: Colors.red),
         );
       }
     }
@@ -1863,7 +2033,8 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
   @override
   Widget build(BuildContext context) {
     final isHi = Localizations.localeOf(context).languageCode == 'hi';
-    final text = _ctrl.text.trim().isEmpty ? 'SmartDesk Study App' : _ctrl.text.trim();
+    final text =
+        _ctrl.text.trim().isEmpty ? 'SmartDesk Study App' : _ctrl.text.trim();
     final byteLen = utf8.encode(text).length;
     final matrix = _PureQrEncoder.encode(text);
     final previewSize = (matrix != null && matrix.length > 45) ? 216.0 : 185.0;
@@ -1885,12 +2056,19 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
               visualDensity: VisualDensity.compact,
               foregroundColor: _kUtilityPurple,
             ),
-            icon: Icon(_showSavedList ? Icons.qr_code_rounded : Icons.bookmarks_outlined, size: 16),
+            icon: Icon(
+                _showSavedList
+                    ? Icons.qr_code_rounded
+                    : Icons.bookmarks_outlined,
+                size: 16),
             label: Text(
               _showSavedList
                   ? (isHi ? 'बनाएं' : 'Create')
-                  : (isHi ? 'सेव (${_savedQrs.length})' : 'Saved (${_savedQrs.length})'),
-              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+                  : (isHi
+                      ? 'सेव (${_savedQrs.length})'
+                      : 'Saved (${_savedQrs.length})'),
+              style:
+                  const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
             ),
             onPressed: () => setState(() => _showSavedList = !_showSavedList),
           ),
@@ -1917,7 +2095,8 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
                             ? '$byteLen / 2953 बाइट्स • लंबे व हिन्दी टेक्स्ट सपोर्टेड'
                             : '$byteLen / 2953 UTF-8 bytes • Long & Hindi text supported',
                         helperStyle: const TextStyle(fontSize: 10.5),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                        border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14)),
                         isDense: true,
                       ),
                     ),
@@ -1925,9 +2104,14 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
                     TextField(
                       controller: _labelCtrl,
                       decoration: InputDecoration(
-                        labelText: isHi ? 'लेबल (वैकल्पिक, लोकल सेव के लिए)' : 'Label (Optional, for local save)',
-                        hintText: isHi ? 'जैसे: मेरे नोट्स लिंक / WiFi' : 'e.g. My Notes Link / WiFi',
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                        labelText: isHi
+                            ? 'लेबल (वैकल्पिक, लोकल सेव के लिए)'
+                            : 'Label (Optional, for local save)',
+                        hintText: isHi
+                            ? 'जैसे: मेरे नोट्स लिंक / WiFi'
+                            : 'e.g. My Notes Link / WiFi',
+                        border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14)),
                         isDense: true,
                       ),
                     ),
@@ -1940,7 +2124,8 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
                               ? 'टेक्स्ट बहुत लंबा है (अधिकतम 2953 UTF-8 बाइट्स)।'
                               : 'Text too long (max 2953 UTF-8 bytes for QR code).',
                           textAlign: TextAlign.center,
-                          style: const TextStyle(color: Colors.redAccent, fontSize: 12),
+                          style: const TextStyle(
+                              color: Colors.redAccent, fontSize: 12),
                         ),
                       )
                     else ...[
@@ -1964,15 +2149,20 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: _kUtilityPurple,
                                 foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(vertical: 9),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 9),
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12)),
                               ),
                               icon: const Icon(Icons.share_rounded, size: 16),
                               label: Text(
                                 isHi ? 'शेयर' : 'Share',
-                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                style: const TextStyle(
+                                    fontSize: 12, fontWeight: FontWeight.bold),
                               ),
-                              onPressed: _isSavingOrSharing ? null : () => _shareQr(matrix, text),
+                              onPressed: _isSavingOrSharing
+                                  ? null
+                                  : () => _shareQr(matrix, text),
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -1981,15 +2171,21 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFF059669),
                                 foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(vertical: 9),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 9),
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12)),
                               ),
-                              icon: const Icon(Icons.download_rounded, size: 16),
+                              icon:
+                                  const Icon(Icons.download_rounded, size: 16),
                               label: Text(
                                 isHi ? 'डाउनलोड' : 'Download',
-                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                style: const TextStyle(
+                                    fontSize: 12, fontWeight: FontWeight.bold),
                               ),
-                              onPressed: _isSavingOrSharing ? null : () => _downloadQr(matrix),
+                              onPressed: _isSavingOrSharing
+                                  ? null
+                                  : () => _downloadQr(matrix),
                             ),
                           ),
                         ],
@@ -2001,12 +2197,17 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
                           style: OutlinedButton.styleFrom(
                             foregroundColor: const Color(0xFFEA580C),
                             side: const BorderSide(color: Color(0xFFEA580C)),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12)),
                           ),
-                          icon: const Icon(Icons.bookmark_add_outlined, size: 17),
+                          icon:
+                              const Icon(Icons.bookmark_add_outlined, size: 17),
                           label: Text(
-                            isHi ? 'ऐप में लोकल सेव करें' : 'Save Locally in App',
-                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
+                            isHi
+                                ? 'ऐप में लोकल सेव करें'
+                                : 'Save Locally in App',
+                            style: const TextStyle(
+                                fontSize: 12.5, fontWeight: FontWeight.bold),
                           ),
                           onPressed: () => _saveLocally(text),
                         ),
@@ -2021,12 +2222,16 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
           onPressed: () {
             Clipboard.setData(ClipboardData(text: text));
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(isHi ? 'टेक्स्ट कॉपी हो गया!' : 'Text copied!')),
+              SnackBar(
+                  content:
+                      Text(isHi ? 'टेक्स्ट कॉपी हो गया!' : 'Text copied!')),
             );
           },
           child: Text(isHi ? 'टेक्स्ट कॉपी' : 'Copy Text'),
         ),
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(isHi ? 'बंद करें' : 'Close')),
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(isHi ? 'बंद करें' : 'Close')),
       ],
     );
   }
@@ -2039,7 +2244,8 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
           children: [
             Icon(Icons.qr_code_2_rounded, size: 42, color: Colors.grey),
             SizedBox(height: 8),
-            Text('No saved QR codes yet.', style: TextStyle(fontWeight: FontWeight.w600)),
+            Text('No saved QR codes yet.',
+                style: TextStyle(fontWeight: FontWeight.w600)),
             SizedBox(height: 4),
             Text(
               'Generate a QR and tap "Save Locally in App" to keep it here.',
@@ -2099,10 +2305,16 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                      Text(content, maxLines: 1, overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                      Text(label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 13)),
+                      Text(content,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 11, color: Colors.grey)),
                     ],
                   ),
                 ),
@@ -2111,13 +2323,15 @@ class _QrCodeToolDialogState extends State<_QrCodeToolDialog> {
                 IconButton(
                   visualDensity: VisualDensity.compact,
                   tooltip: 'Share QR',
-                  icon: const Icon(Icons.share_rounded, size: 18, color: _kUtilityPurple),
+                  icon: const Icon(Icons.share_rounded,
+                      size: 18, color: _kUtilityPurple),
                   onPressed: () => _shareQr(matrix, content),
                 ),
               IconButton(
                 visualDensity: VisualDensity.compact,
                 tooltip: 'Delete',
-                icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
+                icon: const Icon(Icons.delete_outline,
+                    size: 18, color: Colors.red),
                 onPressed: () => _deleteSavedQr(id),
               ),
             ],
@@ -2140,14 +2354,16 @@ class _QrMatrixPainter extends CustomPainter {
     for (int r = 0; r < n; r++) {
       for (int c = 0; c < n; c++) {
         if (matrix[r][c]) {
-          canvas.drawRect(Rect.fromLTWH(c * cell, r * cell, cell + 0.3, cell + 0.3), paint);
+          canvas.drawRect(
+              Rect.fromLTWH(c * cell, r * cell, cell + 0.3, cell + 0.3), paint);
         }
       }
     }
   }
 
   @override
-  bool shouldRepaint(covariant _QrMatrixPainter oldDelegate) => oldDelegate.matrix != matrix;
+  bool shouldRepaint(covariant _QrMatrixPainter oldDelegate) =>
+      oldDelegate.matrix != matrix;
 }
 
 /// Pure-Dart QR Code Encoder supporting all QR versions (V1–V40, up to 2,953 UTF-8 bytes)
@@ -2173,7 +2389,6 @@ class _PureQrEncoder {
   }
 }
 
-
 // ==================== 6. STUDY STOPWATCH & LAP LOGGER ====================
 void showStopwatchStudyLogDialog(BuildContext context) {
   showDialog(
@@ -2184,7 +2399,8 @@ void showStopwatchStudyLogDialog(BuildContext context) {
         children: [
           Icon(Icons.timer_rounded, color: _kUtilityPurple),
           SizedBox(width: 8),
-          Text('Study Stopwatch & Laps', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+          Text('Study Stopwatch & Laps',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
         ],
       ),
       content: const SizedBox(
@@ -2195,11 +2411,13 @@ void showStopwatchStudyLogDialog(BuildContext context) {
         TextButton(
           onPressed: () {
             Navigator.pop(ctx);
-            Navigator.push(context, MaterialPageRoute(builder: (_) => const StopwatchScreen()));
+            Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const StopwatchScreen()));
           },
           child: const Text('Full Screen'),
         ),
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+        TextButton(
+            onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
       ],
     ),
   );

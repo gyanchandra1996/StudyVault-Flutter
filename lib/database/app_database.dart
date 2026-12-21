@@ -14,7 +14,8 @@ class AppDatabase {
   AppDatabase._init();
 
   static String get activeProfileId => _activeProfileId;
-  static bool get isDefaultProfile => _activeProfileId.isEmpty || _activeProfileId == 'default';
+  static bool get isDefaultProfile =>
+      _activeProfileId.isEmpty || _activeProfileId == 'default';
 
   static String dbFileNameForProfile(String profileId) {
     final clean = profileId.trim();
@@ -143,14 +144,17 @@ class AppDatabase {
       final ebookCols = await db.rawQuery('PRAGMA table_info(ebooks)');
       final ebookNames = ebookCols.map((c) => c['name'] as String).toSet();
       if (!ebookNames.contains('last_opened_at')) {
-        await db.execute('ALTER TABLE ebooks ADD COLUMN last_opened_at INTEGER DEFAULT 0');
+        await db.execute(
+            'ALTER TABLE ebooks ADD COLUMN last_opened_at INTEGER DEFAULT 0');
       }
       if (!ebookNames.contains('last_position')) {
-        await db.execute("ALTER TABLE ebooks ADD COLUMN last_position TEXT DEFAULT ''");
+        await db.execute(
+            "ALTER TABLE ebooks ADD COLUMN last_position TEXT DEFAULT ''");
       }
 
       // 2. Bilingual & visual columns on reasoning_questions
-      final rqCols = await db.rawQuery('PRAGMA table_info(reasoning_questions)');
+      final rqCols =
+          await db.rawQuery('PRAGMA table_info(reasoning_questions)');
       final rqNames = rqCols.map((c) => c['name'] as String).toSet();
       const rqNewCols = {
         'question_hi': "TEXT DEFAULT ''",
@@ -168,7 +172,8 @@ class AppDatabase {
       };
       for (final entry in rqNewCols.entries) {
         if (!rqNames.contains(entry.key)) {
-          await db.execute('ALTER TABLE reasoning_questions ADD COLUMN ${entry.key} ${entry.value}');
+          await db.execute(
+              'ALTER TABLE reasoning_questions ADD COLUMN ${entry.key} ${entry.value}');
         }
       }
 
@@ -196,7 +201,8 @@ class AppDatabase {
           updated_at INTEGER NOT NULL
         )
       ''');
-      await db.execute('CREATE INDEX IF NOT EXISTS idx_task_reminders_sched ON task_reminders (scheduled_at)');
+      await db.execute(
+          'CREATE INDEX IF NOT EXISTS idx_task_reminders_sched ON task_reminders (scheduled_at)');
 
       await db.execute('''
         CREATE TABLE IF NOT EXISTS reminder_history (
@@ -209,7 +215,8 @@ class AppDatabase {
           details TEXT DEFAULT ''
         )
       ''');
-      await db.execute('CREATE INDEX IF NOT EXISTS idx_reminder_history_time ON reminder_history (occurred_at)');
+      await db.execute(
+          'CREATE INDEX IF NOT EXISTS idx_reminder_history_time ON reminder_history (occurred_at)');
 
       // 4. Dedicated Multi-Alarm Table
       await db.execute('''
@@ -251,7 +258,8 @@ class AppDatabase {
           source_id INTEGER
         )
       ''');
-      await db.execute('CREATE INDEX IF NOT EXISTS idx_recent_files_opened ON recent_files (opened_at)');
+      await db.execute(
+          'CREATE INDEX IF NOT EXISTS idx_recent_files_opened ON recent_files (opened_at)');
 
       // 6. GK Games Bilingual Questions & Scores
       await db.execute('''
@@ -271,7 +279,8 @@ class AppDatabase {
           created_at INTEGER NOT NULL
         )
       ''');
-      await db.execute('CREATE INDEX IF NOT EXISTS idx_gk_questions_cat ON gk_questions (category)');
+      await db.execute(
+          'CREATE INDEX IF NOT EXISTS idx_gk_questions_cat ON gk_questions (category)');
 
       await db.execute('''
         CREATE TABLE IF NOT EXISTS gk_scores (
@@ -288,12 +297,17 @@ class AppDatabase {
       ''');
 
       // Sanitize invalid 0 foreign keys left by legacy callers so PRAGMA foreign_keys = ON stays safe
-      await db.rawUpdate('UPDATE pdfs SET category_id = NULL WHERE category_id = 0');
+      await db.rawUpdate(
+          'UPDATE pdfs SET category_id = NULL WHERE category_id = 0');
       await db.rawUpdate('UPDATE pdfs SET exam_id = NULL WHERE exam_id = 0');
-      await db.rawUpdate('UPDATE categories SET parent_id = NULL WHERE parent_id = 0');
-      await db.rawUpdate('UPDATE categories SET exam_id = NULL WHERE exam_id = 0');
-      await db.rawUpdate('UPDATE personal_notes SET pdf_id = NULL WHERE pdf_id = 0');
-      await db.rawUpdate('UPDATE flashcards SET pdf_id = NULL WHERE pdf_id = 0');
+      await db.rawUpdate(
+          'UPDATE categories SET parent_id = NULL WHERE parent_id = 0');
+      await db
+          .rawUpdate('UPDATE categories SET exam_id = NULL WHERE exam_id = 0');
+      await db.rawUpdate(
+          'UPDATE personal_notes SET pdf_id = NULL WHERE pdf_id = 0');
+      await db
+          .rawUpdate('UPDATE flashcards SET pdf_id = NULL WHERE pdf_id = 0');
     } catch (e) {
       debugPrint('DB upgrade to v12 warning: $e');
     }
@@ -304,7 +318,8 @@ class AppDatabase {
       final noteCols = await db.rawQuery('PRAGMA table_info(personal_notes)');
       final colNames = noteCols.map((c) => c['name'] as String).toSet();
       if (!colNames.contains('category_id')) {
-        await db.execute('ALTER TABLE personal_notes ADD COLUMN category_id INTEGER');
+        await db.execute(
+            'ALTER TABLE personal_notes ADD COLUMN category_id INTEGER');
       }
     } catch (_) {}
   }
@@ -364,7 +379,8 @@ class AppDatabase {
       final catColumns = await db.rawQuery('PRAGMA table_info(categories)');
       final catColNames = catColumns.map((c) => c['name'] as String).toSet();
       if (!catColNames.contains('image_path')) {
-        await db.execute("ALTER TABLE categories ADD COLUMN image_path TEXT DEFAULT ''");
+        await db.execute(
+            "ALTER TABLE categories ADD COLUMN image_path TEXT DEFAULT ''");
       }
     } catch (_) {}
   }
@@ -388,7 +404,8 @@ class AppDatabase {
           created_at INTEGER NOT NULL
         )
       ''');
-      await db.execute('CREATE INDEX IF NOT EXISTS idx_ebooks_type ON ebooks (media_type)');
+      await db.execute(
+          'CREATE INDEX IF NOT EXISTS idx_ebooks_type ON ebooks (media_type)');
     } catch (_) {}
   }
 
@@ -411,7 +428,8 @@ class AppDatabase {
       final fcColumns = await db.rawQuery('PRAGMA table_info(flashcards)');
       final fcColNames = fcColumns.map((c) => c['name'] as String).toSet();
       if (!fcColNames.contains('category')) {
-        await db.execute('ALTER TABLE flashcards ADD COLUMN category TEXT DEFAULT "General"');
+        await db.execute(
+            'ALTER TABLE flashcards ADD COLUMN category TEXT DEFAULT "General"');
       }
     } catch (_) {}
   }
@@ -421,16 +439,19 @@ class AppDatabase {
       final qrColumns = await db.rawQuery('PRAGMA table_info(quiz_results)');
       final qrColNames = qrColumns.map((c) => c['name'] as String).toSet();
       if (!qrColNames.contains('category_name')) {
-        await db.execute('ALTER TABLE quiz_results ADD COLUMN category_name TEXT');
+        await db
+            .execute('ALTER TABLE quiz_results ADD COLUMN category_name TEXT');
       }
       if (!qrColNames.contains('category_id')) {
-        await db.execute('ALTER TABLE quiz_results ADD COLUMN category_id INTEGER');
+        await db
+            .execute('ALTER TABLE quiz_results ADD COLUMN category_id INTEGER');
       }
 
       final qqColumns = await db.rawQuery('PRAGMA table_info(quiz_questions)');
       final qqColNames = qqColumns.map((c) => c['name'] as String).toSet();
       if (!qqColNames.contains('category_id')) {
-        await db.execute('ALTER TABLE quiz_questions ADD COLUMN category_id INTEGER');
+        await db.execute(
+            'ALTER TABLE quiz_questions ADD COLUMN category_id INTEGER');
       }
     } catch (_) {}
   }
@@ -450,8 +471,10 @@ class AppDatabase {
           created_at INTEGER NOT NULL
         )
       ''');
-      await db.execute('CREATE INDEX IF NOT EXISTS idx_personal_docs_type ON personal_documents (doc_type)');
-      await db.execute('CREATE INDEX IF NOT EXISTS idx_categories_parent ON categories (parent_id)');
+      await db.execute(
+          'CREATE INDEX IF NOT EXISTS idx_personal_docs_type ON personal_documents (doc_type)');
+      await db.execute(
+          'CREATE INDEX IF NOT EXISTS idx_categories_parent ON categories (parent_id)');
     } catch (_) {}
   }
 
@@ -460,10 +483,12 @@ class AppDatabase {
       final columns = await db.rawQuery('PRAGMA table_info(quiz_results)');
       final colNames = columns.map((c) => c['name'] as String).toSet();
       if (!colNames.contains('questions_json')) {
-        await db.execute('ALTER TABLE quiz_results ADD COLUMN questions_json TEXT');
+        await db
+            .execute('ALTER TABLE quiz_results ADD COLUMN questions_json TEXT');
       }
       if (!colNames.contains('user_answers_json')) {
-        await db.execute('ALTER TABLE quiz_results ADD COLUMN user_answers_json TEXT');
+        await db.execute(
+            'ALTER TABLE quiz_results ADD COLUMN user_answers_json TEXT');
       }
     } catch (_) {}
   }
@@ -480,8 +505,10 @@ class AppDatabase {
         FOREIGN KEY (pdf_id) REFERENCES pdfs (id) ON DELETE CASCADE
       )
     ''');
-    await db.execute('CREATE INDEX IF NOT EXISTS idx_reading_logs_date ON reading_logs (session_date)');
-    await db.execute('CREATE INDEX IF NOT EXISTS idx_reading_logs_pdf ON reading_logs (pdf_id)');
+    await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_reading_logs_date ON reading_logs (session_date)');
+    await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_reading_logs_pdf ON reading_logs (pdf_id)');
   }
 
   Future<void> _createDB(Database db, int version) async {
@@ -644,15 +671,20 @@ class AppDatabase {
     ''');
 
     // Create indexes for instant queries
-    await db.execute('CREATE INDEX idx_personal_docs_type ON personal_documents (doc_type)');
-    await db.execute('CREATE INDEX idx_categories_exam ON categories (exam_id)');
-    await db.execute('CREATE INDEX idx_categories_parent ON categories (parent_id)');
+    await db.execute(
+        'CREATE INDEX idx_personal_docs_type ON personal_documents (doc_type)');
+    await db
+        .execute('CREATE INDEX idx_categories_exam ON categories (exam_id)');
+    await db.execute(
+        'CREATE INDEX idx_categories_parent ON categories (parent_id)');
     await db.execute('CREATE INDEX idx_pdfs_category ON pdfs (category_id)');
     await db.execute('CREATE INDEX idx_pdfs_exam ON pdfs (exam_id)');
     await db.execute('CREATE INDEX idx_pdfs_fav ON pdfs (is_favorite)');
     await db.execute('CREATE INDEX idx_pdfs_del ON pdfs (is_deleted)');
-    await db.execute('CREATE INDEX idx_quiz_questions_exam ON quiz_questions (exam_id)');
-    await db.execute('CREATE INDEX idx_flashcards_due ON flashcards (due_date)');
+    await db.execute(
+        'CREATE INDEX idx_quiz_questions_exam ON quiz_questions (exam_id)');
+    await db
+        .execute('CREATE INDEX idx_flashcards_due ON flashcards (due_date)');
 
     await _createReadingLogsTable(db);
     await _upgradeToV6(db);

@@ -5,7 +5,7 @@ import '../models/pdf_document.dart';
 import '../providers/settings_provider.dart';
 
 class RecycleBinScreen extends StatefulWidget {
-  const RecycleBinScreen({Key? key}) : super(key: key);
+  const RecycleBinScreen({super.key});
 
   @override
   State<RecycleBinScreen> createState() => _RecycleBinScreenState();
@@ -51,11 +51,14 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Permanently Delete?'),
-        content: Text('Are you sure you want to permanently delete "${pdf.title}"? This cannot be undone.'),
+        content: Text(
+            'Are you sure you want to permanently delete "${pdf.title}"? This cannot be undone.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red, foregroundColor: Colors.white),
             onPressed: () async {
               if (pdf.id != null) {
                 await _pdfRepo.permanentlyDelete(pdf.id!, pdf.localPath);
@@ -75,11 +78,14 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Empty Recycle Bin?'),
-        content: const Text('All recycled documents will be permanently removed from device storage.'),
+        content: const Text(
+            'All recycled documents will be permanently removed from device storage.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red, foregroundColor: Colors.white),
             onPressed: () async {
               await _pdfRepo.emptyRecycleBin();
               Navigator.pop(ctx);
@@ -103,7 +109,8 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
             TextButton.icon(
               onPressed: _emptyBin,
               icon: const Icon(Icons.delete_forever, color: Colors.red),
-              label: const Text('Empty Bin', style: TextStyle(color: Colors.red)),
+              label:
+                  const Text('Empty Bin', style: TextStyle(color: Colors.red)),
             ),
         ],
       ),
@@ -114,11 +121,13 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.delete_outline, size: 64, color: Colors.grey[400]),
+                      Icon(Icons.delete_outline,
+                          size: 64, color: Colors.grey[400]),
                       const SizedBox(height: 16),
                       const Text(
                         'Recycle Bin is Empty',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                            fontSize: 18, fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 8),
                       const Text(
@@ -136,26 +145,32 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
                     final pdf = _binList[index];
                     return Card(
                       margin: const EdgeInsets.only(bottom: 10),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
                       child: ListTile(
                         leading: const CircleAvatar(
                           backgroundColor: Color(0xFFFEE2E2),
                           child: Icon(Icons.delete_outline, color: Colors.red),
                         ),
-                        title: Text(pdf.title, style: const TextStyle(fontWeight: FontWeight.bold)),
-                        subtitle: Text('${(pdf.fileSize / 1024 / 1024).toStringAsFixed(1)} MB • ${pdf.totalPages} pages'),
+                        title: Text(pdf.title,
+                            style:
+                                const TextStyle(fontWeight: FontWeight.bold)),
+                        subtitle: Text(
+                            '${(pdf.fileSize / 1024 / 1024).toStringAsFixed(1)} MB • ${pdf.totalPages} pages'),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             if (settings.canManageFiles || settings.canEdit)
                               IconButton(
-                                icon: const Icon(Icons.restore, color: Color(0xFF10B981)),
+                                icon: const Icon(Icons.restore,
+                                    color: Color(0xFF10B981)),
                                 tooltip: 'Restore',
                                 onPressed: () => _restorePdf(pdf),
                               ),
                             if (settings.canDelete)
                               IconButton(
-                                icon: const Icon(Icons.delete_forever, color: Colors.red),
+                                icon: const Icon(Icons.delete_forever,
+                                    color: Colors.red),
                                 tooltip: 'Delete Forever',
                                 onPressed: () => _permanentDelete(pdf),
                               ),

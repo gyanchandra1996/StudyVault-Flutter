@@ -18,8 +18,10 @@ class GamificationData {
     String? todayDate,
     this.streakFreezes = 1,
     List<String>? unlockedBadges,
-  })  : lastActiveDate = lastActiveDate ?? DateFormat('yyyy-MM-dd').format(DateTime.now()),
-        todayDate = todayDate ?? DateFormat('yyyy-MM-dd').format(DateTime.now()),
+  })  : lastActiveDate =
+            lastActiveDate ?? DateFormat('yyyy-MM-dd').format(DateTime.now()),
+        todayDate =
+            todayDate ?? DateFormat('yyyy-MM-dd').format(DateTime.now()),
         unlockedBadges = unlockedBadges ?? ['first_step'];
 
   int get level => (totalXp / 100).floor() + 1;

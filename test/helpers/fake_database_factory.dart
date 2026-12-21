@@ -10,7 +10,8 @@ class FakeDatabaseFactory implements DatabaseFactory {
   Future<String> getDatabasesPath() async => Directory.systemTemp.path;
 
   @override
-  Future<Database> openDatabase(String path, {OpenDatabaseOptions? options}) async {
+  Future<Database> openDatabase(String path,
+      {OpenDatabaseOptions? options}) async {
     return _db;
   }
 
@@ -23,7 +24,6 @@ class FakeDatabaseFactory implements DatabaseFactory {
   @override
   Future<void> setDatabasesPath(String path) async {}
 
-  @override
   Future<T> debugInvokeMethod<T>(String method, [Object? arguments]) async {
     throw UnimplementedError(method);
   }
@@ -73,9 +73,11 @@ class FakeDatabase implements Database {
       <Map<String, Object?>>[];
 
   @override
-  Future<List<Map<String, Object?>>> rawQuery(String sql, [List<Object?>? arguments]) async {
+  Future<List<Map<String, Object?>>> rawQuery(String sql,
+      [List<Object?>? arguments]) async {
     final lower = sql.toLowerCase();
-    if (!lower.contains('group by') && (lower.contains('count(') || lower.contains('sum('))) {
+    if (!lower.contains('group by') &&
+        (lower.contains('count(') || lower.contains('sum('))) {
       return <Map<String, Object?>>[
         <String, Object?>{
           'COUNT(*)': 1,
@@ -105,7 +107,9 @@ class FakeDatabase implements Database {
   Future<int> rawUpdate(String sql, [List<Object?>? arguments]) async => 1;
 
   @override
-  Future<int> delete(String table, {String? where, List<Object?>? whereArgs}) async => 1;
+  Future<int> delete(String table,
+          {String? where, List<Object?>? whereArgs}) async =>
+      1;
 
   @override
   Future<int> rawDelete(String sql, [List<Object?>? arguments]) async => 1;
@@ -114,12 +118,14 @@ class FakeDatabase implements Database {
   Batch batch() => _FakeBatch();
 
   @override
-  Future<T> transaction<T>(Future<T> Function(Transaction txn) action, {bool? exclusive}) async {
+  Future<T> transaction<T>(Future<T> Function(Transaction txn) action,
+      {bool? exclusive}) async {
     return action(_FakeTransaction());
   }
 
   @override
-  Future<T> readTransaction<T>(Future<T> Function(Transaction txn) action) async {
+  Future<T> readTransaction<T>(
+      Future<T> Function(Transaction txn) action) async {
     return action(_FakeTransaction());
   }
 
@@ -160,11 +166,13 @@ class _FakeTransaction extends FakeDatabase implements Transaction {}
 
 class _FakeBatch implements Batch {
   @override
-  Future<List<Object?>> commit({bool? exclusive, bool? noResult, bool? continueOnError}) async =>
+  Future<List<Object?>> commit(
+          {bool? exclusive, bool? noResult, bool? continueOnError}) async =>
       const <Object?>[];
 
   @override
-  Future<List<Object?>> apply({bool? noResult, bool? continueOnError}) async => const <Object?>[];
+  Future<List<Object?>> apply({bool? noResult, bool? continueOnError}) async =>
+      const <Object?>[];
 
   @override
   void delete(String table, {String? where, List<Object?>? whereArgs}) {}

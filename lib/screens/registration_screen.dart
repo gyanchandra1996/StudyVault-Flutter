@@ -14,16 +14,17 @@ class RegistrationScreen extends StatefulWidget {
   final bool isAddingNewProfile;
 
   const RegistrationScreen({
-    Key? key,
+    super.key,
     this.onRegistered,
     this.isAddingNewProfile = false,
-  }) : super(key: key);
+  });
 
   @override
   State<RegistrationScreen> createState() => _RegistrationScreenState();
 }
 
-class _RegistrationScreenState extends State<RegistrationScreen> with TickerProviderStateMixin {
+class _RegistrationScreenState extends State<RegistrationScreen>
+    with TickerProviderStateMixin {
   static const Color _purple = Color(0xFF5B3DF5);
   static const Color _blueBtn = Color(0xFF5B3DF5);
   static const Color _brightPurple = Color(0xFF8B5CF6);
@@ -43,7 +44,11 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
   bool _isSaving = false;
   bool _obscurePin = false;
   bool _enablePinLock = false;
-  final List<String> _selectedDailyTopics = ['Motivation', 'Indian Polity', 'Science & Tech'];
+  final List<String> _selectedDailyTopics = [
+    'Motivation',
+    'Indian Polity',
+    'Science & Tech'
+  ];
 
   final List<String> _streams = [
     'Computer Science & IT',
@@ -143,7 +148,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                     backgroundColor: Color(0xFFFEF2F2),
                     child: Icon(Icons.delete_outline, color: Colors.red),
                   ),
-                  title: const Text('Remove Photo', style: TextStyle(color: Colors.red)),
+                  title: const Text('Remove Photo',
+                      style: TextStyle(color: Colors.red)),
                   onTap: () {
                     Navigator.pop(ctx);
                     setState(() => _profileImagePath = null);
@@ -157,25 +163,27 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
   }
 
   Future<void> _submitRegistration() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_isSaving) return;
+    if (!(_formKey.currentState?.validate() ?? false)) return;
 
     setState(() => _isSaving = true);
-    final settings = Provider.of<SettingsProvider>(context, listen: false);
+    try {
+      final settings = Provider.of<SettingsProvider>(context, listen: false);
 
-    await DailyBriefingService.instance.initialize();
-    await DailyBriefingService.instance.setSelectedTopics(_selectedDailyTopics);
+      await DailyBriefingService.instance.initialize();
+      await DailyBriefingService.instance
+          .setSelectedTopics(_selectedDailyTopics);
 
-    await settings.registerUser(
-      name: _nameController.text.trim(),
-      pin: _pinController.text.trim(),
-      profilePicturePath: _profileImagePath,
-      targetExam: _selectedStream,
-      createNew: widget.isAddingNewProfile,
-      enablePinLock: _enablePinLock,
-    );
+      await settings.registerUser(
+        name: _nameController.text.trim(),
+        pin: _pinController.text.trim(),
+        profilePicturePath: _profileImagePath,
+        targetExam: _selectedStream,
+        createNew: widget.isAddingNewProfile,
+        enablePinLock: _enablePinLock,
+      );
 
-    if (mounted) {
-      setState(() => _isSaving = false);
+      if (!mounted) return;
       if (widget.onRegistered != null) {
         widget.onRegistered!();
       } else {
@@ -183,6 +191,18 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
           MaterialPageRoute(builder: (_) => const MainScreen()),
           (route) => false,
         );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+              content: Text('Could not save profile: $e'),
+              backgroundColor: Colors.red),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSaving = false);
       }
     }
   }
@@ -196,12 +216,15 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
     return _buildOnboardingShowcase(context, settings);
   }
 
-  Widget _buildRegLanguageToggle(SettingsProvider settings, {bool onDarkBg = true}) {
+  Widget _buildRegLanguageToggle(SettingsProvider settings,
+      {bool onDarkBg = true}) {
     final isHi = settings.appLocaleCode == 'hi';
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: onDarkBg ? Colors.white.withOpacity(0.14) : _purple.withOpacity(0.10),
+        color: onDarkBg
+            ? Colors.white.withOpacity(0.14)
+            : _purple.withOpacity(0.10),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: onDarkBg ? Colors.white24 : _purple.withOpacity(0.28),
@@ -214,7 +237,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
             GestureDetector(
               onTap: () => settings.setAppLocale(lang.$1),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
                 decoration: BoxDecoration(
                   color: ((lang.$1 == 'hi') == isHi)
                       ? _purple
@@ -240,61 +264,72 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
 
   // ==================== STEP 1: DARK HERO ONBOARDING SHOWCASE ====================
 
-  Widget _buildOnboardingShowcase(BuildContext context, SettingsProvider settings) {
+  Widget _buildOnboardingShowcase(
+      BuildContext context, SettingsProvider settings) {
     final l10n = context.l10n;
     final isHi = settings.appLocaleCode == 'hi';
     final slides = isHi
         ? const [
             (
               title: 'आपका स्मार्ट\nस्टडी डेस्क',
-              subtitle: 'लाइव मौसम व AQI, स्टडी कैलेंडर, परीक्षा काउंटडाउन और पठन ट्रैकर।',
+              subtitle:
+                  'लाइव मौसम व AQI, स्टडी कैलेंडर, परीक्षा काउंटडाउन और पठन ट्रैकर।',
               header: 'SmartDesk होम',
             ),
             (
               title: 'व्यवस्थित नोट्स,\nटॉपिक व PDF',
-              subtitle: 'विषय वर्कस्पेस, उप-विषय, PDF आयात और गलतियों का रिवीज़न।',
+              subtitle:
+                  'विषय वर्कस्पेस, उप-विषय, PDF आयात और गलतियों का रिवीज़न।',
               header: 'अध्ययन • नोट्स',
             ),
             (
               title: 'ऑल-इन-वन\nफ़ाइल रीडर',
-              subtitle: 'PDF, PPTX, Word, Excel और Markdown फ़ाइलें आसानी से पढ़ें।',
+              subtitle:
+                  'PDF, PPTX, Word, Excel और Markdown फ़ाइलें आसानी से पढ़ें।',
               header: 'फ़ाइल व्यूअर',
             ),
             (
               title: 'AI क्विज़, वॉयस\nनोट्स व फ्लैशकार्ड',
-              subtitle: 'लेक्चर रिकॉर्ड करें, स्मार्ट क्विज़ बनाएं और पूरी तरह ऑफ़लाइन पढ़ें।',
+              subtitle:
+                  'लेक्चर रिकॉर्ड करें, स्मार्ट क्विज़ बनाएं और पूरी तरह ऑफ़लाइन पढ़ें।',
               header: 'क्विज़ और AI',
             ),
             (
               title: 'सुविचार, GK व\nरिमाइंडर अलार्म',
-              subtitle: 'प्रेरक सुविचार, GK तथ्य और दैनिक रिमाइंडर अलार्म प्राप्त करें।',
+              subtitle:
+                  'प्रेरक सुविचार, GK तथ्य और दैनिक रिमाइंडर अलार्म प्राप्त करें।',
               header: 'अलार्म व सुविचार',
             ),
           ]
         : const [
             (
               title: 'Your Smart\nStudy Desk',
-              subtitle: 'Live Weather & AQI, interactive study calendar, exam countdowns, and 1-tap reading tracker.',
+              subtitle:
+                  'Live Weather & AQI, interactive study calendar, exam countdowns, and 1-tap reading tracker.',
               header: 'SmartDesk Home',
             ),
             (
               title: 'Organized Notes,\nTopics & PDFs',
-              subtitle: 'Subject workspaces with pastel categories, nested topics, PDF imports, and mistake revision.',
+              subtitle:
+                  'Subject workspaces with pastel categories, nested topics, PDF imports, and mistake revision.',
               header: 'Study • Notes',
             ),
             (
               title: 'All-in-one\nDocument Reader',
-              subtitle: 'Open PDF, PPT, Word, Excel & Markdown files seamlessly — even from your file manager.',
+              subtitle:
+                  'Open PDF, PPT, Word, Excel & Markdown files seamlessly — even from your file manager.',
               header: 'All Document Reader',
             ),
             (
               title: 'AI Quiz, Voice\nNotes & Flashcards',
-              subtitle: 'Record lecture audio notes, generate smart quizzes, and revise anywhere completely offline.',
+              subtitle:
+                  'Record lecture audio notes, generate smart quizzes, and revise anywhere completely offline.',
               header: 'Quiz & AI Tutor',
             ),
             (
               title: 'Daily Quotes, GK\n& Notifications',
-              subtitle: 'Start every morning with motivational quote notifications, GK facts, and daily checklist reminders.',
+              subtitle:
+                  'Start every morning with motivational quote notifications, GK facts, and daily checklist reminders.',
               header: 'Quotes & Calendar',
             ),
           ];
@@ -338,7 +373,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                       onPressed: () => setState(() => _showFormStep = true),
                       child: Text(
                         l10n.regSkip,
-                        style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600),
+                        style: const TextStyle(
+                            color: Colors.white70, fontWeight: FontWeight.w600),
                       ),
                     ),
                   ],
@@ -420,8 +456,10 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                         backgroundColor: _blueBtn,
                         foregroundColor: Colors.white,
                         elevation: 6,
-                        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 13),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 28, vertical: 13),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(26)),
                       ),
                       onPressed: () {
                         if (_onboardingPage < slides.length - 1) {
@@ -434,8 +472,11 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                         }
                       },
                       child: Text(
-                        _onboardingPage == slides.length - 1 ? l10n.regGetStarted : l10n.regNext,
-                        style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+                        _onboardingPage == slides.length - 1
+                            ? l10n.regGetStarted
+                            : l10n.regNext,
+                        style: const TextStyle(
+                            fontSize: 14.5, fontWeight: FontWeight.w700),
                       ),
                     ),
                   ],
@@ -505,7 +546,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                       children: [
                         Row(
                           children: [
-                            const Icon(Icons.menu_rounded, size: 13, color: Color(0xFF1E293B)),
+                            const Icon(Icons.menu_rounded,
+                                size: 13, color: Color(0xFF1E293B)),
                             const SizedBox(width: 5),
                             Expanded(
                               child: Text(
@@ -520,14 +562,19 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                               ),
                             ),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 5, vertical: 2),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF5B3DF5).withOpacity(0.12),
+                                color:
+                                    const Color(0xFF5B3DF5).withOpacity(0.12),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: const Text(
                                 'AI',
-                                style: TextStyle(fontSize: 7.5, fontWeight: FontWeight.w800, color: Color(0xFF5B3DF5)),
+                                style: TextStyle(
+                                    fontSize: 7.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF5B3DF5)),
                               ),
                             ),
                           ],
@@ -618,7 +665,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [Color(0xFF4F46E5), Color(0xFF8B5CF6)]),
+              gradient: const LinearGradient(
+                  colors: [Color(0xFF4F46E5), Color(0xFF8B5CF6)]),
               borderRadius: BorderRadius.circular(10),
             ),
             child: const Row(
@@ -628,8 +676,18 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('26°C • Delhi', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white, fontSize: 8.5, fontWeight: FontWeight.w800)),
-                      Text('Dec 14 • 09:30 AM', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white70, fontSize: 6.8)),
+                      Text('26°C • Delhi',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 8.5,
+                              fontWeight: FontWeight.w800)),
+                      Text('Dec 14 • 09:30 AM',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style:
+                              TextStyle(color: Colors.white70, fontSize: 6.8)),
                     ],
                   ),
                 ),
@@ -637,8 +695,16 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text('AQI 94', style: TextStyle(color: Colors.white, fontSize: 8.5, fontWeight: FontWeight.w800)),
-                    Text('Satisfactory', style: TextStyle(color: Color(0xFFA7F3D0), fontSize: 6.8, fontWeight: FontWeight.w700)),
+                    Text('AQI 94',
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.w800)),
+                    Text('Satisfactory',
+                        style: TextStyle(
+                            color: Color(0xFFA7F3D0),
+                            fontSize: 6.8,
+                            fontWeight: FontWeight.w700)),
                   ],
                 ),
               ],
@@ -654,14 +720,20 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
             ),
             child: const Row(
               children: [
-                Icon(Icons.track_changes_rounded, size: 14, color: Color(0xFF5B3DF5)),
+                Icon(Icons.track_changes_rounded,
+                    size: 14, color: Color(0xFF5B3DF5)),
                 SizedBox(width: 5),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Target Exam Countdown', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
-                      Text('42 Days Left • Stay Focused', style: TextStyle(fontSize: 6.8, color: Colors.grey)),
+                      Text('Target Exam Countdown',
+                          style: TextStyle(
+                              fontSize: 8,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF0F172A))),
+                      Text('42 Days Left • Stay Focused',
+                          style: TextStyle(fontSize: 6.8, color: Colors.grey)),
                     ],
                   ),
                 ),
@@ -671,17 +743,37 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
           const SizedBox(height: 6),
           const Row(
             children: [
-              Expanded(child: _MiniFeatureCard(label: 'Vault', color: Color(0xFFF3EFFE), accent: Color(0xFF5B3DF5), icon: Icons.lock_rounded)),
+              Expanded(
+                  child: _MiniFeatureCard(
+                      label: 'Vault',
+                      color: Color(0xFFF3EFFE),
+                      accent: Color(0xFF5B3DF5),
+                      icon: Icons.lock_rounded)),
               SizedBox(width: 5),
-              Expanded(child: _MiniFeatureCard(label: 'E Book', color: Color(0xFFE8FBF0), accent: Color(0xFF059669), icon: Icons.menu_book_rounded)),
+              Expanded(
+                  child: _MiniFeatureCard(
+                      label: 'E Book',
+                      color: Color(0xFFE8FBF0),
+                      accent: Color(0xFF059669),
+                      icon: Icons.menu_book_rounded)),
             ],
           ),
           const SizedBox(height: 5),
           const Row(
             children: [
-              Expanded(child: _MiniFeatureCard(label: 'Games', color: Color(0xFFFFF2E6), accent: Color(0xFFEA580C), icon: Icons.sports_esports_rounded)),
+              Expanded(
+                  child: _MiniFeatureCard(
+                      label: 'Games',
+                      color: Color(0xFFFFF2E6),
+                      accent: Color(0xFFEA580C),
+                      icon: Icons.sports_esports_rounded)),
               SizedBox(width: 5),
-              Expanded(child: _MiniFeatureCard(label: 'Cards', color: Color(0xFFEAF2FF), accent: Color(0xFF2563EB), icon: Icons.style_rounded)),
+              Expanded(
+                  child: _MiniFeatureCard(
+                      label: 'Cards',
+                      color: Color(0xFFEAF2FF),
+                      accent: Color(0xFF2563EB),
+                      icon: Icons.style_rounded)),
             ],
           ),
           const Spacer(),
@@ -696,7 +788,10 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
               fit: BoxFit.scaleDown,
               child: Text(
                 'PDF • XLS • PPT • DOC Viewer',
-                style: TextStyle(fontSize: 7.5, fontWeight: FontWeight.w800, color: Color(0xFFEA580C)),
+                style: TextStyle(
+                    fontSize: 7.5,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFFEA580C)),
               ),
             ),
           ),
@@ -719,25 +814,41 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                     borderRadius: BorderRadius.circular(10),
                   ),
                   alignment: Alignment.center,
-                  child: const Text('Notes', style: TextStyle(color: Colors.white, fontSize: 7.5, fontWeight: FontWeight.w700)),
+                  child: const Text('Notes',
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 7.5,
+                          fontWeight: FontWeight.w700)),
                 ),
               ),
               const SizedBox(width: 4),
               Expanded(
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 4),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
+                  decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(10)),
                   alignment: Alignment.center,
-                  child: const Text('Quiz', style: TextStyle(color: Color(0xFF334155), fontSize: 7.5, fontWeight: FontWeight.w700)),
+                  child: const Text('Quiz',
+                      style: TextStyle(
+                          color: Color(0xFF334155),
+                          fontSize: 7.5,
+                          fontWeight: FontWeight.w700)),
                 ),
               ),
               const SizedBox(width: 4),
               Expanded(
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 4),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
+                  decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(10)),
                   alignment: Alignment.center,
-                  child: const Text('Mistake', style: TextStyle(color: Color(0xFF334155), fontSize: 7.5, fontWeight: FontWeight.w700)),
+                  child: const Text('Mistake',
+                      style: TextStyle(
+                          color: Color(0xFF334155),
+                          fontSize: 7.5,
+                          fontWeight: FontWeight.w700)),
                 ),
               ),
             ],
@@ -747,34 +858,65 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
             width: double.infinity,
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [Color(0xFF4F46E5), Color(0xFF8B5CF6)]),
+              gradient: const LinearGradient(
+                  colors: [Color(0xFF4F46E5), Color(0xFF8B5CF6)]),
               borderRadius: BorderRadius.circular(10),
             ),
             child: const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Learn Smarter,\nGrow Better', style: TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w800, height: 1.1)),
+                Text('Learn Smarter,\nGrow Better',
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w800,
+                        height: 1.1)),
                 SizedBox(height: 2),
-                Text('Your smart study companion', style: TextStyle(color: Colors.white70, fontSize: 7)),
+                Text('Your smart study companion',
+                    style: TextStyle(color: Colors.white70, fontSize: 7)),
               ],
             ),
           ),
           const SizedBox(height: 7),
-          const Text('Categories', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
+          const Text('Categories',
+              style: TextStyle(
+                  fontSize: 8.5,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF0F172A))),
           const SizedBox(height: 5),
           const Row(
             children: [
-              Expanded(child: _MiniFeatureCard(label: 'CS & IT', color: Color(0xFFF3EFFE), accent: Color(0xFF5B3DF5), icon: Icons.laptop_rounded)),
+              Expanded(
+                  child: _MiniFeatureCard(
+                      label: 'CS & IT',
+                      color: Color(0xFFF3EFFE),
+                      accent: Color(0xFF5B3DF5),
+                      icon: Icons.laptop_rounded)),
               SizedBox(width: 5),
-              Expanded(child: _MiniFeatureCard(label: 'Coding', color: Color(0xFFEAF3FF), accent: Color(0xFF2563EB), icon: Icons.code_rounded)),
+              Expanded(
+                  child: _MiniFeatureCard(
+                      label: 'Coding',
+                      color: Color(0xFFEAF3FF),
+                      accent: Color(0xFF2563EB),
+                      icon: Icons.code_rounded)),
             ],
           ),
           const SizedBox(height: 5),
           const Row(
             children: [
-              Expanded(child: _MiniFeatureCard(label: 'DBMS', color: Color(0xFFEEF1FF), accent: Color(0xFF4F46E5), icon: Icons.storage_rounded)),
+              Expanded(
+                  child: _MiniFeatureCard(
+                      label: 'DBMS',
+                      color: Color(0xFFEEF1FF),
+                      accent: Color(0xFF4F46E5),
+                      icon: Icons.storage_rounded)),
               SizedBox(width: 5),
-              Expanded(child: _MiniFeatureCard(label: 'OS', color: Color(0xFFE8FAF0), accent: Color(0xFF059669), icon: Icons.settings_suggest_rounded)),
+              Expanded(
+                  child: _MiniFeatureCard(
+                      label: 'OS',
+                      color: Color(0xFFE8FAF0),
+                      accent: Color(0xFF059669),
+                      icon: Icons.settings_suggest_rounded)),
             ],
           ),
         ],
@@ -803,7 +945,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
               children: [
                 Icon(Icons.search_rounded, size: 11, color: Colors.grey),
                 SizedBox(width: 4),
-                Text('Search PDF, DOCX, XLSX...', style: TextStyle(fontSize: 8.5, color: Colors.grey)),
+                Text('Search PDF, DOCX, XLSX...',
+                    style: TextStyle(fontSize: 8.5, color: Colors.grey)),
               ],
             ),
           ),
@@ -821,7 +964,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [Color(0xFF5B3DF5), Color(0xFF7C3AED)]),
+              gradient: const LinearGradient(
+                  colors: [Color(0xFF5B3DF5), Color(0xFF7C3AED)]),
               borderRadius: BorderRadius.circular(10),
             ),
             child: const Row(
@@ -832,8 +976,13 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Timed Mock Assessment', style: TextStyle(color: Colors.white, fontSize: 8.5, fontWeight: FontWeight.w800)),
-                      Text('Q 14/25 • 08:42 remaining', style: TextStyle(color: Colors.white70, fontSize: 7)),
+                      Text('Timed Mock Assessment',
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 8.5,
+                              fontWeight: FontWeight.w800)),
+                      Text('Q 14/25 • 08:42 remaining',
+                          style: TextStyle(color: Colors.white70, fontSize: 7)),
                     ],
                   ),
                 ),
@@ -841,10 +990,14 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
             ),
           ),
           const SizedBox(height: 7),
-          _buildMiniListRow('AI', const Color(0xFF7C3AED), 'Aarna AI Doubt Solver', 'Instant Answers'),
-          _buildMiniListRow('MIC', const Color(0xFF5B3DF5), 'Lecture Voice Memo #1', '04:32 recorded'),
-          _buildMiniListRow('FC', const Color(0xFF2563EB), 'Spaced Flashcards', '24 Due Cards'),
-          _buildMiniListRow('88%', const Color(0xFF10B981), 'Last Scorecard Accuracy', 'Excellent'),
+          _buildMiniListRow('AI', const Color(0xFF7C3AED),
+              'Aarna AI Doubt Solver', 'Instant Answers'),
+          _buildMiniListRow('MIC', const Color(0xFF5B3DF5),
+              'Lecture Voice Memo #1', '04:32 recorded'),
+          _buildMiniListRow('FC', const Color(0xFF2563EB), 'Spaced Flashcards',
+              '24 Due Cards'),
+          _buildMiniListRow('88%', const Color(0xFF10B981),
+              'Last Scorecard Accuracy', 'Excellent'),
         ],
       );
     }
@@ -858,36 +1011,50 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
           decoration: BoxDecoration(
             color: const Color(0xFFEDE9FE),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFF5B3DF5).withOpacity(0.28)),
+            border:
+                Border.all(color: const Color(0xFF5B3DF5).withOpacity(0.28)),
           ),
           child: const Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Icon(Icons.notifications_active_rounded, size: 11, color: Color(0xFF5B3DF5)),
+                  Icon(Icons.notifications_active_rounded,
+                      size: 11, color: Color(0xFF5B3DF5)),
                   SizedBox(width: 4),
-                  Text('DAILY QUOTE • 08:00 AM', style: TextStyle(fontSize: 7.2, fontWeight: FontWeight.w800, color: Color(0xFF5B3DF5))),
+                  Text('DAILY QUOTE • 08:00 AM',
+                      style: TextStyle(
+                          fontSize: 7.2,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF5B3DF5))),
                 ],
               ),
               SizedBox(height: 3),
               Text(
                 '"Small daily improvements lead to extraordinary exam results."',
-                style: TextStyle(fontSize: 8, fontWeight: FontWeight.w700, color: Color(0xFF1E1B4B)),
+                style: TextStyle(
+                    fontSize: 8,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF1E1B4B)),
               ),
             ],
           ),
         ),
         const SizedBox(height: 7),
-        _buildMiniListRow('GK', const Color(0xFF5B3DF5), 'Article 21A • Polity Fact', 'Today'),
-        _buildMiniListRow('CAL', const Color(0xFF0284C7), 'Interactive Study Calendar', 'Dec 2026'),
-        _buildMiniListRow('✓', const Color(0xFF10B981), 'Revise 1 Chapter Notes', 'Completed'),
-        _buildMiniListRow('✓', const Color(0xFFF59E0B), 'Complete 1 Mock Test', 'Pending'),
+        _buildMiniListRow('GK', const Color(0xFF5B3DF5),
+            'Article 21A • Polity Fact', 'Today'),
+        _buildMiniListRow('CAL', const Color(0xFF0284C7),
+            'Interactive Study Calendar', 'Dec 2026'),
+        _buildMiniListRow('✓', const Color(0xFF10B981),
+            'Revise 1 Chapter Notes', 'Completed'),
+        _buildMiniListRow(
+            '✓', const Color(0xFFF59E0B), 'Complete 1 Mock Test', 'Pending'),
       ],
     );
   }
 
-  Widget _buildMiniListRow(String badge, Color color, String title, String sub) {
+  Widget _buildMiniListRow(
+      String badge, Color color, String title, String sub) {
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
@@ -908,7 +1075,10 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
             alignment: Alignment.center,
             child: Text(
               badge,
-              style: const TextStyle(color: Colors.white, fontSize: 7, fontWeight: FontWeight.w800),
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 7,
+                  fontWeight: FontWeight.w800),
             ),
           ),
           const SizedBox(width: 6),
@@ -920,9 +1090,13 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 8.2, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                  style: const TextStyle(
+                      fontSize: 8.2,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF0F172A)),
                 ),
-                Text(sub, style: const TextStyle(fontSize: 6.8, color: Colors.grey)),
+                Text(sub,
+                    style: const TextStyle(fontSize: 6.8, color: Colors.grey)),
               ],
             ),
           ),
@@ -975,19 +1149,23 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
 
   // ==================== STEP 2: PROFILE REGISTRATION FORM ====================
 
-  Widget _buildRegistrationFormScaffold(BuildContext context, SettingsProvider settings) {
+  Widget _buildRegistrationFormScaffold(
+      BuildContext context, SettingsProvider settings) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final l10n = context.l10n;
     final isHi = settings.appLocaleCode == 'hi';
 
     final headingColor = isDark ? Colors.white : const Color(0xFF1E1B4B);
-    final labelColor = isDark ? const Color(0xFFE2E8F0) : const Color(0xFF1E1B4B);
+    final labelColor =
+        isDark ? const Color(0xFFE2E8F0) : const Color(0xFF1E1B4B);
     final inputTextColor = isDark ? Colors.white : const Color(0xFF0F172A);
     final hintColor = isDark ? Colors.white54 : const Color(0xFF64748B);
     final fieldFillColor = isDark ? const Color(0xFF0F172A) : _softLavenderBg;
-    final fieldBorderColor = isDark ? const Color(0xFF334155) : const Color(0xFFD8D0FA);
+    final fieldBorderColor =
+        isDark ? const Color(0xFF334155) : const Color(0xFFD8D0FA);
 
-    OutlineInputBorder fieldBorder(Color color, {double width = 1.0}) => OutlineInputBorder(
+    OutlineInputBorder fieldBorder(Color color, {double width = 1.0}) =>
+        OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: color, width: width),
         );
@@ -1002,7 +1180,11 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                 gradient: LinearGradient(
                   colors: isDark
                       ? [const Color(0xFF0F172A), const Color(0xFF1E1B4B)]
-                      : [const Color(0xFFEDE9FE), _softLavenderBg, Colors.white],
+                      : [
+                          const Color(0xFFEDE9FE),
+                          _softLavenderBg,
+                          Colors.white
+                        ],
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                 ),
@@ -1019,7 +1201,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                   padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
-                      minHeight: (constraints.maxHeight - 24).clamp(0.0, double.infinity),
+                      minHeight: (constraints.maxHeight - 24)
+                          .clamp(0.0, double.infinity),
                     ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -1028,7 +1211,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                           children: [
                             IconButton(
                               onPressed: () {
-                                if (widget.isAddingNewProfile && Navigator.canPop(context)) {
+                                if (widget.isAddingNewProfile &&
+                                    Navigator.canPop(context)) {
                                   Navigator.pop(context);
                                 } else {
                                   setState(() => _showFormStep = false);
@@ -1036,7 +1220,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                               },
                               icon: Icon(
                                 Icons.arrow_back_rounded,
-                                color: isDark ? Colors.white : const Color(0xFF1E1B4B),
+                                color: isDark
+                                    ? Colors.white
+                                    : const Color(0xFF1E1B4B),
                               ),
                             ),
                             const Spacer(),
@@ -1045,7 +1231,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                             Text(
                               'SmartDesk',
                               style: TextStyle(
-                                color: isDark ? Colors.white : const Color(0xFF1E1B4B),
+                                color: isDark
+                                    ? Colors.white
+                                    : const Color(0xFF1E1B4B),
                                 fontSize: 18,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -1059,10 +1247,13 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                           width: double.infinity,
                           padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
                           decoration: BoxDecoration(
-                            color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                            color:
+                                isDark ? const Color(0xFF1E293B) : Colors.white,
                             borderRadius: BorderRadius.circular(24),
                             border: Border.all(
-                              color: isDark ? Colors.white10 : const Color(0xFFE9E5FF),
+                              color: isDark
+                                  ? Colors.white10
+                                  : const Color(0xFFE9E5FF),
                             ),
                             boxShadow: [
                               BoxShadow(
@@ -1086,11 +1277,14 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                                         CircleAvatar(
                                           radius: 30,
                                           backgroundColor: _softLavenderCard,
-                                          backgroundImage: _profileImagePath != null
-                                              ? FileImage(File(_profileImagePath!))
-                                              : null,
+                                          backgroundImage:
+                                              _profileImagePath != null
+                                                  ? FileImage(
+                                                      File(_profileImagePath!))
+                                                  : null,
                                           child: _profileImagePath == null
-                                              ? const Icon(Icons.person_rounded, size: 32, color: _purple)
+                                              ? const Icon(Icons.person_rounded,
+                                                  size: 32, color: _purple)
                                               : null,
                                         ),
                                         Positioned(
@@ -1102,7 +1296,10 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                                               color: _purple,
                                               shape: BoxShape.circle,
                                             ),
-                                            child: const Icon(Icons.camera_alt_rounded, size: 12, color: Colors.white),
+                                            child: const Icon(
+                                                Icons.camera_alt_rounded,
+                                                size: 12,
+                                                color: Colors.white),
                                           ),
                                         ),
                                       ],
@@ -1113,70 +1310,105 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                                 Center(
                                   child: Text(
                                     l10n.regCreateProfile,
-                                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: headingColor),
+                                    style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w800,
+                                        color: headingColor),
                                   ),
                                 ),
                                 const SizedBox(height: 12),
-
-                                Text(l10n.regFullName, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5, color: labelColor)),
+                                Text(l10n.regFullName,
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 11.5,
+                                        color: labelColor)),
                                 const SizedBox(height: 4),
                                 TextFormField(
                                   controller: _nameController,
                                   textCapitalization: TextCapitalization.words,
-                                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: inputTextColor),
+                                  style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: inputTextColor),
                                   decoration: InputDecoration(
-                                    hintText: isHi ? 'अपना पूरा नाम लिखें' : 'Enter your full name',
-                                    hintStyle: TextStyle(fontSize: 12.5, color: hintColor),
+                                    hintText: isHi
+                                        ? 'अपना पूरा नाम लिखें'
+                                        : 'Enter your full name',
+                                    hintStyle: TextStyle(
+                                        fontSize: 12.5, color: hintColor),
                                     isDense: true,
-                                    prefixIcon: const Icon(Icons.person_rounded, color: _purple, size: 18),
+                                    prefixIcon: const Icon(Icons.person_rounded,
+                                        color: _purple, size: 18),
                                     filled: true,
                                     fillColor: fieldFillColor,
                                     border: fieldBorder(fieldBorderColor),
-                                    enabledBorder: fieldBorder(fieldBorderColor),
-                                    focusedBorder: fieldBorder(_purple, width: 1.5),
+                                    enabledBorder:
+                                        fieldBorder(fieldBorderColor),
+                                    focusedBorder:
+                                        fieldBorder(_purple, width: 1.5),
                                   ),
                                   validator: (val) =>
-                                      (val == null || val.trim().isEmpty) ? 'Please enter your full name' : null,
+                                      (val == null || val.trim().isEmpty)
+                                          ? 'Please enter your full name'
+                                          : null,
                                 ),
                                 const SizedBox(height: 10),
-
-                                Text(l10n.regPinLabel, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5, color: labelColor)),
+                                Text(l10n.regPinLabel,
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 11.5,
+                                        color: labelColor)),
                                 const SizedBox(height: 4),
                                 TextFormField(
                                   controller: _pinController,
                                   keyboardType: TextInputType.number,
                                   maxLength: 4,
                                   obscureText: _obscurePin,
-                                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: inputTextColor),
+                                  style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: inputTextColor),
                                   decoration: InputDecoration(
                                     hintText: '••••',
-                                    hintStyle: TextStyle(fontSize: 13, color: hintColor),
+                                    hintStyle: TextStyle(
+                                        fontSize: 13, color: hintColor),
                                     counterText: '',
                                     isDense: true,
-                                    prefixIcon: const Icon(Icons.lock_rounded, color: _purple, size: 18),
+                                    prefixIcon: const Icon(Icons.lock_rounded,
+                                        color: _purple, size: 18),
                                     suffixIcon: IconButton(
                                       icon: Icon(
-                                        _obscurePin ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+                                        _obscurePin
+                                            ? Icons.visibility_off_rounded
+                                            : Icons.visibility_rounded,
                                         size: 18,
                                         color: _purple,
                                       ),
-                                      onPressed: () => setState(() => _obscurePin = !_obscurePin),
+                                      onPressed: () => setState(
+                                          () => _obscurePin = !_obscurePin),
                                     ),
                                     filled: true,
                                     fillColor: fieldFillColor,
                                     border: fieldBorder(fieldBorderColor),
-                                    enabledBorder: fieldBorder(fieldBorderColor),
-                                    focusedBorder: fieldBorder(_purple, width: 1.5),
+                                    enabledBorder:
+                                        fieldBorder(fieldBorderColor),
+                                    focusedBorder:
+                                        fieldBorder(_purple, width: 1.5),
                                   ),
                                   validator: (val) {
-                                    if (val == null || val.trim().isEmpty) return 'Please enter 4-digit PIN';
-                                    if (val.trim().length != 4) return 'PIN must be exactly 4 digits';
+                                    if (val == null || val.trim().isEmpty) {
+                                      return 'Please enter 4-digit PIN';
+                                    }
+                                    if (val.trim().length != 4) {
+                                      return 'PIN must be exactly 4 digits';
+                                    }
                                     return null;
                                   },
                                 ),
                                 const SizedBox(height: 6),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 2),
                                   decoration: BoxDecoration(
                                     color: fieldFillColor,
                                     borderRadius: BorderRadius.circular(12),
@@ -1187,80 +1419,118 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                                     dense: true,
                                     visualDensity: VisualDensity.compact,
                                     title: Text(
-                                      isHi ? 'इस प्रोफ़ाइल के लिए PIN लॉक चालू करें' : 'Enable PIN lock for this profile',
-                                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: labelColor),
+                                      isHi
+                                          ? 'इस प्रोफ़ाइल के लिए PIN लॉक चालू करें'
+                                          : 'Enable PIN lock for this profile',
+                                      style: TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: labelColor),
                                     ),
                                     subtitle: Text(
-                                      isHi ? 'आप इसे बाद में सेटिंग्स से भी ON/OFF कर सकते हैं' : 'You can toggle PIN & Biometric ON/OFF anytime in Settings',
-                                      style: TextStyle(fontSize: 9.8, color: hintColor),
+                                      isHi
+                                          ? 'आप इसे बाद में सेटिंग्स से भी ON/OFF कर सकते हैं'
+                                          : 'You can toggle PIN & Biometric ON/OFF anytime in Settings',
+                                      style: TextStyle(
+                                          fontSize: 9.8, color: hintColor),
                                     ),
                                     value: _enablePinLock,
                                     activeColor: _purple,
-                                    onChanged: (v) => setState(() => _enablePinLock = v),
+                                    onChanged: (v) =>
+                                        setState(() => _enablePinLock = v),
                                   ),
                                 ),
                                 const SizedBox(height: 10),
-
-                                Text(l10n.regStreamLabel, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5, color: labelColor)),
+                                Text(l10n.regStreamLabel,
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 11.5,
+                                        color: labelColor)),
                                 const SizedBox(height: 4),
                                 DropdownButtonFormField<String>(
                                   value: _selectedStream,
                                   isExpanded: true,
                                   isDense: true,
-                                  dropdownColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+                                  dropdownColor: isDark
+                                      ? const Color(0xFF1E293B)
+                                      : Colors.white,
                                   iconEnabledColor: _purple,
-                                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: inputTextColor),
+                                  style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: inputTextColor),
                                   decoration: InputDecoration(
                                     filled: true,
                                     fillColor: fieldFillColor,
                                     border: fieldBorder(fieldBorderColor),
-                                    enabledBorder: fieldBorder(fieldBorderColor),
-                                    focusedBorder: fieldBorder(_purple, width: 1.5),
+                                    enabledBorder:
+                                        fieldBorder(fieldBorderColor),
+                                    focusedBorder:
+                                        fieldBorder(_purple, width: 1.5),
                                   ),
                                   items: _streams
                                       .map(
                                         (s) => DropdownMenuItem(
                                           value: s,
-                                          child: Text(s, style: TextStyle(fontSize: 12.5, color: inputTextColor)),
+                                          child: Text(s,
+                                              style: TextStyle(
+                                                  fontSize: 12.5,
+                                                  color: inputTextColor)),
                                         ),
                                       )
                                       .toList(),
                                   onChanged: (val) {
-                                    if (val != null) setState(() => _selectedStream = val);
+                                    if (val != null) {
+                                      setState(() => _selectedStream = val);
+                                    }
                                   },
                                 ),
                                 const SizedBox(height: 10),
-
                                 Text(
-                                  isHi ? 'दैनिक सुविचार और GK विषय (शुरुआत में):' : 'Daily Quotes & GK Topics (On Startup):',
-                                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5, color: labelColor),
+                                  isHi
+                                      ? 'दैनिक सुविचार और GK विषय (शुरुआत में):'
+                                      : 'Daily Quotes & GK Topics (On Startup):',
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 11.5,
+                                      color: labelColor),
                                 ),
                                 const SizedBox(height: 6),
                                 Wrap(
                                   spacing: 6,
                                   runSpacing: 6,
-                                  children: DailyBriefingService.allTopics.map((topic) {
-                                    final sel = _selectedDailyTopics.contains(topic);
+                                  children: DailyBriefingService.allTopics
+                                      .map((topic) {
+                                    final sel =
+                                        _selectedDailyTopics.contains(topic);
                                     return FilterChip(
                                       label: Text(
                                         topic,
                                         style: TextStyle(
                                           fontSize: 10.5,
                                           fontWeight: FontWeight.w600,
-                                          color: sel ? Colors.white : labelColor,
+                                          color:
+                                              sel ? Colors.white : labelColor,
                                         ),
                                       ),
                                       selected: sel,
                                       selectedColor: _purple,
                                       backgroundColor: fieldFillColor,
                                       checkmarkColor: Colors.white,
-                                      side: BorderSide(color: sel ? _purple : fieldBorderColor),
+                                      side: BorderSide(
+                                          color:
+                                              sel ? _purple : fieldBorderColor),
                                       visualDensity: VisualDensity.compact,
                                       onSelected: (v) {
                                         setState(() {
                                           if (v) {
-                                            if (!_selectedDailyTopics.contains(topic)) _selectedDailyTopics.add(topic);
-                                          } else if (_selectedDailyTopics.length > 1) {
+                                            if (!_selectedDailyTopics
+                                                .contains(topic)) {
+                                              _selectedDailyTopics.add(topic);
+                                            }
+                                          } else if (_selectedDailyTopics
+                                                  .length >
+                                              1) {
                                             _selectedDailyTopics.remove(topic);
                                           }
                                         });
@@ -1269,12 +1539,12 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                                   }).toList(),
                                 ),
                                 const SizedBox(height: 14),
-
                                 Container(
                                   width: double.infinity,
                                   height: 44,
                                   decoration: BoxDecoration(
-                                    gradient: const LinearGradient(colors: [_purple, _brightPurple]),
+                                    gradient: const LinearGradient(
+                                        colors: [_purple, _brightPurple]),
                                     borderRadius: BorderRadius.circular(22),
                                   ),
                                   child: ElevatedButton(
@@ -1282,18 +1552,25 @@ class _RegistrationScreenState extends State<RegistrationScreen> with TickerProv
                                       backgroundColor: Colors.transparent,
                                       shadowColor: Colors.transparent,
                                       foregroundColor: Colors.white,
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+                                      shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(22)),
                                     ),
-                                    onPressed: _isSaving ? null : _submitRegistration,
+                                    onPressed:
+                                        _isSaving ? null : _submitRegistration,
                                     child: _isSaving
                                         ? const SizedBox(
                                             width: 20,
                                             height: 20,
-                                            child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.2),
+                                            child: CircularProgressIndicator(
+                                                color: Colors.white,
+                                                strokeWidth: 2.2),
                                           )
                                         : Text(
                                             l10n.regSubmit,
-                                            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
+                                            style: const TextStyle(
+                                                fontSize: 13.5,
+                                                fontWeight: FontWeight.bold),
                                           ),
                                   ),
                                 ),
@@ -1344,7 +1621,8 @@ class _MiniFeatureCard extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 7.5, fontWeight: FontWeight.w800, color: accent),
+              style: TextStyle(
+                  fontSize: 7.5, fontWeight: FontWeight.w800, color: accent),
             ),
           ),
         ],
@@ -1360,32 +1638,39 @@ class _SoftLavenderWavePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final topPaint = Paint()
-      ..color = (isDark ? const Color(0xFF5B3DF5) : const Color(0xFFDDD6FE)).withOpacity(0.35)
+      ..color = (isDark ? const Color(0xFF5B3DF5) : const Color(0xFFDDD6FE))
+          .withOpacity(0.35)
       ..style = PaintingStyle.fill;
 
     final topPath = Path()
       ..moveTo(0, 0)
       ..lineTo(size.width, 0)
       ..lineTo(size.width, size.height * 0.14)
-      ..quadraticBezierTo(size.width * 0.65, size.height * 0.20, size.width * 0.32, size.height * 0.13)
-      ..quadraticBezierTo(size.width * 0.12, size.height * 0.09, 0, size.height * 0.16)
+      ..quadraticBezierTo(size.width * 0.65, size.height * 0.20,
+          size.width * 0.32, size.height * 0.13)
+      ..quadraticBezierTo(
+          size.width * 0.12, size.height * 0.09, 0, size.height * 0.16)
       ..close();
     canvas.drawPath(topPath, topPaint);
 
     final bottomPaint = Paint()
-      ..color = (isDark ? const Color(0xFF5B3DF5) : const Color(0xFFE0DAFF)).withOpacity(0.45)
+      ..color = (isDark ? const Color(0xFF5B3DF5) : const Color(0xFFE0DAFF))
+          .withOpacity(0.45)
       ..style = PaintingStyle.fill;
 
     final bottomPath = Path()
       ..moveTo(0, size.height)
       ..lineTo(0, size.height * 0.90)
-      ..quadraticBezierTo(size.width * 0.30, size.height * 0.85, size.width * 0.62, size.height * 0.91)
-      ..quadraticBezierTo(size.width * 0.85, size.height * 0.95, size.width, size.height * 0.88)
+      ..quadraticBezierTo(size.width * 0.30, size.height * 0.85,
+          size.width * 0.62, size.height * 0.91)
+      ..quadraticBezierTo(
+          size.width * 0.85, size.height * 0.95, size.width, size.height * 0.88)
       ..lineTo(size.width, size.height)
       ..close();
     canvas.drawPath(bottomPath, bottomPaint);
   }
 
   @override
-  bool shouldRepaint(covariant _SoftLavenderWavePainter oldDelegate) => oldDelegate.isDark != isDark;
+  bool shouldRepaint(covariant _SoftLavenderWavePainter oldDelegate) =>
+      oldDelegate.isDark != isDark;
 }

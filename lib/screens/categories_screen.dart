@@ -8,13 +8,14 @@ import '../widgets/category_visual_picker.dart';
 import 'category_detail_screen.dart';
 
 class CategoriesScreen extends StatefulWidget {
-  const CategoriesScreen({Key? key}) : super(key: key);
+  const CategoriesScreen({super.key});
 
   @override
   State<CategoriesScreen> createState() => _CategoriesScreenState();
 }
 
-class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepAliveClientMixin {
+class _CategoriesScreenState extends State<CategoriesScreen>
+    with AutomaticKeepAliveClientMixin {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
 
@@ -37,7 +38,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
     );
   }
 
-  void _showEditCategoryDialog(BuildContext context, StudyProvider study, Category cat) {
+  void _showEditCategoryDialog(
+      BuildContext context, StudyProvider study, Category cat) {
     showCategoryEditorDialog(
       context: context,
       existing: cat,
@@ -47,16 +49,20 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
     );
   }
 
-  Future<void> _confirmDeleteCategory(BuildContext context, StudyProvider study, Category cat) async {
+  Future<void> _confirmDeleteCategory(
+      BuildContext context, StudyProvider study, Category cat) async {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete Category?'),
         content: Text('Delete "${cat.title}" and all its nested topics?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete'),
           ),
@@ -83,7 +89,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('All Categories', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text('All Categories',
+            style: TextStyle(fontWeight: FontWeight.bold)),
         actions: [
           if (settings.canManageFolders)
             IconButton(
@@ -115,8 +122,10 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
                               },
                             )
                           : null,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 12),
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14)),
                     ),
                   ),
                 ),
@@ -153,11 +162,17 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.folder_open, size: 64, color: Colors.grey[400]),
+                              Icon(Icons.folder_open,
+                                  size: 64, color: Colors.grey[400]),
                               const SizedBox(height: 12),
-                              const Text('No Categories Found', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                              const Text('No Categories Found',
+                                  style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold)),
                               const SizedBox(height: 6),
-                              const Text('Tap "+" above to add your first subject.', style: TextStyle(color: Colors.grey)),
+                              const Text(
+                                  'Tap "+" above to add your first subject.',
+                                  style: TextStyle(color: Colors.grey)),
                             ],
                           ),
                         )
@@ -165,7 +180,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
                           ? GridView.builder(
                               cacheExtent: 1500.0,
                               padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
-                              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
                                 crossAxisCount: 3,
                                 crossAxisSpacing: 10,
                                 mainAxisSpacing: 10,
@@ -175,14 +191,17 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
                               itemBuilder: (ctx, idx) {
                                 final cat = filteredCategories[idx];
                                 final stats = study.statsFor(cat.id);
-                                final isDark = Theme.of(context).brightness == Brightness.dark;
+                                final isDark = Theme.of(context).brightness ==
+                                    Brightness.dark;
                                 return InkWell(
-                                  borderRadius: BorderRadius.circular(AppDesign.tileRadius),
+                                  borderRadius: BorderRadius.circular(
+                                      AppDesign.tileRadius),
                                   onTap: () {
                                     Navigator.push(
                                       context,
                                       MaterialPageRoute(
-                                        builder: (_) => CategoryDetailScreen(category: cat),
+                                        builder: (_) =>
+                                            CategoryDetailScreen(category: cat),
                                       ),
                                     ).then((_) {
                                       study.loadCategoriesForSelectedExam();
@@ -190,16 +209,21 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
                                     });
                                   },
                                   onLongPress: settings.canEdit
-                                      ? () => _showEditCategoryDialog(context, study, cat)
+                                      ? () => _showEditCategoryDialog(
+                                          context, study, cat)
                                       : null,
                                   child: Container(
-                                    padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
-                                    decoration: AppDesign.cardDecoration(isDark, radius: AppDesign.tileRadius),
+                                    padding:
+                                        const EdgeInsets.fromLTRB(8, 10, 8, 8),
+                                    decoration: AppDesign.cardDecoration(isDark,
+                                        radius: AppDesign.tileRadius),
                                     child: Stack(
                                       children: [
                                         Column(
-                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                          crossAxisAlignment: CrossAxisAlignment.center,
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceBetween,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.center,
                                           children: [
                                             const SizedBox(height: 1),
                                             CategoryVisualBadge(
@@ -212,16 +236,24 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
                                               maxLines: 2,
                                               textAlign: TextAlign.center,
                                               overflow: TextOverflow.ellipsis,
-                                              style: AppDesign.cardTitle(isDark).copyWith(
+                                              style: AppDesign.cardTitle(isDark)
+                                                  .copyWith(
                                                 fontSize: 11.5,
                                                 height: 1.15,
                                               ),
                                             ),
                                             Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 3),
                                               decoration: BoxDecoration(
-                                                color: isDark ? Colors.white.withOpacity(0.08) : AppDesign.purpleBg,
-                                                borderRadius: BorderRadius.circular(14),
+                                                color: isDark
+                                                    ? Colors.white
+                                                        .withOpacity(0.08)
+                                                    : AppDesign.purpleBg,
+                                                borderRadius:
+                                                    BorderRadius.circular(14),
                                               ),
                                               child: Row(
                                                 mainAxisSize: MainAxisSize.min,
@@ -230,11 +262,15 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
                                                     child: Text(
                                                       '${stats.directSubcategoryCount} Topics',
                                                       maxLines: 1,
-                                                      overflow: TextOverflow.ellipsis,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
                                                       style: TextStyle(
                                                         fontSize: 9.5,
-                                                        fontWeight: FontWeight.w700,
-                                                        color: isDark ? Colors.white70 : AppDesign.primary,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color: isDark
+                                                            ? Colors.white70
+                                                            : AppDesign.primary,
                                                       ),
                                                     ),
                                                   ),
@@ -242,34 +278,46 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
                                                   Icon(
                                                     Icons.chevron_right_rounded,
                                                     size: 12,
-                                                    color: isDark ? Colors.white70 : AppDesign.primary,
+                                                    color: isDark
+                                                        ? Colors.white70
+                                                        : AppDesign.primary,
                                                   ),
                                                 ],
                                               ),
                                             ),
                                           ],
                                         ),
-                                        if (settings.canEdit || settings.canDelete)
+                                        if (settings.canEdit ||
+                                            settings.canDelete)
                                           Positioned(
                                             top: -6,
                                             right: -6,
                                             child: PopupMenuButton<String>(
-                                              icon: Icon(Icons.more_vert, size: 16, color: Colors.grey.shade500),
+                                              icon: Icon(Icons.more_vert,
+                                                  size: 16,
+                                                  color: Colors.grey.shade500),
                                               padding: EdgeInsets.zero,
                                               onSelected: (v) {
                                                 if (v == 'edit') {
-                                                  _showEditCategoryDialog(context, study, cat);
+                                                  _showEditCategoryDialog(
+                                                      context, study, cat);
                                                 } else if (v == 'delete') {
-                                                  _confirmDeleteCategory(context, study, cat);
+                                                  _confirmDeleteCategory(
+                                                      context, study, cat);
                                                 }
                                               },
                                               itemBuilder: (_) => [
                                                 if (settings.canEdit)
-                                                  const PopupMenuItem(value: 'edit', child: Text('Edit Category')),
+                                                  const PopupMenuItem(
+                                                      value: 'edit',
+                                                      child: Text(
+                                                          'Edit Category')),
                                                 if (settings.canDelete)
                                                   const PopupMenuItem(
                                                     value: 'delete',
-                                                    child: Text('Delete', style: TextStyle(color: Colors.red)),
+                                                    child: Text('Delete',
+                                                        style: TextStyle(
+                                                            color: Colors.red)),
                                                   ),
                                               ],
                                             ),
@@ -292,13 +340,19 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
                                   margin: const EdgeInsets.only(bottom: 10),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(16),
-                                    side: BorderSide(color: accent.withOpacity(0.15)),
+                                    side: BorderSide(
+                                        color: accent.withOpacity(0.15)),
                                   ),
                                   child: ListTile(
-                                    leading: CategoryVisualBadge(category: cat, size: 42, circular: true),
+                                    leading: CategoryVisualBadge(
+                                        category: cat,
+                                        size: 42,
+                                        circular: true),
                                     title: Text(
                                       cat.title,
-                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.0),
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 12.0),
                                     ),
                                     subtitle: Text(
                                       cat.description.isNotEmpty
@@ -313,22 +367,34 @@ class _CategoriesScreenState extends State<CategoriesScreen> with AutomaticKeepA
                                       children: [
                                         if (settings.canEdit)
                                           IconButton(
-                                            icon: const Icon(Icons.edit_outlined, size: 19, color: AppDesign.textSecondary),
-                                            onPressed: () => _showEditCategoryDialog(context, study, cat),
+                                            icon: const Icon(
+                                                Icons.edit_outlined,
+                                                size: 19,
+                                                color: AppDesign.textSecondary),
+                                            onPressed: () =>
+                                                _showEditCategoryDialog(
+                                                    context, study, cat),
                                           ),
                                         if (settings.canDelete)
                                           IconButton(
-                                            icon: const Icon(Icons.delete_outline, size: 20, color: Colors.redAccent),
-                                            onPressed: () => _confirmDeleteCategory(context, study, cat),
+                                            icon: const Icon(
+                                                Icons.delete_outline,
+                                                size: 20,
+                                                color: Colors.redAccent),
+                                            onPressed: () =>
+                                                _confirmDeleteCategory(
+                                                    context, study, cat),
                                           ),
-                                        const Icon(Icons.chevron_right, color: Colors.grey),
+                                        const Icon(Icons.chevron_right,
+                                            color: Colors.grey),
                                       ],
                                     ),
                                     onTap: () {
                                       Navigator.push(
                                         context,
                                         MaterialPageRoute(
-                                          builder: (_) => CategoryDetailScreen(category: cat),
+                                          builder: (_) => CategoryDetailScreen(
+                                              category: cat),
                                         ),
                                       ).then((_) {
                                         study.loadCategoriesForSelectedExam();

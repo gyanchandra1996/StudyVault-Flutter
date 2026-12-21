@@ -31,13 +31,24 @@ class UserProfile {
     this.gender = 'Male',
     this.profilePicturePath = '',
     this.isRegistered = false,
-    this.targetExams = const ['General Competitive Exams', 'DSSSB', 'Computer Science'],
-    this.focusSubjects = const ['Computer Science', 'Polity', 'History', 'Aptitude', 'Reasoning'],
+    this.targetExams = const [
+      'General Competitive Exams',
+      'DSSSB',
+      'Computer Science'
+    ],
+    this.focusSubjects = const [
+      'Computer Science',
+      'Polity',
+      'History',
+      'Aptitude',
+      'Reasoning'
+    ],
     this.strongAreas = 'Data Structures, Reasoning & General Awareness',
     this.weakAreas = 'Quantitative Aptitude, Deep Revision',
     this.dailyGoalHours = 6,
     this.preferredLanguage = 'Hinglish',
-    this.customBioNotes = 'Preparing consistently for target exams. Prefers concise explanations with real-world examples and bullet points.',
+    this.customBioNotes =
+        'Preparing consistently for target exams. Prefers concise explanations with real-world examples and bullet points.',
     int? lastUpdated,
   }) : lastUpdated = lastUpdated ?? DateTime.now().millisecondsSinceEpoch;
 
@@ -88,20 +99,27 @@ class UserProfile {
       pin: (map['pin'] as String?)?.trim() ?? '',
       isLockEnabled: isLock,
       isBiometricEnabled: isBio,
-      name: (map['name'] as String?)?.trim().isNotEmpty == true ? map['name'] as String : '',
+      name: (map['name'] as String?)?.trim().isNotEmpty == true
+          ? map['name'] as String
+          : '',
       email: (map['email'] as String?) ?? '',
       mobile: (map['mobile'] as String?) ?? '',
       gender: (map['gender'] as String?) ?? 'Male',
       profilePicturePath: (map['profilePicturePath'] as String?) ?? '',
       isRegistered: isReg,
-      targetExams: parseList(map['targetExams'], ['General Competitive Exams', 'Computer Science']),
-      focusSubjects: parseList(map['focusSubjects'], ['Computer Science', 'Polity', 'Aptitude']),
-      strongAreas: (map['strongAreas'] as String?) ?? 'Data Structures, Reasoning & General Awareness',
-      weakAreas: (map['weakAreas'] as String?) ?? 'Quantitative Aptitude, Deep Revision',
+      targetExams: parseList(map['targetExams'],
+          ['General Competitive Exams', 'Computer Science']),
+      focusSubjects: parseList(
+          map['focusSubjects'], ['Computer Science', 'Polity', 'Aptitude']),
+      strongAreas: (map['strongAreas'] as String?) ??
+          'Data Structures, Reasoning & General Awareness',
+      weakAreas: (map['weakAreas'] as String?) ??
+          'Quantitative Aptitude, Deep Revision',
       dailyGoalHours: (map['dailyGoalHours'] as int?) ?? 6,
       preferredLanguage: (map['preferredLanguage'] as String?) ?? 'Hinglish',
       customBioNotes: (map['customBioNotes'] as String?) ?? '',
-      lastUpdated: (map['lastUpdated'] as int?) ?? DateTime.now().millisecondsSinceEpoch,
+      lastUpdated:
+          (map['lastUpdated'] as int?) ?? DateTime.now().millisecondsSinceEpoch,
     );
   }
 

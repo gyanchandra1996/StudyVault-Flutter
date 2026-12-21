@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:study_vault_flutter/models/question.dart';
 import 'package:study_vault_flutter/models/quiz_result.dart';
 import 'package:study_vault_flutter/services/csv_question_service.dart';
 import 'package:study_vault_flutter/services/master_excel_service.dart';
@@ -15,7 +14,10 @@ void main() {
       expect(xlsxBytes.length, greaterThan(500));
 
       final parsed = MasterExcelService.parseXlsxBytes(xlsxBytes);
-      expect(parsed.detectedSheetNames, containsAll(['Handbook', 'Quiz', 'Flashcards', 'Categories', 'Notes']));
+      expect(
+          parsed.detectedSheetNames,
+          containsAll(
+              ['Handbook', 'Quiz', 'Flashcards', 'Categories', 'Notes']));
       expect(parsed.handbookItems.length, 3);
       expect(parsed.quizItems.length, 2);
       expect(parsed.flashcardItems.length, 2);
@@ -29,7 +31,8 @@ void main() {
     });
 
     test('classifies unified single-sheet CSV with Type column', () {
-      const csv = 'Type,Category,Subcategory,Title,Formula,Option B,Option C,Option D,Correct Option,Explanation\n'
+      const csv =
+          'Type,Category,Subcategory,Title,Formula,Option B,Option C,Option D,Correct Option,Explanation\n'
           'Handbook,Physics,,Ohm Law,V = I × R,,,,,\n'
           'Quiz,Math,Algebra,2 + 2 = ?,3,4,5,6,B,Simple addition\n'
           'Flashcard,Polity,,Art 14,Equality before law,,,,,\n'
@@ -47,16 +50,21 @@ void main() {
       expect(parsed.quizItems.first.correctOptionIndex, 1);
     });
 
-    test('does not misclassify Quiz sheet with Section column as unified Type sheet', () {
-      const csv = 'Question,Option A,Option B,Option C,Option D,Correct Option,Explanation,Section\n'
+    test(
+        'does not misclassify Quiz sheet with Section column as unified Type sheet',
+        () {
+      const csv =
+          'Question,Option A,Option B,Option C,Option D,Correct Option,Explanation,Section\n'
           'Capital of India?,Mumbai,New Delhi,Kolkata,Chennai,B,New Delhi is capital,Indian Polity';
       final parsed = MasterExcelService.parseCsvContent(csv);
       expect(parsed.quizItems.length, 1);
       expect(parsed.quizItems.first.category, 'Indian Polity');
     });
 
-    test('CsvQuestionService and QuizQuestion.copyWith preserve categoryId', () {
-      const csv = 'Question,Option A,Option B,Option C,Option D,Correct Option,Explanation,Category\n'
+    test('CsvQuestionService and QuizQuestion.copyWith preserve categoryId',
+        () {
+      const csv =
+          'Question,Option A,Option B,Option C,Option D,Correct Option,Explanation,Category\n'
           'What is 1+1?,1,2,3,4,B,Math,Mathematics';
       final res = CsvQuestionService.parseCsvQuestions(
         csv,
@@ -73,8 +81,11 @@ void main() {
       expect(edited.examId, 1);
     });
 
-    test('CsvQuestionService forceDefaultCategory overrides file category and tracks missingCategoryCount', () {
-      const csvWithCat = 'Question,Option A,Option B,Option C,Option D,Correct Option,Explanation,Category\n'
+    test(
+        'CsvQuestionService forceDefaultCategory overrides file category and tracks missingCategoryCount',
+        () {
+      const csvWithCat =
+          'Question,Option A,Option B,Option C,Option D,Correct Option,Explanation,Category\n'
           'Q1?,1,2,3,4,A,Exp,History';
       final forced = CsvQuestionService.parseCsvQuestions(
         csvWithCat,
@@ -88,7 +99,8 @@ void main() {
       expect(forced.questions.first.subject, 'Physics');
       expect(forced.missingCategoryCount, 0);
 
-      const csvNoCat = 'Question,Option A,Option B,Option C,Option D,Correct Option,Explanation\n'
+      const csvNoCat =
+          'Question,Option A,Option B,Option C,Option D,Correct Option,Explanation\n'
           'Q2?,1,2,3,4,B,Exp';
       final missing = CsvQuestionService.parseCsvQuestions(csvNoCat);
       expect(missing.validCount, 1);
@@ -119,8 +131,11 @@ void main() {
       expect(restored.marksPerQuestion, 2.0);
     });
 
-    test('CsvQuestionService extracts categoryPaths for multi-category Excel/CSV auto-detect', () {
-      const csv = 'Question,Option A,Option B,Option C,Option D,Correct Option,Explanation,Category,Subcategory\n'
+    test(
+        'CsvQuestionService extracts categoryPaths for multi-category Excel/CSV auto-detect',
+        () {
+      const csv =
+          'Question,Option A,Option B,Option C,Option D,Correct Option,Explanation,Category,Subcategory\n'
           'Q1?,A1,B1,C1,D1,A,Exp1,Science,Physics\n'
           'Q2?,A2,B2,C2,D2,C,Exp2,History,';
       final res = CsvQuestionService.parseCsvQuestions(csv);
@@ -133,13 +148,17 @@ void main() {
       expect(res.categoryPaths[1].subcategory, '');
     });
 
-    test('MasterExcelService.splitCategorySegments handles multi-level nested paths', () {
+    test(
+        'MasterExcelService.splitCategorySegments handles multi-level nested paths',
+        () {
       expect(
-        MasterExcelService.splitCategorySegments('Computer Science > Data Structures', 'Stack'),
+        MasterExcelService.splitCategorySegments(
+            'Computer Science > Data Structures', 'Stack'),
         ['Computer Science', 'Data Structures', 'Stack'],
       );
       expect(
-        MasterExcelService.splitCategorySegments('Computer Science', 'Data Structures › Queue'),
+        MasterExcelService.splitCategorySegments(
+            'Computer Science', 'Data Structures › Queue'),
         ['Computer Science', 'Data Structures', 'Queue'],
       );
       expect(
@@ -160,7 +179,9 @@ void main() {
       expect(clean.contains('**'), isFalse);
     });
 
-    testWidgets('renders FormattedAiText without crashing on tables, code, and lists', (tester) async {
+    testWidgets(
+        'renders FormattedAiText without crashing on tables, code, and lists',
+        (tester) async {
       const sample = '''
 ### Study Summary
 > **Tip:** Focus on basics.
@@ -197,7 +218,9 @@ final x = 10;
   });
 
   group('WeeklyLineChartPainter on Home', () {
-    testWidgets('paints 0m, normal, single-day, and large 1200m datasets cleanly', (tester) async {
+    testWidgets(
+        'paints 0m, normal, single-day, and large 1200m datasets cleanly',
+        (tester) async {
       final datasets = <List<Map<String, dynamic>>>[
         [
           {'day': 'Mon', 'minutes': 0, 'isToday': false},

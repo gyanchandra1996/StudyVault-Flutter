@@ -3,7 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 class NumberSequenceGame extends StatefulWidget {
-  const NumberSequenceGame({Key? key}) : super(key: key);
+  const NumberSequenceGame({super.key});
 
   @override
   State<NumberSequenceGame> createState() => _NumberSequenceGameState();
@@ -113,7 +113,9 @@ class _NumberSequenceGameState extends State<NumberSequenceGame> {
         }
         final nextN = startN + 5;
         answer = (nextN * nextN) + k;
-        rule = k == 0 ? 'Consecutive squares (n²)' : 'Consecutive squares plus $k (n² + $k)';
+        rule = k == 0
+            ? 'Consecutive squares (n²)'
+            : 'Consecutive squares plus $k (n² + $k)';
         break;
 
       case 3:
@@ -155,7 +157,8 @@ class _NumberSequenceGameState extends State<NumberSequenceGame> {
           }
           numbers.add(val);
         }
-        answer = (numbers.length % 2 == 1) ? numbers.last * 2 : numbers.last - 2;
+        answer =
+            (numbers.length % 2 == 1) ? numbers.last * 2 : numbers.last - 2;
         rule = 'Alternating operations (×2 and -2)';
         break;
     }
@@ -216,7 +219,8 @@ class _NumberSequenceGameState extends State<NumberSequenceGame> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Number Sequence Logic', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text('Number Sequence Logic',
+            style: TextStyle(fontWeight: FontWeight.bold)),
         backgroundColor: const Color(0xFF0D9488),
         foregroundColor: Colors.white,
       ),
@@ -227,18 +231,27 @@ class _NumberSequenceGameState extends State<NumberSequenceGame> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.psychology, size: 72, color: Color(0xFF0D9488)),
+                    const Icon(Icons.psychology,
+                        size: 72, color: Color(0xFF0D9488)),
                     const SizedBox(height: 16),
-                    const Text('Logic Sprint Finished!', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+                    const Text('Logic Sprint Finished!',
+                        style: TextStyle(
+                            fontSize: 24, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
-                    Text('Total Score: $_score Points', style: const TextStyle(fontSize: 20, color: Color(0xFF0D9488), fontWeight: FontWeight.bold)),
+                    Text('Total Score: $_score Points',
+                        style: const TextStyle(
+                            fontSize: 20,
+                            color: Color(0xFF0D9488),
+                            fontWeight: FontWeight.bold)),
                     const SizedBox(height: 24),
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF0D9488),
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 24, vertical: 12),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
                       ),
                       icon: const Icon(Icons.replay),
                       label: const Text('Play Again'),
@@ -257,38 +270,54 @@ class _NumberSequenceGameState extends State<NumberSequenceGame> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 8),
                         decoration: BoxDecoration(
                           color: const Color(0xFF0D9488).withOpacity(0.12),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.timer, color: Color(0xFF0D9488), size: 18),
+                            const Icon(Icons.timer,
+                                color: Color(0xFF0D9488), size: 18),
                             const SizedBox(width: 6),
-                            Text('$_timeLeft s', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF0D9488))),
+                            Text('$_timeLeft s',
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                    color: Color(0xFF0D9488))),
                           ],
                         ),
                       ),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 8),
                         decoration: BoxDecoration(
                           color: Colors.amber.withOpacity(0.15),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.star, color: Colors.amber, size: 18),
+                            const Icon(Icons.star,
+                                color: Colors.amber, size: 18),
                             const SizedBox(width: 6),
-                            Text('$_score pts', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                            Text('$_score pts',
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold, fontSize: 16)),
                           ],
                         ),
                       ),
                       if (_streak > 1)
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                          decoration: BoxDecoration(color: Colors.orange.withOpacity(0.2), borderRadius: BorderRadius.circular(12)),
-                          child: Text('🔥 x$_streak', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.deepOrange)),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                              color: Colors.orange.withOpacity(0.2),
+                              borderRadius: BorderRadius.circular(12)),
+                          child: Text('🔥 x$_streak',
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.deepOrange)),
                         ),
                     ],
                   ),
@@ -297,7 +326,10 @@ class _NumberSequenceGameState extends State<NumberSequenceGame> {
 
                   const Text(
                     'What number completes the pattern?',
-                    style: TextStyle(fontSize: 14, color: Colors.grey, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.grey,
+                        fontWeight: FontWeight.bold),
                   ),
 
                   const SizedBox(height: 20),
@@ -316,21 +348,31 @@ class _NumberSequenceGameState extends State<NumberSequenceGame> {
                           decoration: BoxDecoration(
                             gradient: isMissing
                                 ? const LinearGradient(
-                                    colors: [Color(0xFF0D9488), Color(0xFF047857)],
+                                    colors: [
+                                      Color(0xFF0D9488),
+                                      Color(0xFF047857)
+                                    ],
                                     begin: Alignment.topLeft,
                                     end: Alignment.bottomRight,
                                   )
                                 : null,
                             color: isMissing
                                 ? null
-                                : (isDark ? const Color(0xFF1E293B) : Colors.white),
+                                : (isDark
+                                    ? const Color(0xFF1E293B)
+                                    : Colors.white),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                              color: isMissing ? Colors.transparent : const Color(0xFF0D9488).withOpacity(0.3),
+                              color: isMissing
+                                  ? Colors.transparent
+                                  : const Color(0xFF0D9488).withOpacity(0.3),
                               width: 1.5,
                             ),
                             boxShadow: [
-                              BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 4, offset: const Offset(0, 2)),
+                              BoxShadow(
+                                  color: Colors.black.withOpacity(0.05),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 2)),
                             ],
                           ),
                           alignment: Alignment.center,
@@ -339,7 +381,11 @@ class _NumberSequenceGameState extends State<NumberSequenceGame> {
                             style: TextStyle(
                               fontSize: isMissing ? 26 : 20,
                               fontWeight: FontWeight.bold,
-                              color: isMissing ? Colors.white : (isDark ? Colors.white : const Color(0xFF0F172A)),
+                              color: isMissing
+                                  ? Colors.white
+                                  : (isDark
+                                      ? Colors.white
+                                      : const Color(0xFF0F172A)),
                             ),
                           ),
                         );
@@ -353,7 +399,8 @@ class _NumberSequenceGameState extends State<NumberSequenceGame> {
                     GridView.builder(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 2,
                         childAspectRatio: 2.3,
                         crossAxisSpacing: 12,
@@ -362,9 +409,12 @@ class _NumberSequenceGameState extends State<NumberSequenceGame> {
                       itemCount: _currentProblem!.options.length,
                       itemBuilder: (ctx, idx) {
                         final opt = _currentProblem!.options[idx];
-                        Color btnColor = isDark ? const Color(0xFF1E293B) : Colors.white;
-                        Color textColor = isDark ? Colors.white : Colors.black87;
-                        Color borderColor = const Color(0xFF0D9488).withOpacity(0.3);
+                        Color btnColor =
+                            isDark ? const Color(0xFF1E293B) : Colors.white;
+                        Color textColor =
+                            isDark ? Colors.white : Colors.black87;
+                        Color borderColor =
+                            const Color(0xFF0D9488).withOpacity(0.3);
 
                         if (_answered) {
                           if (opt == _currentProblem!.correctAnswer) {
@@ -386,15 +436,22 @@ class _NumberSequenceGameState extends State<NumberSequenceGame> {
                             decoration: BoxDecoration(
                               color: btnColor,
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: borderColor, width: 1.5),
+                              border:
+                                  Border.all(color: borderColor, width: 1.5),
                               boxShadow: [
-                                BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 4, offset: const Offset(0, 2)),
+                                BoxShadow(
+                                    color: Colors.black.withOpacity(0.04),
+                                    blurRadius: 4,
+                                    offset: const Offset(0, 2)),
                               ],
                             ),
                             alignment: Alignment.center,
                             child: Text(
                               opt.toString(),
-                              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: textColor),
+                              style: TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.bold,
+                                  color: textColor),
                             ),
                           ),
                         );
@@ -414,12 +471,16 @@ class _NumberSequenceGameState extends State<NumberSequenceGame> {
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.lightbulb, color: Colors.teal, size: 20),
+                          const Icon(Icons.lightbulb,
+                              color: Colors.teal, size: 20),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               'Pattern: ${_currentProblem!.rule}',
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.teal),
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                  color: Colors.teal),
                             ),
                           ),
                         ],

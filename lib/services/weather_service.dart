@@ -129,10 +129,15 @@ class WeatherSnapshot {
   }
 
   IconData get iconData {
-    if (weatherCode == 0) return isDay ? Icons.wb_sunny_rounded : Icons.nightlight_round;
-    if (weatherCode <= 3) return isDay ? Icons.wb_cloudy_rounded : Icons.nights_stay_rounded;
+    if (weatherCode == 0) {
+      return isDay ? Icons.wb_sunny_rounded : Icons.nightlight_round;
+    }
+    if (weatherCode <= 3) {
+      return isDay ? Icons.wb_cloudy_rounded : Icons.nights_stay_rounded;
+    }
     if (weatherCode == 45 || weatherCode == 48) return Icons.foggy;
-    if ((weatherCode >= 51 && weatherCode <= 67) || (weatherCode >= 80 && weatherCode <= 82)) {
+    if ((weatherCode >= 51 && weatherCode <= 67) ||
+        (weatherCode >= 80 && weatherCode <= 82)) {
       return Icons.water_drop_rounded;
     }
     if (weatherCode >= 71 && weatherCode <= 77) return Icons.ac_unit_rounded;
@@ -141,9 +146,12 @@ class WeatherSnapshot {
   }
 
   Color get iconColor {
-    if (weatherCode == 0) return isDay ? const Color(0xFFF59E0B) : const Color(0xFF6366F1);
+    if (weatherCode == 0) {
+      return isDay ? const Color(0xFFF59E0B) : const Color(0xFF6366F1);
+    }
     if (weatherCode <= 3) return const Color(0xFF0EA5E9);
-    if ((weatherCode >= 51 && weatherCode <= 67) || (weatherCode >= 80 && weatherCode <= 82)) {
+    if ((weatherCode >= 51 && weatherCode <= 67) ||
+        (weatherCode >= 80 && weatherCode <= 82)) {
       return const Color(0xFF2563EB);
     }
     if (weatherCode >= 95) return const Color(0xFF7C3AED);
@@ -167,7 +175,11 @@ class WeatherCityMatch {
   });
 
   String get displayLabel {
-    final parts = [name, if (admin1.isNotEmpty) admin1, if (country.isNotEmpty) country];
+    final parts = [
+      name,
+      if (admin1.isNotEmpty) admin1,
+      if (country.isNotEmpty) country
+    ];
     return parts.join(', ');
   }
 }
@@ -179,8 +191,10 @@ class WeatherService {
   static const String _cityKey = 'medhavi_weather_saved_city_v1';
   static const String _manualCityKey = 'medhavi_weather_manual_city_v1';
   static const String _waqiTokenKey = 'smartdesk_waqi_token_v1';
-  static const String _aqiProviderKey = 'smartdesk_aqi_provider_v1'; // 'auto' | 'waqi' | 'open_meteo_24h'
-  static const MethodChannel _locationChannel = MethodChannel('com.studyvault.app/location');
+  static const String _aqiProviderKey =
+      'smartdesk_aqi_provider_v1'; // 'auto' | 'waqi' | 'open_meteo_24h'
+  static const MethodChannel _locationChannel =
+      MethodChannel('com.studyvault.app/location');
 
   static Future<String> getWaqiToken() async {
     try {
@@ -241,7 +255,8 @@ class WeatherService {
     }
   }
 
-  static Future<WeatherSnapshot?> loadWeather({bool forceRefresh = false}) async {
+  static Future<WeatherSnapshot?> loadWeather(
+      {bool forceRefresh = false}) async {
     final cached = await getCachedWeather();
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -251,7 +266,8 @@ class WeatherService {
       if (isManual && savedCityRaw != null && savedCityRaw.isNotEmpty) {
         if (!forceRefresh && cached != null && cached.aqi != null) {
           final ageMinutes = DateTime.now()
-              .difference(DateTime.fromMillisecondsSinceEpoch(cached.fetchedAtMs))
+              .difference(
+                  DateTime.fromMillisecondsSinceEpoch(cached.fetchedAtMs))
               .inMinutes;
           if (ageMinutes < 20) {
             return cached;
@@ -277,11 +293,14 @@ class WeatherService {
       if (detected != null) {
         if (!forceRefresh && cached != null && cached.aqi != null) {
           final ageMinutes = DateTime.now()
-              .difference(DateTime.fromMillisecondsSinceEpoch(cached.fetchedAtMs))
+              .difference(
+                  DateTime.fromMillisecondsSinceEpoch(cached.fetchedAtMs))
               .inMinutes;
-          final sameCoords = (detected.latitude - cached.latitude).abs() < 0.015 &&
-              (detected.longitude - cached.longitude).abs() < 0.015;
-          final sameCity = detected.name.toLowerCase() == cached.city.toLowerCase();
+          final sameCoords =
+              (detected.latitude - cached.latitude).abs() < 0.015 &&
+                  (detected.longitude - cached.longitude).abs() < 0.015;
+          final sameCity =
+              detected.name.toLowerCase() == cached.city.toLowerCase();
           if (ageMinutes < 12 && sameCoords && sameCity) {
             return cached;
           }
@@ -333,13 +352,16 @@ class WeatherService {
     return loadWeather(forceRefresh: true);
   }
 
-  static Future<WeatherCityMatch?> _detectCurrentLocation({bool requestPermission = false}) async {
-    final deviceLoc = await _detectDeviceLocation(requestPermission: requestPermission);
+  static Future<WeatherCityMatch?> _detectCurrentLocation(
+      {bool requestPermission = false}) async {
+    final deviceLoc =
+        await _detectDeviceLocation(requestPermission: requestPermission);
     if (deviceLoc != null) return deviceLoc;
     return await _detectAreaByIp();
   }
 
-  static Future<WeatherCityMatch?> _detectDeviceLocation({bool requestPermission = false}) async {
+  static Future<WeatherCityMatch?> _detectDeviceLocation(
+      {bool requestPermission = false}) async {
     if (kIsWeb || !Platform.isAndroid) return null;
     try {
       final res = await _locationChannel.invokeMethod<dynamic>(
@@ -377,7 +399,8 @@ class WeatherService {
     }
   }
 
-  static Future<WeatherCityMatch?> _reverseGeocode(double lat, double lon) async {
+  static Future<WeatherCityMatch?> _reverseGeocode(
+      double lat, double lon) async {
     try {
       final uri = Uri.parse(
         'https://api.bigdatacloud.net/data/reverse-geocode-client'
@@ -406,11 +429,19 @@ class WeatherService {
       final uri = Uri.parse(
         'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=$lat&lon=$lon&zoom=10',
       );
-      final resp = await http.get(uri, headers: {'User-Agent': 'SmartDeskStudyApp/3.0'}).timeout(const Duration(seconds: 5));
+      final resp = await http.get(uri, headers: {
+        'User-Agent': 'SmartDeskStudyApp/3.0'
+      }).timeout(const Duration(seconds: 5));
       if (resp.statusCode == 200) {
         final json = jsonDecode(resp.body) as Map<String, dynamic>;
         final addr = json['address'] as Map<String, dynamic>?;
-        final city = ((addr?['city'] ?? addr?['town'] ?? addr?['village'] ?? addr?['state_district'] ?? addr?['state']) as String? ?? '').trim();
+        final city = ((addr?['city'] ??
+                    addr?['town'] ??
+                    addr?['village'] ??
+                    addr?['state_district'] ??
+                    addr?['state']) as String? ??
+                '')
+            .trim();
         if (city.isNotEmpty) {
           return WeatherCityMatch(
             name: city,
@@ -437,7 +468,10 @@ class WeatherService {
           final detectedCity = (ipJson['city'] as String?)?.trim();
           final dLat = (ipJson['latitude'] as num?)?.toDouble();
           final dLon = (ipJson['longitude'] as num?)?.toDouble();
-          if (detectedCity != null && detectedCity.isNotEmpty && dLat != null && dLon != null) {
+          if (detectedCity != null &&
+              detectedCity.isNotEmpty &&
+              dLat != null &&
+              dLon != null) {
             return WeatherCityMatch(
               name: detectedCity,
               admin1: (ipJson['region'] as String?) ?? '',
@@ -460,7 +494,10 @@ class WeatherService {
         final detectedCity = (json['city'] as String?)?.trim();
         final dLat = (json['latitude'] as num?)?.toDouble();
         final dLon = (json['longitude'] as num?)?.toDouble();
-        if (detectedCity != null && detectedCity.isNotEmpty && dLat != null && dLon != null) {
+        if (detectedCity != null &&
+            detectedCity.isNotEmpty &&
+            dLat != null &&
+            dLon != null) {
           return WeatherCityMatch(
             name: detectedCity,
             admin1: (json['region'] as String?) ?? '',
@@ -482,7 +519,10 @@ class WeatherService {
         final detectedCity = (json['city'] as String?)?.trim();
         final dLat = double.tryParse((json['latitude'] ?? '').toString());
         final dLon = double.tryParse((json['longitude'] ?? '').toString());
-        if (detectedCity != null && detectedCity.isNotEmpty && dLat != null && dLon != null) {
+        if (detectedCity != null &&
+            detectedCity.isNotEmpty &&
+            dLat != null &&
+            dLon != null) {
           return WeatherCityMatch(
             name: detectedCity,
             admin1: (json['region'] as String?) ?? '',
@@ -497,7 +537,8 @@ class WeatherService {
     return null;
   }
 
-  static int? _computeSubIndex(double val, List<(double, double, int, int)> breakpoints) {
+  static int? _computeSubIndex(
+      double val, List<(double, double, int, int)> breakpoints) {
     if (val < 0) return null;
     for (final (cLo, cHi, iLo, iHi) in breakpoints) {
       if (val >= cLo && val <= cHi) {
@@ -599,7 +640,14 @@ class WeatherService {
     return lat >= 6.0 && lat <= 37.5 && lon >= 68.0 && lon <= 97.5;
   }
 
-  static Future<({int aqi, double? pm25, double? pm10, String standard, String source})?> _fetchWaqiStationAqi({
+  static Future<
+      ({
+        int aqi,
+        double? pm25,
+        double? pm10,
+        String standard,
+        String source
+      })?> _fetchWaqiStationAqi({
     required String city,
     required double latitude,
     required double longitude,
@@ -614,14 +662,16 @@ class WeatherService {
 
     for (final url in urls) {
       try {
-        final resp = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 7));
+        final resp =
+            await http.get(Uri.parse(url)).timeout(const Duration(seconds: 7));
         if (resp.statusCode != 200) continue;
         final decoded = jsonDecode(resp.body) as Map<String, dynamic>;
         if (decoded['status'] != 'ok') continue;
         final data = decoded['data'] as Map<String, dynamic>?;
         if (data == null) continue;
         final rawAqi = data['aqi'];
-        final int? stationAqi = rawAqi is num ? rawAqi.round() : int.tryParse('$rawAqi');
+        final int? stationAqi =
+            rawAqi is num ? rawAqi.round() : int.tryParse('$rawAqi');
         if (stationAqi == null || stationAqi < 0) continue;
 
         final iaqi = data['iaqi'] as Map<String, dynamic>?;
@@ -635,15 +685,20 @@ class WeatherService {
           pm25: pm25,
           pm10: pm10,
           standard: 'WAQI Station',
-          source: shortStation.isNotEmpty ? 'WAQI • $shortStation' : 'WAQI Ground Station',
+          source: shortStation.isNotEmpty
+              ? 'WAQI • $shortStation'
+              : 'WAQI Ground Station',
         );
       } catch (_) {}
     }
     return null;
   }
 
-  static double? _averageRecentHourly(List<dynamic>? times, List<dynamic>? values, DateTime now) {
-    if (times == null || values == null || times.isEmpty || values.isEmpty) return null;
+  static double? _averageRecentHourly(
+      List<dynamic>? times, List<dynamic>? values, DateTime now) {
+    if (times == null || values == null || times.isEmpty || values.isEmpty) {
+      return null;
+    }
     final len = times.length < values.length ? times.length : values.length;
     final cutoff = now.subtract(const Duration(hours: 24));
     double sum = 0;
@@ -652,7 +707,8 @@ class WeatherService {
       final t = DateTime.tryParse('${times[i]}');
       final v = (values[i] as num?)?.toDouble();
       if (t == null || v == null) continue;
-      if (!t.isAfter(now.add(const Duration(minutes: 30))) && !t.isBefore(cutoff)) {
+      if (!t.isAfter(now.add(const Duration(minutes: 30))) &&
+          !t.isBefore(cutoff)) {
         sum += v;
         count++;
       }
@@ -694,14 +750,22 @@ class WeatherService {
           .timeout(const Duration(seconds: 8))
           .then<http.Response?>((r) => r)
           .catchError((_) => null);
-      final waqiFuture = (providerPref != 'open_meteo_24h' && waqiToken.isNotEmpty)
-          ? _fetchWaqiStationAqi(
-              city: city,
-              latitude: latitude,
-              longitude: longitude,
-              token: waqiToken,
-            )
-          : Future<({int aqi, double? pm25, double? pm10, String standard, String source})?>.value(null);
+      final waqiFuture =
+          (providerPref != 'open_meteo_24h' && waqiToken.isNotEmpty)
+              ? _fetchWaqiStationAqi(
+                  city: city,
+                  latitude: latitude,
+                  longitude: longitude,
+                  token: waqiToken,
+                )
+              : Future<
+                  ({
+                    int aqi,
+                    double? pm25,
+                    double? pm10,
+                    String standard,
+                    String source
+                  })?>.value(null);
 
       final weatherResp = await weatherFuture;
       if (weatherResp == null || weatherResp.statusCode != 200) {
@@ -744,13 +808,24 @@ class WeatherService {
 
           if (aqi == null) {
             final times = aqiHourly?['time'] as List<dynamic>?;
-            final avg24Pm25 = _averageRecentHourly(times, aqiHourly?['pm2_5'] as List<dynamic>?, nowLocal) ?? curPm25;
-            final avg24Pm10 = _averageRecentHourly(times, aqiHourly?['pm10'] as List<dynamic>?, nowLocal) ?? curPm10;
-            final avg24No2 = _averageRecentHourly(times, aqiHourly?['nitrogen_dioxide'] as List<dynamic>?, nowLocal) ??
+            final avg24Pm25 = _averageRecentHourly(
+                    times, aqiHourly?['pm2_5'] as List<dynamic>?, nowLocal) ??
+                curPm25;
+            final avg24Pm10 = _averageRecentHourly(
+                    times, aqiHourly?['pm10'] as List<dynamic>?, nowLocal) ??
+                curPm10;
+            final avg24No2 = _averageRecentHourly(
+                    times,
+                    aqiHourly?['nitrogen_dioxide'] as List<dynamic>?,
+                    nowLocal) ??
                 (aqiCurrent?['nitrogen_dioxide'] as num?)?.toDouble();
-            final avg24So2 = _averageRecentHourly(times, aqiHourly?['sulphur_dioxide'] as List<dynamic>?, nowLocal) ??
+            final avg24So2 = _averageRecentHourly(
+                    times,
+                    aqiHourly?['sulphur_dioxide'] as List<dynamic>?,
+                    nowLocal) ??
                 (aqiCurrent?['sulphur_dioxide'] as num?)?.toDouble();
-            final avg24O3 = _averageRecentHourly(times, aqiHourly?['ozone'] as List<dynamic>?, nowLocal) ??
+            final avg24O3 = _averageRecentHourly(
+                    times, aqiHourly?['ozone'] as List<dynamic>?, nowLocal) ??
                 (aqiCurrent?['ozone'] as num?)?.toDouble();
 
             if (isIndia) {

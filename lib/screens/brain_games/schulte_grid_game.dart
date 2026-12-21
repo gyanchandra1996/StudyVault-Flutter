@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../theme/app_design.dart';
 
 class SchulteGridGame extends StatefulWidget {
-  const SchulteGridGame({Key? key}) : super(key: key);
+  const SchulteGridGame({super.key});
 
   @override
   State<SchulteGridGame> createState() => _SchulteGridGameState();
@@ -102,7 +102,8 @@ class _SchulteGridGameState extends State<SchulteGridGame> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Schulte Grid Focus', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text('Schulte Grid Focus',
+            style: TextStyle(fontWeight: FontWeight.bold)),
       ),
       body: SafeArea(
         child: Padding(
@@ -111,7 +112,8 @@ class _SchulteGridGameState extends State<SchulteGridGame> {
             children: [
               // Top Bar with Timer & Target
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(
                   color: AppDesign.primary.withOpacity(0.08),
                   borderRadius: BorderRadius.circular(16),
@@ -123,20 +125,30 @@ class _SchulteGridGameState extends State<SchulteGridGame> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Next Number:', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                        const Text('Next Number:',
+                            style: TextStyle(fontSize: 11, color: Colors.grey)),
                         Text(
-                          _isPlaying ? 'Tap: $_currentTarget' : (_isFinished ? 'Completed!' : 'Ready'),
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppDesign.primary),
+                          _isPlaying
+                              ? 'Tap: $_currentTarget'
+                              : (_isFinished ? 'Completed!' : 'Ready'),
+                          style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: AppDesign.primary),
                         ),
                       ],
                     ),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        const Text('Timer:', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                        const Text('Timer:',
+                            style: TextStyle(fontSize: 11, color: Colors.grey)),
                         Text(
                           _formatTime(_stopwatch.elapsedMilliseconds),
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, fontFamily: 'monospace'),
+                          style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              fontFamily: 'monospace'),
                         ),
                       ],
                     ),
@@ -150,7 +162,10 @@ class _SchulteGridGameState extends State<SchulteGridGame> {
                   alignment: Alignment.centerRight,
                   child: Text(
                     '🏆 Record: ${_formatTime(_bestTimeMs)}',
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.amber),
+                    style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.amber),
                   ),
                 ),
               const SizedBox(height: 12),
@@ -162,7 +177,8 @@ class _SchulteGridGameState extends State<SchulteGridGame> {
                     aspectRatio: 1.0,
                     child: GridView.builder(
                       physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 5,
                         crossAxisSpacing: 8,
                         mainAxisSpacing: 8,
@@ -218,12 +234,14 @@ class _SchulteGridGameState extends State<SchulteGridGame> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppDesign.primary,
                       foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
                     ),
                     icon: Icon(_isFinished ? Icons.replay : Icons.play_arrow),
                     label: Text(
                       _isFinished ? 'Play Again' : 'Start Schulte Focus Test',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold, fontSize: 15),
                     ),
                     onPressed: _start,
                   ),

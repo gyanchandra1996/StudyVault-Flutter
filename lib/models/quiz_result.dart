@@ -32,7 +32,8 @@ class QuizResult {
     if (categoryName != null && categoryName!.trim().isNotEmpty) {
       return categoryName!.trim();
     }
-    if (parsedQuestions.isNotEmpty && parsedQuestions.first.subject.trim().isNotEmpty) {
+    if (parsedQuestions.isNotEmpty &&
+        parsedQuestions.first.subject.trim().isNotEmpty) {
       return parsedQuestions.first.subject.trim();
     }
     return 'General';
@@ -42,7 +43,9 @@ class QuizResult {
     if (questionsJson == null || questionsJson!.isEmpty) return [];
     try {
       final List<dynamic> list = jsonDecode(questionsJson!);
-      return list.map((item) => QuizQuestion.fromMap(item as Map<String, dynamic>)).toList();
+      return list
+          .map((item) => QuizQuestion.fromMap(item as Map<String, dynamic>))
+          .toList();
     } catch (_) {
       return [];
     }
@@ -157,7 +160,8 @@ class CategoryQuizItem {
       }
     }
     return CategoryQuizItem(
-      id: (map['id'] as String?) ?? DateTime.now().microsecondsSinceEpoch.toString(),
+      id: (map['id'] as String?) ??
+          DateTime.now().microsecondsSinceEpoch.toString(),
       title: (map['title'] as String?) ?? 'Category Quiz',
       categoryId: (map['category_id'] as int?) ?? 0,
       categoryName: (map['category_name'] as String?) ?? '',

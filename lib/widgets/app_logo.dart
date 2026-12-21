@@ -6,11 +6,11 @@ class AppLogo extends StatelessWidget {
   final Color? textColor;
 
   const AppLogo({
-    Key? key,
+    super.key,
     this.size = 36,
     this.showText = false,
     this.textColor,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -35,20 +35,24 @@ class AppLogo extends StatelessWidget {
           height: size,
           fit: BoxFit.cover,
           errorBuilder: (_, __, ___) => Container(
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF2563EB), Color(0xFF5B3DF5), Color(0xFF7C3AED)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [
+                  Color(0xFF2563EB),
+                  Color(0xFF5B3DF5),
+                  Color(0xFF7C3AED)
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(size * 0.22),
             ),
-            borderRadius: BorderRadius.circular(size * 0.22),
+            child: Icon(
+              Icons.menu_book_rounded,
+              color: Colors.white,
+              size: size * 0.56,
+            ),
           ),
-          child: Icon(
-            Icons.menu_book_rounded,
-            color: Colors.white,
-            size: size * 0.56,
-          ),
-        ),
         ),
       ),
     );
@@ -79,7 +83,8 @@ class AppLogo extends StatelessWidget {
                 ),
                 const SizedBox(width: 4),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                   decoration: BoxDecoration(
                     color: const Color(0xFF5B3DF5).withOpacity(0.15),
                     borderRadius: BorderRadius.circular(4),

@@ -73,7 +73,8 @@ class _GkGamePlayScreenState extends State<GkGamePlayScreen> {
       _totalElapsed = 0;
       _attempts.clear();
       _remainingSeconds = _difficulty.defaultSeconds;
-      _sessionId = 'gk_${widget.category?.name ?? "mixed"}_${DateTime.now().microsecondsSinceEpoch}';
+      _sessionId =
+          'gk_${widget.category?.name ?? "mixed"}_${DateTime.now().microsecondsSinceEpoch}';
     });
 
     final loaded = await GkQuestionBank.getQuestions(
@@ -156,23 +157,30 @@ class _GkGamePlayScreenState extends State<GkGamePlayScreen> {
         : getGkCategoryMeta(widget.category!).title(_isHindi);
 
     return Scaffold(
-      backgroundColor: isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
+      backgroundColor:
+          isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
       appBar: AppBar(
-        title: Text(catTitle, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+        title: Text(catTitle,
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
         backgroundColor: AppDesign.primary,
         foregroundColor: Colors.white,
         actions: [
           TextButton.icon(
             onPressed: () => setState(() => _isHindi = !_isHindi),
-            icon: const Icon(Icons.translate_rounded, color: Colors.white, size: 17),
+            icon: const Icon(Icons.translate_rounded,
+                color: Colors.white, size: 17),
             label: Text(
               _isHindi ? 'हिं / EN' : 'EN / हिं',
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12),
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12),
             ),
           ),
           if (!_loading && !_completed && _questions.isNotEmpty)
             IconButton(
-              icon: Icon(_isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded),
+              icon: Icon(
+                  _isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded),
               onPressed: () => setState(() => _isPaused = !_isPaused),
             ),
         ],
@@ -182,7 +190,9 @@ class _GkGamePlayScreenState extends State<GkGamePlayScreen> {
           : _questions.isEmpty
               ? Center(
                   child: Text(
-                    _isHindi ? 'कोई प्रश्न उपलब्ध नहीं है।' : 'No GK questions found.',
+                    _isHindi
+                        ? 'कोई प्रश्न उपलब्ध नहीं है।'
+                        : 'No GK questions found.',
                     style: const TextStyle(color: Colors.grey),
                   ),
                 )
@@ -208,7 +218,8 @@ class _GkGamePlayScreenState extends State<GkGamePlayScreen> {
               Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
                       color: AppDesign.purpleBg,
                       borderRadius: BorderRadius.circular(20),
@@ -224,7 +235,8 @@ class _GkGamePlayScreenState extends State<GkGamePlayScreen> {
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
                       color: _difficulty.color.withOpacity(0.14),
                       borderRadius: BorderRadius.circular(20),
@@ -240,9 +252,12 @@ class _GkGamePlayScreenState extends State<GkGamePlayScreen> {
                   ),
                   const Spacer(),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
-                      color: _remainingSeconds <= 7 ? AppDesign.roseBg : AppDesign.blueBg,
+                      color: _remainingSeconds <= 7
+                          ? AppDesign.roseBg
+                          : AppDesign.blueBg,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Row(
@@ -250,7 +265,9 @@ class _GkGamePlayScreenState extends State<GkGamePlayScreen> {
                         Icon(
                           Icons.timer_rounded,
                           size: 15,
-                          color: _remainingSeconds <= 7 ? AppDesign.roseAccent : AppDesign.blueAccent,
+                          color: _remainingSeconds <= 7
+                              ? AppDesign.roseAccent
+                              : AppDesign.blueAccent,
                         ),
                         const SizedBox(width: 4),
                         Text(
@@ -258,7 +275,9 @@ class _GkGamePlayScreenState extends State<GkGamePlayScreen> {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
-                            color: _remainingSeconds <= 7 ? AppDesign.roseAccent : AppDesign.blueAccent,
+                            color: _remainingSeconds <= 7
+                                ? AppDesign.roseAccent
+                                : AppDesign.blueAccent,
                           ),
                         ),
                       ],
@@ -294,7 +313,8 @@ class _GkGamePlayScreenState extends State<GkGamePlayScreen> {
                         if (q.isImported) ...[
                           const SizedBox(width: 8),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 1),
                             decoration: BoxDecoration(
                               color: AppDesign.greenBg,
                               borderRadius: BorderRadius.circular(6),
@@ -314,7 +334,8 @@ class _GkGamePlayScreenState extends State<GkGamePlayScreen> {
                     const SizedBox(height: 8),
                     Text(
                       prompt,
-                      style: AppDesign.cardTitle(isDark).copyWith(fontSize: 15.5, height: 1.4),
+                      style: AppDesign.cardTitle(isDark)
+                          .copyWith(fontSize: 15.5, height: 1.4),
                     ),
                   ],
                 ),
@@ -328,10 +349,14 @@ class _GkGamePlayScreenState extends State<GkGamePlayScreen> {
                 if (_answered) {
                   if (isCorrect) {
                     border = AppDesign.greenAccent;
-                    bg = isDark ? AppDesign.greenAccent.withOpacity(0.18) : AppDesign.greenBg;
+                    bg = isDark
+                        ? AppDesign.greenAccent.withOpacity(0.18)
+                        : AppDesign.greenBg;
                   } else if (isSelected) {
                     border = AppDesign.roseAccent;
-                    bg = isDark ? AppDesign.roseAccent.withOpacity(0.18) : AppDesign.roseBg;
+                    bg = isDark
+                        ? AppDesign.roseAccent.withOpacity(0.18)
+                        : AppDesign.roseBg;
                   }
                 }
                 return Padding(
@@ -340,7 +365,8 @@ class _GkGamePlayScreenState extends State<GkGamePlayScreen> {
                     borderRadius: BorderRadius.circular(14),
                     onTap: _answered ? null : () => _selectOption(i),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 13),
                       decoration: BoxDecoration(
                         color: bg,
                         borderRadius: BorderRadius.circular(14),
@@ -373,14 +399,18 @@ class _GkGamePlayScreenState extends State<GkGamePlayScreen> {
                               style: TextStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w600,
-                                color: isDark ? Colors.white : AppDesign.textPrimaryLight,
+                                color: isDark
+                                    ? Colors.white
+                                    : AppDesign.textPrimaryLight,
                               ),
                             ),
                           ),
                           if (_answered && isCorrect)
-                            const Icon(Icons.check_circle_rounded, color: AppDesign.greenAccent, size: 20),
+                            const Icon(Icons.check_circle_rounded,
+                                color: AppDesign.greenAccent, size: 20),
                           if (_answered && isSelected && !isCorrect)
-                            const Icon(Icons.cancel_rounded, color: AppDesign.roseAccent, size: 20),
+                            const Icon(Icons.cancel_rounded,
+                                color: AppDesign.roseAccent, size: 20),
                         ],
                       ),
                     ),
@@ -394,7 +424,8 @@ class _GkGamePlayScreenState extends State<GkGamePlayScreen> {
                   decoration: BoxDecoration(
                     color: isDark ? const Color(0xFF1E293B) : AppDesign.blueBg,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppDesign.blueAccent.withOpacity(0.25)),
+                    border: Border.all(
+                        color: AppDesign.blueAccent.withOpacity(0.25)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -417,7 +448,9 @@ class _GkGamePlayScreenState extends State<GkGamePlayScreen> {
                         style: TextStyle(
                           fontSize: 12.5,
                           height: 1.4,
-                          color: isDark ? Colors.white70 : AppDesign.textPrimaryLight,
+                          color: isDark
+                              ? Colors.white70
+                              : AppDesign.textPrimaryLight,
                         ),
                       ),
                     ],
@@ -429,13 +462,18 @@ class _GkGamePlayScreenState extends State<GkGamePlayScreen> {
                     backgroundColor: AppDesign.primary,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 13),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14)),
                   ),
-                  icon: Icon(_index + 1 < _questions.length ? Icons.arrow_forward_rounded : Icons.flag_rounded),
+                  icon: Icon(_index + 1 < _questions.length
+                      ? Icons.arrow_forward_rounded
+                      : Icons.flag_rounded),
                   label: Text(
                     _index + 1 < _questions.length
                         ? (_isHindi ? 'अगला प्रश्न' : 'Next Question')
-                        : (_isHindi ? 'परिणाम व समीक्षा देखें' : 'Finish & Review Answers'),
+                        : (_isHindi
+                            ? 'परिणाम व समीक्षा देखें'
+                            : 'Finish & Review Answers'),
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                   onPressed: _nextQuestion,
@@ -475,11 +513,14 @@ class _GkGamePlayScreenState extends State<GkGamePlayScreen> {
             children: [
               CircleAvatar(
                 radius: 30,
-                backgroundColor: acc >= 60 ? AppDesign.greenBg : AppDesign.orangeBg,
+                backgroundColor:
+                    acc >= 60 ? AppDesign.greenBg : AppDesign.orangeBg,
                 child: Icon(
                   Icons.emoji_events_rounded,
                   size: 32,
-                  color: acc >= 60 ? AppDesign.greenAccent : AppDesign.orangeAccent,
+                  color: acc >= 60
+                      ? AppDesign.greenAccent
+                      : AppDesign.orangeAccent,
                 ),
               ),
               const SizedBox(height: 10),
@@ -492,11 +533,17 @@ class _GkGamePlayScreenState extends State<GkGamePlayScreen> {
               const SizedBox(height: 14),
               Row(
                 children: [
-                  _sumStat(_isHindi ? 'स्कोर' : 'Score', '$_correctCount/$total', AppDesign.purpleBg, AppDesign.primary),
+                  _sumStat(
+                      _isHindi ? 'स्कोर' : 'Score',
+                      '$_correctCount/$total',
+                      AppDesign.purpleBg,
+                      AppDesign.primary),
                   const SizedBox(width: 8),
-                  _sumStat(_isHindi ? 'सटीकता' : 'Accuracy', '$acc%', AppDesign.greenBg, AppDesign.greenAccent),
+                  _sumStat(_isHindi ? 'सटीकता' : 'Accuracy', '$acc%',
+                      AppDesign.greenBg, AppDesign.greenAccent),
                   const SizedBox(width: 8),
-                  _sumStat('XP', '+$_earnedXp', AppDesign.orangeBg, AppDesign.orangeAccent),
+                  _sumStat('XP', '+$_earnedXp', AppDesign.orangeBg,
+                      AppDesign.orangeAccent),
                 ],
               ),
               const SizedBox(height: 14),
@@ -512,7 +559,9 @@ class _GkGamePlayScreenState extends State<GkGamePlayScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(backgroundColor: AppDesign.primary, foregroundColor: Colors.white),
+                      style: ElevatedButton.styleFrom(
+                          backgroundColor: AppDesign.primary,
+                          foregroundColor: Colors.white),
                       icon: const Icon(Icons.done_all_rounded),
                       label: Text(_isHindi ? 'पूर्ण' : 'Done'),
                       onPressed: () => Navigator.pop(context),
@@ -525,7 +574,9 @@ class _GkGamePlayScreenState extends State<GkGamePlayScreen> {
         ),
         const SizedBox(height: 16),
         Text(
-          _isHindi ? 'उत्तर समीक्षा (Answer Review)' : 'Answer Review & Explanations',
+          _isHindi
+              ? 'उत्तर समीक्षा (Answer Review)'
+              : 'Answer Review & Explanations',
           style: AppDesign.sectionTitle(isDark),
         ),
         const SizedBox(height: 8),
@@ -544,14 +595,16 @@ class _GkGamePlayScreenState extends State<GkGamePlayScreen> {
                   children: [
                     Icon(
                       isOk ? Icons.check_circle_rounded : Icons.cancel_rounded,
-                      color: isOk ? AppDesign.greenAccent : AppDesign.roseAccent,
+                      color:
+                          isOk ? AppDesign.greenAccent : AppDesign.roseAccent,
                       size: 18,
                     ),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         '${i + 1}. ${a.question.localizedQuestion(_isHindi)}',
-                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w700, fontSize: 13),
                       ),
                     ),
                   ],
@@ -559,12 +612,16 @@ class _GkGamePlayScreenState extends State<GkGamePlayScreen> {
                 const SizedBox(height: 6),
                 Text(
                   '${_isHindi ? "सही उत्तर:" : "Correct:"} ${opts[a.question.correctIndex]}',
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppDesign.greenAccent),
+                  style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppDesign.greenAccent),
                 ),
                 if (!isOk && a.selectedIndex != null)
                   Text(
                     '${_isHindi ? "आपका उत्तर:" : "Your pick:"} ${opts[a.selectedIndex!]}',
-                    style: const TextStyle(fontSize: 12, color: AppDesign.roseAccent),
+                    style: const TextStyle(
+                        fontSize: 12, color: AppDesign.roseAccent),
                   ),
                 if (a.question.localizedExplanation(_isHindi).isNotEmpty) ...[
                   const SizedBox(height: 4),
@@ -585,10 +642,13 @@ class _GkGamePlayScreenState extends State<GkGamePlayScreen> {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
+        decoration:
+            BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
         child: Column(
           children: [
-            Text(val, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: fg)),
+            Text(val,
+                style: TextStyle(
+                    fontSize: 16, fontWeight: FontWeight.w800, color: fg)),
             Text(label, style: TextStyle(fontSize: 10.5, color: fg)),
           ],
         ),

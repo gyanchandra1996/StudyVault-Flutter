@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/category.dart';
 import '../models/question.dart';
@@ -22,16 +22,17 @@ class QuizHubScreen extends StatefulWidget {
   final bool embeddedInEduSpace;
 
   const QuizHubScreen({
-    Key? key,
+    super.key,
     this.onOpenDrawer,
     this.embeddedInEduSpace = false,
-  }) : super(key: key);
+  });
 
   @override
   State<QuizHubScreen> createState() => _QuizHubScreenState();
 }
 
-class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProviderStateMixin {
+class _QuizHubScreenState extends State<QuizHubScreen>
+    with SingleTickerProviderStateMixin {
   final QuizRepo _quizRepo = QuizRepo();
   final CategoryRepo _categoryRepo = CategoryRepo();
   late TabController _tabController;
@@ -80,48 +81,49 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
         setState(() => _isLoading = true);
       }
 
-    final study = Provider.of<StudyProvider>(context, listen: false);
-    final examId = study.selectedExam?.id;
-    _lastLoadedExamId = examId;
-    _lastDataVersion = study.dataVersion;
+      final study = Provider.of<StudyProvider>(context, listen: false);
+      final examId = study.selectedExam?.id;
+      _lastLoadedExamId = examId;
+      _lastDataVersion = study.dataVersion;
 
-    final cats = await _categoryRepo.getCategoriesFlatByExam(examId);
-    final Map<int, Set<int>> descMap = {};
-    for (final c in cats) {
-      if (c.id != null) {
-        descMap[c.id!] = _computeDescendantIds(c.id!, cats);
+      final cats = await _categoryRepo.getCategoriesFlatByExam(examId);
+      final Map<int, Set<int>> descMap = {};
+      for (final c in cats) {
+        if (c.id != null) {
+          descMap[c.id!] = _computeDescendantIds(c.id!, cats);
+        }
       }
-    }
 
-    final catIdSet = cats.map((c) => c.id).whereType<int>().toSet();
-    final allRawQuestions = await _quizRepo.getAllQuestions();
-    final questions = examId == null
-        ? allRawQuestions
-        : allRawQuestions
-            .where((q) =>
-                q.examId == null ||
-                q.examId == examId ||
-                (q.categoryId != null && catIdSet.contains(q.categoryId)))
-            .toList();
-    final results = await _quizRepo.getAllResults();
-    final mistakes = await _quizRepo.getMistakeQuestions();
-    final savedItems = await _quizRepo.getAllCategoryQuizItems();
+      final catIdSet = cats.map((c) => c.id).whereType<int>().toSet();
+      final allRawQuestions = await _quizRepo.getAllQuestions();
+      final questions = examId == null
+          ? allRawQuestions
+          : allRawQuestions
+              .where((q) =>
+                  q.examId == null ||
+                  q.examId == examId ||
+                  (q.categoryId != null && catIdSet.contains(q.categoryId)))
+              .toList();
+      final results = await _quizRepo.getAllResults();
+      final mistakes = await _quizRepo.getMistakeQuestions();
+      final savedItems = await _quizRepo.getAllCategoryQuizItems();
 
-    if (!mounted) return;
-    setState(() {
-      _categories = cats;
-      _descendantsByCatId = descMap;
-      if (_selectedCategory != null) {
-        final match = cats.where((c) => c.id == _selectedCategory!.id).toList();
-        _selectedCategory = match.isNotEmpty ? match.first : null;
-      }
-      _allQuestions = questions;
-      _pastResults = results;
-      _mistakeQuestions = mistakes;
-      _savedQuizItems = savedItems;
-      _isLoading = false;
-      _hasLoadedOnce = true;
-    });
+      if (!mounted) return;
+      setState(() {
+        _categories = cats;
+        _descendantsByCatId = descMap;
+        if (_selectedCategory != null) {
+          final match =
+              cats.where((c) => c.id == _selectedCategory!.id).toList();
+          _selectedCategory = match.isNotEmpty ? match.first : null;
+        }
+        _allQuestions = questions;
+        _pastResults = results;
+        _mistakeQuestions = mistakes;
+        _savedQuizItems = savedItems;
+        _isLoading = false;
+        _hasLoadedOnce = true;
+      });
     } finally {
       _isFetching = false;
     }
@@ -133,7 +135,9 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
     while (frontier.isNotEmpty) {
       final next = <int>[];
       for (final c in allCats) {
-        if (c.id != null && c.parentId != null && frontier.contains(c.parentId)) {
+        if (c.id != null &&
+            c.parentId != null &&
+            frontier.contains(c.parentId)) {
           if (result.add(c.id!)) {
             next.add(c.id!);
           }
@@ -166,19 +170,23 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
   }
 
   List<QuizQuestion> get _filteredQuestions => _allQuestions
-      .where((q) => _matchesSelectedCategory(categoryId: q.categoryId, subjectOrName: q.subject))
+      .where((q) => _matchesSelectedCategory(
+          categoryId: q.categoryId, subjectOrName: q.subject))
       .toList();
 
   List<QuizResult> get _filteredResults => _pastResults
-      .where((r) => _matchesSelectedCategory(categoryId: r.categoryId, subjectOrName: r.displayCategory))
+      .where((r) => _matchesSelectedCategory(
+          categoryId: r.categoryId, subjectOrName: r.displayCategory))
       .toList();
 
   List<QuizQuestion> get _filteredMistakes => _mistakeQuestions
-      .where((q) => _matchesSelectedCategory(categoryId: q.categoryId, subjectOrName: q.subject))
+      .where((q) => _matchesSelectedCategory(
+          categoryId: q.categoryId, subjectOrName: q.subject))
       .toList();
 
   List<CategoryQuizItem> get _filteredSavedItems => _savedQuizItems
-      .where((item) => _matchesSelectedCategory(categoryId: item.categoryId, subjectOrName: item.categoryName))
+      .where((item) => _matchesSelectedCategory(
+          categoryId: item.categoryId, subjectOrName: item.categoryName))
       .toList();
 
   List<QuizQuestion> _questionsForCategory(Category cat) {
@@ -194,7 +202,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
     final allowed = _descendantsByCatId[item.categoryId] ?? {item.categoryId};
     final catQuestions = _allQuestions.where((q) {
       if (q.categoryId != null) return allowed.contains(q.categoryId);
-      return q.subject.trim().toLowerCase() == item.categoryName.trim().toLowerCase();
+      return q.subject.trim().toLowerCase() ==
+          item.categoryName.trim().toLowerCase();
     }).toList();
 
     if (item.questionIds.isNotEmpty) {
@@ -208,7 +217,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
       ];
       if (assigned.isNotEmpty) return assigned;
     }
-    final count = item.questionCount.clamp(1, catQuestions.isEmpty ? 1 : catQuestions.length);
+    final count = item.questionCount
+        .clamp(1, catQuestions.isEmpty ? 1 : catQuestions.length);
     return catQuestions.take(count).toList();
   }
 
@@ -234,10 +244,12 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
 
   List<QuizQuestion> get _uncategorizedQuestions {
     final catIds = _categories.map((c) => c.id).whereType<int>().toSet();
-    final catTitles = _categories.map((c) => c.title.trim().toLowerCase()).toSet();
+    final catTitles =
+        _categories.map((c) => c.title.trim().toLowerCase()).toSet();
     return _allQuestions.where((q) {
       if (q.categoryId != null && catIds.contains(q.categoryId)) return false;
-      if (q.categoryId == null && catTitles.contains(q.subject.trim().toLowerCase())) {
+      if (q.categoryId == null &&
+          catTitles.contains(q.subject.trim().toLowerCase())) {
         return false;
       }
       return true;
@@ -250,27 +262,34 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
       builder: (_) => const MasterExcelImportModal(),
     );
     if (!mounted) return;
-    await Provider.of<StudyProvider>(context, listen: false).loadInitialData(force: true);
+    await Provider.of<StudyProvider>(context, listen: false)
+        .loadInitialData(force: true);
     await _loadQuizData();
   }
 
   Future<void> _runMasterExport() async {
     try {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Exporting Master Excel workbook...'), duration: Duration(seconds: 2)),
+        const SnackBar(
+            content: Text('Exporting Master Excel workbook...'),
+            duration: Duration(seconds: 2)),
       );
       final file = await MasterExcelService.exportCurrentMasterWorkbook();
       if (!mounted) return;
-      await ShareService.shareFile(file.path, title: 'SmartDesk_Master_Data_Export.xlsx');
+      await ShareService.shareFile(file.path,
+          title: 'SmartDesk_Master_Data_Export.xlsx');
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Master Export failed: $e'), backgroundColor: Colors.red),
+        SnackBar(
+            content: Text('Master Export failed: $e'),
+            backgroundColor: Colors.red),
       );
     }
   }
 
-  Future<void> _showCategoryEditorDialog({Category? existing, Category? parent}) async {
+  Future<void> _showCategoryEditorDialog(
+      {Category? existing, Category? parent}) async {
     final isEdit = existing != null;
     final titleCtrl = TextEditingController(text: existing?.title ?? '');
     final descCtrl = TextEditingController(text: existing?.description ?? '');
@@ -281,11 +300,14 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
           title: Text(
             isEdit
                 ? 'Edit Category'
-                : (parent != null ? 'New Subcategory in "${parent.title}"' : 'New Category'),
+                : (parent != null
+                    ? 'New Subcategory in "${parent.title}"'
+                    : 'New Category'),
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
           ),
           content: Column(
@@ -332,7 +354,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
               onPressed: () async {
                 final title = titleCtrl.text.trim();
                 if (title.isEmpty) {
-                  setDialogState(() => validationError = 'Please enter a category name.');
+                  setDialogState(
+                      () => validationError = 'Please enter a category name.');
                   return;
                 }
                 final targetParentId = isEdit ? existing.parentId : parent?.id;
@@ -341,7 +364,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                     c.id != existing?.id &&
                     c.title.trim().toLowerCase() == title.toLowerCase());
                 if (duplicateExists) {
-                  setDialogState(() => validationError = 'A category named "$title" already exists here.');
+                  setDialogState(() => validationError =
+                      'A category named "$title" already exists here.');
                   return;
                 }
                 final desc = descCtrl.text.trim();
@@ -383,7 +407,9 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
           'Delete "${cat.title}" and its subcategories? Questions will remain safely in the Question Bank.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel')),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete', style: TextStyle(color: Colors.red)),
@@ -400,7 +426,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
       _selectedCategory = parentMatches.isNotEmpty ? parentMatches.first : null;
     }
     if (!mounted) return;
-    await Provider.of<StudyProvider>(context, listen: false).loadCategoriesForSelectedExam();
+    await Provider.of<StudyProvider>(context, listen: false)
+        .loadCategoriesForSelectedExam();
     await _loadQuizData();
   }
 
@@ -414,22 +441,27 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
     final questionsPool = customQuestions ?? _filteredQuestions;
 
     if (questionsPool.isEmpty) {
-      final catLabel = selectedCat != null ? '"${selectedCat.title}"' : 'the question bank';
+      final catLabel =
+          selectedCat != null ? '"${selectedCat.title}"' : 'the question bank';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('No questions available in $catLabel yet. Import Excel/CSV or add questions first!'),
+          content: Text(
+              'No questions available in $catLabel yet. Import Excel/CSV or add questions first!'),
         ),
       );
       return;
     }
 
-    final resolvedCategoryName = titlePrefix ?? selectedCat?.title ?? 'General Practice';
+    final resolvedCategoryName =
+        titlePrefix ?? selectedCat?.title ?? 'General Practice';
     final resolvedCategoryId = selectedCat?.id;
     final defaultTitle = titlePrefix != null
         ? '$titlePrefix ${defaultUntimed ? "Quiz" : "Assessment"}'
         : selectedCat != null
             ? '${selectedCat.title} ${defaultUntimed ? "Quiz" : "Assessment"}'
-            : (study.selectedExam != null ? '${study.selectedExam!.title} Mock' : 'Practice Quiz');
+            : (study.selectedExam != null
+                ? '${study.selectedExam!.title} Mock'
+                : 'Practice Quiz');
 
     final titleController = TextEditingController(text: defaultTitle);
     final maxCount = questionsPool.length;
@@ -448,7 +480,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
             ..sort();
 
           return AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             title: Row(
               children: [
                 Container(
@@ -457,13 +490,15 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                     color: const Color(0xFF2563EB).withOpacity(0.12),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(Icons.quiz_rounded, color: Color(0xFF5B3DF5)),
+                  child:
+                      const Icon(Icons.quiz_rounded, color: Color(0xFF5B3DF5)),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     defaultUntimed ? 'Start Category Quiz' : 'Start Assessment',
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
+                    style: const TextStyle(
+                        fontWeight: FontWeight.bold, fontSize: 17),
                   ),
                 ),
               ],
@@ -477,7 +512,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                     Padding(
                       padding: const EdgeInsets.only(bottom: 10),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
                         decoration: BoxDecoration(
                           color: const Color(0xFF5B3DF5).withOpacity(0.08),
                           borderRadius: BorderRadius.circular(8),
@@ -485,7 +521,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.folder_outlined, size: 15, color: Color(0xFF5B3DF5)),
+                            const Icon(Icons.folder_outlined,
+                                size: 15, color: Color(0xFF5B3DF5)),
                             const SizedBox(width: 6),
                             Flexible(
                               child: Text(
@@ -510,7 +547,9 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                     ),
                   ),
                   const SizedBox(height: 14),
-                  const Text('Number of Questions:', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12)),
+                  const Text('Number of Questions:',
+                      style:
+                          TextStyle(fontWeight: FontWeight.w600, fontSize: 12)),
                   const SizedBox(height: 6),
                   Wrap(
                     spacing: 8,
@@ -520,7 +559,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                         label: Text('$c Qs'),
                         selected: isSel,
                         selectedColor: const Color(0xFF5B3DF5),
-                        labelStyle: TextStyle(color: isSel ? Colors.white : Colors.black87),
+                        labelStyle: TextStyle(
+                            color: isSel ? Colors.white : Colors.black87),
                         onSelected: (val) {
                           if (val) setDialogState(() => questionCount = c);
                         },
@@ -531,10 +571,15 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Timer Mode:', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12)),
+                      const Text('Timer Mode:',
+                          style: TextStyle(
+                              fontWeight: FontWeight.w600, fontSize: 12)),
                       TextButton(
-                        onPressed: () => setDialogState(() => isUntimed = !isUntimed),
-                        child: Text(isUntimed ? 'Untimed Quiz' : '$durationMinutes Minutes (Timed)'),
+                        onPressed: () =>
+                            setDialogState(() => isUntimed = !isUntimed),
+                        child: Text(isUntimed
+                            ? 'Untimed Quiz'
+                            : '$durationMinutes Minutes (Timed)'),
                       ),
                     ],
                   ),
@@ -548,7 +593,9 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                           label: Text('${m}m'),
                           selected: isSel,
                           selectedColor: const Color(0xFF5B3DF5),
-                          labelStyle: TextStyle(color: isSel ? Colors.white : Colors.black87, fontSize: 12),
+                          labelStyle: TextStyle(
+                              color: isSel ? Colors.white : Colors.black87,
+                              fontSize: 12),
                           onSelected: (val) {
                             if (val) setDialogState(() => durationMinutes = m);
                           },
@@ -560,18 +607,22 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+              TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Cancel')),
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF5B3DF5),
                   foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10)),
                 ),
                 icon: const Icon(Icons.play_arrow, size: 18),
                 label: Text(defaultUntimed ? 'Start Quiz' : 'Start Assessment'),
                 onPressed: () {
                   Navigator.pop(ctx);
-                  final randomized = List<QuizQuestion>.from(questionsPool)..shuffle();
+                  final randomized = List<QuizQuestion>.from(questionsPool)
+                    ..shuffle();
                   final selected = randomized.take(questionCount).toList();
 
                   Navigator.push(
@@ -584,7 +635,10 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                         questions: selected,
                         durationMinutes: isUntimed ? null : durationMinutes,
                         categoryName: resolvedCategoryName,
-                        categoryId: resolvedCategoryId ?? (selected.isNotEmpty ? selected.first.categoryId : null),
+                        categoryId: resolvedCategoryId ??
+                            (selected.isNotEmpty
+                                ? selected.first.categoryId
+                                : null),
                       ),
                     ),
                   ).then((_) {
@@ -682,9 +736,12 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                 value: 'new_cat',
                 child: Row(
                   children: [
-                    const Icon(Icons.create_new_folder_outlined, size: 18, color: AppDesign.primary),
+                    const Icon(Icons.create_new_folder_outlined,
+                        size: 18, color: AppDesign.primary),
                     const SizedBox(width: 8),
-                    Text(_selectedCategory == null ? 'New Category' : 'New Subcategory'),
+                    Text(_selectedCategory == null
+                        ? 'New Category'
+                        : 'New Subcategory'),
                   ],
                 ),
               ),
@@ -693,7 +750,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                 value: 'master_import',
                 child: Row(
                   children: [
-                    Icon(Icons.upload_file_rounded, size: 18, color: AppDesign.greenAccent),
+                    Icon(Icons.upload_file_rounded,
+                        size: 18, color: AppDesign.greenAccent),
                     SizedBox(width: 8),
                     Text('Master Excel / CSV Import'),
                   ],
@@ -704,7 +762,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                 value: 'master_export',
                 child: Row(
                   children: [
-                    Icon(Icons.download_for_offline_outlined, size: 18, color: AppDesign.blueAccent),
+                    Icon(Icons.download_for_offline_outlined,
+                        size: 18, color: AppDesign.blueAccent),
                     SizedBox(width: 8),
                     Text('Master Excel Export'),
                   ],
@@ -720,12 +779,19 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
         'Quizzes & Tests (${_selectedCategory == null ? _categories.where((c) => _questionCountForCategory(c) > 0).length : _filteredSavedItems.length + (filteredQuestions.isNotEmpty ? 2 : 0)})',
       ),
       if (!widget.embeddedInEduSpace)
-        (Icons.error_outline_rounded, 'Mistake Bank (${filteredMistakes.length})'),
-      (Icons.library_books_rounded, 'Question Bank (${filteredQuestions.length})'),
+        (
+          Icons.error_outline_rounded,
+          'Mistake Bank (${filteredMistakes.length})'
+        ),
+      (
+        Icons.library_books_rounded,
+        'Question Bank (${filteredQuestions.length})'
+      ),
     ];
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF5F3FF),
+      backgroundColor:
+          isDark ? const Color(0xFF0F172A) : const Color(0xFFF5F3FF),
       appBar: widget.embeddedInEduSpace
           ? null
           : AppBar(
@@ -737,7 +803,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                       onPressed: widget.onOpenDrawer,
                     )
                   : null,
-              title: const Text('Assessments & Quizzes', style: TextStyle(fontWeight: FontWeight.bold)),
+              title: const Text('Assessments & Quizzes',
+                  style: TextStyle(fontWeight: FontWeight.bold)),
               elevation: 0,
               actions: actionWidgets,
             ),
@@ -749,7 +816,9 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                 Container(
                   padding: const EdgeInsets.fromLTRB(14, 6, 10, 8),
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF1E293B) : Colors.white.withOpacity(0.85),
+                    color: isDark
+                        ? const Color(0xFF1E293B)
+                        : Colors.white.withOpacity(0.85),
                     border: Border(
                       bottom: BorderSide(
                         color: isDark ? Colors.white10 : AppDesign.borderLight,
@@ -765,7 +834,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                             return SingleChildScrollView(
                               scrollDirection: Axis.horizontal,
                               child: Row(
-                                children: List.generate(quizTabItems.length, (i) {
+                                children:
+                                    List.generate(quizTabItems.length, (i) {
                                   final item = quizTabItems[i];
                                   final isSel = _tabController.index == i;
                                   return Padding(
@@ -774,22 +844,32 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                                       onTap: () => _tabController.animateTo(i),
                                       borderRadius: BorderRadius.circular(18),
                                       child: AnimatedContainer(
-                                        duration: const Duration(milliseconds: 180),
-                                        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                                        duration:
+                                            const Duration(milliseconds: 180),
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 11, vertical: 7),
                                         decoration: BoxDecoration(
                                           gradient: isSel
                                               ? const LinearGradient(
-                                                  colors: [Color(0xFF5B3DF5), Color(0xFF7C3AED)],
+                                                  colors: [
+                                                    Color(0xFF5B3DF5),
+                                                    Color(0xFF7C3AED)
+                                                  ],
                                                 )
                                               : null,
                                           color: isSel
                                               ? null
-                                              : (isDark ? AppDesign.scaffoldDark : const Color(0xFFF3F1FF)),
-                                          borderRadius: BorderRadius.circular(18),
+                                              : (isDark
+                                                  ? AppDesign.scaffoldDark
+                                                  : const Color(0xFFF3F1FF)),
+                                          borderRadius:
+                                              BorderRadius.circular(18),
                                           border: isSel
                                               ? null
                                               : Border.all(
-                                                  color: isDark ? Colors.white10 : AppDesign.borderLight,
+                                                  color: isDark
+                                                      ? Colors.white10
+                                                      : AppDesign.borderLight,
                                                 ),
                                         ),
                                         child: Row(
@@ -798,7 +878,11 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                                             Icon(
                                               item.$1,
                                               size: 14,
-                                              color: isSel ? Colors.white : (isDark ? Colors.white70 : primaryBlue),
+                                              color: isSel
+                                                  ? Colors.white
+                                                  : (isDark
+                                                      ? Colors.white70
+                                                      : primaryBlue),
                                             ),
                                             const SizedBox(width: 5),
                                             Text(
@@ -806,7 +890,12 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                                               style: TextStyle(
                                                 fontSize: 11.5,
                                                 fontWeight: FontWeight.w700,
-                                                color: isSel ? Colors.white : (isDark ? Colors.white70 : const Color(0xFF334155)),
+                                                color: isSel
+                                                    ? Colors.white
+                                                    : (isDark
+                                                        ? Colors.white70
+                                                        : const Color(
+                                                            0xFF334155)),
                                               ),
                                             ),
                                           ],
@@ -856,7 +945,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                               color: Colors.white.withOpacity(0.16),
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: const Icon(Icons.emoji_events_rounded, color: Colors.amberAccent, size: 20),
+                            child: const Icon(Icons.emoji_events_rounded,
+                                color: Colors.amberAccent, size: 20),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
@@ -898,12 +988,18 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                                 foregroundColor: primaryBlue,
                                 elevation: 0,
                                 visualDensity: VisualDensity.compact,
-                                padding: const EdgeInsets.symmetric(vertical: 9),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 9),
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12)),
                               ),
                               icon: const Icon(Icons.quiz_outlined, size: 16),
-                              label: const Text('Start Quiz', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
-                              onPressed: () => _showStartPracticeQuiz(defaultUntimed: true),
+                              label: const Text('Start Quiz',
+                                  style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800)),
+                              onPressed: () =>
+                                  _showStartPracticeQuiz(defaultUntimed: true),
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -914,15 +1010,23 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                                 foregroundColor: Colors.white,
                                 elevation: 0,
                                 visualDensity: VisualDensity.compact,
-                                padding: const EdgeInsets.symmetric(vertical: 9),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 9),
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12)),
                               ),
                               icon: const Icon(Icons.timer_outlined, size: 16),
-                              label: const Text('Timed Test', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
-                              onPressed: () => _showStartPracticeQuiz(defaultUntimed: false),
+                              label: const Text('Timed Test',
+                                  style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800)),
+                              onPressed: () =>
+                                  _showStartPracticeQuiz(defaultUntimed: false),
                             ),
                           ),
-                          if (settings.isAiEnabled && settings.isAiQuizEnabled && settings.canEdit) ...[
+                          if (settings.isAiEnabled &&
+                              settings.isAiQuizEnabled &&
+                              settings.canEdit) ...[
                             const SizedBox(width: 8),
                             InkWell(
                               onTap: () {
@@ -938,18 +1042,25 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                               },
                               borderRadius: BorderRadius.circular(12),
                               child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 11, vertical: 8),
                                 decoration: BoxDecoration(
                                   color: Colors.white.withOpacity(0.18),
                                   borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: Colors.white.withOpacity(0.28)),
+                                  border: Border.all(
+                                      color: Colors.white.withOpacity(0.28)),
                                 ),
                                 child: const Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(Icons.auto_awesome, size: 16, color: Colors.amberAccent),
+                                    Icon(Icons.auto_awesome,
+                                        size: 16, color: Colors.amberAccent),
                                     SizedBox(width: 4),
-                                    Text('AI', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
+                                    Text('AI',
+                                        style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w800)),
                                   ],
                                 ),
                               ),
@@ -975,8 +1086,12 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                             label: Text('All (${_allQuestions.length})'),
                             selected: _selectedCategory == null,
                             selectedColor: primaryBlue,
-                            backgroundColor: isDark ? AppDesign.cardDark : Colors.white,
-                            side: BorderSide(color: isDark ? Colors.white10 : AppDesign.borderLight),
+                            backgroundColor:
+                                isDark ? AppDesign.cardDark : Colors.white,
+                            side: BorderSide(
+                                color: isDark
+                                    ? Colors.white10
+                                    : AppDesign.borderLight),
                             labelStyle: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w600,
@@ -984,7 +1099,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                                   ? Colors.white
                                   : (isDark ? Colors.white70 : Colors.black87),
                             ),
-                            onSelected: (_) => setState(() => _selectedCategory = null),
+                            onSelected: (_) =>
+                                setState(() => _selectedCategory = null),
                           ),
                         ),
                         ..._categories.map((cat) {
@@ -997,16 +1113,23 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                               label: Text('$labelPrefix${cat.title} ($qCount)'),
                               selected: isSel,
                               selectedColor: primaryBlue,
-                              backgroundColor: isDark ? AppDesign.cardDark : Colors.white,
-                              side: BorderSide(color: isDark ? Colors.white10 : AppDesign.borderLight),
+                              backgroundColor:
+                                  isDark ? AppDesign.cardDark : Colors.white,
+                              side: BorderSide(
+                                  color: isDark
+                                      ? Colors.white10
+                                      : AppDesign.borderLight),
                               labelStyle: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w600,
                                 color: isSel
                                     ? Colors.white
-                                    : (isDark ? Colors.white70 : Colors.black87),
+                                    : (isDark
+                                        ? Colors.white70
+                                        : Colors.black87),
                               ),
-                              onSelected: (_) => setState(() => _selectedCategory = cat),
+                              onSelected: (_) =>
+                                  setState(() => _selectedCategory = cat),
                             ),
                           );
                         }),
@@ -1025,10 +1148,14 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                       child: Row(
                         children: [
                           InkWell(
-                            onTap: () => setState(() => _selectedCategory = null),
+                            onTap: () =>
+                                setState(() => _selectedCategory = null),
                             child: const Text(
                               'All Categories',
-                              style: TextStyle(fontSize: 11.5, color: primaryBlue, fontWeight: FontWeight.w600),
+                              style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: primaryBlue,
+                                  fontWeight: FontWeight.w600),
                             ),
                           ),
                           ..._breadcrumbFor(_selectedCategory!).map((crumb) {
@@ -1038,17 +1165,25 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                               children: [
                                 const Padding(
                                   padding: EdgeInsets.symmetric(horizontal: 4),
-                                  child: Icon(Icons.chevron_right, size: 14, color: Colors.grey),
+                                  child: Icon(Icons.chevron_right,
+                                      size: 14, color: Colors.grey),
                                 ),
                                 InkWell(
-                                  onTap: isCurrent ? null : () => setState(() => _selectedCategory = crumb),
+                                  onTap: isCurrent
+                                      ? null
+                                      : () => setState(
+                                          () => _selectedCategory = crumb),
                                   child: Text(
                                     crumb.title,
                                     style: TextStyle(
                                       fontSize: 11.5,
-                                      fontWeight: isCurrent ? FontWeight.bold : FontWeight.w600,
+                                      fontWeight: isCurrent
+                                          ? FontWeight.bold
+                                          : FontWeight.w600,
                                       color: isCurrent
-                                          ? (isDark ? Colors.white : Colors.black87)
+                                          ? (isDark
+                                              ? Colors.white
+                                              : Colors.black87)
                                           : primaryBlue,
                                     ),
                                   ),
@@ -1066,7 +1201,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                     controller: _tabController,
                     children: [
                       // TAB 1: Category Quizzes & Assessments
-                      _buildQuizzesAndAssessmentsTab(settings, filteredResults, filteredQuestions),
+                      _buildQuizzesAndAssessmentsTab(
+                          settings, filteredResults, filteredQuestions),
 
                       // TAB 2: Mistake Bank (when standalone)
                       if (!widget.embeddedInEduSpace)
@@ -1083,7 +1219,9 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
         backgroundColor: primaryBlue,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.play_arrow_rounded),
-        label: Text(_selectedCategory != null ? 'Start ${_selectedCategory!.title}' : 'Start Assessment'),
+        label: Text(_selectedCategory != null
+            ? 'Start ${_selectedCategory!.title}'
+            : 'Start Assessment'),
         onPressed: () => _showStartPracticeQuiz(),
       ),
     );
@@ -1101,7 +1239,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
   }) {
     if (questions.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('No questions available in "$categoryName" yet.')),
+        SnackBar(
+            content: Text('No questions available in "$categoryName" yet.')),
       );
       return;
     }
@@ -1160,7 +1299,9 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                   CircleAvatar(
                     backgroundColor: accent.withOpacity(0.12),
                     child: Icon(
-                      isAssessment ? Icons.assignment_outlined : Icons.quiz_outlined,
+                      isAssessment
+                          ? Icons.assignment_outlined
+                          : Icons.quiz_outlined,
                       color: accent,
                     ),
                   ),
@@ -1171,19 +1312,24 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                       children: [
                         Text(
                           title,
-                          style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold),
+                          style: const TextStyle(
+                              fontSize: 16.5, fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           'Category: $categoryName',
-                          style: TextStyle(fontSize: 12, color: accent, fontWeight: FontWeight.w600),
+                          style: TextStyle(
+                              fontSize: 12,
+                              color: accent,
+                              fontWeight: FontWeight.w600),
                         ),
                       ],
                     ),
                   ),
                   if (savedItemId != null && settings.canDelete)
                     IconButton(
-                      icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                      icon: const Icon(Icons.delete_outline,
+                          color: Colors.redAccent),
                       tooltip: 'Delete ${isAssessment ? "Assessment" : "Quiz"}',
                       onPressed: () async {
                         await _quizRepo.deleteCategoryQuizItem(savedItemId);
@@ -1204,7 +1350,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                 children: [
                   Chip(
                     avatar: Icon(Icons.help_outline, size: 15, color: accent),
-                    label: Text('${questions.length} Questions', style: const TextStyle(fontSize: 12)),
+                    label: Text('${questions.length} Questions',
+                        style: const TextStyle(fontSize: 12)),
                     visualDensity: VisualDensity.compact,
                   ),
                   Chip(
@@ -1214,7 +1361,9 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                       color: accent,
                     ),
                     label: Text(
-                      durationMinutes != null ? '$durationMinutes min Timed' : 'Untimed Mode',
+                      durationMinutes != null
+                          ? '$durationMinutes min Timed'
+                          : 'Untimed Mode',
                       style: const TextStyle(fontSize: 12),
                     ),
                     visualDensity: VisualDensity.compact,
@@ -1232,7 +1381,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
               const SizedBox(height: 12),
               Text(
                 'Assigned Questions (${questions.length}):',
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                style:
+                    const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
               ),
               const SizedBox(height: 8),
               Flexible(
@@ -1247,7 +1397,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                         child: Text(
                           'No questions found in "$categoryName". Import Excel/CSV or add questions first.',
                           textAlign: TextAlign.center,
-                          style: const TextStyle(color: Colors.grey, fontSize: 12.5),
+                          style: const TextStyle(
+                              color: Colors.grey, fontSize: 12.5),
                         ),
                       )
                     : ListView.separated(
@@ -1264,7 +1415,10 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                                 backgroundColor: accent.withOpacity(0.12),
                                 child: Text(
                                   '${idx + 1}',
-                                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: accent),
+                                  style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                      color: accent),
                                 ),
                               ),
                               const SizedBox(width: 8),
@@ -1276,11 +1430,14 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                                       q.questionText,
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),
+                                      style: const TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w500),
                                     ),
                                     Text(
                                       q.subject,
-                                      style: const TextStyle(fontSize: 10.5, color: Colors.grey),
+                                      style: const TextStyle(
+                                          fontSize: 10.5, color: Colors.grey),
                                     ),
                                   ],
                                 ),
@@ -1302,8 +1459,10 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                     style: ElevatedButton.styleFrom(
                       backgroundColor: accent,
                       foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 18, vertical: 11),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10)),
                     ),
                     icon: const Icon(Icons.play_arrow_rounded, size: 20),
                     label: Text(
@@ -1369,8 +1528,10 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
           }
 
           return Dialog(
-            insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            insetPadding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             child: Container(
               constraints: const BoxConstraints(maxWidth: 520, maxHeight: 680),
               padding: const EdgeInsets.all(18),
@@ -1380,12 +1541,14 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.playlist_add_check_rounded, color: Color(0xFF5B3DF5)),
+                      const Icon(Icons.playlist_add_check_rounded,
+                          color: Color(0xFF5B3DF5)),
                       const SizedBox(width: 8),
                       const Expanded(
                         child: Text(
                           'Create Category Quiz / Assessment',
-                          style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                              fontSize: 16.5, fontWeight: FontWeight.bold),
                         ),
                       ),
                       IconButton(
@@ -1402,8 +1565,14 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                         children: [
                           SegmentedButton<bool>(
                             segments: const [
-                              ButtonSegment(value: false, icon: Icon(Icons.quiz_outlined), label: Text('Quiz')),
-                              ButtonSegment(value: true, icon: Icon(Icons.assignment_outlined), label: Text('Assessment')),
+                              ButtonSegment(
+                                  value: false,
+                                  icon: Icon(Icons.quiz_outlined),
+                                  label: Text('Quiz')),
+                              ButtonSegment(
+                                  value: true,
+                                  icon: Icon(Icons.assignment_outlined),
+                                  label: Text('Assessment')),
                             ],
                             selected: {isAssessment},
                             onSelectionChanged: (vals) {
@@ -1412,7 +1581,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                                 if (titleCtrl.text.trim().isEmpty ||
                                     titleCtrl.text.endsWith('Quiz') ||
                                     titleCtrl.text.endsWith('Assessment')) {
-                                  titleCtrl.text = '${targetCategory.title} ${isAssessment ? "Assessment" : "Quiz"}';
+                                  titleCtrl.text =
+                                      '${targetCategory.title} ${isAssessment ? "Assessment" : "Quiz"}';
                                 }
                               });
                             },
@@ -1438,14 +1608,21 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                                 .toList(),
                             onChanged: (catId) {
                               if (catId == null) return;
-                              final found = _categories.where((c) => c.id == catId).toList();
+                              final found = _categories
+                                  .where((c) => c.id == catId)
+                                  .toList();
                               if (found.isNotEmpty) {
                                 setDialogState(() {
                                   targetCategory = found.first;
                                   selectedQuestionIds.clear();
-                                  final newMax = _questionsForCategory(targetCategory).length;
-                                  questionCount = newMax > 10 ? 10 : (newMax > 0 ? newMax : 1);
-                                  titleCtrl.text = '${targetCategory.title} ${isAssessment ? "Assessment" : "Quiz"}';
+                                  final newMax =
+                                      _questionsForCategory(targetCategory)
+                                          .length;
+                                  questionCount = newMax > 10
+                                      ? 10
+                                      : (newMax > 0 ? newMax : 1);
+                                  titleCtrl.text =
+                                      '${targetCategory.title} ${isAssessment ? "Assessment" : "Quiz"}';
                                 });
                               }
                             },
@@ -1454,7 +1631,9 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                           TextField(
                             controller: titleCtrl,
                             decoration: InputDecoration(
-                              labelText: isAssessment ? 'Assessment Title' : 'Quiz Title',
+                              labelText: isAssessment
+                                  ? 'Assessment Title'
+                                  : 'Quiz Title',
                               border: const OutlineInputBorder(),
                               isDense: true,
                             ),
@@ -1469,18 +1648,27 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                               ),
                               child: Text(
                                 'No questions in "${targetCategory.title}" yet. Import Excel/CSV or add questions first.',
-                                style: const TextStyle(fontSize: 12, color: Colors.deepOrange),
+                                style: const TextStyle(
+                                    fontSize: 12, color: Colors.deepOrange),
                               ),
                             )
                           else ...[
                             SwitchListTile(
                               contentPadding: EdgeInsets.zero,
-                              title: Text('Select Specific Questions (${catQuestions.length} available)', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                              title: Text(
+                                  'Select Specific Questions (${catQuestions.length} available)',
+                                  style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600)),
                               value: pickSpecific,
-                              onChanged: (v) => setDialogState(() => pickSpecific = v),
+                              onChanged: (v) =>
+                                  setDialogState(() => pickSpecific = v),
                             ),
                             if (!pickSpecific) ...[
-                              const Text('Number of Questions:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                              const Text('Number of Questions:',
+                                  style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600)),
                               const SizedBox(height: 6),
                               Builder(builder: (_) {
                                 final counts = [3, 5, 10, 15, 20, maxQ]
@@ -1493,9 +1681,11 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                                   children: counts.map((n) {
                                     final sel = questionCount == n;
                                     return ChoiceChip(
-                                      label: Text(n == maxQ ? 'All ($n)' : '$n Qs'),
+                                      label: Text(
+                                          n == maxQ ? 'All ($n)' : '$n Qs'),
                                       selected: sel,
-                                      onSelected: (_) => setDialogState(() => questionCount = n),
+                                      onSelected: (_) => setDialogState(
+                                          () => questionCount = n),
                                     );
                                   }).toList(),
                                 );
@@ -1504,7 +1694,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                               Container(
                                 height: 180,
                                 decoration: BoxDecoration(
-                                  border: Border.all(color: Colors.grey.shade300),
+                                  border:
+                                      Border.all(color: Colors.grey.shade300),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: ListView.builder(
@@ -1512,8 +1703,11 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                                   itemBuilder: (_, i) {
                                     final q = catQuestions[i];
                                     final qid = q.id;
-                                    if (qid == null) return const SizedBox.shrink();
-                                    final checked = selectedQuestionIds.contains(qid);
+                                    if (qid == null) {
+                                      return const SizedBox.shrink();
+                                    }
+                                    final checked =
+                                        selectedQuestionIds.contains(qid);
                                     return CheckboxListTile(
                                       dense: true,
                                       value: checked,
@@ -1540,7 +1734,9 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                           ],
                           if (isAssessment) ...[
                             const SizedBox(height: 12),
-                            const Text('Duration:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                            const Text('Duration:',
+                                style: TextStyle(
+                                    fontSize: 12, fontWeight: FontWeight.w600)),
                             const SizedBox(height: 6),
                             Wrap(
                               spacing: 6,
@@ -1548,7 +1744,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                                 return ChoiceChip(
                                   label: Text('${m}m'),
                                   selected: durationMinutes == m,
-                                  onSelected: (_) => setDialogState(() => durationMinutes = m),
+                                  onSelected: (_) =>
+                                      setDialogState(() => durationMinutes = m),
                                 );
                               }).toList(),
                             ),
@@ -1571,7 +1768,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                           foregroundColor: Colors.white,
                         ),
                         icon: const Icon(Icons.save_outlined, size: 18),
-                        label: Text('Save ${isAssessment ? "Assessment" : "Quiz"}'),
+                        label: Text(
+                            'Save ${isAssessment ? "Assessment" : "Quiz"}'),
                         onPressed: catQuestions.isEmpty ||
                                 (pickSpecific && selectedQuestionIds.isEmpty) ||
                                 targetCategory.id == null
@@ -1584,22 +1782,30 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                                     ? selectedQuestionIds.toList()
                                     : const <int>[];
                                 final item = CategoryQuizItem(
-                                  id: DateTime.now().microsecondsSinceEpoch.toString(),
+                                  id: DateTime.now()
+                                      .microsecondsSinceEpoch
+                                      .toString(),
                                   title: title,
                                   categoryId: targetCategory.id!,
                                   categoryName: targetCategory.title,
                                   isAssessment: isAssessment,
-                                  durationMinutes: isAssessment ? durationMinutes : null,
+                                  durationMinutes:
+                                      isAssessment ? durationMinutes : null,
                                   questionIds: qIds,
-                                  questionCount: pickSpecific ? qIds.length : questionCount,
+                                  questionCount: pickSpecific
+                                      ? qIds.length
+                                      : questionCount,
                                   negativeRate: negativeRate,
                                   marksPerQuestion: marksPerQuestion,
                                 );
                                 await _quizRepo.saveCategoryQuizItem(item);
                                 if (ctx.mounted) Navigator.pop(ctx);
                                 if (mounted) {
-                                  setState(() => _selectedCategory = targetCategory);
-                                  Provider.of<StudyProvider>(context, listen: false).notifyDataChanged();
+                                  setState(
+                                      () => _selectedCategory = targetCategory);
+                                  Provider.of<StudyProvider>(context,
+                                          listen: false)
+                                      .notifyDataChanged();
                                   _loadQuizData();
                                 }
                               },
@@ -1627,11 +1833,11 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
 
     final catSavedItems = _filteredSavedItems;
     final savedQuizzes = catSavedItems.where((e) => !e.isAssessment).toList();
-    final savedAssessments = catSavedItems.where((e) => e.isAssessment).toList();
+    final savedAssessments =
+        catSavedItems.where((e) => e.isAssessment).toList();
 
-    final directSubcategories = _categories
-        .where((c) => c.parentId == selectedCat.id)
-        .toList();
+    final directSubcategories =
+        _categories.where((c) => c.parentId == selectedCat.id).toList();
     final directSubcategoriesWithQuestions = directSubcategories
         .where((c) => _questionCountForCategory(c) > 0)
         .toList();
@@ -1640,7 +1846,9 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
     final hasAnyAssessment =
         savedAssessments.isNotEmpty || availableQuestions.isNotEmpty;
     final totalQuizzesCount = savedQuizzes.length +
-        (availableQuestions.isNotEmpty ? 1 + directSubcategoriesWithQuestions.length : 0);
+        (availableQuestions.isNotEmpty
+            ? 1 + directSubcategoriesWithQuestions.length
+            : 0);
     final totalAssessmentsCount =
         savedAssessments.length + (availableQuestions.isNotEmpty ? 1 : 0);
 
@@ -1655,7 +1863,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                 ? const Color(0xFF1E293B)
                 : Colors.white,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0xFF5B3DF5).withOpacity(0.16)),
+            border:
+                Border.all(color: const Color(0xFF5B3DF5).withOpacity(0.16)),
             boxShadow: [
               BoxShadow(
                 color: const Color(0xFF5B3DF5).withOpacity(0.06),
@@ -1669,7 +1878,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
             children: [
               Row(
                 children: [
-                  const Icon(Icons.folder_special_rounded, color: Color(0xFF5B3DF5), size: 24),
+                  const Icon(Icons.folder_special_rounded,
+                      color: Color(0xFF5B3DF5), size: 24),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -1677,11 +1887,13 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                       children: [
                         Text(
                           selectedCat.title,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                          style: const TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 15),
                         ),
                         Text(
                           '${availableQuestions.length} Questions • ${directSubcategories.length} Subcategories • $totalQuizzesCount Quizzes • $totalAssessmentsCount Assessments',
-                          style: const TextStyle(fontSize: 11.5, color: Colors.grey),
+                          style: const TextStyle(
+                              fontSize: 11.5, color: Colors.grey),
                         ),
                         if (selectedCat.description.trim().isNotEmpty)
                           Padding(
@@ -1690,7 +1902,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                               selectedCat.description.trim(),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 11, color: AppDesign.textSecondary),
+                              style: const TextStyle(
+                                  fontSize: 11, color: AppDesign.textSecondary),
                             ),
                           ),
                       ],
@@ -1708,17 +1921,22 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                       },
                       itemBuilder: (_) => [
                         if (settings.canEdit)
-                          const PopupMenuItem(value: 'edit', child: Text('Rename / Edit Category')),
+                          const PopupMenuItem(
+                              value: 'edit',
+                              child: Text('Rename / Edit Category')),
                         if (settings.canDelete)
                           const PopupMenuItem(
                             value: 'delete',
-                            child: Text('Delete Category', style: TextStyle(color: Colors.red)),
+                            child: Text('Delete Category',
+                                style: TextStyle(color: Colors.red)),
                           ),
                       ],
                     ),
                 ],
               ),
-              if (settings.canManageFolders || settings.canEdit || settings.canManageFiles) ...[
+              if (settings.canManageFolders ||
+                  settings.canEdit ||
+                  settings.canManageFiles) ...[
                 const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,
@@ -1730,9 +1948,12 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                           visualDensity: VisualDensity.compact,
                           foregroundColor: const Color(0xFF5B3DF5),
                         ),
-                        icon: const Icon(Icons.create_new_folder_outlined, size: 15),
-                        label: const Text('+ Subcategory', style: TextStyle(fontSize: 11.5)),
-                        onPressed: () => _showCategoryEditorDialog(parent: selectedCat),
+                        icon: const Icon(Icons.create_new_folder_outlined,
+                            size: 15),
+                        label: const Text('+ Subcategory',
+                            style: TextStyle(fontSize: 11.5)),
+                        onPressed: () =>
+                            _showCategoryEditorDialog(parent: selectedCat),
                       ),
                     if (settings.canManageFiles)
                       OutlinedButton.icon(
@@ -1741,9 +1962,11 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                           foregroundColor: AppDesign.greenAccent,
                         ),
                         icon: const Icon(Icons.upload_file, size: 15),
-                        label: const Text('Import Excel/CSV', style: TextStyle(fontSize: 11.5)),
+                        label: const Text('Import Excel/CSV',
+                            style: TextStyle(fontSize: 11.5)),
                         onPressed: () {
-                          final study = Provider.of<StudyProvider>(context, listen: false);
+                          final study = Provider.of<StudyProvider>(context,
+                              listen: false);
                           showDialog(
                             context: context,
                             builder: (_) => ImportQuestionsDialog(
@@ -1762,7 +1985,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                           foregroundColor: AppDesign.primary,
                         ),
                         icon: const Icon(Icons.add_circle_outline, size: 15),
-                        label: const Text('Create Quiz/Test', style: TextStyle(fontSize: 11.5)),
+                        label: const Text('Create Quiz/Test',
+                            style: TextStyle(fontSize: 11.5)),
                         onPressed: () => _showCreateCategoryQuizDialog(),
                       ),
                   ],
@@ -1775,30 +1999,37 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
           const SizedBox(height: 14),
           Row(
             children: [
-              const Icon(Icons.account_tree_outlined, color: Color(0xFF5B3DF5), size: 18),
+              const Icon(Icons.account_tree_outlined,
+                  color: Color(0xFF5B3DF5), size: 18),
               const SizedBox(width: 6),
               Text(
                 'Subcategories (${directSubcategories.length})',
-                style: const TextStyle(fontSize: 13.2, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                    fontSize: 13.2, fontWeight: FontWeight.bold),
               ),
             ],
           ),
           const SizedBox(height: 6),
           ...directSubcategories.map((sub) {
             final subQs = _questionCountForCategory(sub);
-            final childCount = _categories.where((c) => c.parentId == sub.id).length;
+            final childCount =
+                _categories.where((c) => c.parentId == sub.id).length;
             return Card(
               elevation: 0.8,
               margin: const EdgeInsets.only(bottom: 6),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
               child: ListTile(
                 dense: true,
                 leading: CircleAvatar(
                   radius: 16,
                   backgroundColor: const Color(0xFF5B3DF5).withOpacity(0.1),
-                  child: const Icon(Icons.folder_open, size: 17, color: Color(0xFF5B3DF5)),
+                  child: const Icon(Icons.folder_open,
+                      size: 17, color: Color(0xFF5B3DF5)),
                 ),
-                title: Text(sub.title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.0)),
+                title: Text(sub.title,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w600, fontSize: 12.0)),
                 subtitle: Text(
                   '$subQs Questions${childCount > 0 ? " • $childCount Subcategories" : ""}',
                   style: const TextStyle(fontSize: 9.8),
@@ -1806,7 +2037,9 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (settings.canEdit || settings.canManageFolders || settings.canDelete)
+                    if (settings.canEdit ||
+                        settings.canManageFolders ||
+                        settings.canDelete)
                       PopupMenuButton<String>(
                         icon: const Icon(Icons.more_vert, size: 18),
                         onSelected: (val) {
@@ -1820,14 +2053,20 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                         },
                         itemBuilder: (_) => [
                           if (settings.canManageFolders)
-                            const PopupMenuItem(value: 'sub', child: Text('+ Add Subcategory')),
+                            const PopupMenuItem(
+                                value: 'sub', child: Text('+ Add Subcategory')),
                           if (settings.canEdit)
-                            const PopupMenuItem(value: 'edit', child: Text('Rename / Edit')),
+                            const PopupMenuItem(
+                                value: 'edit', child: Text('Rename / Edit')),
                           if (settings.canDelete)
-                            const PopupMenuItem(value: 'delete', child: Text('Delete', style: TextStyle(color: Colors.red))),
+                            const PopupMenuItem(
+                                value: 'delete',
+                                child: Text('Delete',
+                                    style: TextStyle(color: Colors.red))),
                         ],
                       ),
-                    const Icon(Icons.chevron_right, size: 18, color: Color(0xFF5B3DF5)),
+                    const Icon(Icons.chevron_right,
+                        size: 18, color: Color(0xFF5B3DF5)),
                   ],
                 ),
                 onTap: () => setState(() => _selectedCategory = sub),
@@ -1847,15 +2086,19 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                 const SizedBox(width: 6),
                 Text(
                   'Quizzes ($totalQuizzesCount)',
-                  style: const TextStyle(fontSize: 13.2, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                      fontSize: 13.2, fontWeight: FontWeight.bold),
                 ),
               ],
             ),
             if (settings.canEdit)
               TextButton.icon(
-                icon: const Icon(Icons.add_circle_outline, size: 15, color: Colors.teal),
-                label: const Text('+ Quiz', style: TextStyle(fontSize: 12, color: Colors.teal)),
-                onPressed: () => _showCreateCategoryQuizDialog(defaultIsAssessment: false),
+                icon: const Icon(Icons.add_circle_outline,
+                    size: 15, color: Colors.teal),
+                label: const Text('+ Quiz',
+                    style: TextStyle(fontSize: 12, color: Colors.teal)),
+                onPressed: () =>
+                    _showCreateCategoryQuizDialog(defaultIsAssessment: false),
               ),
           ],
         ),
@@ -1865,14 +2108,16 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
             icon: Icons.quiz_outlined,
             color: Colors.teal,
             title: 'No Quizzes in ${selectedCat.title}',
-            subtitle: 'Import Excel/CSV questions into ${selectedCat.title} to unlock category quizzes.',
+            subtitle:
+                'Import Excel/CSV questions into ${selectedCat.title} to unlock category quizzes.',
             settings: settings,
           )
         else ...[
           if (availableQuestions.isNotEmpty)
             _buildPlayableItemCard(
               title: '${selectedCat.title} Practice Quiz',
-              subtitle: '${availableQuestions.length} Questions • Untimed • Auto-synced from ${selectedCat.title}',
+              subtitle:
+                  '${availableQuestions.length} Questions • Untimed • Auto-synced from ${selectedCat.title}',
               badgeText: 'QUIZ',
               color: Colors.teal,
               icon: Icons.quiz_rounded,
@@ -1896,7 +2141,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
             final subQs = _questionsForCategory(sub);
             return _buildPlayableItemCard(
               title: '${sub.title} Topic Quiz',
-              subtitle: '${subQs.length} Questions • Subtopic of ${selectedCat.title}',
+              subtitle:
+                  '${subQs.length} Questions • Subtopic of ${selectedCat.title}',
               badgeText: 'TOPIC QUIZ',
               color: Colors.teal.shade700,
               icon: Icons.topic_outlined,
@@ -1952,19 +2198,24 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
           children: [
             Row(
               children: [
-                const Icon(Icons.assignment_turned_in_outlined, color: Color(0xFF5B3DF5), size: 19),
+                const Icon(Icons.assignment_turned_in_outlined,
+                    color: Color(0xFF5B3DF5), size: 19),
                 const SizedBox(width: 6),
                 Text(
                   'Assessments ($totalAssessmentsCount)',
-                  style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                      fontSize: 15.5, fontWeight: FontWeight.bold),
                 ),
               ],
             ),
             if (settings.canEdit)
               TextButton.icon(
-                icon: const Icon(Icons.add_circle_outline, size: 15, color: Color(0xFF5B3DF5)),
-                label: const Text('+ Assessment', style: TextStyle(fontSize: 12, color: Color(0xFF5B3DF5))),
-                onPressed: () => _showCreateCategoryQuizDialog(defaultIsAssessment: true),
+                icon: const Icon(Icons.add_circle_outline,
+                    size: 15, color: Color(0xFF5B3DF5)),
+                label: const Text('+ Assessment',
+                    style: TextStyle(fontSize: 12, color: Color(0xFF5B3DF5))),
+                onPressed: () =>
+                    _showCreateCategoryQuizDialog(defaultIsAssessment: true),
               ),
           ],
         ),
@@ -1974,14 +2225,16 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
             icon: Icons.assignment_outlined,
             color: const Color(0xFF5B3DF5),
             title: 'No Assessments in ${selectedCat.title}',
-            subtitle: 'Add questions or create a timed assessment for ${selectedCat.title}.',
+            subtitle:
+                'Add questions or create a timed assessment for ${selectedCat.title}.',
             settings: settings,
           )
         else ...[
           if (availableQuestions.isNotEmpty)
             _buildPlayableItemCard(
               title: '${selectedCat.title} Timed Assessment',
-              subtitle: '${availableQuestions.length} Questions • 15 min Timed Mock Test',
+              subtitle:
+                  '${availableQuestions.length} Questions • 15 min Timed Mock Test',
               badgeText: 'ASSESSMENT',
               color: const Color(0xFF5B3DF5),
               icon: Icons.timer_outlined,
@@ -2007,7 +2260,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
             final mins = item.durationMinutes ?? 15;
             return _buildPlayableItemCard(
               title: item.title,
-              subtitle: '${itemQs.length} Questions • $mins min Timed Assessment',
+              subtitle:
+                  '${itemQs.length} Questions • $mins min Timed Assessment',
               badgeText: 'CUSTOM ASSESSMENT',
               color: const Color(0xFF5B3DF5),
               icon: Icons.fact_check_outlined,
@@ -2043,7 +2297,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
               const SizedBox(width: 6),
               Text(
                 'Completed Results (${results.length})',
-                style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                    fontSize: 15.5, fontWeight: FontWeight.bold),
               ),
             ],
           ),
@@ -2054,8 +2309,10 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
     );
   }
 
-  Widget _buildAllCategoriesOverview(SettingsProvider settings, List<QuizResult> results) {
-    final rootCategories = _categories.where((c) => c.parentId == null).toList();
+  Widget _buildAllCategoriesOverview(
+      SettingsProvider settings, List<QuizResult> results) {
+    final rootCategories =
+        _categories.where((c) => c.parentId == null).toList();
     final uncategorizedQs = _uncategorizedQuestions;
 
     if (rootCategories.isEmpty && uncategorizedQs.isEmpty && results.isEmpty) {
@@ -2143,12 +2400,17 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                   children: [
                     const Text(
                       'Quiz & Mock Test\nHub',
-                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15.0, height: 1.2),
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15.0,
+                          height: 1.2),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'Test Your Knowledge, Track Your Progress',
-                      style: TextStyle(color: Colors.white.withOpacity(0.9), fontSize: 10.0),
+                      style: TextStyle(
+                          color: Colors.white.withOpacity(0.9), fontSize: 10.0),
                     ),
                     const SizedBox(height: 10),
                     ElevatedButton.icon(
@@ -2157,15 +2419,21 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                         foregroundColor: AppDesign.primary,
                         elevation: 0,
                         visualDensity: VisualDensity.compact,
-                        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 13, vertical: 7),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18)),
                       ),
-                      icon: const Text('Start Assessment', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
+                      icon: const Text('Start Assessment',
+                          style: TextStyle(
+                              fontSize: 11.5, fontWeight: FontWeight.w800)),
                       label: const Icon(Icons.arrow_forward_rounded, size: 14),
                       onPressed: () {
                         if (_allQuestions.isEmpty) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('No questions available yet. Import CSV or create an AI Quiz!')),
+                            const SnackBar(
+                                content: Text(
+                                    'No questions available yet. Import CSV or create an AI Quiz!')),
                           );
                           return;
                         }
@@ -2193,11 +2461,13 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                 child: const Stack(
                   alignment: Alignment.center,
                   children: [
-                    Icon(Icons.assignment_turned_in_rounded, color: Colors.white, size: 32),
+                    Icon(Icons.assignment_turned_in_rounded,
+                        color: Colors.white, size: 32),
                     Positioned(
                       bottom: 6,
                       right: 6,
-                      child: Icon(Icons.emoji_events_rounded, color: Colors.amberAccent, size: 18),
+                      child: Icon(Icons.emoji_events_rounded,
+                          color: Colors.amberAccent, size: 18),
                     ),
                   ],
                 ),
@@ -2221,7 +2491,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                   children: [
                     Text('New Quiz', style: AppDesign.seeAllStyle),
                     SizedBox(width: 2),
-                    Icon(Icons.arrow_forward_rounded, size: 13, color: AppDesign.primary),
+                    Icon(Icons.arrow_forward_rounded,
+                        size: 13, color: AppDesign.primary),
                   ],
                 ),
               ),
@@ -2296,7 +2567,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                 isDark: isDark,
                 onTap: () {
                   if (results.isNotEmpty) {
-                    final best = results.reduce((a, b) => a.scorePercentage >= b.scorePercentage ? a : b);
+                    final best = results.reduce((a, b) =>
+                        a.scorePercentage >= b.scorePercentage ? a : b);
                     Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -2323,7 +2595,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
         if (settings.canEdit || settings.canManageFiles) ...[
           Row(
             children: [
-              const Icon(Icons.school_rounded, color: AppDesign.primary, size: 18),
+              const Icon(Icons.school_rounded,
+                  color: AppDesign.primary, size: 18),
               const SizedBox(width: 7),
               Text('Import CSV Quiz', style: AppDesign.sectionTitle(isDark)),
             ],
@@ -2345,13 +2618,17 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                 showDialog(
                   context: context,
                   builder: (_) => ImportQuestionsDialog(
-                    examId: Provider.of<StudyProvider>(context, listen: false).selectedExam?.id,
+                    examId: Provider.of<StudyProvider>(context, listen: false)
+                        .selectedExam
+                        ?.id,
                     onImported: _loadQuizData,
                   ),
                 );
               },
             ),
-          if (settings.isAiEnabled && settings.isAiQuizEnabled && settings.canEdit)
+          if (settings.isAiEnabled &&
+              settings.isAiQuizEnabled &&
+              settings.canEdit)
             _buildQuizActionRowCard(
               icon: Icons.auto_awesome_rounded,
               title: 'AI Quiz',
@@ -2362,7 +2639,9 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                 showDialog(
                   context: context,
                   builder: (_) => AiQuizModal(
-                    examId: Provider.of<StudyProvider>(context, listen: false).selectedExam?.id,
+                    examId: Provider.of<StudyProvider>(context, listen: false)
+                        .selectedExam
+                        ?.id,
                     onGenerated: _loadQuizData,
                   ),
                 );
@@ -2384,7 +2663,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
         if (rootCategories.isNotEmpty) ...[
           Row(
             children: [
-              const Icon(Icons.bolt_rounded, color: AppDesign.primary, size: 18),
+              const Icon(Icons.bolt_rounded,
+                  color: AppDesign.primary, size: 18),
               const SizedBox(width: 6),
               Text('Quiz Categories', style: AppDesign.sectionTitle(isDark)),
             ],
@@ -2397,10 +2677,16 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
           const SizedBox(height: 8),
           ...rootCategories.map((cat) {
             final catQs = _questionsForCategory(cat);
-            final subCount = _categories.where((c) => c.parentId == cat.id).length;
-            final allowed = cat.id != null ? (_descendantsByCatId[cat.id!] ?? {cat.id!}) : <int>{};
-            final catSaved = _savedQuizItems.where((s) => allowed.contains(s.categoryId)).toList();
-            final quizCount = catSaved.where((s) => !s.isAssessment).length + (catQs.isNotEmpty ? 1 : 0);
+            final subCount =
+                _categories.where((c) => c.parentId == cat.id).length;
+            final allowed = cat.id != null
+                ? (_descendantsByCatId[cat.id!] ?? {cat.id!})
+                : <int>{};
+            final catSaved = _savedQuizItems
+                .where((s) => allowed.contains(s.categoryId))
+                .toList();
+            final quizCount = catSaved.where((s) => !s.isAssessment).length +
+                (catQs.isNotEmpty ? 1 : 0);
             return Container(
               margin: const EdgeInsets.only(bottom: 10),
               decoration: AppDesign.cardDecoration(isDark),
@@ -2418,14 +2704,16 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                             color: AppDesign.purpleBg,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(Icons.computer_rounded, color: AppDesign.primary, size: 20),
+                          child: const Icon(Icons.computer_rounded,
+                              color: AppDesign.primary, size: 20),
                         ),
                         const SizedBox(width: 11),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(cat.title, style: AppDesign.cardTitle(isDark)),
+                              Text(cat.title,
+                                  style: AppDesign.cardTitle(isDark)),
                               const SizedBox(height: 2),
                               Text(
                                 '$subCount Subcategories • $quizCount Quizzes (${catQs.length} Qs)',
@@ -2435,7 +2723,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                           ),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 6),
                           decoration: BoxDecoration(
                             color: AppDesign.primary,
                             borderRadius: BorderRadius.circular(16),
@@ -2443,9 +2732,14 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text('View', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
+                              Text('View',
+                                  style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700)),
                               SizedBox(width: 3),
-                              Icon(Icons.arrow_forward_rounded, size: 13, color: Colors.white),
+                              Icon(Icons.arrow_forward_rounded,
+                                  size: 13, color: Colors.white),
                             ],
                           ),
                         ),
@@ -2453,82 +2747,92 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                     ),
                   ),
                   if (catQs.isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: Colors.teal,
-                                side: const BorderSide(color: Colors.teal),
-                                visualDensity: VisualDensity.compact,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                              ),
-                              icon: const Icon(Icons.quiz_outlined, size: 15),
-                              label: const Text('Start Quiz', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                              onPressed: () => _showQuizOrAssessmentDetails(
-                                title: '${cat.title} Practice Quiz',
-                                categoryName: cat.title,
-                                categoryId: cat.id,
-                                isAssessment: false,
-                                questions: catQs,
-                              ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.teal,
+                              side: const BorderSide(color: Colors.teal),
+                              visualDensity: VisualDensity.compact,
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8)),
+                            ),
+                            icon: const Icon(Icons.quiz_outlined, size: 15),
+                            label: const Text('Start Quiz',
+                                style: TextStyle(
+                                    fontSize: 12, fontWeight: FontWeight.bold)),
+                            onPressed: () => _showQuizOrAssessmentDetails(
+                              title: '${cat.title} Practice Quiz',
+                              categoryName: cat.title,
+                              categoryId: cat.id,
+                              isAssessment: false,
+                              questions: catQs,
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: ElevatedButton.icon(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF5B3DF5),
-                                foregroundColor: Colors.white,
-                                visualDensity: VisualDensity.compact,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                              ),
-                              icon: const Icon(Icons.timer_outlined, size: 15),
-                              label: const Text('Start Assessment', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                              onPressed: () => _showQuizOrAssessmentDetails(
-                                title: '${cat.title} Timed Assessment',
-                                categoryName: cat.title,
-                                categoryId: cat.id,
-                                isAssessment: true,
-                                questions: catQs,
-                                durationMinutes: 15,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ] else if (settings.canManageFiles) ...[
-                      const SizedBox(height: 8),
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.teal,
-                            side: const BorderSide(color: Colors.teal),
-                            visualDensity: VisualDensity.compact,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                          ),
-                          icon: const Icon(Icons.upload_file, size: 15),
-                          label: const Text('Import Excel / CSV Questions', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                          onPressed: () {
-                            final study = Provider.of<StudyProvider>(context, listen: false);
-                            showDialog(
-                              context: context,
-                              builder: (_) => ImportQuestionsDialog(
-                                examId: study.selectedExam?.id,
-                                initialCategory: cat.title,
-                                initialCategoryId: cat.id,
-                                onImported: _loadQuizData,
-                              ),
-                            );
-                          },
                         ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF5B3DF5),
+                              foregroundColor: Colors.white,
+                              visualDensity: VisualDensity.compact,
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8)),
+                            ),
+                            icon: const Icon(Icons.timer_outlined, size: 15),
+                            label: const Text('Start Assessment',
+                                style: TextStyle(
+                                    fontSize: 12, fontWeight: FontWeight.bold)),
+                            onPressed: () => _showQuizOrAssessmentDetails(
+                              title: '${cat.title} Timed Assessment',
+                              categoryName: cat.title,
+                              categoryId: cat.id,
+                              isAssessment: true,
+                              questions: catQs,
+                              durationMinutes: 15,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ] else if (settings.canManageFiles) ...[
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.teal,
+                          side: const BorderSide(color: Colors.teal),
+                          visualDensity: VisualDensity.compact,
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8)),
+                        ),
+                        icon: const Icon(Icons.upload_file, size: 15),
+                        label: const Text('Import Excel / CSV Questions',
+                            style: TextStyle(
+                                fontSize: 12, fontWeight: FontWeight.bold)),
+                        onPressed: () {
+                          final study = Provider.of<StudyProvider>(context,
+                              listen: false);
+                          showDialog(
+                            context: context,
+                            builder: (_) => ImportQuestionsDialog(
+                              examId: study.selectedExam?.id,
+                              initialCategory: cat.title,
+                              initialCategoryId: cat.id,
+                              onImported: _loadQuizData,
+                            ),
+                          );
+                        },
                       ),
-                    ],
+                    ),
                   ],
-                ),
-              );
+                ],
+              ),
+            );
           }),
         ],
         if (uncategorizedQs.isNotEmpty) ...[
@@ -2536,7 +2840,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
           Card(
             elevation: 1,
             margin: const EdgeInsets.only(bottom: 10),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(
@@ -2546,7 +2851,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                     children: [
                       CircleAvatar(
                         backgroundColor: Colors.teal.withOpacity(0.1),
-                        child: const Icon(Icons.quiz_outlined, color: Colors.teal),
+                        child:
+                            const Icon(Icons.quiz_outlined, color: Colors.teal),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -2555,11 +2861,13 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                           children: [
                             const Text(
                               'General / Uncategorized Questions',
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 15),
                             ),
                             Text(
                               '${uncategorizedQs.length} Questions • Works without creating categories',
-                              style: const TextStyle(fontSize: 11.5, color: Colors.grey),
+                              style: const TextStyle(
+                                  fontSize: 11.5, color: Colors.grey),
                             ),
                           ],
                         ),
@@ -2577,7 +2885,9 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                             visualDensity: VisualDensity.compact,
                           ),
                           icon: const Icon(Icons.quiz_outlined, size: 15),
-                          label: const Text('Start Quiz', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                          label: const Text('Start Quiz',
+                              style: TextStyle(
+                                  fontSize: 12, fontWeight: FontWeight.bold)),
                           onPressed: () => _showQuizOrAssessmentDetails(
                             title: 'General Practice Quiz',
                             categoryName: 'General',
@@ -2596,7 +2906,9 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                             visualDensity: VisualDensity.compact,
                           ),
                           icon: const Icon(Icons.timer_outlined, size: 15),
-                          label: const Text('Start Assessment', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                          label: const Text('Start Assessment',
+                              style: TextStyle(
+                                  fontSize: 12, fontWeight: FontWeight.bold)),
                           onPressed: () => _showQuizOrAssessmentDetails(
                             title: 'General Timed Assessment',
                             categoryName: 'General',
@@ -2662,7 +2974,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: AppDesign.cardTitle(isDark).copyWith(fontSize: 9.8, height: 1.15),
+              style: AppDesign.cardTitle(isDark)
+                  .copyWith(fontSize: 9.8, height: 1.15),
             ),
           ],
         ),
@@ -2680,7 +2993,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
   }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      decoration: AppDesign.cardDecoration(isDark, radius: AppDesign.tileRadius),
+      decoration:
+          AppDesign.cardDecoration(isDark, radius: AppDesign.tileRadius),
       child: InkWell(
         borderRadius: BorderRadius.circular(AppDesign.tileRadius),
         onTap: onTap,
@@ -2701,13 +3015,17 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: AppDesign.cardTitle(isDark).copyWith(fontSize: 12.0)),
+                    Text(title,
+                        style: AppDesign.cardTitle(isDark)
+                            .copyWith(fontSize: 12.0)),
                     const SizedBox(height: 1),
                     Text(subtitle, style: AppDesign.cardSubtitle),
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right_rounded, size: 18, color: isDark ? Colors.white60 : AppDesign.textSecondary),
+              Icon(Icons.chevron_right_rounded,
+                  size: 18,
+                  color: isDark ? Colors.white60 : AppDesign.textSecondary),
             ],
           ),
         ),
@@ -2733,16 +3051,23 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
         children: [
           Icon(icon, size: 36, color: color),
           const SizedBox(height: 8),
-          Text(title, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+          Text(title,
+              textAlign: TextAlign.center,
+              style:
+                  const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
           const SizedBox(height: 4),
-          Text(subtitle, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+          Text(subtitle,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12, color: Colors.grey)),
           if (settings.canManageFiles) ...[
             const SizedBox(height: 10),
             OutlinedButton.icon(
               icon: const Icon(Icons.upload_file, size: 16, color: Colors.teal),
-              label: const Text('Import Excel / CSV', style: TextStyle(fontSize: 12, color: Colors.teal)),
+              label: const Text('Import Excel / CSV',
+                  style: TextStyle(fontSize: 12, color: Colors.teal)),
               onPressed: () {
-                final study = Provider.of<StudyProvider>(context, listen: false);
+                final study =
+                    Provider.of<StudyProvider>(context, listen: false);
                 showDialog(
                   context: context,
                   builder: (_) => ImportQuestionsDialog(
@@ -2794,14 +3119,18 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                     Row(
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 7, vertical: 2),
                           decoration: BoxDecoration(
                             color: color.withOpacity(0.12),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
                             badgeText,
-                            style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: color),
+                            style: TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.bold,
+                                color: color),
                           ),
                         ),
                       ],
@@ -2819,12 +3148,16 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                   backgroundColor: color,
                   foregroundColor: Colors.white,
                   elevation: 0,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   visualDensity: VisualDensity.compact,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14)),
                 ),
                 icon: const Icon(Icons.play_arrow_rounded, size: 16),
-                label: Text(buttonLabel, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                label: Text(buttonLabel,
+                    style: const TextStyle(
+                        fontSize: 11.5, fontWeight: FontWeight.bold)),
                 onPressed: onTapStart,
               ),
             ],
@@ -2846,7 +3179,9 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
         leading: CircleAvatar(
           radius: 21,
-          backgroundColor: isPass ? Colors.green.withOpacity(0.15) : Colors.red.withOpacity(0.15),
+          backgroundColor: isPass
+              ? Colors.green.withOpacity(0.15)
+              : Colors.red.withOpacity(0.15),
           child: Text(
             '$percent%',
             style: TextStyle(
@@ -2861,7 +3196,9 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: 3),
-            Text('Score: ${r.correctAnswers}/${r.totalQuestions} • Category: ${r.displayCategory}', style: AppDesign.cardSubtitle.copyWith(fontSize: 11)),
+            Text(
+                'Score: ${r.correctAnswers}/${r.totalQuestions} • Category: ${r.displayCategory}',
+                style: AppDesign.cardSubtitle.copyWith(fontSize: 11)),
             Text(
               'Duration: ${(r.durationSeconds / 60).toStringAsFixed(1)} min',
               style: AppDesign.cardSubtitle,
@@ -2873,12 +3210,14 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
           children: [
             if (settings.canDelete && r.id != null)
               IconButton(
-                icon: const Icon(Icons.delete_outline, size: 20, color: Colors.redAccent),
+                icon: const Icon(Icons.delete_outline,
+                    size: 20, color: Colors.redAccent),
                 tooltip: 'Delete Result',
                 onPressed: () async {
                   await _quizRepo.deleteQuizResult(r.id!);
                   if (mounted) {
-                    Provider.of<StudyProvider>(context, listen: false).notifyDataChanged();
+                    Provider.of<StudyProvider>(context, listen: false)
+                        .notifyDataChanged();
                   }
                   _loadQuizData();
                 },
@@ -2915,14 +3254,16 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.check_circle_outline, size: 64, color: Colors.green),
+              const Icon(Icons.check_circle_outline,
+                  size: 64, color: Colors.green),
               const SizedBox(height: 12),
               Text(
                 catTitle != null
                     ? 'No Mistakes in $catTitle!'
                     : 'No Mistakes Recorded!',
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                style:
+                    const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 6),
               const Text(
@@ -2944,16 +3285,22 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
         return Card(
           elevation: 1,
           margin: const EdgeInsets.only(bottom: 12),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           child: ExpansionTile(
             shape: const Border(),
             collapsedShape: const Border(),
             leading: CircleAvatar(
               backgroundColor: Colors.red.withOpacity(0.12),
-              child: Text('${idx + 1}', style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+              child: Text('${idx + 1}',
+                  style: const TextStyle(
+                      color: Colors.red, fontWeight: FontWeight.bold)),
             ),
-            title: Text(q.questionText, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
-            subtitle: Text('Subject: ${q.subject}', style: const TextStyle(fontSize: 11, color: Colors.grey)),
+            title: Text(q.questionText,
+                style: const TextStyle(
+                    fontWeight: FontWeight.w600, fontSize: 13.5)),
+            subtitle: Text('Subject: ${q.subject}',
+                style: const TextStyle(fontSize: 11, color: Colors.grey)),
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
@@ -2967,7 +3314,9 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                         child: Row(
                           children: [
                             Icon(
-                              isCorrect ? Icons.check_circle : Icons.radio_button_unchecked,
+                              isCorrect
+                                  ? Icons.check_circle
+                                  : Icons.radio_button_unchecked,
                               size: 16,
                               color: isCorrect ? Colors.green : Colors.grey,
                             ),
@@ -2976,8 +3325,11 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                               child: Text(
                                 e.value,
                                 style: TextStyle(
-                                  fontWeight: isCorrect ? FontWeight.bold : FontWeight.normal,
-                                  color: isCorrect ? Colors.green.shade800 : null,
+                                  fontWeight: isCorrect
+                                      ? FontWeight.bold
+                                      : FontWeight.normal,
+                                  color:
+                                      isCorrect ? Colors.green.shade800 : null,
                                   fontSize: 12,
                                 ),
                               ),
@@ -2997,7 +3349,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                         ),
                         child: Text(
                           '💡 Explanation: ${q.explanation}',
-                          style: const TextStyle(fontSize: 11.5, color: Color(0xFF5B3DF5)),
+                          style: const TextStyle(
+                              fontSize: 11.5, color: Color(0xFF5B3DF5)),
                         ),
                       ),
                     ],
@@ -3024,14 +3377,16 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.inventory_2_outlined, size: 64, color: Colors.grey),
+              const Icon(Icons.inventory_2_outlined,
+                  size: 64, color: Colors.grey),
               const SizedBox(height: 12),
               Text(
                 catTitle != null
                     ? 'No Questions in $catTitle'
                     : 'Question Pool is Empty',
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                style:
+                    const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 6),
               Text(
@@ -3089,9 +3444,11 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                   ? 'Search in $catTitle (${questions.length})...'
                   : 'Search questions or subject (${questions.length})...',
               prefixIcon: const Icon(Icons.search, size: 20),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              border:
+                  OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               isDense: true,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             ),
           ),
         ),
@@ -3106,10 +3463,12 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                     return Card(
                       elevation: 1,
                       margin: const EdgeInsets.only(bottom: 10),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14)),
                       child: ListTile(
                         leading: CircleAvatar(
-                          backgroundColor: const Color(0xFF5B3DF5).withOpacity(0.1),
+                          backgroundColor:
+                              const Color(0xFF5B3DF5).withOpacity(0.1),
                           child: Text(
                             '${idx + 1}',
                             style: const TextStyle(
@@ -3123,15 +3482,19 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                           q.questionText,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                          style: const TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.w600),
                         ),
-                        subtitle: Text(q.subject, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                        subtitle: Text(q.subject,
+                            style: const TextStyle(
+                                fontSize: 11, color: Colors.grey)),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             if (settings.canEdit)
                               IconButton(
-                                icon: const Icon(Icons.edit_outlined, size: 18, color: AppDesign.textSecondary),
+                                icon: const Icon(Icons.edit_outlined,
+                                    size: 18, color: AppDesign.textSecondary),
                                 tooltip: 'Edit Question',
                                 onPressed: () {
                                   showDialog(
@@ -3148,7 +3511,8 @@ class _QuizHubScreenState extends State<QuizHubScreen> with SingleTickerProvider
                               ),
                             if (settings.canDelete && q.id != null)
                               IconButton(
-                                icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
+                                icon: const Icon(Icons.delete_outline,
+                                    size: 18, color: Colors.redAccent),
                                 tooltip: 'Delete Question',
                                 onPressed: () async {
                                   await _quizRepo.deleteQuestion(q.id!);

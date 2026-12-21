@@ -113,11 +113,23 @@ class QuestionBankImportService {
       {
         'question_en': 'Who invented the World Wide Web (WWW)?',
         'question_hi': 'वर्ल्ड वाइड वेब (WWW) के जनक कौन हैं?',
-        'options_en': ['Tim Berners-Lee', 'Charles Babbage', 'Alan Turing', 'Vint Cerf'],
-        'options_hi': ['टिम बर्नर्स-ली', 'चार्ल्स बैबेज', 'एलन ट्यूरिंग', 'विंट सर्फ'],
+        'options_en': [
+          'Tim Berners-Lee',
+          'Charles Babbage',
+          'Alan Turing',
+          'Vint Cerf'
+        ],
+        'options_hi': [
+          'टिम बर्नर्स-ली',
+          'चार्ल्स बैबेज',
+          'एलन ट्यूरिंग',
+          'विंट सर्फ'
+        ],
         'correct_answer': 'A',
-        'explanation_en': 'Sir Tim Berners-Lee invented the World Wide Web in 1989 at CERN.',
-        'explanation_hi': 'सर टिम बर्नर्स-ली ने 1989 में CERN में वर्ल्ड वाइड वेब का आविष्कार किया था।',
+        'explanation_en':
+            'Sir Tim Berners-Lee invented the World Wide Web in 1989 at CERN.',
+        'explanation_hi':
+            'सर टिम बर्नर्स-ली ने 1989 में CERN में वर्ल्ड वाइड वेब का आविष्कार किया था।',
         'category': 'General Knowledge',
         'difficulty': 'easy',
         'language': 'both',
@@ -187,7 +199,8 @@ class QuestionBankImportService {
         'options_en': ['Temperature', 'Heat', 'Pressure', 'Speed'],
         'options_hi': ['तापमान', 'ऊष्मा', 'दाब', 'गति'],
         'correct_answer': 'A',
-        'explanation_en': 'Clock measures Time; Thermometer measures Temperature.',
+        'explanation_en':
+            'Clock measures Time; Thermometer measures Temperature.',
         'explanation_hi': 'घड़ी समय मापती है, थर्मामीटर तापमान मापता है।',
         'hint_en': 'Think of the quantity measured.',
         'hint_hi': 'मापी जाने वाली भौतिक राशि पर विचार करें।',
@@ -202,7 +215,8 @@ class QuestionBankImportService {
 
   static Uint8List reasoningSampleXlsxBytes() {
     final csvRows = parseCsvRows(reasoningSampleCsv());
-    return MasterExcelService.encodeXlsxSheets({'Reasoning_Questions': csvRows});
+    return MasterExcelService.encodeXlsxSheets(
+        {'Reasoning_Questions': csvRows});
   }
 
   static Future<File> saveTemplateToTemp({
@@ -210,7 +224,8 @@ class QuestionBankImportService {
     required String format, // 'csv', 'xlsx', 'json'
   }) async {
     final dir = await getTemporaryDirectory();
-    final prefix = isGk ? 'smartdesk_gk_template' : 'smartdesk_reasoning_template';
+    final prefix =
+        isGk ? 'smartdesk_gk_template' : 'smartdesk_reasoning_template';
     final file = File(p.join(dir.path, '$prefix.$format'));
     if (format == 'xlsx') {
       final bytes = isGk ? gkSampleXlsxBytes() : reasoningSampleXlsxBytes();
@@ -233,20 +248,25 @@ class QuestionBankImportService {
     String? filePath,
   }) async {
     final ext = p.extension(filename).replaceFirst('.', '').toLowerCase();
-    final rawBytes = bytes ?? (filePath != null ? await File(filePath).readAsBytes() : Uint8List(0));
+    final rawBytes = bytes ??
+        (filePath != null ? await File(filePath).readAsBytes() : Uint8List(0));
     if (rawBytes.isEmpty) {
       return QuestionImportPreview(
         format: ext,
         newItems: const [],
         duplicateItems: const [],
         errors: const [
-          ImportRowIssue(rowNumber: 0, preview: '', reason: 'File is empty or unreadable.'),
+          ImportRowIssue(
+              rowNumber: 0,
+              preview: '',
+              reason: 'File is empty or unreadable.'),
         ],
       );
     }
 
     final rowsAsMaps = await _decodeFileToNormalizedMaps(ext, rawBytes);
-    final existingPrompts = await GkProgressService.instance.getExistingNormalizedPrompts(
+    final existingPrompts =
+        await GkProgressService.instance.getExistingNormalizedPrompts(
       GkQuestionBank.allBuiltIn,
     );
     return validateAndClassifyGkMaps(rowsAsMaps, ext, existingPrompts);
@@ -267,8 +287,10 @@ class QuestionBankImportService {
       final map = _lowerKeyMap(rawMaps[i]);
       final preview = _rowPreview(map);
 
-      final qEnRaw = _firstNonEmpty(map, ['question_en', 'question', 'prompt', 'q', 'questiontext']);
-      final qHiRaw = _firstNonEmpty(map, ['question_hi', 'hindi_question', 'question_hindi']);
+      final qEnRaw = _firstNonEmpty(
+          map, ['question_en', 'question', 'prompt', 'q', 'questiontext']);
+      final qHiRaw = _firstNonEmpty(
+          map, ['question_hi', 'hindi_question', 'question_hindi']);
 
       final optsEn = _extractOptions(map, hindi: false);
       final optsHi = _extractOptions(map, hindi: true);
@@ -281,42 +303,59 @@ class QuestionBankImportService {
       final effectiveOptsEn = optsEn.length == 4 ? optsEn : optsHi;
       final effectiveOptsHi = optsHi.length == 4
           ? optsHi
-          : (effectiveOptsEn.every(_containsDevanagari) ? effectiveOptsEn : const <String>[]);
+          : (effectiveOptsEn.every(_containsDevanagari)
+              ? effectiveOptsEn
+              : const <String>[]);
 
       if (effectiveEnQ.isEmpty) {
         errors.add(ImportRowIssue(
           rowNumber: rowNo,
           preview: preview,
-          reason: 'Missing question text (question / question_en / question_hi).',
+          reason:
+              'Missing question text (question / question_en / question_hi).',
         ));
         continue;
       }
 
-      if (effectiveOptsEn.length != 4 || effectiveOptsEn.any((o) => o.trim().isEmpty)) {
+      if (effectiveOptsEn.length != 4 ||
+          effectiveOptsEn.any((o) => o.trim().isEmpty)) {
         errors.add(ImportRowIssue(
           rowNumber: rowNo,
           preview: preview,
-          reason: 'All 4 options (A, B, C, D) are required and must be non-empty.',
+          reason:
+              'All 4 options (A, B, C, D) are required and must be non-empty.',
         ));
         continue;
       }
 
       final ansRaw = _firstNonEmpty(
         map,
-        ['correct_answer', 'correct_index', 'correct_option', 'correct', 'answer', 'ans', 'right_answer'],
+        [
+          'correct_answer',
+          'correct_index',
+          'correct_option',
+          'correct',
+          'answer',
+          'ans',
+          'right_answer'
+        ],
       );
-      final correctIdx = _resolveCorrectIndex(ansRaw, effectiveOptsEn, effectiveOptsHi);
+      final correctIdx =
+          _resolveCorrectIndex(ansRaw, effectiveOptsEn, effectiveOptsHi);
       if (correctIdx == null) {
         errors.add(ImportRowIssue(
           rowNumber: rowNo,
           preview: preview,
-          reason: 'Invalid or missing correct answer "$ansRaw" (use A-D, 0-3, 1-4, or exact option text).',
+          reason:
+              'Invalid or missing correct answer "$ansRaw" (use A-D, 0-3, 1-4, or exact option text).',
         ));
         continue;
       }
 
-      final expEn = _firstNonEmpty(map, ['explanation_en', 'explanation', 'solution', 'exp']);
-      final expHi = _firstNonEmpty(map, ['explanation_hi', 'solution_hi', 'hindi_explanation']);
+      final expEn = _firstNonEmpty(
+          map, ['explanation_en', 'explanation', 'solution', 'exp']);
+      final expHi = _firstNonEmpty(
+          map, ['explanation_hi', 'solution_hi', 'hindi_explanation']);
       final catRaw = _firstNonEmpty(map, ['category', 'subject', 'topic']);
       final diffRaw = _firstNonEmpty(map, ['difficulty', 'level']);
       var langRaw = _firstNonEmpty(map, ['language', 'lang']).toLowerCase();
@@ -352,7 +391,9 @@ class QuestionBankImportService {
         optionsHi: effectiveOptsHi,
         correctIndex: correctIdx,
         explanationEn: expEn.isNotEmpty ? expEn : expHi,
-        explanationHi: expHi.isNotEmpty ? expHi : (_containsDevanagari(expEn) ? expEn : ''),
+        explanationHi: expHi.isNotEmpty
+            ? expHi
+            : (_containsDevanagari(expEn) ? expEn : ''),
         category: cat,
         difficulty: diff,
         language: langRaw,
@@ -384,32 +425,39 @@ class QuestionBankImportService {
 
   // ==================== REASONING IMPORT PIPELINE ====================
 
-  static Future<QuestionImportPreview<ReasoningQuestion>> previewReasoningFromFile({
+  static Future<QuestionImportPreview<ReasoningQuestion>>
+      previewReasoningFromFile({
     required String filename,
     Uint8List? bytes,
     String? filePath,
   }) async {
     final ext = p.extension(filename).replaceFirst('.', '').toLowerCase();
-    final rawBytes = bytes ?? (filePath != null ? await File(filePath).readAsBytes() : Uint8List(0));
+    final rawBytes = bytes ??
+        (filePath != null ? await File(filePath).readAsBytes() : Uint8List(0));
     if (rawBytes.isEmpty) {
       return QuestionImportPreview(
         format: ext,
         newItems: const [],
         duplicateItems: const [],
         errors: const [
-          ImportRowIssue(rowNumber: 0, preview: '', reason: 'File is empty or unreadable.'),
+          ImportRowIssue(
+              rowNumber: 0,
+              preview: '',
+              reason: 'File is empty or unreadable.'),
         ],
       );
     }
 
     final rowsAsMaps = await _decodeFileToNormalizedMaps(ext, rawBytes);
-    final existingPrompts = await ReasoningProgressService.instance.getExistingNormalizedPrompts(
+    final existingPrompts =
+        await ReasoningProgressService.instance.getExistingNormalizedPrompts(
       ReasoningQuestionBank.curatedBuiltIn,
     );
     return validateAndClassifyReasoningMaps(rowsAsMaps, ext, existingPrompts);
   }
 
-  static QuestionImportPreview<ReasoningQuestion> validateAndClassifyReasoningMaps(
+  static QuestionImportPreview<ReasoningQuestion>
+      validateAndClassifyReasoningMaps(
     List<Map<String, dynamic>> rawMaps,
     String format,
     Set<String> existingPrompts,
@@ -424,8 +472,10 @@ class QuestionBankImportService {
       final map = _lowerKeyMap(rawMaps[i]);
       final preview = _rowPreview(map);
 
-      final qEnRaw = _firstNonEmpty(map, ['question_en', 'question', 'prompt', 'q', 'questiontext']);
-      final qHiRaw = _firstNonEmpty(map, ['question_hi', 'hindi_question', 'question_hindi']);
+      final qEnRaw = _firstNonEmpty(
+          map, ['question_en', 'question', 'prompt', 'q', 'questiontext']);
+      final qHiRaw = _firstNonEmpty(
+          map, ['question_hi', 'hindi_question', 'question_hindi']);
 
       final optsEn = _extractOptions(map, hindi: false);
       final optsHi = _extractOptions(map, hindi: true);
@@ -438,42 +488,59 @@ class QuestionBankImportService {
       final effectiveOptsEn = optsEn.length == 4 ? optsEn : optsHi;
       final effectiveOptsHi = optsHi.length == 4
           ? optsHi
-          : (effectiveOptsEn.every(_containsDevanagari) ? effectiveOptsEn : const <String>[]);
+          : (effectiveOptsEn.every(_containsDevanagari)
+              ? effectiveOptsEn
+              : const <String>[]);
 
       if (effectiveEnQ.isEmpty) {
         errors.add(ImportRowIssue(
           rowNumber: rowNo,
           preview: preview,
-          reason: 'Missing question text (question / question_en / question_hi).',
+          reason:
+              'Missing question text (question / question_en / question_hi).',
         ));
         continue;
       }
 
-      if (effectiveOptsEn.length != 4 || effectiveOptsEn.any((o) => o.trim().isEmpty)) {
+      if (effectiveOptsEn.length != 4 ||
+          effectiveOptsEn.any((o) => o.trim().isEmpty)) {
         errors.add(ImportRowIssue(
           rowNumber: rowNo,
           preview: preview,
-          reason: 'All 4 options (A, B, C, D) are required and must be non-empty.',
+          reason:
+              'All 4 options (A, B, C, D) are required and must be non-empty.',
         ));
         continue;
       }
 
       final ansRaw = _firstNonEmpty(
         map,
-        ['correct_answer', 'correct_index', 'correct_option', 'correct', 'answer', 'ans', 'right_answer'],
+        [
+          'correct_answer',
+          'correct_index',
+          'correct_option',
+          'correct',
+          'answer',
+          'ans',
+          'right_answer'
+        ],
       );
-      final correctIdx = _resolveCorrectIndex(ansRaw, effectiveOptsEn, effectiveOptsHi);
+      final correctIdx =
+          _resolveCorrectIndex(ansRaw, effectiveOptsEn, effectiveOptsHi);
       if (correctIdx == null) {
         errors.add(ImportRowIssue(
           rowNumber: rowNo,
           preview: preview,
-          reason: 'Invalid or missing correct answer "$ansRaw" (use A-D, 0-3, 1-4, or exact option text).',
+          reason:
+              'Invalid or missing correct answer "$ansRaw" (use A-D, 0-3, 1-4, or exact option text).',
         ));
         continue;
       }
 
-      final expEn = _firstNonEmpty(map, ['explanation_en', 'explanation', 'solution', 'exp']);
-      final expHi = _firstNonEmpty(map, ['explanation_hi', 'solution_hi', 'hindi_explanation']);
+      final expEn = _firstNonEmpty(
+          map, ['explanation_en', 'explanation', 'solution', 'exp']);
+      final expHi = _firstNonEmpty(
+          map, ['explanation_hi', 'solution_hi', 'hindi_explanation']);
       final hintEn = _firstNonEmpty(map, ['hint_en', 'hint']);
       final hintHi = _firstNonEmpty(map, ['hint_hi', 'hindi_hint']);
       final trickEn = _firstNonEmpty(map, ['trick_en', 'trick']);
@@ -504,7 +571,8 @@ class QuestionBankImportService {
         langRaw = 'en';
       }
 
-      final cat = parseReasoningCategory(catRaw) ?? ReasoningCategory.logicalPuzzles;
+      final cat =
+          parseReasoningCategory(catRaw) ?? ReasoningCategory.logicalPuzzles;
       final diff = _parseReasoningDifficulty(diffRaw);
       final exam = ReasoningExamTypeExt.fromString(examRaw);
 
@@ -516,8 +584,14 @@ class QuestionBankImportService {
         optionsHi: effectiveOptsHi,
         correctIndex: correctIdx,
         explanation: expEn.isNotEmpty ? expEn : expHi,
-        explanationHi: expHi.isNotEmpty ? expHi : (_containsDevanagari(expEn) ? expEn : ''),
-        hint: hintEn.isNotEmpty ? hintEn : (hintHi.isNotEmpty ? hintHi : 'Analyze pattern or eliminate wrong options.'),
+        explanationHi: expHi.isNotEmpty
+            ? expHi
+            : (_containsDevanagari(expEn) ? expEn : ''),
+        hint: hintEn.isNotEmpty
+            ? hintEn
+            : (hintHi.isNotEmpty
+                ? hintHi
+                : 'Analyze pattern or eliminate wrong options.'),
         hintHi: hintHi,
         trick: trickEn.isNotEmpty ? trickEn : null,
         trickHi: trickHi,
@@ -559,16 +633,26 @@ class QuestionBankImportService {
     Uint8List bytes,
   ) async {
     if (ext == 'json') {
-      final text = utf8.decode(bytes, allowMalformed: true).replaceFirst('\uFEFF', '').trim();
+      final text = utf8
+          .decode(bytes, allowMalformed: true)
+          .replaceFirst('\uFEFF', '')
+          .trim();
       if (text.isEmpty) return const [];
       final decoded = jsonDecode(text);
       if (decoded is List) {
-        return decoded.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+        return decoded
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
       }
       if (decoded is Map) {
-        final list = decoded['questions'] ?? decoded['data'] ?? decoded['items'];
+        final list =
+            decoded['questions'] ?? decoded['data'] ?? decoded['items'];
         if (list is List) {
-          return list.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+          return list
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList();
         }
       }
       return const [];
@@ -580,15 +664,15 @@ class QuestionBankImportService {
     }
 
     // CSV / TSV / TXT
-    final text = utf8.decode(bytes, allowMalformed: true).replaceFirst('\uFEFF', '');
+    final text =
+        utf8.decode(bytes, allowMalformed: true).replaceFirst('\uFEFF', '');
     final rows = parseCsvRows(text);
     return _tableRowsToMaps(rows);
   }
 
   static List<Map<String, dynamic>> _tableRowsToMaps(List<List<String>> rows) {
-    final cleaned = rows
-        .where((r) => r.any((c) => c.trim().isNotEmpty))
-        .toList();
+    final cleaned =
+        rows.where((r) => r.any((c) => c.trim().isNotEmpty)).toList();
     if (cleaned.length < 2) return const [];
 
     final headers = cleaned.first.map((h) => h.trim()).toList();
@@ -618,7 +702,8 @@ class QuestionBankImportService {
     final sharedStrings = <String>[];
     final ssFile = files['xl/sharedstrings.xml'];
     if (ssFile != null && ssFile.content is List<int>) {
-      final ssText = utf8.decode(ssFile.content as List<int>, allowMalformed: true);
+      final ssText =
+          utf8.decode(ssFile.content as List<int>, allowMalformed: true);
       final ssDoc = XmlDocument.parse(ssText);
       for (final si in ssDoc.findAllElements('si')) {
         final buf = StringBuffer();
@@ -639,7 +724,8 @@ class QuestionBankImportService {
     final sheetFile = files[sheetCandidates.first];
     if (sheetFile == null || sheetFile.content is! List<int>) return const [];
 
-    final xmlStr = utf8.decode(sheetFile.content as List<int>, allowMalformed: true);
+    final xmlStr =
+        utf8.decode(sheetFile.content as List<int>, allowMalformed: true);
     final doc = XmlDocument.parse(xmlStr);
 
     final out = <List<String>>[];
@@ -760,7 +846,8 @@ class QuestionBankImportService {
   }
 
   static String _rowPreview(Map<String, dynamic> m) {
-    final text = _firstNonEmpty(m, ['question_en', 'question_hi', 'question', 'prompt', 'q']);
+    final text = _firstNonEmpty(
+        m, ['question_en', 'question_hi', 'question', 'prompt', 'q']);
     if (text.isEmpty) return m.values.take(3).join(' | ');
     return text.length > 56 ? '${text.substring(0, 56)}...' : text;
   }
@@ -773,16 +860,45 @@ class QuestionBankImportService {
     return '';
   }
 
-  static List<String> _extractOptions(Map<String, dynamic> map, {required bool hindi}) {
+  static List<String> _extractOptions(Map<String, dynamic> map,
+      {required bool hindi}) {
     if (hindi) {
       final arr = map['options_hi'] ?? map['hindi_options'];
       if (arr is List && arr.length == 4) {
         return arr.map((e) => e.toString().trim()).toList();
       }
-      final a = _firstNonEmpty(map, ['option_a_hi', 'optiona_hi', 'a_hi', 'hindi_a', 'विकल्प_1', 'विकल्प_a']);
-      final b = _firstNonEmpty(map, ['option_b_hi', 'optionb_hi', 'b_hi', 'hindi_b', 'विकल्प_2', 'विकल्प_b']);
-      final c = _firstNonEmpty(map, ['option_c_hi', 'optionc_hi', 'c_hi', 'hindi_c', 'विकल्प_3', 'विकल्प_c']);
-      final d = _firstNonEmpty(map, ['option_d_hi', 'optiond_hi', 'd_hi', 'hindi_d', 'विकल्प_4', 'विकल्प_d']);
+      final a = _firstNonEmpty(map, [
+        'option_a_hi',
+        'optiona_hi',
+        'a_hi',
+        'hindi_a',
+        'विकल्प_1',
+        'विकल्प_a'
+      ]);
+      final b = _firstNonEmpty(map, [
+        'option_b_hi',
+        'optionb_hi',
+        'b_hi',
+        'hindi_b',
+        'विकल्प_2',
+        'विकल्प_b'
+      ]);
+      final c = _firstNonEmpty(map, [
+        'option_c_hi',
+        'optionc_hi',
+        'c_hi',
+        'hindi_c',
+        'विकल्प_3',
+        'विकल्प_c'
+      ]);
+      final d = _firstNonEmpty(map, [
+        'option_d_hi',
+        'optiond_hi',
+        'd_hi',
+        'hindi_d',
+        'विकल्प_4',
+        'विकल्प_d'
+      ]);
       if (a.isNotEmpty && b.isNotEmpty && c.isNotEmpty && d.isNotEmpty) {
         return [a, b, c, d];
       }
@@ -793,10 +909,42 @@ class QuestionBankImportService {
     if (arr is List && arr.length == 4) {
       return arr.map((e) => e.toString().trim()).toList();
     }
-    final a = _firstNonEmpty(map, ['option_a_en', 'option_a', 'optiona', 'opt_a', 'a', 'option_1', 'option1']);
-    final b = _firstNonEmpty(map, ['option_b_en', 'option_b', 'optionb', 'opt_b', 'b', 'option_2', 'option2']);
-    final c = _firstNonEmpty(map, ['option_c_en', 'option_c', 'optionc', 'opt_c', 'c', 'option_3', 'option3']);
-    final d = _firstNonEmpty(map, ['option_d_en', 'option_d', 'optiond', 'opt_d', 'd', 'option_4', 'option4']);
+    final a = _firstNonEmpty(map, [
+      'option_a_en',
+      'option_a',
+      'optiona',
+      'opt_a',
+      'a',
+      'option_1',
+      'option1'
+    ]);
+    final b = _firstNonEmpty(map, [
+      'option_b_en',
+      'option_b',
+      'optionb',
+      'opt_b',
+      'b',
+      'option_2',
+      'option2'
+    ]);
+    final c = _firstNonEmpty(map, [
+      'option_c_en',
+      'option_c',
+      'optionc',
+      'opt_c',
+      'c',
+      'option_3',
+      'option3'
+    ]);
+    final d = _firstNonEmpty(map, [
+      'option_d_en',
+      'option_d',
+      'optiond',
+      'opt_d',
+      'd',
+      'option_4',
+      'option4'
+    ]);
     if (a.isNotEmpty && b.isNotEmpty && c.isNotEmpty && d.isNotEmpty) {
       return [a, b, c, d];
     }
@@ -836,16 +984,26 @@ class QuestionBankImportService {
 
   static GkDifficulty _parseGkDifficulty(String raw) {
     final s = raw.trim().toLowerCase();
-    if (s.contains('easy') || s.contains('आसान') || s == '1') return GkDifficulty.easy;
-    if (s.contains('hard') || s.contains('कठिन') || s == '3') return GkDifficulty.hard;
+    if (s.contains('easy') || s.contains('आसान') || s == '1') {
+      return GkDifficulty.easy;
+    }
+    if (s.contains('hard') || s.contains('कठिन') || s == '3') {
+      return GkDifficulty.hard;
+    }
     return GkDifficulty.medium;
   }
 
   static ReasoningDifficulty _parseReasoningDifficulty(String raw) {
     final s = raw.trim().toLowerCase();
-    if (s.contains('expert') || s.contains('विशेषज्ञ') || s == '4') return ReasoningDifficulty.expert;
-    if (s.contains('hard') || s.contains('कठिन') || s == '3') return ReasoningDifficulty.hard;
-    if (s.contains('med') || s.contains('मध्यम') || s == '2') return ReasoningDifficulty.medium;
+    if (s.contains('expert') || s.contains('विशेषज्ञ') || s == '4') {
+      return ReasoningDifficulty.expert;
+    }
+    if (s.contains('hard') || s.contains('कठिन') || s == '3') {
+      return ReasoningDifficulty.hard;
+    }
+    if (s.contains('med') || s.contains('मध्यम') || s == '2') {
+      return ReasoningDifficulty.medium;
+    }
     return ReasoningDifficulty.easy;
   }
 

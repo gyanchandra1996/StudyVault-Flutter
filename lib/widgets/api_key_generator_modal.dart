@@ -9,7 +9,7 @@ import '../theme/app_design.dart';
 class ApiKeyGeneratorModal extends StatefulWidget {
   final String? initialProvider;
 
-  const ApiKeyGeneratorModal({Key? key, this.initialProvider}) : super(key: key);
+  const ApiKeyGeneratorModal({super.key, this.initialProvider});
 
   @override
   State<ApiKeyGeneratorModal> createState() => _ApiKeyGeneratorModalState();
@@ -37,7 +37,8 @@ class _ApiKeyGeneratorModalState extends State<ApiKeyGeneratorModal> {
         '4. Copy the generated key (starts with "AIzaSy...").',
         '5. Return here and tap "Paste & Save Key". That’s it!',
       ],
-      'benefits': '• Zero cost / No credit card required\n• 15 RPM / 1 Million tokens free daily\n• High speed & accurate for exam MCQs',
+      'benefits':
+          '• Zero cost / No credit card required\n• 15 RPM / 1 Million tokens free daily\n• High speed & accurate for exam MCQs',
     },
     AiService.providerOpenAi: {
       'title': 'OpenAI ChatGPT',
@@ -53,7 +54,8 @@ class _ApiKeyGeneratorModalState extends State<ApiKeyGeneratorModal> {
         '4. Copy the secret key (starts with "sk-...").',
         '5. Paste the key below and tap Save.',
       ],
-      'benefits': '• State-of-the-art GPT-4o Mini reasoning\n• Requires pre-paid credits on OpenAI account',
+      'benefits':
+          '• State-of-the-art GPT-4o Mini reasoning\n• Requires pre-paid credits on OpenAI account',
     },
     AiService.providerClaude: {
       'title': 'Anthropic Claude',
@@ -68,7 +70,8 @@ class _ApiKeyGeneratorModalState extends State<ApiKeyGeneratorModal> {
         '3. Click "Create Key" and copy the token.',
         '4. Paste the key below and tap Save.',
       ],
-      'benefits': '• Claude 3.5 Haiku & Sonnet analytical depth\n• Requires active Anthropic billing credits',
+      'benefits':
+          '• Claude 3.5 Haiku & Sonnet analytical depth\n• Requires active Anthropic billing credits',
     },
     AiService.providerDeepSeek: {
       'title': 'DeepSeek AI',
@@ -83,7 +86,8 @@ class _ApiKeyGeneratorModalState extends State<ApiKeyGeneratorModal> {
         '3. Create a new key and copy it.',
         '4. Paste your key below and tap Save.',
       ],
-      'benefits': '• Extremely low cost per token\n• DeepSeek R1 reasoning and V3 chat models',
+      'benefits':
+          '• Extremely low cost per token\n• DeepSeek R1 reasoning and V3 chat models',
     },
   };
 
@@ -110,7 +114,9 @@ class _ApiKeyGeneratorModalState extends State<ApiKeyGeneratorModal> {
         await Clipboard.setData(ClipboardData(text: url));
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Link copied to clipboard! Paste it into your browser.')),
+            const SnackBar(
+                content: Text(
+                    'Link copied to clipboard! Paste it into your browser.')),
           );
         }
       }
@@ -118,7 +124,9 @@ class _ApiKeyGeneratorModalState extends State<ApiKeyGeneratorModal> {
       await Clipboard.setData(ClipboardData(text: url));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Link copied to clipboard! Paste it into your browser.')),
+          const SnackBar(
+              content: Text(
+                  'Link copied to clipboard! Paste it into your browser.')),
         );
       }
     }
@@ -133,7 +141,8 @@ class _ApiKeyGeneratorModalState extends State<ApiKeyGeneratorModal> {
       _saveAndTest();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Clipboard is empty. Copy your API key first.')),
+        const SnackBar(
+            content: Text('Clipboard is empty. Copy your API key first.')),
       );
     }
   }
@@ -181,7 +190,8 @@ class _ApiKeyGeneratorModalState extends State<ApiKeyGeneratorModal> {
   Widget build(BuildContext context) {
     final settings = Provider.of<SettingsProvider>(context);
     final accent = settings.activeAccentColor;
-    final info = _providerData[_selectedProvider] ?? _providerData[AiService.providerGemini]!;
+    final info = _providerData[_selectedProvider] ??
+        _providerData[AiService.providerGemini]!;
 
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
@@ -195,8 +205,10 @@ class _ApiKeyGeneratorModalState extends State<ApiKeyGeneratorModal> {
               padding: const EdgeInsets.fromLTRB(20, 16, 12, 16),
               decoration: BoxDecoration(
                 color: accent.withOpacity(0.08),
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-                border: Border(bottom: BorderSide(color: Colors.grey.withOpacity(0.2))),
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(20)),
+                border: Border(
+                    bottom: BorderSide(color: Colors.grey.withOpacity(0.2))),
               ),
               child: Row(
                 children: [
@@ -215,7 +227,8 @@ class _ApiKeyGeneratorModalState extends State<ApiKeyGeneratorModal> {
                       children: [
                         Text(
                           'Generate AI Agent API Key',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 16),
                         ),
                         Text(
                           'Instant setup for Gemini, ChatGPT, Claude & DeepSeek',
@@ -245,7 +258,8 @@ class _ApiKeyGeneratorModalState extends State<ApiKeyGeneratorModal> {
                     return Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: ChoiceChip(
-                        avatar: Icon(pInfo['icon'] as IconData, size: 16, color: isSel ? Colors.white : accent),
+                        avatar: Icon(pInfo['icon'] as IconData,
+                            size: 16, color: isSel ? Colors.white : accent),
                         label: Text(pInfo['title'] as String),
                         selected: isSel,
                         selectedColor: accent,
@@ -258,7 +272,8 @@ class _ApiKeyGeneratorModalState extends State<ApiKeyGeneratorModal> {
                           if (val) {
                             setState(() {
                               _selectedProvider = pId;
-                              _keyController.text = settings.getApiKeyForProvider(pId);
+                              _keyController.text =
+                                  settings.getApiKeyForProvider(pId);
                               _testMessage = null;
                               _testSuccess = null;
                             });
@@ -284,11 +299,13 @@ class _ApiKeyGeneratorModalState extends State<ApiKeyGeneratorModal> {
                       decoration: BoxDecoration(
                         color: (info['color'] as Color).withOpacity(0.08),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: (info['color'] as Color).withOpacity(0.2)),
+                        border: Border.all(
+                            color: (info['color'] as Color).withOpacity(0.2)),
                       ),
                       child: Row(
                         children: [
-                          Icon(info['icon'] as IconData, color: info['color'] as Color, size: 28),
+                          Icon(info['icon'] as IconData,
+                              color: info['color'] as Color, size: 28),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -298,18 +315,24 @@ class _ApiKeyGeneratorModalState extends State<ApiKeyGeneratorModal> {
                                   children: [
                                     Text(
                                       info['title'] as String,
-                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 15),
                                     ),
                                     const SizedBox(width: 8),
                                     Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 6, vertical: 2),
                                       decoration: BoxDecoration(
                                         color: info['badgeColor'] as Color,
                                         borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: Text(
                                         info['badge'] as String,
-                                        style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                                        style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.bold),
                                       ),
                                     ),
                                   ],
@@ -317,7 +340,10 @@ class _ApiKeyGeneratorModalState extends State<ApiKeyGeneratorModal> {
                                 const SizedBox(height: 4),
                                 Text(
                                   info['benefits'] as String,
-                                  style: TextStyle(fontSize: 11, color: Colors.grey.shade700, height: 1.3),
+                                  style: TextStyle(
+                                      fontSize: 11,
+                                      color: Colors.grey.shade700,
+                                      height: 1.3),
                                 ),
                               ],
                             ),
@@ -330,7 +356,10 @@ class _ApiKeyGeneratorModalState extends State<ApiKeyGeneratorModal> {
                     // Step by step guide
                     const Text(
                       'HOW TO GET YOUR KEY (STEP-BY-STEP):',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.grey),
+                      style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                          color: Colors.grey),
                     ),
                     const SizedBox(height: 8),
                     Container(
@@ -363,7 +392,8 @@ class _ApiKeyGeneratorModalState extends State<ApiKeyGeneratorModal> {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: info['color'] as Color,
                           foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10)),
                         ),
                         icon: const Icon(Icons.open_in_new, size: 18),
                         label: Text('Open ${info['title']} Key Portal'),
@@ -381,11 +411,13 @@ class _ApiKeyGeneratorModalState extends State<ApiKeyGeneratorModal> {
                       children: [
                         const Text(
                           'Paste API Key Here:',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 13),
                         ),
                         TextButton.icon(
                           icon: const Icon(Icons.content_paste, size: 16),
-                          label: const Text('Paste from Clipboard', style: TextStyle(fontSize: 12)),
+                          label: const Text('Paste from Clipboard',
+                              style: TextStyle(fontSize: 12)),
                           onPressed: _pasteFromClipboard,
                         ),
                       ],
@@ -396,13 +428,16 @@ class _ApiKeyGeneratorModalState extends State<ApiKeyGeneratorModal> {
                       obscureText: true,
                       decoration: InputDecoration(
                         hintText: 'Paste key here...',
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                        border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10)),
                         isDense: true,
-                        prefixIcon: const Icon(Icons.vpn_key_outlined, size: 20),
+                        prefixIcon:
+                            const Icon(Icons.vpn_key_outlined, size: 20),
                         suffixIcon: _keyController.text.isNotEmpty
                             ? IconButton(
                                 icon: const Icon(Icons.clear, size: 18),
-                                onPressed: () => setState(() => _keyController.clear()),
+                                onPressed: () =>
+                                    setState(() => _keyController.clear()),
                               )
                             : null,
                       ),
@@ -419,7 +454,9 @@ class _ApiKeyGeneratorModalState extends State<ApiKeyGeneratorModal> {
                               : Colors.red.withOpacity(0.1),
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
-                            color: _testSuccess == true ? Colors.green : Colors.red,
+                            color: _testSuccess == true
+                                ? Colors.green
+                                : Colors.red,
                           ),
                         ),
                         child: Text(
@@ -427,7 +464,9 @@ class _ApiKeyGeneratorModalState extends State<ApiKeyGeneratorModal> {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: _testSuccess == true ? Colors.green.shade800 : Colors.red.shade800,
+                            color: _testSuccess == true
+                                ? Colors.green.shade800
+                                : Colors.red.shade800,
                           ),
                         ),
                       ),
@@ -442,16 +481,20 @@ class _ApiKeyGeneratorModalState extends State<ApiKeyGeneratorModal> {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: accent,
                           foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10)),
                         ),
                         icon: _isTesting
                             ? const SizedBox(
                                 width: 18,
                                 height: 18,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2, color: Colors.white),
                               )
                             : const Icon(Icons.verified),
-                        label: Text(_isTesting ? 'Verifying Key...' : 'Save & Test Connection'),
+                        label: Text(_isTesting
+                            ? 'Verifying Key...'
+                            : 'Save & Test Connection'),
                         onPressed: _isTesting ? null : _saveAndTest,
                       ),
                     ),

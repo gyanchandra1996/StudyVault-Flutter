@@ -6,7 +6,8 @@ class PipService {
   /// Check whether Picture-in-Picture is supported on this Android device
   static Future<bool> isPipSupported() async {
     try {
-      final bool? supported = await _channel.invokeMethod<bool>('isPipSupported');
+      final bool? supported =
+          await _channel.invokeMethod<bool>('isPipSupported');
       return supported ?? false;
     } catch (_) {
       return false;

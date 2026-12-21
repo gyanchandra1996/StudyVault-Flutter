@@ -26,7 +26,9 @@ class UserProfileRepo {
         for (int i = 0; i < decoded.length; i++) {
           final map = Map<String, dynamic>.from(decoded[i] as Map);
           var parsed = UserProfile.fromMap(map);
-          if (i == 0 && !map.containsKey('isLockEnabled') && !map.containsKey('isBiometricEnabled')) {
+          if (i == 0 &&
+              !map.containsKey('isLockEnabled') &&
+              !map.containsKey('isBiometricEnabled')) {
             parsed = parsed.copyWith(
               isLockEnabled: legacyLock,
               isBiometricEnabled: legacyBio,
@@ -55,8 +57,12 @@ class UserProfileRepo {
         initial = parsed.copyWith(
           id: parsed.id.isNotEmpty ? parsed.id : 'default',
           pin: parsed.pin.isNotEmpty ? parsed.pin : legacyPin,
-          isLockEnabled: map.containsKey('isLockEnabled') ? parsed.isLockEnabled : legacyLock,
-          isBiometricEnabled: map.containsKey('isBiometricEnabled') ? parsed.isBiometricEnabled : legacyBio,
+          isLockEnabled: map.containsKey('isLockEnabled')
+              ? parsed.isLockEnabled
+              : legacyLock,
+          isBiometricEnabled: map.containsKey('isBiometricEnabled')
+              ? parsed.isBiometricEnabled
+              : legacyBio,
           isRegistered: isReg ? true : parsed.isRegistered,
         );
       } catch (_) {
@@ -112,7 +118,8 @@ class UserProfileRepo {
     return upsertProfile(profile, makeActive: true);
   }
 
-  Future<bool> upsertProfile(UserProfile profile, {bool makeActive = true}) async {
+  Future<bool> upsertProfile(UserProfile profile,
+      {bool makeActive = true}) async {
     final prefs = await SharedPreferences.getInstance();
     final current = List<UserProfile>.from(await getAllProfiles());
     final idx = current.indexWhere((p) => p.id == profile.id);
@@ -133,14 +140,16 @@ class UserProfileRepo {
     return true;
   }
 
-  Future<UserProfile> setActiveProfile(String profileId, {bool? isRegisteredOverride}) async {
+  Future<UserProfile> setActiveProfile(String profileId,
+      {bool? isRegisteredOverride}) async {
     final prefs = await SharedPreferences.getInstance();
     final list = await getAllProfiles();
     final match = list.firstWhere(
       (p) => p.id == profileId,
       orElse: () => list.first,
     );
-    final effectiveReg = isRegisteredOverride ?? (prefs.getBool(_registeredKey) ?? false);
+    final effectiveReg =
+        isRegisteredOverride ?? (prefs.getBool(_registeredKey) ?? false);
     final target = match.copyWith(isRegistered: effectiveReg);
     _cachedProfile = target;
     await prefs.setString(_activeProfileIdKey, target.id);
@@ -166,7 +175,8 @@ class UserProfileRepo {
     return List.unmodifiable(current);
   }
 
-  Future<void> _persistList(SharedPreferences prefs, List<UserProfile> list) async {
+  Future<void> _persistList(
+      SharedPreferences prefs, List<UserProfile> list) async {
     await prefs.setString(
       _profilesListKey,
       jsonEncode(list.map((p) => p.toMap()).toList()),

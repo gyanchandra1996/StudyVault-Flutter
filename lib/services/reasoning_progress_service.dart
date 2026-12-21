@@ -17,7 +17,8 @@ class ReasoningStats {
   final String lastPlayDate;
   final String dailyChallengeDate;
   final List<String> unlockedBadges;
-  final Map<String, int> categoryMaxLevel; // category.name -> 0..3 (Easy..Expert)
+  final Map<String, int>
+      categoryMaxLevel; // category.name -> 0..3 (Easy..Expert)
   final Map<String, int> categoryCompletedCount;
 
   const ReasoningStats({
@@ -43,7 +44,8 @@ class ReasoningStats {
       categoryCompletedCount.values.where((v) => v > 0).length;
 
   bool get isDailyChallengeDoneToday =>
-      dailyChallengeDate == DateFormat('yyyy-MM-dd', 'en_US').format(DateTime.now());
+      dailyChallengeDate ==
+      DateFormat('yyyy-MM-dd', 'en_US').format(DateTime.now());
 
   int unlockedDifficultyIndex(ReasoningCategory cat) {
     return (categoryMaxLevel[cat.name] ?? 0).clamp(0, 3);
@@ -74,8 +76,10 @@ class ReasoningStats {
       lastPlayDate: map['lastPlayDate'] as String? ?? '',
       dailyChallengeDate: map['dailyChallengeDate'] as String? ?? '',
       unlockedBadges: List<String>.from(map['unlockedBadges'] ?? const []),
-      categoryMaxLevel: Map<String, int>.from(map['categoryMaxLevel'] ?? const {}),
-      categoryCompletedCount: Map<String, int>.from(map['categoryCompletedCount'] ?? const {}),
+      categoryMaxLevel:
+          Map<String, int>.from(map['categoryMaxLevel'] ?? const {}),
+      categoryCompletedCount:
+          Map<String, int>.from(map['categoryCompletedCount'] ?? const {}),
     );
   }
 }
@@ -127,7 +131,8 @@ class ReasoningProgressService extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_scopedPrefsKey);
       if (raw != null && raw.isNotEmpty) {
-        _stats = ReasoningStats.fromMap(jsonDecode(raw) as Map<String, dynamic>);
+        _stats =
+            ReasoningStats.fromMap(jsonDecode(raw) as Map<String, dynamic>);
       } else {
         _stats = const ReasoningStats();
       }
@@ -178,11 +183,15 @@ class ReasoningProgressService extends ChangeNotifier {
     } catch (_) {}
 
     final today = DateFormat('yyyy-MM-dd', 'en_US').format(DateTime.now());
-    final accuracy = totalQuestions == 0 ? 0.0 : (correctCount / totalQuestions);
+    final accuracy =
+        totalQuestions == 0 ? 0.0 : (correctCount / totalQuestions);
     final baseXp = correctCount * difficulty.xpMultiplier;
-    final bonusXp = (isDailyChallenge && !_stats.isDailyChallengeDoneToday) ? 50 : 0;
+    final bonusXp =
+        (isDailyChallenge && !_stats.isDailyChallengeDoneToday) ? 50 : 0;
     final earnedXp = baseXp + bonusXp + (accuracy >= 0.8 ? 15 : 0);
-    final earnedCoins = (correctCount * 5) + (accuracy >= 0.8 ? 15 : 0) + (bonusXp > 0 ? 25 : 0);
+    final earnedCoins = (correctCount * 5) +
+        (accuracy >= 0.8 ? 15 : 0) +
+        (bonusXp > 0 ? 25 : 0);
 
     int newStreak = _stats.streak;
     if (_stats.lastPlayDate != today) {
@@ -190,7 +199,8 @@ class ReasoningProgressService extends ChangeNotifier {
         newStreak = 1;
       } else {
         try {
-          final last = DateFormat('yyyy-MM-dd', 'en_US').parse(_stats.lastPlayDate);
+          final last =
+              DateFormat('yyyy-MM-dd', 'en_US').parse(_stats.lastPlayDate);
           final now = DateFormat('yyyy-MM-dd', 'en_US').parse(today);
           final diff = now.difference(last).inDays;
           newStreak = diff == 1 ? newStreak + 1 : 1;
@@ -220,12 +230,15 @@ class ReasoningProgressService extends ChangeNotifier {
     }
 
     unlock('r_first_win');
-    if ((category == ReasoningCategory.syllogism || category == ReasoningCategory.vennDiagram) &&
+    if ((category == ReasoningCategory.syllogism ||
+            category == ReasoningCategory.vennDiagram) &&
         accuracy >= 0.8) {
       unlock('r_syllogism_pro');
     }
     if (newStreak >= 5) unlock('r_streak_5');
-    if (totalQuestions > 0 && (totalElapsedSeconds / totalQuestions) < 12.0 && accuracy >= 0.6) {
+    if (totalQuestions > 0 &&
+        (totalElapsedSeconds / totalQuestions) < 12.0 &&
+        accuracy >= 0.6) {
       unlock('r_speed_demon');
     }
     if (completedMap.values.where((v) => v > 0).length >= 5) {
@@ -265,7 +278,8 @@ class ReasoningProgressService extends ChangeNotifier {
           'total_questions': totalQuestions,
           'xp_earned': earnedXp,
           'coins_earned': earnedCoins,
-          'avg_seconds': totalQuestions == 0 ? 0.0 : totalElapsedSeconds / totalQuestions,
+          'avg_seconds':
+              totalQuestions == 0 ? 0.0 : totalElapsedSeconds / totalQuestions,
           'created_at': DateTime.now().millisecondsSinceEpoch,
         },
         conflictAlgorithm: ConflictAlgorithm.ignore,
@@ -294,16 +308,25 @@ class ReasoningProgressService extends ChangeNotifier {
         .replaceAll(RegExp(r'[?.!,;:"\-()]'), '');
   }
 
-  Future<Set<String>> getExistingNormalizedPrompts([List<ReasoningQuestion> builtIn = const []]) async {
+  Future<Set<String>> getExistingNormalizedPrompts(
+      [List<ReasoningQuestion> builtIn = const []]) async {
     final prompts = <String>{};
     for (final q in builtIn) {
-      if (q.question.trim().isNotEmpty) prompts.add(normalizePrompt(q.question));
-      if (q.questionHi.trim().isNotEmpty) prompts.add(normalizePrompt(q.questionHi));
+      if (q.question.trim().isNotEmpty) {
+        prompts.add(normalizePrompt(q.question));
+      }
+      if (q.questionHi.trim().isNotEmpty) {
+        prompts.add(normalizePrompt(q.questionHi));
+      }
     }
     final existing = await getImportedQuestions();
     for (final q in existing) {
-      if (q.question.trim().isNotEmpty) prompts.add(normalizePrompt(q.question));
-      if (q.questionHi.trim().isNotEmpty) prompts.add(normalizePrompt(q.questionHi));
+      if (q.question.trim().isNotEmpty) {
+        prompts.add(normalizePrompt(q.question));
+      }
+      if (q.questionHi.trim().isNotEmpty) {
+        prompts.add(normalizePrompt(q.questionHi));
+      }
     }
     return prompts;
   }
@@ -335,7 +358,8 @@ class ReasoningProgressService extends ChangeNotifier {
           ? q.id
           : 'rq_imp_${DateTime.now().microsecondsSinceEpoch}_$inserted';
       final optsEn = q.options.length == 4 ? q.options : q.optionsHi;
-      final optsHi = q.optionsHi.length == 4 ? q.optionsHi : const ['', '', '', ''];
+      final optsHi =
+          q.optionsHi.length == 4 ? q.optionsHi : const ['', '', '', ''];
       try {
         await db.insert(
           'reasoning_questions',
@@ -364,11 +388,13 @@ class ReasoningProgressService extends ChangeNotifier {
             'time_limit': q.timeLimitSeconds,
             'language': q.language,
             'visual_type': q.visualType,
-            'visual_data': q.visualData != null ? jsonEncode(q.visualData) : null,
+            'visual_data':
+                q.visualData != null ? jsonEncode(q.visualData) : null,
             'created_at': q.createdAt > 0 ? q.createdAt : now,
           },
-          conflictAlgorithm:
-              skipDuplicates ? ConflictAlgorithm.ignore : ConflictAlgorithm.replace,
+          conflictAlgorithm: skipDuplicates
+              ? ConflictAlgorithm.ignore
+              : ConflictAlgorithm.replace,
         );
         inserted++;
       } catch (_) {}
@@ -380,7 +406,8 @@ class ReasoningProgressService extends ChangeNotifier {
   Future<void> updateImportedQuestion(ReasoningQuestion q) async {
     final db = await AppDatabase.instance.database;
     final optsEn = q.options.length == 4 ? q.options : q.optionsHi;
-    final optsHi = q.optionsHi.length == 4 ? q.optionsHi : const ['', '', '', ''];
+    final optsHi =
+        q.optionsHi.length == 4 ? q.optionsHi : const ['', '', '', ''];
     await db.update(
       'reasoning_questions',
       {
@@ -465,7 +492,8 @@ class ReasoningProgressService extends ChangeNotifier {
   }) async {
     try {
       final db = await AppDatabase.instance.database;
-      final rows = await db.query('reasoning_questions', orderBy: 'created_at DESC');
+      final rows =
+          await db.query('reasoning_questions', orderBy: 'created_at DESC');
       final list = <ReasoningQuestion>[];
       for (final r in rows) {
         final catName = r['category'] as String? ?? '';
@@ -518,11 +546,13 @@ class ReasoningProgressService extends ChangeNotifier {
             r['option_c'] as String,
             r['option_d'] as String,
           ],
-          optionsHi: optsHi.every((e) => e.trim().isNotEmpty) ? optsHi : const [],
+          optionsHi:
+              optsHi.every((e) => e.trim().isNotEmpty) ? optsHi : const [],
           correctIndex: (r['correct_index'] as num).toInt(),
           explanation: r['explanation'] as String? ?? '',
           explanationHi: r['explanation_hi'] as String? ?? '',
-          hint: r['hint'] as String? ?? 'Eliminate options that violate the rule.',
+          hint: r['hint'] as String? ??
+              'Eliminate options that violate the rule.',
           hintHi: r['hint_hi'] as String? ?? '',
           trick: r['trick'] as String?,
           trickHi: r['trick_hi'] as String? ?? '',
@@ -546,7 +576,8 @@ class ReasoningProgressService extends ChangeNotifier {
   Future<int> getImportedQuestionCount() async {
     try {
       final db = await AppDatabase.instance.database;
-      final res = await db.rawQuery('SELECT COUNT(*) as c FROM reasoning_questions');
+      final res =
+          await db.rawQuery('SELECT COUNT(*) as c FROM reasoning_questions');
       return (res.first['c'] as num?)?.toInt() ?? 0;
     } catch (_) {
       return 0;

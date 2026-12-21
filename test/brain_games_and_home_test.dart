@@ -17,7 +17,8 @@ void main() {
   });
 
   group('Brain Games Hub & New Puzzles', () {
-    testWidgets('BrainGamesHubScreen lists all 12 games including 2048 & Simon', (tester) async {
+    testWidgets('BrainGamesHubScreen lists all 12 games including 2048 & Simon',
+        (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 844));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -43,7 +44,8 @@ void main() {
       expect(find.textContaining('Simon Pulse Memory'), findsOneWidget);
     });
 
-    testWidgets('Game2048Screen handles moves, undo, and restart cleanly', (tester) async {
+    testWidgets('Game2048Screen handles moves, undo, and restart cleanly',
+        (tester) async {
       await tester.binding.setSurfaceSize(const Size(360, 720));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -78,7 +80,11 @@ void main() {
       }
 
       expect(
-        find.descendant(of: find.byType(Game2048Screen), matching: find.text('0')).evaluate().length,
+        find
+            .descendant(
+                of: find.byType(Game2048Screen), matching: find.text('0'))
+            .evaluate()
+            .length,
         lessThan(3),
       );
 
@@ -91,7 +97,9 @@ void main() {
       expect(find.text('0'), findsAtLeastNWidgets(2));
     });
 
-    testWidgets('SimonSequenceGame toggles Classic/Pro modes and disposes safely', (tester) async {
+    testWidgets(
+        'SimonSequenceGame toggles Classic/Pro modes and disposes safely',
+        (tester) async {
       await tester.binding.setSurfaceSize(const Size(380, 760));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -120,7 +128,9 @@ void main() {
   });
 
   group('Home Revision & Compact Weekly Chart Widgets', () {
-    testWidgets('ExamRevisionSpotlightCard renders cleanly at Home bottom section', (tester) async {
+    testWidgets(
+        'ExamRevisionSpotlightCard renders cleanly at Home bottom section',
+        (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
@@ -137,7 +147,8 @@ void main() {
       expect(find.textContaining('Exam Revision'), findsAtLeastNWidgets(1));
     });
 
-    testWidgets('Compact WeeklyLineChartPainter renders at 96px height cleanly', (tester) async {
+    testWidgets('Compact WeeklyLineChartPainter renders at 96px height cleanly',
+        (tester) async {
       final weekData = <Map<String, dynamic>>[
         {'day': 'Mon', 'minutes': 20, 'isToday': false},
         {'day': 'Tue', 'minutes': 45, 'isToday': false},
@@ -171,7 +182,8 @@ void main() {
       expect(find.byType(CustomPaint), findsWidgets);
     });
 
-    testWidgets('Compact WeeklyLineChartPainter renders at 64px height cleanly', (tester) async {
+    testWidgets('Compact WeeklyLineChartPainter renders at 64px height cleanly',
+        (tester) async {
       final weekData = <Map<String, dynamic>>[
         {'day': 'Thu', 'minutes': 0, 'isToday': false},
         {'day': 'Fri', 'minutes': 0, 'isToday': false},

@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_design.dart';
 
 class PatternMatrixGame extends StatefulWidget {
-  const PatternMatrixGame({Key? key}) : super(key: key);
+  const PatternMatrixGame({super.key});
 
   @override
   State<PatternMatrixGame> createState() => _PatternMatrixGameState();
@@ -157,11 +157,13 @@ class _PatternMatrixGameState extends State<PatternMatrixGame> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Spatial Pattern Matrix', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text('Spatial Pattern Matrix',
+            style: TextStyle(fontWeight: FontWeight.bold)),
         backgroundColor: primaryColor,
         foregroundColor: Colors.white,
       ),
-      body: _isGameOver ? _buildGameOverScreen(isDark) : _buildGameScreen(isDark),
+      body:
+          _isGameOver ? _buildGameOverScreen(isDark) : _buildGameScreen(isDark),
     );
   }
 
@@ -174,32 +176,46 @@ class _PatternMatrixGameState extends State<PatternMatrixGame> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Round $_round/10', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              Text('Round $_round/10',
+                  style: const TextStyle(
+                      fontWeight: FontWeight.bold, fontSize: 16)),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                 decoration: BoxDecoration(
                   color: Colors.amber.withOpacity(0.15),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.local_fire_department, color: Colors.amber, size: 18),
+                    const Icon(Icons.local_fire_department,
+                        color: Colors.amber, size: 18),
                     const SizedBox(width: 4),
-                    Text('Streak: $_streak', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.amber)),
+                    Text('Streak: $_streak',
+                        style: const TextStyle(
+                            fontWeight: FontWeight.bold, color: Colors.amber)),
                   ],
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                 decoration: BoxDecoration(
-                  color: _timeLeft <= 5 ? Colors.red.withOpacity(0.15) : Colors.blue.withOpacity(0.15),
+                  color: _timeLeft <= 5
+                      ? Colors.red.withOpacity(0.15)
+                      : Colors.blue.withOpacity(0.15),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.timer, color: _timeLeft <= 5 ? Colors.red : Colors.blue, size: 18),
+                    Icon(Icons.timer,
+                        color: _timeLeft <= 5 ? Colors.red : Colors.blue,
+                        size: 18),
                     const SizedBox(width: 4),
-                    Text('${_timeLeft}s', style: TextStyle(fontWeight: FontWeight.bold, color: _timeLeft <= 5 ? Colors.red : Colors.blue)),
+                    Text('${_timeLeft}s',
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: _timeLeft <= 5 ? Colors.red : Colors.blue)),
                   ],
                 ),
               ),
@@ -211,7 +227,8 @@ class _PatternMatrixGameState extends State<PatternMatrixGame> {
           const Text(
             'Identify the missing item (?) in the 3×3 logic matrix:',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: Colors.grey, fontWeight: FontWeight.w500),
+            style: TextStyle(
+                fontSize: 13, color: Colors.grey, fontWeight: FontWeight.w500),
           ),
           const SizedBox(height: 12),
 
@@ -221,9 +238,11 @@ class _PatternMatrixGameState extends State<PatternMatrixGame> {
             child: Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+                color:
+                    isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppDesign.primary.withOpacity(0.3), width: 1.5),
+                border: Border.all(
+                    color: AppDesign.primary.withOpacity(0.3), width: 1.5),
               ),
               child: GridView.builder(
                 physics: const NeverScrollableScrollPhysics(),
@@ -245,7 +264,9 @@ class _PatternMatrixGameState extends State<PatternMatrixGame> {
                           : (isDark ? AppDesign.scaffoldDark : Colors.white),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: isTarget ? AppDesign.primary : Colors.grey.withOpacity(0.25),
+                        color: isTarget
+                            ? AppDesign.primary
+                            : Colors.grey.withOpacity(0.25),
                         width: isTarget ? 2 : 1,
                       ),
                     ),
@@ -265,7 +286,8 @@ class _PatternMatrixGameState extends State<PatternMatrixGame> {
           const SizedBox(height: 16),
 
           // Options Label
-          const Text('Choose the correct replacement:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+          const Text('Choose the correct replacement:',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
           const SizedBox(height: 10),
 
           // Options Grid
@@ -284,7 +306,8 @@ class _PatternMatrixGameState extends State<PatternMatrixGame> {
                 final isSelected = _selectedOption == idx;
                 final isCorrect = idx == _currentPuzzle.correctIndex;
 
-                Color cardColor = isDark ? const Color(0xFF1E293B) : Colors.white;
+                Color cardColor =
+                    isDark ? const Color(0xFF1E293B) : Colors.white;
                 Color borderColor = Colors.grey.withOpacity(0.3);
 
                 if (_answered) {
@@ -309,7 +332,8 @@ class _PatternMatrixGameState extends State<PatternMatrixGame> {
                     ),
                     child: Text(
                       opt,
-                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                          fontSize: 20, fontWeight: FontWeight.bold),
                     ),
                   ),
                 );
@@ -328,23 +352,33 @@ class _PatternMatrixGameState extends State<PatternMatrixGame> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.military_tech_rounded, size: 72, color: Colors.amber),
+            const Icon(Icons.military_tech_rounded,
+                size: 72, color: Colors.amber),
             const SizedBox(height: 16),
-            const Text('Puzzle Complete!', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+            const Text('Puzzle Complete!',
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            Text('Your Final Score: $_score Points', style: const TextStyle(fontSize: 18, color: AppDesign.primary, fontWeight: FontWeight.bold)),
+            Text('Your Final Score: $_score Points',
+                style: const TextStyle(
+                    fontSize: 18,
+                    color: AppDesign.primary,
+                    fontWeight: FontWeight.bold)),
             const SizedBox(height: 6),
-            Text('Highest Streak: $_streak in a row', style: const TextStyle(color: Colors.grey)),
+            Text('Highest Streak: $_streak in a row',
+                style: const TextStyle(color: Colors.grey)),
             const SizedBox(height: 24),
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppDesign.primary,
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
               ),
               icon: const Icon(Icons.replay),
-              label: const Text('Play Again', style: TextStyle(fontWeight: FontWeight.bold)),
+              label: const Text('Play Again',
+                  style: TextStyle(fontWeight: FontWeight.bold)),
               onPressed: _startNewGame,
             ),
           ],

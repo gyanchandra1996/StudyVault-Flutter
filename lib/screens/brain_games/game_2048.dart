@@ -366,7 +366,8 @@ class _Game2048ScreenState extends State<Game2048Screen> {
                       icon: Icons.emoji_events_rounded,
                       color: const Color(0xFFD97706),
                       title: '2048 Reached!',
-                      subtitle: 'Sharp planning! Keep pushing higher or restart.',
+                      subtitle:
+                          'Sharp planning! Keep pushing higher or restart.',
                       actionLabel: 'Keep Playing',
                       onAction: () => setState(() {
                         _won2048 = false;
@@ -399,7 +400,8 @@ class _Game2048ScreenState extends State<Game2048Screen> {
                         borderRadius: BorderRadius.circular(18),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(isDark ? 0.25 : 0.12),
+                            color:
+                                Colors.black.withOpacity(isDark ? 0.25 : 0.12),
                             blurRadius: 12,
                             offset: const Offset(0, 6),
                           ),
@@ -554,9 +556,8 @@ class _Game2048ScreenState extends State<Game2048Screen> {
           onPressed: _gameOver ? null : () => _move(dir),
           style: FilledButton.styleFrom(
             padding: EdgeInsets.zero,
-            backgroundColor: isDark
-                ? const Color(0xFF1E293B)
-                : accent.withOpacity(0.1),
+            backgroundColor:
+                isDark ? const Color(0xFF1E293B) : accent.withOpacity(0.1),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),

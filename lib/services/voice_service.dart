@@ -78,7 +78,8 @@ class VoiceService {
     cb?.call(false);
   }
 
-  Future<List<Map<String, String>>> getAvailableVoices({bool forceRefresh = false}) async {
+  Future<List<Map<String, String>>> getAvailableVoices(
+      {bool forceRefresh = false}) async {
     await initialize();
     if (_cachedVoices != null && !forceRefresh) return _cachedVoices!;
     try {
@@ -101,7 +102,8 @@ class VoiceService {
     return const [];
   }
 
-  static String detectLanguageForText(String text, {String preferredLocale = 'auto'}) {
+  static String detectLanguageForText(String text,
+      {String preferredLocale = 'auto'}) {
     if (preferredLocale != 'auto' && preferredLocale.isNotEmpty) {
       return preferredLocale;
     }
@@ -133,10 +135,12 @@ class VoiceService {
       if (voices.isEmpty) return;
 
       if (_preferredVoiceName.isNotEmpty) {
-        final exact = voices.where((v) => v['name'] == _preferredVoiceName).toList();
+        final exact =
+            voices.where((v) => v['name'] == _preferredVoiceName).toList();
         if (exact.isNotEmpty) {
           final vLocale = (exact.first['locale'] ?? '').toLowerCase();
-          if (vLocale.startsWith(effectiveLocale.substring(0, 2).toLowerCase())) {
+          if (vLocale
+              .startsWith(effectiveLocale.substring(0, 2).toLowerCase())) {
             await _flutterTts.setVoice(exact.first);
             return;
           }
@@ -146,7 +150,8 @@ class VoiceService {
       final langPrefix = effectiveLocale.substring(0, 2).toLowerCase();
       final exactLocaleLower = effectiveLocale.toLowerCase();
       final candidates = voices
-          .where((v) => (v['locale'] ?? '').toLowerCase().startsWith(langPrefix))
+          .where(
+              (v) => (v['locale'] ?? '').toLowerCase().startsWith(langPrefix))
           .toList();
       if (candidates.isEmpty) return;
 
@@ -155,16 +160,21 @@ class VoiceService {
         final locale = (v['locale'] ?? '').toLowerCase();
         int score = 0;
 
-        if (locale == exactLocaleLower || locale.replaceAll('_', '-') == exactLocaleLower) {
+        if (locale == exactLocaleLower ||
+            locale.replaceAll('_', '-') == exactLocaleLower) {
           score += 30;
         } else if (locale.contains('in') && langPrefix == 'en') {
           score += 20;
         }
 
-        if (name.contains('neural') || name.contains('wavenet') || name.contains('natural')) {
+        if (name.contains('neural') ||
+            name.contains('wavenet') ||
+            name.contains('natural')) {
           score += 50;
         }
-        if (name.contains('enhanced') || name.contains('siri') || name.contains('premium')) {
+        if (name.contains('enhanced') ||
+            name.contains('siri') ||
+            name.contains('premium')) {
           score += 38;
         }
         if (name.contains('local')) score += 20;
@@ -212,8 +222,10 @@ class VoiceService {
     var text = markdown.replaceAll('\r\n', '\n');
 
     text = text.replaceAll(RegExp(r'```[\s\S]*?```'), '. Code block omitted. ');
-    text = text.replaceAllMapped(RegExp(r'\[([^\]]+)\]\([^\)]+\)'), (m) => m.group(1) ?? '');
-    text = text.replaceAllMapped(RegExp(r'\$([^$\n]+?)\$'), (m) => ' ${m.group(1) ?? ''} ');
+    text = text.replaceAllMapped(
+        RegExp(r'\[([^\]]+)\]\([^\)]+\)'), (m) => m.group(1) ?? '');
+    text = text.replaceAllMapped(
+        RegExp(r'\$([^$\n]+?)\$'), (m) => ' ${m.group(1) ?? ''} ');
 
     text = text
         .replaceAll(RegExp(r'`([^`]+)`'), r'$1')
@@ -248,12 +260,20 @@ class VoiceService {
         .replaceAll('%', ' percent ')
         .replaceAll('&', ' and ')
         .replaceAll('|', ', ')
-        .replaceAllMapped(RegExp(r'\be\.g\.?', caseSensitive: false), (_) => 'for example')
-        .replaceAllMapped(RegExp(r'\bi\.e\.?', caseSensitive: false), (_) => 'that is')
-        .replaceAllMapped(RegExp(r'\betc\.?', caseSensitive: false), (_) => 'etcetera')
-        .replaceAllMapped(RegExp(r'\bArt\.?\s+(\d+)', caseSensitive: false), (m) => 'Article ${m.group(1)}');
+        .replaceAllMapped(
+            RegExp(r'\be\.g\.?', caseSensitive: false), (_) => 'for example')
+        .replaceAllMapped(
+            RegExp(r'\bi\.e\.?', caseSensitive: false), (_) => 'that is')
+        .replaceAllMapped(
+            RegExp(r'\betc\.?', caseSensitive: false), (_) => 'etcetera')
+        .replaceAllMapped(RegExp(r'\bArt\.?\s+(\d+)', caseSensitive: false),
+            (m) => 'Article ${m.group(1)}');
 
-    final lines = text.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
+    final lines = text
+        .split('\n')
+        .map((l) => l.trim())
+        .where((l) => l.isNotEmpty)
+        .toList();
     final buffered = StringBuffer();
     for (final line in lines) {
       final endsWithPunct = RegExp(r'[.!?:;।,]$').hasMatch(line);
@@ -264,7 +284,8 @@ class VoiceService {
     return buffered.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
   }
 
-  static List<String> splitIntoSpeechChunks(String cleanText, {int maxChunkLength = 650}) {
+  static List<String> splitIntoSpeechChunks(String cleanText,
+      {int maxChunkLength = 650}) {
     if (cleanText.isEmpty) return const [];
     if (cleanText.length <= maxChunkLength) return [cleanText];
 
@@ -295,7 +316,8 @@ class VoiceService {
         continue;
       }
 
-      if (current.length + s.length + 1 > maxChunkLength && current.isNotEmpty) {
+      if (current.length + s.length + 1 > maxChunkLength &&
+          current.isNotEmpty) {
         chunks.add(current.toString().trim());
         current.clear();
       }

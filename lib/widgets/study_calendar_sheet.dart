@@ -36,7 +36,8 @@ class _StudyCalendarSheetState extends State<StudyCalendarSheet> {
 
   void _shiftMonth(int delta) {
     setState(() {
-      _focusedMonth = DateTime(_focusedMonth.year, _focusedMonth.month + delta, 1);
+      _focusedMonth =
+          DateTime(_focusedMonth.year, _focusedMonth.month + delta, 1);
     });
   }
 
@@ -80,19 +81,24 @@ class _StudyCalendarSheetState extends State<StudyCalendarSheet> {
           }
         }
 
-        final dayExams = examsByDay[selectedKey] ?? const <TargetExamReminder>[];
+        final dayExams =
+            examsByDay[selectedKey] ?? const <TargetExamReminder>[];
         final dayActive = activeByDay[selectedKey] ?? const <TaskReminder>[];
-        final dayCompleted = completedByDay[selectedKey] ?? const <TaskReminder>[];
+        final dayCompleted =
+            completedByDay[selectedKey] ?? const <TaskReminder>[];
         final dayReminders = [...dayActive, ...dayCompleted];
 
         // Compute month calendar cells (Sunday-Saturday)
-        final firstOfMonth = DateTime(_focusedMonth.year, _focusedMonth.month, 1);
-        final daysInMonth = DateTime(_focusedMonth.year, _focusedMonth.month + 1, 0).day;
+        final firstOfMonth =
+            DateTime(_focusedMonth.year, _focusedMonth.month, 1);
+        final daysInMonth =
+            DateTime(_focusedMonth.year, _focusedMonth.month + 1, 0).day;
         final leadingEmpty = firstOfMonth.weekday % 7; // Sunday=0 .. Saturday=6
         final totalCells = ((leadingEmpty + daysInMonth + 6) ~/ 7) * 7;
 
         return Container(
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.88),
+          constraints:
+              BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.88),
           decoration: BoxDecoration(
             color: isDark ? AppDesign.cardDark : Colors.white,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
@@ -118,7 +124,8 @@ class _StudyCalendarSheetState extends State<StudyCalendarSheet> {
                       color: AppDesign.primary.withOpacity(0.12),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.calendar_month_rounded, color: AppDesign.primary, size: 20),
+                    child: const Icon(Icons.calendar_month_rounded,
+                        color: AppDesign.primary, size: 20),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -127,18 +134,21 @@ class _StudyCalendarSheetState extends State<StudyCalendarSheet> {
                       children: [
                         const Text(
                           'Study Calendar',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                          style: TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.w800),
                         ),
                         Text(
                           DateFormat('EEEE, dd MMM yyyy').format(_selectedDay),
-                          style: const TextStyle(fontSize: 11.5, color: AppDesign.textSecondary),
+                          style: const TextStyle(
+                              fontSize: 11.5, color: AppDesign.textSecondary),
                         ),
                       ],
                     ),
                   ),
                   TextButton(
                     onPressed: _jumpToToday,
-                    child: const Text('Today', style: TextStyle(fontWeight: FontWeight.w700)),
+                    child: const Text('Today',
+                        style: TextStyle(fontWeight: FontWeight.w700)),
                   ),
                   IconButton(
                     icon: const Icon(Icons.close_rounded),
@@ -156,10 +166,13 @@ class _StudyCalendarSheetState extends State<StudyCalendarSheet> {
                       Container(
                         padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
                         decoration: BoxDecoration(
-                          color: isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
+                          color: isDark
+                              ? AppDesign.scaffoldDark
+                              : AppDesign.scaffoldLight,
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
-                            color: isDark ? Colors.white10 : AppDesign.borderLight,
+                            color:
+                                isDark ? Colors.white10 : AppDesign.borderLight,
                           ),
                         ),
                         child: Column(
@@ -208,7 +221,8 @@ class _StudyCalendarSheetState extends State<StudyCalendarSheet> {
                               shrinkWrap: true,
                               physics: const NeverScrollableScrollPhysics(),
                               itemCount: totalCells,
-                              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
                                 crossAxisCount: 7,
                                 mainAxisSpacing: 4,
                                 crossAxisSpacing: 4,
@@ -219,11 +233,13 @@ class _StudyCalendarSheetState extends State<StudyCalendarSheet> {
                                 if (dayNum < 1 || dayNum > daysInMonth) {
                                   return const SizedBox.shrink();
                                 }
-                                final cellDate = DateTime(_focusedMonth.year, _focusedMonth.month, dayNum);
+                                final cellDate = DateTime(_focusedMonth.year,
+                                    _focusedMonth.month, dayNum);
                                 final key = _dateKey(cellDate);
                                 final hasExam = examsByDay.containsKey(key);
                                 final hasActive = activeByDay.containsKey(key);
-                                final hasCompleted = completedByDay.containsKey(key);
+                                final hasCompleted =
+                                    completedByDay.containsKey(key);
                                 final isSelected = key == selectedKey;
                                 final isToday = key == todayKey;
 
@@ -231,25 +247,36 @@ class _StudyCalendarSheetState extends State<StudyCalendarSheet> {
                                 if (isSelected) {
                                   cellBg = AppDesign.primary;
                                 } else if (hasExam) {
-                                  cellBg = AppDesign.primary.withOpacity(isDark ? 0.25 : 0.12);
+                                  cellBg = AppDesign.primary
+                                      .withOpacity(isDark ? 0.25 : 0.12);
                                 } else if (hasActive) {
-                                  cellBg = const Color(0xFFF97316).withOpacity(isDark ? 0.22 : 0.12);
+                                  cellBg = const Color(0xFFF97316)
+                                      .withOpacity(isDark ? 0.22 : 0.12);
                                 } else if (hasCompleted) {
-                                  cellBg = const Color(0xFF10B981).withOpacity(isDark ? 0.16 : 0.09);
+                                  cellBg = const Color(0xFF10B981)
+                                      .withOpacity(isDark ? 0.16 : 0.09);
                                 }
 
                                 Border? cellBorder;
                                 if (isToday && !isSelected) {
-                                  cellBorder = Border.all(color: AppDesign.primary, width: 1.4);
+                                  cellBorder = Border.all(
+                                      color: AppDesign.primary, width: 1.4);
                                 } else if (!isSelected && hasExam) {
-                                  cellBorder = Border.all(color: AppDesign.primary.withOpacity(0.45), width: 1);
+                                  cellBorder = Border.all(
+                                      color:
+                                          AppDesign.primary.withOpacity(0.45),
+                                      width: 1);
                                 } else if (!isSelected && hasActive) {
-                                  cellBorder = Border.all(color: const Color(0xFFF97316).withOpacity(0.45), width: 1);
+                                  cellBorder = Border.all(
+                                      color: const Color(0xFFF97316)
+                                          .withOpacity(0.45),
+                                      width: 1);
                                 }
 
                                 return InkWell(
                                   borderRadius: BorderRadius.circular(10),
-                                  onTap: () => setState(() => _selectedDay = cellDate),
+                                  onTap: () =>
+                                      setState(() => _selectedDay = cellDate),
                                   child: Container(
                                     decoration: BoxDecoration(
                                       color: cellBg,
@@ -257,36 +284,51 @@ class _StudyCalendarSheetState extends State<StudyCalendarSheet> {
                                       border: cellBorder,
                                     ),
                                     child: Column(
-                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
                                       children: [
                                         Text(
                                           '$dayNum',
                                           style: TextStyle(
                                             fontSize: 12.5,
-                                            fontWeight: (isSelected || isToday || hasExam || hasActive)
+                                            fontWeight: (isSelected ||
+                                                    isToday ||
+                                                    hasExam ||
+                                                    hasActive)
                                                 ? FontWeight.w800
                                                 : FontWeight.w500,
                                             color: isSelected
                                                 ? Colors.white
-                                                : (isToday ? AppDesign.primary : null),
+                                                : (isToday
+                                                    ? AppDesign.primary
+                                                    : null),
                                           ),
                                         ),
-                                        if (hasExam || hasActive || hasCompleted) ...[
+                                        if (hasExam ||
+                                            hasActive ||
+                                            hasCompleted) ...[
                                           const SizedBox(height: 2),
                                           Row(
-                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
                                             children: [
                                               if (hasExam)
                                                 _EventDot(
-                                                  color: isSelected ? Colors.white : AppDesign.primary,
+                                                  color: isSelected
+                                                      ? Colors.white
+                                                      : AppDesign.primary,
                                                 ),
                                               if (hasActive)
                                                 _EventDot(
-                                                  color: isSelected ? Colors.amberAccent : const Color(0xFFEA580C),
+                                                  color: isSelected
+                                                      ? Colors.amberAccent
+                                                      : const Color(0xFFEA580C),
                                                 ),
                                               if (hasCompleted && !hasActive)
                                                 _EventDot(
-                                                  color: isSelected ? Colors.white70 : const Color(0xFF10B981),
+                                                  color: isSelected
+                                                      ? Colors.white70
+                                                      : const Color(0xFF10B981),
                                                 ),
                                             ],
                                           ),
@@ -302,11 +344,17 @@ class _StudyCalendarSheetState extends State<StudyCalendarSheet> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: const [
-                                _LegendChip(color: AppDesign.primary, label: 'Target Exam'),
+                                _LegendChip(
+                                    color: AppDesign.primary,
+                                    label: 'Target Exam'),
                                 SizedBox(width: 12),
-                                _LegendChip(color: Color(0xFFEA580C), label: 'Active Reminder'),
+                                _LegendChip(
+                                    color: Color(0xFFEA580C),
+                                    label: 'Active Reminder'),
                                 SizedBox(width: 12),
-                                _LegendChip(color: Color(0xFF10B981), label: 'Completed'),
+                                _LegendChip(
+                                    color: Color(0xFF10B981),
+                                    label: 'Completed'),
                               ],
                             ),
                           ],
@@ -320,7 +368,8 @@ class _StudyCalendarSheetState extends State<StudyCalendarSheet> {
                           Expanded(
                             child: Text(
                               'Schedule on ${DateFormat('dd MMM').format(_selectedDay)}',
-                              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+                              style: const TextStyle(
+                                  fontSize: 13.5, fontWeight: FontWeight.w800),
                             ),
                           ),
                           TextButton.icon(
@@ -332,7 +381,8 @@ class _StudyCalendarSheetState extends State<StudyCalendarSheet> {
                               );
                             },
                             icon: const Icon(Icons.add_alarm_rounded, size: 16),
-                            label: const Text('Add Reminder', style: TextStyle(fontSize: 12)),
+                            label: const Text('Add Reminder',
+                                style: TextStyle(fontSize: 12)),
                           ),
                         ],
                       ),
@@ -344,7 +394,8 @@ class _StudyCalendarSheetState extends State<StudyCalendarSheet> {
                           decoration: AppDesign.innerBoxDecoration(isDark),
                           child: const Text(
                             'No exams or reminders scheduled on this date.',
-                            style: TextStyle(fontSize: 12, color: AppDesign.textSecondary),
+                            style: TextStyle(
+                                fontSize: 12, color: AppDesign.textSecondary),
                           ),
                         )
                       else ...[
@@ -353,9 +404,13 @@ class _StudyCalendarSheetState extends State<StudyCalendarSheet> {
                               leading: const CircleAvatar(
                                 radius: 15,
                                 backgroundColor: Color(0xFFEDE9FE),
-                                child: Icon(Icons.track_changes_rounded, size: 16, color: AppDesign.primary),
+                                child: Icon(Icons.track_changes_rounded,
+                                    size: 16, color: AppDesign.primary),
                               ),
-                              title: Text(e.title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                              title: Text(e.title,
+                                  style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700)),
                               subtitle: Text(
                                 'Target Exam • ${e.category}${e.targetScore.isNotEmpty ? " • Target: ${e.targetScore}" : ""}',
                                 style: const TextStyle(fontSize: 11),
@@ -369,7 +424,9 @@ class _StudyCalendarSheetState extends State<StudyCalendarSheet> {
                                     ? const Color(0xFFD1FAE5)
                                     : const Color(0xFFFFEDD5),
                                 child: Icon(
-                                  r.isCompleted ? Icons.check_rounded : Icons.alarm_rounded,
+                                  r.isCompleted
+                                      ? Icons.check_rounded
+                                      : Icons.alarm_rounded,
                                   size: 16,
                                   color: r.isCompleted
                                       ? const Color(0xFF059669)
@@ -381,7 +438,9 @@ class _StudyCalendarSheetState extends State<StudyCalendarSheet> {
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
-                                  decoration: r.isCompleted ? TextDecoration.lineThrough : null,
+                                  decoration: r.isCompleted
+                                      ? TextDecoration.lineThrough
+                                      : null,
                                 ),
                               ),
                               subtitle: Text(
@@ -392,12 +451,19 @@ class _StudyCalendarSheetState extends State<StudyCalendarSheet> {
                               ),
                               trailing: IconButton(
                                 icon: Icon(
-                                  r.isCompleted ? Icons.replay_rounded : Icons.check_circle_outline_rounded,
+                                  r.isCompleted
+                                      ? Icons.replay_rounded
+                                      : Icons.check_circle_outline_rounded,
                                   size: 18,
-                                  color: r.isCompleted ? Colors.grey : const Color(0xFF059669),
+                                  color: r.isCompleted
+                                      ? Colors.grey
+                                      : const Color(0xFF059669),
                                 ),
-                                tooltip: r.isCompleted ? 'Mark Pending' : 'Mark Completed',
-                                onPressed: () => TaskReminderService.instance.toggleComplete(r.id),
+                                tooltip: r.isCompleted
+                                    ? 'Mark Pending'
+                                    : 'Mark Completed',
+                                onPressed: () => TaskReminderService.instance
+                                    .toggleComplete(r.id),
                               ),
                             )),
                       ],
@@ -467,7 +533,10 @@ class _LegendChip extends StatelessWidget {
         const SizedBox(width: 4),
         Text(
           label,
-          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppDesign.textSecondary),
+          style: const TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              color: AppDesign.textSecondary),
         ),
       ],
     );

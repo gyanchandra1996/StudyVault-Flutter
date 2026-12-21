@@ -56,7 +56,8 @@ class TargetExamReminder {
       reminderTime: (map['reminder_time'] as String?) ?? '08:00',
       isNotificationEnabled: (map['is_notification_enabled'] as int?) == 1,
       colorHex: (map['color_hex'] as String?) ?? '#6366F1',
-      createdAt: (map['created_at'] as int?) ?? DateTime.now().millisecondsSinceEpoch,
+      createdAt:
+          (map['created_at'] as int?) ?? DateTime.now().millisecondsSinceEpoch,
     );
   }
 
@@ -78,7 +79,8 @@ class TargetExamReminder {
       category: category ?? this.category,
       targetScore: targetScore ?? this.targetScore,
       reminderTime: reminderTime ?? this.reminderTime,
-      isNotificationEnabled: isNotificationEnabled ?? this.isNotificationEnabled,
+      isNotificationEnabled:
+          isNotificationEnabled ?? this.isNotificationEnabled,
       colorHex: colorHex ?? this.colorHex,
       createdAt: createdAt ?? this.createdAt,
     );

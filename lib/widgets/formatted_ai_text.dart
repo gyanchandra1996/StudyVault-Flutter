@@ -12,13 +12,13 @@ class FormattedAiText extends StatelessWidget {
   final bool selectable;
 
   const FormattedAiText({
-    Key? key,
+    super.key,
     required this.data,
     required this.textColor,
     required this.accentColor,
     this.fontSize = 13.5,
     this.selectable = true,
-  }) : super(key: key);
+  });
 
   /// Converts raw Markdown text into clean human-readable plain text
   /// (useful for saving notes, flashcards, or clipboard copies).
@@ -55,8 +55,10 @@ class FormattedAiText extends StatelessWidget {
         .replaceAllMapped(RegExp(r'\*\*(.+?)\*\*'), (m) => m.group(1) ?? '')
         .replaceAllMapped(RegExp(r'__(.+?)__'), (m) => m.group(1) ?? '')
         .replaceAllMapped(RegExp(r'`([^`]+)`'), (m) => m.group(1) ?? '')
-        .replaceAllMapped(RegExp(r'\[([^\]]+)\]\([^\)]+\)'), (m) => m.group(1) ?? '')
-        .replaceAllMapped(RegExp(r'(?<!\*)\*([^\*\n]+?)\*(?!\*)'), (m) => m.group(1) ?? '')
+        .replaceAllMapped(
+            RegExp(r'\[([^\]]+)\]\([^\)]+\)'), (m) => m.group(1) ?? '')
+        .replaceAllMapped(
+            RegExp(r'(?<!\*)\*([^\*\n]+?)\*(?!\*)'), (m) => m.group(1) ?? '')
         .replaceAllMapped(RegExp(r'\$([^$\n]+?)\$'), (m) => m.group(1) ?? '');
   }
 
@@ -95,7 +97,8 @@ class FormattedAiText extends StatelessWidget {
           decoration: block.level <= 2
               ? BoxDecoration(
                   border: Border(
-                    bottom: BorderSide(color: accentColor.withOpacity(0.22), width: 1),
+                    bottom: BorderSide(
+                        color: accentColor.withOpacity(0.22), width: 1),
                   ),
                 )
               : null,
@@ -113,7 +116,8 @@ class FormattedAiText extends StatelessWidget {
         );
 
       case _MdBlockType.divider:
-        return Divider(color: textColor.withOpacity(0.15), height: 14, thickness: 1);
+        return Divider(
+            color: textColor.withOpacity(0.15), height: 14, thickness: 1);
 
       case _MdBlockType.blockquote:
         return Container(
@@ -153,16 +157,20 @@ class FormattedAiText extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
                   color: Colors.white.withOpacity(0.06),
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(9)),
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(9)),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      block.language.isNotEmpty ? block.language.toUpperCase() : 'CODE / FORMULA',
+                      block.language.isNotEmpty
+                          ? block.language.toUpperCase()
+                          : 'CODE / FORMULA',
                       style: const TextStyle(
                         color: Colors.white70,
                         fontSize: 10,
@@ -185,7 +193,9 @@ class FormattedAiText extends StatelessWidget {
                         children: [
                           Icon(Icons.copy, size: 12, color: Colors.white70),
                           SizedBox(width: 4),
-                          Text('Copy', style: TextStyle(color: Colors.white70, fontSize: 10)),
+                          Text('Copy',
+                              style: TextStyle(
+                                  color: Colors.white70, fontSize: 10)),
                         ],
                       ),
                     ),
@@ -268,7 +278,8 @@ class FormattedAiText extends StatelessWidget {
       case _MdBlockType.table:
         final rows = block.tableRows;
         if (rows.isEmpty) return const SizedBox.shrink();
-        final colCount = rows.fold<int>(0, (maxC, r) => r.length > maxC ? r.length : maxC);
+        final colCount =
+            rows.fold<int>(0, (maxC, r) => r.length > maxC ? r.length : maxC);
         if (colCount == 0) return const SizedBox.shrink();
 
         return SingleChildScrollView(
@@ -297,7 +308,8 @@ class FormattedAiText extends StatelessWidget {
                     children: [
                       for (int cIdx = 0; cIdx < colCount; cIdx++)
                         Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 7),
                           child: _buildRichText(
                             context,
                             cIdx < rows[rIdx].length ? rows[rIdx][cIdx] : '',
@@ -305,7 +317,9 @@ class FormattedAiText extends StatelessWidget {
                             baseStyle: TextStyle(
                               color: textColor,
                               fontSize: fontSize - 1.0,
-                              fontWeight: rIdx == 0 ? FontWeight.bold : FontWeight.normal,
+                              fontWeight: rIdx == 0
+                                  ? FontWeight.bold
+                                  : FontWeight.normal,
                               height: 1.35,
                             ),
                           ),
@@ -387,7 +401,8 @@ class FormattedAiText extends StatelessWidget {
 
       // 2. Horizontal rule
       if (RegExp(r'^[-*_]{3,}$').hasMatch(trimmed)) {
-        blocks.add(const _MdBlock(type: _MdBlockType.divider, text: '', spacingAfter: 6));
+        blocks.add(const _MdBlock(
+            type: _MdBlockType.divider, text: '', spacingAfter: 6));
         i++;
         continue;
       }
@@ -461,7 +476,8 @@ class FormattedAiText extends StatelessWidget {
       }
 
       // 7. Numbered list (1. or 1))
-      final orderedMatch = RegExp(r'^(\s*)(\d+)[\.\)]\s+(.+)$').firstMatch(line);
+      final orderedMatch =
+          RegExp(r'^(\s*)(\d+)[\.\)]\s+(.+)$').firstMatch(line);
       if (orderedMatch != null) {
         final indentSpaces = orderedMatch.group(1)?.length ?? 0;
         final indentLevel = (indentSpaces / 2).floor();
@@ -508,7 +524,9 @@ class FormattedAiText extends StatelessWidget {
   List<String> _splitTableRow(String line) {
     var trimmed = line.trim();
     if (trimmed.startsWith('|')) trimmed = trimmed.substring(1);
-    if (trimmed.endsWith('|')) trimmed = trimmed.substring(0, trimmed.length - 1);
+    if (trimmed.endsWith('|')) {
+      trimmed = trimmed.substring(0, trimmed.length - 1);
+    }
     return trimmed.split('|').map((c) => c.trim()).toList();
   }
 

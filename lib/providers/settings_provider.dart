@@ -14,14 +14,16 @@ import '../database/user_profile_repo.dart';
 class SettingsProvider extends ChangeNotifier {
   static String get defaultGeminiApiKey {
     try {
-      return utf8.decode(base64.decode('QVEuQWI4Uk42SXZaNmpCajZGTVIyY3NMYWhFQnpwNWJPLUdyX3FsUHNPazhJMUJHaTFvbFE='));
+      return utf8.decode(base64.decode(
+          'QVEuQWI4Uk42SXZaNmpCajZGTVIyY3NMYWhFQnpwNWJPLUdyX3FsUHNPazhJMUJHaTFvbFE='));
     } catch (_) {
       return '';
     }
   }
 
   bool _isAiEnabled = true;
-  String _aiProvider = AiService.providerGemini; // 'gemini', 'openai', 'claude', 'deepseek'
+  String _aiProvider =
+      AiService.providerGemini; // 'gemini', 'openai', 'claude', 'deepseek'
   String _geminiApiKey = defaultGeminiApiKey;
   String _openaiApiKey = '';
   String _claudeApiKey = '';
@@ -57,7 +59,8 @@ class SettingsProvider extends ChangeNotifier {
   bool _isEditMode = true;
   bool _isInitialized = false;
   double _ttsSpeechRate = 0.50;
-  String _ttsPreferredLocale = 'auto'; // 'auto', 'en-IN', 'en-US', 'en-GB', 'hi-IN'
+  String _ttsPreferredLocale =
+      'auto'; // 'auto', 'en-IN', 'en-US', 'en-GB', 'hi-IN'
   String _ttsPreferredVoiceName = '';
   double _fontScale = 1.0;
   bool _fontScaleModified = false;
@@ -88,7 +91,8 @@ class SettingsProvider extends ChangeNotifier {
   bool get isAiFlashcardsEnabled => _isAiFlashcardsEnabled;
   bool get isAiTutorEnabled => _isAiTutorEnabled;
   bool get isAiPdfNotesEnabled => _isAiPdfNotesEnabled;
-  bool get isStudyFolderAndImportEnabled => _allowFileControls && _allowFolderControls;
+  bool get isStudyFolderAndImportEnabled =>
+      _allowFileControls && _allowFolderControls;
   bool get allowEditActions => _allowEditActions;
   bool get allowFileControls => _allowFileControls;
   bool get allowFolderControls => _allowFolderControls;
@@ -97,7 +101,9 @@ class SettingsProvider extends ChangeNotifier {
   bool get canDelete => _isEditMode && _showDeleteActions;
   bool get canManageFiles => _isEditMode && _allowFileControls;
   bool get canManageFolders => _isEditMode && _allowFolderControls;
-  bool get canCreateContent => _isEditMode && (_allowEditActions || _allowFileControls || _allowFolderControls);
+  bool get canCreateContent =>
+      _isEditMode &&
+      (_allowEditActions || _allowFileControls || _allowFolderControls);
   int get aiFlashcardCount => _aiFlashcardCount;
   bool get hasCompletedAppTour => _hasCompletedAppTour;
   String get targetExamName => _targetExamName;
@@ -108,7 +114,8 @@ class SettingsProvider extends ChangeNotifier {
     try {
       final parts = _targetExamDate.split('-');
       if (parts.length != 3) return null;
-      final target = DateTime(int.parse(parts[0]), int.parse(parts[1]), int.parse(parts[2]));
+      final target = DateTime(
+          int.parse(parts[0]), int.parse(parts[1]), int.parse(parts[2]));
       final now = DateTime.now();
       final today = DateTime(now.year, now.month, now.day);
       return target.difference(today).inDays;
@@ -159,7 +166,11 @@ class SettingsProvider extends ChangeNotifier {
   bool get isAppUnlocked => _isAppUnlocked;
   String get categoryViewMode => _categoryViewMode;
   bool get isCategoryGridView => _categoryViewMode == 'grid';
-  bool get isDarkMode => _themeStyle == 'dark' || _themeStyle == 'amoled' || _themeStyle == 'midnight' || _themeStyle == 'twilight';
+  bool get isDarkMode =>
+      _themeStyle == 'dark' ||
+      _themeStyle == 'amoled' ||
+      _themeStyle == 'midnight' ||
+      _themeStyle == 'twilight';
   bool get isAmoled => _themeStyle == 'amoled';
   bool get isSepia => _themeStyle == 'sepia';
   bool get isTestingApiKey => _isTestingApiKey;
@@ -216,7 +227,8 @@ class SettingsProvider extends ChangeNotifier {
       _openaiApiKey = (savedOpenai ?? '').trim();
     } else {
       try {
-        _openaiApiKey = utf8.decode(base64.decode('c2stcHJvai1EVDdFOGpnaktsUTEzZ2JJM0ZpSUlvS1JyQmZqWTdTUHp5NHlDeUFQRk5SWGtYbEZ0eWJ2ZVhwSWhmcXloajZwMGJ6TGpkejY4alQzQmxia0ZKTS1leEVscERjanRfY3JMejFlUnpoWnU1Wmo1UUpUYWZmbjY5Um03d1BfbnJ6R3dPY0otcmQzV3JIeHJlNDJvby12UjRWV2pna0E='));
+        _openaiApiKey = utf8.decode(base64.decode(
+            'c2stcHJvai1EVDdFOGpnaktsUTEzZ2JJM0ZpSUlvS1JyQmZqWTdTUHp5NHlDeUFQRk5SWGtYbEZ0eWJ2ZVhwSWhmcXloajZwMGJ6TGpkejY4alQzQmxia0ZKTS1leEVscERjanRfY3JMejFlUnpoWnU1Wmo1UUpUYWZmbjY5Um03d1BfbnJ6R3dPY0otcmQzV3JIeHJlNDJvby12UjRWV2pna0E='));
       } catch (_) {
         _openaiApiKey = '';
       }
@@ -229,7 +241,8 @@ class SettingsProvider extends ChangeNotifier {
       _deepseekApiKey = (savedDeepseek ?? '').trim();
     } else {
       try {
-        _deepseekApiKey = utf8.decode(base64.decode('c2stYmI3YWE2NzgwNzUxNDIxZDhiYzI3ZWQxZDdlZGJkZDM='));
+        _deepseekApiKey = utf8.decode(
+            base64.decode('c2stYmI3YWE2NzgwNzUxNDIxZDhiYzI3ZWQxZDdlZGJkZDM='));
       } catch (_) {
         _deepseekApiKey = '';
       }
@@ -244,14 +257,18 @@ class SettingsProvider extends ChangeNotifier {
     _isAiFlashcardsEnabled = prefs.getBool('isAiFlashcardsEnabled') ?? true;
     _isAiTutorEnabled = prefs.getBool('isAiTutorEnabled') ?? true;
     _isAiPdfNotesEnabled = prefs.getBool('isAiPdfNotesEnabled') ?? true;
-    _isStudyFolderAndImportEnabled = prefs.getBool('isStudyFolderAndImportEnabled') ?? true;
+    _isStudyFolderAndImportEnabled =
+        prefs.getBool('isStudyFolderAndImportEnabled') ?? true;
     _allowEditActions = prefs.getBool('allowEditActions') ?? true;
-    _allowFileControls = prefs.getBool('allowFileControls') ?? _isStudyFolderAndImportEnabled;
-    _allowFolderControls = prefs.getBool('allowFolderControls') ?? _isStudyFolderAndImportEnabled;
+    _allowFileControls =
+        prefs.getBool('allowFileControls') ?? _isStudyFolderAndImportEnabled;
+    _allowFolderControls =
+        prefs.getBool('allowFolderControls') ?? _isStudyFolderAndImportEnabled;
     _hasCompletedAppTour = prefs.getBool('hasCompletedAppTour') ?? false;
     _targetExamName = prefs.getString('targetExamName') ?? '';
     _targetExamDate = prefs.getString('targetExamDate') ?? '';
-    final migratedDeleteDefault = prefs.getBool('master_control_delete_off_v1') ?? false;
+    final migratedDeleteDefault =
+        prefs.getBool('master_control_delete_off_v1') ?? false;
     if (!migratedDeleteDefault) {
       _showDeleteActions = false;
       await prefs.setBool('showDeleteActions', false);
@@ -259,7 +276,8 @@ class SettingsProvider extends ChangeNotifier {
     } else {
       _showDeleteActions = prefs.getBool('showDeleteActions') ?? false;
     }
-    _themeStyle = prefs.getString('themeStyle') ?? (prefs.getBool('isDarkMode') == true ? 'dark' : 'light');
+    _themeStyle = prefs.getString('themeStyle') ??
+        (prefs.getBool('isDarkMode') == true ? 'dark' : 'light');
     _accentName = prefs.getString('accentName') ?? 'indigo';
     _readerFilter = prefs.getString('readerFilter') ?? 'original';
     _scrollDirection = prefs.getString('scrollDirection') ?? 'vertical';
@@ -276,10 +294,13 @@ class SettingsProvider extends ChangeNotifier {
       _isBiometricEnabled = _userProfile.isBiometricEnabled;
       await AppDatabase.instance.switchForProfile(_userProfile.id);
     } catch (_) {}
-    _targetExamName = prefs.getString(AppDatabase.profileScopedKey('targetExamName')) ?? '';
-    _targetExamDate = prefs.getString(AppDatabase.profileScopedKey('targetExamDate')) ?? '';
+    _targetExamName =
+        prefs.getString(AppDatabase.profileScopedKey('targetExamName')) ?? '';
+    _targetExamDate =
+        prefs.getString(AppDatabase.profileScopedKey('targetExamDate')) ?? '';
     _isAppUnlocked = !(_isLockEnabled || _isBiometricEnabled);
-    final migratedEditDefault = prefs.getBool('master_control_edit_default_v2') ?? false;
+    final migratedEditDefault =
+        prefs.getBool('master_control_edit_default_v2') ?? false;
     if (!migratedEditDefault) {
       _isEditMode = true;
       await prefs.setBool('isEditMode', true);
@@ -287,13 +308,15 @@ class SettingsProvider extends ChangeNotifier {
     } else {
       _isEditMode = prefs.getBool('isEditMode') ?? true;
     }
-    _ttsSpeechRate = (prefs.getDouble('ttsSpeechRate') ?? 0.50).clamp(0.35, 0.70);
+    _ttsSpeechRate =
+        (prefs.getDouble('ttsSpeechRate') ?? 0.50).clamp(0.35, 0.70);
     _ttsPreferredLocale = prefs.getString('ttsPreferredLocale') ?? 'auto';
     _ttsPreferredVoiceName = prefs.getString('ttsPreferredVoiceName') ?? '';
     if (!_fontScaleModified) {
       _fontScale = (prefs.getDouble('app_font_scale') ?? 1.0).clamp(0.85, 1.30);
     }
-    final savedLocale = (prefs.getString('appLocaleCode') ?? 'en').trim().toLowerCase();
+    final savedLocale =
+        (prefs.getString('appLocaleCode') ?? 'en').trim().toLowerCase();
     _appLocaleCode = savedLocale == 'hi' ? 'hi' : 'en';
     _isInitialized = true;
     notifyListeners();
@@ -377,8 +400,10 @@ class SettingsProvider extends ChangeNotifier {
       await AlarmService.instance.reloadFromDb();
     } catch (_) {}
     final prefs = await SharedPreferences.getInstance();
-    _targetExamName = prefs.getString(AppDatabase.profileScopedKey('targetExamName')) ?? '';
-    _targetExamDate = prefs.getString(AppDatabase.profileScopedKey('targetExamDate')) ?? '';
+    _targetExamName =
+        prefs.getString(AppDatabase.profileScopedKey('targetExamName')) ?? '';
+    _targetExamDate =
+        prefs.getString(AppDatabase.profileScopedKey('targetExamDate')) ?? '';
   }
 
   Future<void> _syncLockPrefsFromProfile(UserProfile profile) async {
@@ -413,19 +438,28 @@ class SettingsProvider extends ChangeNotifier {
     final exams = targetExam != null && targetExam.trim().isNotEmpty
         ? (shouldCreateNew
             ? [targetExam.trim()]
-            : [targetExam.trim(), ..._userProfile.targetExams.where((e) => e != targetExam.trim())])
-        : (shouldCreateNew ? const ['General Competitive Exams'] : _userProfile.targetExams);
+            : [
+                targetExam.trim(),
+                ..._userProfile.targetExams.where((e) => e != targetExam.trim())
+              ])
+        : (shouldCreateNew
+            ? const ['General Competitive Exams']
+            : _userProfile.targetExams);
 
-    final newProfile = (shouldCreateNew ? UserProfile() : _userProfile).copyWith(
+    final newProfile =
+        (shouldCreateNew ? UserProfile() : _userProfile).copyWith(
       id: profileId,
       pin: pinToSave,
-      isLockEnabled: enablePinLock ?? (shouldCreateNew ? false : _userProfile.isLockEnabled),
-      isBiometricEnabled: enableBiometric ?? (shouldCreateNew ? false : _userProfile.isBiometricEnabled),
+      isLockEnabled: enablePinLock ??
+          (shouldCreateNew ? false : _userProfile.isLockEnabled),
+      isBiometricEnabled: enableBiometric ??
+          (shouldCreateNew ? false : _userProfile.isBiometricEnabled),
       name: name.trim().isNotEmpty ? name.trim() : 'Scholar',
       email: email.trim(),
       mobile: mobile.trim(),
       gender: gender.trim(),
-      profilePicturePath: profilePicturePath ?? (shouldCreateNew ? '' : _userProfile.profilePicturePath),
+      profilePicturePath: profilePicturePath ??
+          (shouldCreateNew ? '' : _userProfile.profilePicturePath),
       isRegistered: true,
       targetExams: exams,
       lastUpdated: DateTime.now().millisecondsSinceEpoch,
@@ -442,7 +476,8 @@ class SettingsProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> switchProfile(String profileId, {bool keepLoggedOut = false}) async {
+  Future<void> switchProfile(String profileId,
+      {bool keepLoggedOut = false}) async {
     final repo = UserProfileRepo();
     final next = await repo.setActiveProfile(
       profileId,
@@ -557,7 +592,8 @@ class SettingsProvider extends ChangeNotifier {
     _isStudyFolderAndImportEnabled = _allowFileControls && _allowFolderControls;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('allowFileControls', value);
-    await prefs.setBool('isStudyFolderAndImportEnabled', _isStudyFolderAndImportEnabled);
+    await prefs.setBool(
+        'isStudyFolderAndImportEnabled', _isStudyFolderAndImportEnabled);
     notifyListeners();
   }
 
@@ -566,7 +602,8 @@ class SettingsProvider extends ChangeNotifier {
     _isStudyFolderAndImportEnabled = _allowFileControls && _allowFolderControls;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('allowFolderControls', value);
-    await prefs.setBool('isStudyFolderAndImportEnabled', _isStudyFolderAndImportEnabled);
+    await prefs.setBool(
+        'isStudyFolderAndImportEnabled', _isStudyFolderAndImportEnabled);
     notifyListeners();
   }
 
@@ -602,7 +639,8 @@ class SettingsProvider extends ChangeNotifier {
     await prefs.setBool('allowFileControls', _allowFileControls);
     await prefs.setBool('allowFolderControls', _allowFolderControls);
     await prefs.setBool('showDeleteActions', _showDeleteActions);
-    await prefs.setBool('isStudyFolderAndImportEnabled', _isStudyFolderAndImportEnabled);
+    await prefs.setBool(
+        'isStudyFolderAndImportEnabled', _isStudyFolderAndImportEnabled);
     notifyListeners();
   }
 
@@ -618,7 +656,8 @@ class SettingsProvider extends ChangeNotifier {
     _targetExamDate = dateStr;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(AppDatabase.profileScopedKey('targetExamName'), name);
-    await prefs.setString(AppDatabase.profileScopedKey('targetExamDate'), dateStr);
+    await prefs.setString(
+        AppDatabase.profileScopedKey('targetExamDate'), dateStr);
     notifyListeners();
   }
 
@@ -638,7 +677,8 @@ class SettingsProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  String get _effectivePin => _userProfile.pin.isNotEmpty ? _userProfile.pin : _lockPin;
+  String get _effectivePin =>
+      _userProfile.pin.isNotEmpty ? _userProfile.pin : _lockPin;
 
   bool _matchesActiveProfilePin(String pin) {
     final clean = pin.trim();
@@ -734,7 +774,12 @@ class SettingsProvider extends ChangeNotifier {
     _themeStyle = style;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('themeStyle', style);
-    await prefs.setBool('isDarkMode', style == 'dark' || style == 'amoled' || style == 'midnight' || style == 'twilight');
+    await prefs.setBool(
+        'isDarkMode',
+        style == 'dark' ||
+            style == 'amoled' ||
+            style == 'midnight' ||
+            style == 'twilight');
     notifyListeners();
   }
 
@@ -832,7 +877,8 @@ class SettingsProvider extends ChangeNotifier {
   Future<bool> testApiKey() async {
     final key = activeApiKey;
     if (key.trim().isEmpty) {
-      _apiTestResult = 'Please enter an API key for $activeProviderDisplayName first.';
+      _apiTestResult =
+          'Please enter an API key for $activeProviderDisplayName first.';
       notifyListeners();
       return false;
     }

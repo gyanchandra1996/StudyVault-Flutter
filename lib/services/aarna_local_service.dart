@@ -15,9 +15,18 @@ class AarnaLocalService {
     final name = profile.name.isNotEmpty ? profile.name : 'Aspirant';
 
     // 1. Identity & "About Me" / Personal Information Queries
-    if (q.contains('who am i') || q.contains('about me') || q.contains('my profile') || q.contains('mera naam') || q.contains('who are you') || q.contains('who is aarna')) {
-      final examsStr = profile.targetExams.isNotEmpty ? profile.targetExams.join(', ') : 'Competitive Exams';
-      final focusStr = profile.focusSubjects.isNotEmpty ? profile.focusSubjects.join(', ') : 'All general subjects';
+    if (q.contains('who am i') ||
+        q.contains('about me') ||
+        q.contains('my profile') ||
+        q.contains('mera naam') ||
+        q.contains('who are you') ||
+        q.contains('who is aarna')) {
+      final examsStr = profile.targetExams.isNotEmpty
+          ? profile.targetExams.join(', ')
+          : 'Competitive Exams';
+      final focusStr = profile.focusSubjects.isNotEmpty
+          ? profile.focusSubjects.join(', ')
+          : 'All general subjects';
 
       if (q.contains('who are you') || q.contains('who is aarna')) {
         return '''Namaste $name! 🙏 I am **Aarna (आर्ना)**, your personal AI study companion and academic mentor in SmartDesk.
@@ -50,8 +59,10 @@ You can ask me questions on formulas, study plans, key concepts, or link an AI A
     }
 
     // 1B. Active Document Context Query (prioritize when notes are attached)
-    if (contextNotes != null && contextNotes.trim().isNotEmpty &&
-        !q.contains('exam countdown') && !q.contains('who am i')) {
+    if (contextNotes != null &&
+        contextNotes.trim().isNotEmpty &&
+        !q.contains('exam countdown') &&
+        !q.contains('who am i')) {
       return '''Based on your active study notes:
 
 $contextNotes
@@ -62,7 +73,11 @@ Make sure to convert the key points of these notes into flashcards in the Flashc
     }
 
     // 2. Subject Concept Heuristics (check subjects BEFORE generic 'exam' / 'weak' words!)
-    if (q.contains('polity') || q.contains('constitution') || q.contains('article') || q.contains('fundamental right') || q.contains('preamble')) {
+    if (q.contains('polity') ||
+        q.contains('constitution') ||
+        q.contains('article') ||
+        q.contains('fundamental right') ||
+        q.contains('preamble')) {
       return '''### 🏛️ High-Yield Indian Polity Quick Reference:
 
 • **Preamble**: Declares India as *Sovereign, Socialist, Secular, Democratic, Republic* and secures Justice, Liberty, Equality, Fraternity. Added by 42nd Amendment (1976): Socialist, Secular, Integrity.
@@ -78,7 +93,11 @@ Make sure to convert the key points of these notes into flashcards in the Flashc
   - Art 360: Financial Emergency (Never declared in India so far)''';
     }
 
-    if (q.contains('history') || q.contains('gandhi') || q.contains('1857') || q.contains('congress') || q.contains('movement')) {
+    if (q.contains('history') ||
+        q.contains('gandhi') ||
+        q.contains('1857') ||
+        q.contains('congress') ||
+        q.contains('movement')) {
       return '''### ⚔️ Modern Indian History Chronology Cheat Sheet:
 
 • **1857**: First War of Indian Independence / Revolt of 1857 (Bahadur Shah Zafar, Rani Lakshmibai, Mangal Pandey).
@@ -92,7 +111,11 @@ Make sure to convert the key points of these notes into flashcards in the Flashc
 • **1947**: Indian Independence Act (Mountbatten Plan).''';
     }
 
-    if (q.contains('geography') || q.contains('river') || q.contains('monsoon') || q.contains('mountain') || q.contains('भूगोल')) {
+    if (q.contains('geography') ||
+        q.contains('river') ||
+        q.contains('monsoon') ||
+        q.contains('mountain') ||
+        q.contains('भूगोल')) {
       return '''### 🌍 Indian Geography Quick Revision:
 
 • **Himalayan Rivers**: Indus, Ganga (2525 km, originates at Gangotri as Bhagirathi), Brahmaputra (Tsangpo in Tibet).
@@ -101,7 +124,11 @@ Make sure to convert the key points of these notes into flashcards in the Flashc
 • **Soils**: Alluvial (most fertile, Indo-Gangetic plain), Black/Regur (cotton cultivation, Deccan trap), Laterite (leached, tea/coffee).''';
     }
 
-    if (q.contains('econom') || q.contains('rbi') || q.contains('gdp') || q.contains('inflation') || q.contains('budget')) {
+    if (q.contains('econom') ||
+        q.contains('rbi') ||
+        q.contains('gdp') ||
+        q.contains('inflation') ||
+        q.contains('budget')) {
       return '''### 💰 Economics & Banking Quick Revision:
 
 • **RBI Tools (Monetary Policy)**: Repo Rate (RBI lends to banks), Reverse Repo, CRR (Cash Reserve Ratio kept with RBI), SLR (Statutory Liquidity Ratio kept by banks).
@@ -110,7 +137,13 @@ Make sure to convert the key points of these notes into flashcards in the Flashc
 • **Inflation Types**: Demand-Pull (too much money chasing few goods) & Cost-Push (rising input costs).''';
     }
 
-    if (q.contains('computer') || q.contains('dsa') || q.contains('data structure') || q.contains('stack') || q.contains('queue') || q.contains('dbms') || q.contains('sql')) {
+    if (q.contains('computer') ||
+        q.contains('dsa') ||
+        q.contains('data structure') ||
+        q.contains('stack') ||
+        q.contains('queue') ||
+        q.contains('dbms') ||
+        q.contains('sql')) {
       return '''### 💻 Computer Science & DSA Quick Reference:
 
 • **Stack vs Queue**: Stack = LIFO (Push/Pop, recursion, undo); Queue = FIFO (Enqueue/Dequeue, BFS, CPU scheduling).
@@ -119,7 +152,11 @@ Make sure to convert the key points of these notes into flashcards in the Flashc
 • **Normal Forms**: 1NF (atomic values), 2NF (no partial dependency), 3NF (no transitive dependency), BCNF (every determinant is a candidate key).''';
     }
 
-    if (q.contains('reasoning') || q.contains('syllogism') || q.contains('coding') || q.contains('blood relation') || q.contains('clock')) {
+    if (q.contains('reasoning') ||
+        q.contains('syllogism') ||
+        q.contains('coding') ||
+        q.contains('blood relation') ||
+        q.contains('clock')) {
       return '''### 🧩 Reasoning & Mental Ability Tricks:
 
 • **Clock Angle Formula**: θ = |30H − 5.5M| degrees (e.g., at 3:30, |90 − 165| = 75°).
@@ -127,14 +164,22 @@ Make sure to convert the key points of these notes into flashcards in the Flashc
 • **Calendar Odd Days**: Ordinary year = 1 odd day, Leap year = 2 odd days; 100 years = 5 odd days, 400 years = 0 odd days.''';
     }
 
-    if (q.contains('hindi') || q.contains('sandhi') || q.contains('samas') || q.contains('हिंदी') || q.contains('व्याकरण')) {
+    if (q.contains('hindi') ||
+        q.contains('sandhi') ||
+        q.contains('samas') ||
+        q.contains('हिंदी') ||
+        q.contains('व्याकरण')) {
       return '''### 📜 हिंदी व्याकरण त्वरित नोट्स:
 
 • **संधि (Sandhi)**: स्वर संधि (दीर्घ, गुण, वृद्धि, यण, अयादि), व्यंजन संधि, विसर्ग संधि। उदाहरण: सूर्य + उदय = सूर्योदय (गुण संधि)।
 • **समास (Samas)**: अव्ययीभाव (पहला पद प्रधान), तत्पुरुष (दूसरा पद प्रधान), कर्मधारय (विशेषण-विशेष्य), द्विगु (संख्यावाची), द्वंद्व (दोनों प्रधान), बहुव्रीहि (तीसरा अर्थ प्रधान)।''';
     }
 
-    if (q.contains('science') || q.contains('physics') || q.contains('chemistry') || q.contains('biology') || q.contains('vitamin')) {
+    if (q.contains('science') ||
+        q.contains('physics') ||
+        q.contains('chemistry') ||
+        q.contains('biology') ||
+        q.contains('vitamin')) {
       return '''### 🔬 General Science High-Probability Points:
 
 • **Important Vitamins & Deficiency Diseases**:
@@ -152,7 +197,12 @@ Make sure to convert the key points of these notes into flashcards in the Flashc
   - Rusting of iron is a chemical change (Oxidation: Fe₂O₃·xH₂O).''';
     }
 
-    if (q.contains('math') || q.contains('aptitude') || q.contains('formula') || q.contains('percentage') || q.contains('profit') || q.contains('speed')) {
+    if (q.contains('math') ||
+        q.contains('aptitude') ||
+        q.contains('formula') ||
+        q.contains('percentage') ||
+        q.contains('profit') ||
+        q.contains('speed')) {
       return '''### 🔢 High-Speed Math & Calculation Shortcuts:
 
 1. **Square of numbers ending in 5**:
@@ -170,7 +220,11 @@ Make sure to convert the key points of these notes into flashcards in the Flashc
     }
 
     // 3. Target Exams & Schedule Queries
-    if (q.contains('exam') || q.contains('target') || q.contains('countdown') || q.contains('kab hai') || q.contains('days left')) {
+    if (q.contains('exam') ||
+        q.contains('target') ||
+        q.contains('countdown') ||
+        q.contains('kab hai') ||
+        q.contains('days left')) {
       if (targetExams.isNotEmpty) {
         final buffer = StringBuffer();
         buffer.writeln('Here is your live **Target Exam Countdown**, $name:\n');
@@ -185,7 +239,8 @@ Make sure to convert the key points of these notes into flashcards in the Flashc
           }
         }
         buffer.writeln('\n🎯 **Aarna\'s Advice for Today**:');
-        buffer.writeln('Prioritize your weakest topics in **${profile.weakAreas}** and review your $dueFlashcards due flashcards ($totalQuestions MCQs in bank) today!');
+        buffer.writeln(
+            'Prioritize your weakest topics in **${profile.weakAreas}** and review your $dueFlashcards due flashcards ($totalQuestions MCQs in bank) today!');
         return buffer.toString();
       } else {
         return '''You currently have **${profile.targetExams.join(', ')}** set as your primary target!
@@ -195,7 +250,12 @@ To see live countdowns and get automated daily alerts, add your specific exam da
     }
 
     // 4. Weak Areas & Study Plan / Strategy Queries
-    if (q.contains('weak') || q.contains('plan') || q.contains('timetable') || q.contains('strategy') || q.contains('kaise padhe') || q.contains('schedule')) {
+    if (q.contains('weak') ||
+        q.contains('plan') ||
+        q.contains('timetable') ||
+        q.contains('strategy') ||
+        q.contains('kaise padhe') ||
+        q.contains('schedule')) {
       return '''### 🎯 High-Yield Study Plan for $name (${profile.targetExams.firstOrNull ?? 'Exam'})
 
 Based on your profile, your primary focus should be on: **${profile.weakAreas}**.
@@ -214,7 +274,12 @@ Based on your profile, your primary focus should be on: **${profile.weakAreas}**
     }
 
     // 5. Study Methods (Pomodoro, Feynman, Active Recall)
-    if (q.contains('pomodoro') || q.contains('feynman') || q.contains('active recall') || q.contains('spaced repetition') || q.contains('focus') || q.contains('memorize')) {
+    if (q.contains('pomodoro') ||
+        q.contains('feynman') ||
+        q.contains('active recall') ||
+        q.contains('spaced repetition') ||
+        q.contains('focus') ||
+        q.contains('memorize')) {
       return '''### 🧠 Scientifically Proven Study Methods (Built-in Aarna Guide)
 
 1. **🍅 The Pomodoro Technique**:
@@ -229,7 +294,7 @@ Based on your profile, your primary focus should be on: **${profile.weakAreas}**
 
 3. **🗂️ SuperMemo Spaced Repetition (SM-2)**:
    • Review information right at the forgetting curve threshold (1, 3, 7, 14, 30 days).
-   • *SmartDesk\'s Flashcard section uses this exact SM-2 algorithm automatically!*''';
+   • *SmartDesk's Flashcard section uses this exact SM-2 algorithm automatically!*''';
     }
 
     // 10. Default General Encouragement & Offline Guidance

@@ -14,7 +14,8 @@ void main() async {
   runApp(const StudyVaultApp());
 }
 
-final TextTheme _cachedDevanagariTextTheme = GoogleFonts.notoSansDevanagariTextTheme();
+final TextTheme _cachedDevanagariTextTheme =
+    GoogleFonts.notoSansDevanagariTextTheme();
 final Map<String, ThemeData> _cachedThemes = {};
 
 /// Lightweight fade + subtle slide page transition that avoids Android
@@ -69,7 +70,7 @@ class _SmoothScrollBehavior extends MaterialScrollBehavior {
 }
 
 class StudyVaultApp extends StatelessWidget {
-  const StudyVaultApp({Key? key}) : super(key: key);
+  const StudyVaultApp({super.key});
 
   ThemeData _buildTheme(String themeStyle, String accentName, Color accent) {
     final cacheKey = '${themeStyle}_$accentName';
@@ -78,18 +79,27 @@ class StudyVaultApp extends StatelessWidget {
 
     final base = _cachedDevanagariTextTheme;
     final TextTheme textTheme = base.copyWith(
-      headlineLarge: base.headlineLarge?.copyWith(fontSize: 18.0, fontWeight: FontWeight.w800),
-      headlineMedium: base.headlineMedium?.copyWith(fontSize: 16.5, fontWeight: FontWeight.w800),
-      headlineSmall: base.headlineSmall?.copyWith(fontSize: 15.0, fontWeight: FontWeight.w700),
-      titleLarge: base.titleLarge?.copyWith(fontSize: 16.5, fontWeight: FontWeight.w800),
-      titleMedium: base.titleMedium?.copyWith(fontSize: 13.2, fontWeight: FontWeight.w700),
-      titleSmall: base.titleSmall?.copyWith(fontSize: 12.0, fontWeight: FontWeight.w700),
+      headlineLarge: base.headlineLarge
+          ?.copyWith(fontSize: 18.0, fontWeight: FontWeight.w800),
+      headlineMedium: base.headlineMedium
+          ?.copyWith(fontSize: 16.5, fontWeight: FontWeight.w800),
+      headlineSmall: base.headlineSmall
+          ?.copyWith(fontSize: 15.0, fontWeight: FontWeight.w700),
+      titleLarge: base.titleLarge
+          ?.copyWith(fontSize: 16.5, fontWeight: FontWeight.w800),
+      titleMedium: base.titleMedium
+          ?.copyWith(fontSize: 13.2, fontWeight: FontWeight.w700),
+      titleSmall: base.titleSmall
+          ?.copyWith(fontSize: 12.0, fontWeight: FontWeight.w700),
       bodyLarge: base.bodyLarge?.copyWith(fontSize: 12.5),
       bodyMedium: base.bodyMedium?.copyWith(fontSize: 12.0),
       bodySmall: base.bodySmall?.copyWith(fontSize: 9.5),
-      labelLarge: base.labelLarge?.copyWith(fontSize: 12.0, fontWeight: FontWeight.w600),
-      labelMedium: base.labelMedium?.copyWith(fontSize: 10.5, fontWeight: FontWeight.w600),
-      labelSmall: base.labelSmall?.copyWith(fontSize: 9.5, fontWeight: FontWeight.w600),
+      labelLarge: base.labelLarge
+          ?.copyWith(fontSize: 12.0, fontWeight: FontWeight.w600),
+      labelMedium: base.labelMedium
+          ?.copyWith(fontSize: 10.5, fontWeight: FontWeight.w600),
+      labelSmall:
+          base.labelSmall?.copyWith(fontSize: 9.5, fontWeight: FontWeight.w600),
     );
 
     ThemeData makeTheme({
@@ -131,7 +141,8 @@ class StudyVaultApp extends StatelessWidget {
           foregroundColor: textColor,
           elevation: appBarElevation,
           surfaceTintColor: Colors.transparent,
-          iconTheme: IconThemeData(color: isDark ? textColor : AppDesign.textPrimaryLight),
+          iconTheme: IconThemeData(
+              color: isDark ? textColor : AppDesign.textPrimaryLight),
           titleTextStyle: (textTheme.titleLarge ?? const TextStyle()).copyWith(
             fontSize: 16.5,
             fontWeight: FontWeight.w800,
@@ -145,7 +156,8 @@ class StudyVaultApp extends StatelessWidget {
             fontWeight: FontWeight.w600,
             color: textColor,
           ),
-          subtitleTextStyle: (textTheme.bodySmall ?? const TextStyle()).copyWith(
+          subtitleTextStyle:
+              (textTheme.bodySmall ?? const TextStyle()).copyWith(
             fontSize: 9.8,
             color: textColor.withOpacity(0.65),
           ),
@@ -158,7 +170,8 @@ class StudyVaultApp extends StatelessWidget {
             fontSize: 12.0,
             fontWeight: FontWeight.w700,
           ),
-          unselectedLabelStyle: (textTheme.bodyMedium ?? const TextStyle()).copyWith(
+          unselectedLabelStyle:
+              (textTheme.bodyMedium ?? const TextStyle()).copyWith(
             fontSize: 12.0,
             fontWeight: FontWeight.w500,
           ),
@@ -168,25 +181,32 @@ class StudyVaultApp extends StatelessWidget {
             backgroundColor: accent,
             foregroundColor: Colors.white,
             elevation: 0,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            textStyle: const TextStyle(fontSize: 11.8, fontWeight: FontWeight.w700),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            textStyle:
+                const TextStyle(fontSize: 11.8, fontWeight: FontWeight.w700),
           ),
         ),
         filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
             backgroundColor: accent,
             foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            textStyle: const TextStyle(fontSize: 11.8, fontWeight: FontWeight.w700),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            textStyle:
+                const TextStyle(fontSize: 11.8, fontWeight: FontWeight.w700),
           ),
         ),
         segmentedButtonTheme: SegmentedButtonThemeData(
           style: ButtonStyle(
             backgroundColor: WidgetStateProperty.resolveWith(
-              (states) => states.contains(WidgetState.selected) ? accent.withOpacity(0.18) : cardBg,
+              (states) => states.contains(WidgetState.selected)
+                  ? accent.withOpacity(0.18)
+                  : cardBg,
             ),
             foregroundColor: WidgetStateProperty.resolveWith(
-              (states) => states.contains(WidgetState.selected) ? accent : textColor,
+              (states) =>
+                  states.contains(WidgetState.selected) ? accent : textColor,
             ),
             side: WidgetStateProperty.all(BorderSide(color: borderColor)),
           ),
@@ -194,26 +214,31 @@ class StudyVaultApp extends StatelessWidget {
         textButtonTheme: TextButtonThemeData(
           style: TextButton.styleFrom(
             foregroundColor: accent,
-            textStyle: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+            textStyle:
+                const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
           ),
         ),
         outlinedButtonTheme: OutlinedButtonThemeData(
           style: OutlinedButton.styleFrom(
             foregroundColor: accent,
             side: BorderSide(color: accent.withOpacity(0.38)),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            textStyle: const TextStyle(fontSize: 11.8, fontWeight: FontWeight.w600),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            textStyle:
+                const TextStyle(fontSize: 11.8, fontWeight: FontWeight.w600),
           ),
         ),
         floatingActionButtonTheme: FloatingActionButtonThemeData(
           backgroundColor: accent,
           foregroundColor: Colors.white,
           elevation: 4,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         ),
         switchTheme: SwitchThemeData(
           thumbColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.selected) ? Colors.white : null,
+            (states) =>
+                states.contains(WidgetState.selected) ? Colors.white : null,
           ),
           trackColor: WidgetStateProperty.resolveWith(
             (states) => states.contains(WidgetState.selected) ? accent : null,
@@ -227,7 +252,9 @@ class StudyVaultApp extends StatelessWidget {
         ),
         radioTheme: RadioThemeData(
           fillColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.selected) ? accent : textColor.withOpacity(0.55),
+            (states) => states.contains(WidgetState.selected)
+                ? accent
+                : textColor.withOpacity(0.55),
           ),
         ),
         sliderTheme: SliderThemeData(
@@ -246,9 +273,12 @@ class StudyVaultApp extends StatelessWidget {
           secondarySelectedColor: accent,
           checkmarkColor: Colors.white,
           side: BorderSide(color: borderColor),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          labelStyle: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: textColor),
-          secondaryLabelStyle: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.white),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          labelStyle: TextStyle(
+              fontSize: 11.5, fontWeight: FontWeight.w600, color: textColor),
+          secondaryLabelStyle: const TextStyle(
+              fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.white),
         ),
         progressIndicatorTheme: ProgressIndicatorThemeData(
           color: accent,
@@ -273,13 +303,15 @@ class StudyVaultApp extends StatelessWidget {
         dialogTheme: DialogTheme(
           backgroundColor: cardBg,
           surfaceTintColor: Colors.transparent,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
           titleTextStyle: (textTheme.titleMedium ?? const TextStyle()).copyWith(
             fontSize: 15.5,
             fontWeight: FontWeight.w800,
             color: textColor,
           ),
-          contentTextStyle: (textTheme.bodyMedium ?? const TextStyle()).copyWith(
+          contentTextStyle:
+              (textTheme.bodyMedium ?? const TextStyle()).copyWith(
             fontSize: 12.0,
             color: textColor,
           ),
@@ -441,7 +473,14 @@ class StudyVaultApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => StudyProvider()),
         ChangeNotifierProvider(create: (_) => PomodoroProvider()),
       ],
-      child: Selector<SettingsProvider, ({String themeStyle, String accentName, double fontScale, String appLocaleCode})>(
+      child: Selector<
+          SettingsProvider,
+          ({
+            String themeStyle,
+            String accentName,
+            double fontScale,
+            String appLocaleCode
+          })>(
         selector: (_, settings) => (
           themeStyle: settings.themeStyle,
           accentName: settings.accentName,
@@ -449,7 +488,8 @@ class StudyVaultApp extends StatelessWidget {
           appLocaleCode: settings.appLocaleCode,
         ),
         builder: (context, themeState, _) {
-          final accent = Provider.of<SettingsProvider>(context, listen: false).activeAccentColor;
+          final accent = Provider.of<SettingsProvider>(context, listen: false)
+              .activeAccentColor;
           return MaterialApp(
             title: 'SmartDesk',
             debugShowCheckedModeBanner: false,
@@ -462,12 +502,14 @@ class StudyVaultApp extends StatelessWidget {
               GlobalCupertinoLocalizations.delegate,
             ],
             scrollBehavior: const _SmoothScrollBehavior(),
-            theme: _buildTheme(themeState.themeStyle, themeState.accentName, accent),
+            theme: _buildTheme(
+                themeState.themeStyle, themeState.accentName, accent),
             builder: (context, child) {
               final mq = MediaQuery.of(context);
               return MediaQuery(
                 data: mq.copyWith(
-                  textScaler: TextScaler.linear(themeState.fontScale.clamp(0.85, 1.30)),
+                  textScaler:
+                      TextScaler.linear(themeState.fontScale.clamp(0.85, 1.30)),
                 ),
                 child: child ?? const SizedBox.shrink(),
               );

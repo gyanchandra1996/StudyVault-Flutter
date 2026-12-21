@@ -19,7 +19,8 @@ class RecentFilesRepo {
       final prefs = await SharedPreferences.getInstance();
       final done = prefs.getBool(_migratedPrefsFlag) ?? false;
       if (done) return;
-      final list = prefs.getStringList(legacyRecentPrefsKey) ?? const <String>[];
+      final list =
+          prefs.getStringList(legacyRecentPrefsKey) ?? const <String>[];
       final db = await AppDatabase.instance.database;
       final baseTs = DateTime.now().millisecondsSinceEpoch;
       for (int i = 0; i < list.length; i++) {
@@ -58,29 +59,38 @@ class RecentFilesRepo {
     await migrateLegacyIfNeeded();
     final db = await AppDatabase.instance.database;
     final existing = await getByPath(path);
-    final ext = (fileType ?? p.extension(path).replaceFirst('.', '')).toLowerCase();
+    final ext =
+        (fileType ?? p.extension(path).replaceFirst('.', '')).toLowerCase();
     final safeTotal = totalPages > 0 ? totalPages : (existing?.totalPages ?? 1);
     final safePage = lastPage > 0 ? lastPage : (existing?.lastPage ?? 1);
     final computedPct = progressPercent ??
-        (safeTotal > 1 ? ((safePage / safeTotal) * 100.0).clamp(0.0, 100.0) : (existing?.progressPercent ?? 0.0));
+        (safeTotal > 1
+            ? ((safePage / safeTotal) * 100.0).clamp(0.0, 100.0)
+            : (existing?.progressPercent ?? 0.0));
 
     final item = RecentFileItem(
       path: path,
-      title: (title != null && title.isNotEmpty) ? title : (existing?.title ?? p.basename(path)),
+      title: (title != null && title.isNotEmpty)
+          ? title
+          : (existing?.title ?? p.basename(path)),
       fileType: ext.isNotEmpty ? ext : 'file',
       lastPage: safePage,
       totalPages: safeTotal,
-      scrollOffset: scrollOffset > 0 ? scrollOffset : (existing?.scrollOffset ?? 0.0),
+      scrollOffset:
+          scrollOffset > 0 ? scrollOffset : (existing?.scrollOffset ?? 0.0),
       progressPercent: computedPct.clamp(0.0, 100.0),
       lastPositionLabel: lastPositionLabel ??
-          (existing?.lastPositionLabel.isNotEmpty == true ? existing!.lastPositionLabel : 'Page $safePage'),
+          (existing?.lastPositionLabel.isNotEmpty == true
+              ? existing!.lastPositionLabel
+              : 'Page $safePage'),
       openedAt: DateTime.now().millisecondsSinceEpoch,
       removedFromRecent: false,
       sourceType: sourceType,
       sourceId: sourceId ?? existing?.sourceId,
     );
 
-    await db.insert('recent_files', item.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+    await db.insert('recent_files', item.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace);
     await _syncLegacyPrefsList(addPath: path);
   }
 
@@ -104,10 +114,15 @@ class RecentFilesRepo {
       );
       return;
     }
-    final safeTotal = (totalPages != null && totalPages > 0) ? totalPages : existing.totalPages;
-    final safePage = (lastPage != null && lastPage > 0) ? lastPage : existing.lastPage;
+    final safeTotal = (totalPages != null && totalPages > 0)
+        ? totalPages
+        : existing.totalPages;
+    final safePage =
+        (lastPage != null && lastPage > 0) ? lastPage : existing.lastPage;
     final pct = progressPercent ??
-        (safeTotal > 1 ? ((safePage / safeTotal) * 100.0).clamp(0.0, 100.0) : existing.progressPercent);
+        (safeTotal > 1
+            ? ((safePage / safeTotal) * 100.0).clamp(0.0, 100.0)
+            : existing.progressPercent);
     final updated = existing.copyWith(
       lastPage: safePage,
       totalPages: safeTotal,
@@ -118,12 +133,14 @@ class RecentFilesRepo {
       removedFromRecent: false,
     );
     final db = await AppDatabase.instance.database;
-    await db.update('recent_files', updated.toMap(), where: 'path = ?', whereArgs: [path]);
+    await db.update('recent_files', updated.toMap(),
+        where: 'path = ?', whereArgs: [path]);
   }
 
   Future<RecentFileItem?> getByPath(String path) async {
     final db = await AppDatabase.instance.database;
-    final rows = await db.query('recent_files', where: 'path = ?', whereArgs: [path], limit: 1);
+    final rows = await db.query('recent_files',
+        where: 'path = ?', whereArgs: [path], limit: 1);
     if (rows.isEmpty) return null;
     return RecentFileItem.fromMap(rows.first);
   }
@@ -144,7 +161,9 @@ class RecentFilesRepo {
     final missingPaths = <String>[];
     for (final row in rows) {
       final item = RecentFileItem.fromMap(row);
-      if (checkFileExists && item.path.isNotEmpty && !File(item.path).existsSync()) {
+      if (checkFileExists &&
+          item.path.isNotEmpty &&
+          !File(item.path).existsSync()) {
         missingPaths.add(item.path);
         continue;
       }
@@ -187,7 +206,10 @@ class RecentFilesRepo {
       columns: ['path'],
       where: 'removed_from_recent = 1',
     );
-    return rows.map((r) => r['path']?.toString() ?? '').where((s) => s.isNotEmpty).toSet();
+    return rows
+        .map((r) => r['path']?.toString() ?? '')
+        .where((s) => s.isNotEmpty)
+        .toSet();
   }
 
   /// Removes stale references across DB and SharedPreferences when original file is deleted.
@@ -204,7 +226,8 @@ class RecentFilesRepo {
   }) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final list = List<String>.from(prefs.getStringList(legacyRecentPrefsKey) ?? const []);
+      final list = List<String>.from(
+          prefs.getStringList(legacyRecentPrefsKey) ?? const []);
       if (addPath != null) {
         list.remove(addPath);
         list.insert(0, addPath);
@@ -216,7 +239,8 @@ class RecentFilesRepo {
       await prefs.setStringList(legacyRecentPrefsKey, list);
 
       if (removeFavoriteToo && removePath != null) {
-        final favs = List<String>.from(prefs.getStringList(legacyFavPrefsKey) ?? const []);
+        final favs = List<String>.from(
+            prefs.getStringList(legacyFavPrefsKey) ?? const []);
         favs.remove(removePath);
         await prefs.setStringList(legacyFavPrefsKey, favs);
       }

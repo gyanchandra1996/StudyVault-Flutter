@@ -596,49 +596,204 @@ class HandbookData {
 
   // 5. POLITY ARTICLES & CONSTITUTIONAL FRAMEWORK
   static const List<Map<String, String>> polityArticles = [
-    {'title': 'Article 14', 'desc': 'Equality before law and equal protection of laws.'},
-    {'title': 'Article 17', 'desc': 'Abolition of Untouchability and prohibition of its practice.'},
-    {'title': 'Article 19', 'desc': 'Protection of 6 fundamental freedoms (Speech, Assembly, Association, Movement, Residence, Profession).'},
-    {'title': 'Article 21', 'desc': 'Protection of Life and Personal Liberty (Right to Privacy included under Puttaswamy judgment).'},
-    {'title': 'Article 21A', 'desc': 'Right to Free & Compulsory Education for children (6-14 yrs) via 86th Constitutional Amendment Act 2002.'},
-    {'title': 'Article 32', 'desc': 'Right to Constitutional Remedies (Writs: Habeas Corpus, Mandamus, Prohibition, Quo-Warranto, Certiorari). Dr. Ambedkar termed it the "Heart and Soul of Constitution".'},
-    {'title': 'Article 40', 'desc': 'Organization of Village Panchayats (Directive Principle - Gandhian).'},
-    {'title': 'Article 44', 'desc': 'Uniform Civil Code (UCC) for all citizens throughout India.'},
-    {'title': 'Article 51A', 'desc': 'Fundamental Duties (11 duties; borrowed from USSR, added by 42nd CAA 1976 on Swaran Singh Committee recommendation).'},
-    {'title': 'Article 61', 'desc': 'Procedure for Impeachment of the President of India for violation of the Constitution.'},
-    {'title': 'Article 72', 'desc': 'Pardoning power of the President of India (Pardon, Reprieve, Respite, Remission, Commutation).'},
-    {'title': 'Article 110', 'desc': 'Definition of Money Bills (Lok Sabha Speaker has the final authority to certify a Money Bill).'},
-    {'title': 'Article 112', 'desc': 'Annual Financial Statement (Union Budget of India).'},
-    {'title': 'Article 280', 'desc': 'Finance Commission constituted by the President every 5 years for tax devolution.'},
-    {'title': 'Article 324', 'desc': 'Superintendence, direction, and control of elections vested in the Election Commission of India.'},
-    {'title': 'Article 352', 'desc': 'National Emergency (Grounds: War, External Aggression, Armed Rebellion).'},
-    {'title': 'Article 356', 'desc': 'President\'s Rule (Failure of constitutional machinery in states).'},
-    {'title': 'Article 360', 'desc': 'Financial Emergency (Never declared so far in India).'},
-    {'title': 'Article 368', 'desc': 'Power of Parliament to amend the Constitution and procedure therefor.'},
+    {
+      'title': 'Article 14',
+      'desc': 'Equality before law and equal protection of laws.'
+    },
+    {
+      'title': 'Article 17',
+      'desc': 'Abolition of Untouchability and prohibition of its practice.'
+    },
+    {
+      'title': 'Article 19',
+      'desc':
+          'Protection of 6 fundamental freedoms (Speech, Assembly, Association, Movement, Residence, Profession).'
+    },
+    {
+      'title': 'Article 21',
+      'desc':
+          'Protection of Life and Personal Liberty (Right to Privacy included under Puttaswamy judgment).'
+    },
+    {
+      'title': 'Article 21A',
+      'desc':
+          'Right to Free & Compulsory Education for children (6-14 yrs) via 86th Constitutional Amendment Act 2002.'
+    },
+    {
+      'title': 'Article 32',
+      'desc':
+          'Right to Constitutional Remedies (Writs: Habeas Corpus, Mandamus, Prohibition, Quo-Warranto, Certiorari). Dr. Ambedkar termed it the "Heart and Soul of Constitution".'
+    },
+    {
+      'title': 'Article 40',
+      'desc':
+          'Organization of Village Panchayats (Directive Principle - Gandhian).'
+    },
+    {
+      'title': 'Article 44',
+      'desc': 'Uniform Civil Code (UCC) for all citizens throughout India.'
+    },
+    {
+      'title': 'Article 51A',
+      'desc':
+          'Fundamental Duties (11 duties; borrowed from USSR, added by 42nd CAA 1976 on Swaran Singh Committee recommendation).'
+    },
+    {
+      'title': 'Article 61',
+      'desc':
+          'Procedure for Impeachment of the President of India for violation of the Constitution.'
+    },
+    {
+      'title': 'Article 72',
+      'desc':
+          'Pardoning power of the President of India (Pardon, Reprieve, Respite, Remission, Commutation).'
+    },
+    {
+      'title': 'Article 110',
+      'desc':
+          'Definition of Money Bills (Lok Sabha Speaker has the final authority to certify a Money Bill).'
+    },
+    {
+      'title': 'Article 112',
+      'desc': 'Annual Financial Statement (Union Budget of India).'
+    },
+    {
+      'title': 'Article 280',
+      'desc':
+          'Finance Commission constituted by the President every 5 years for tax devolution.'
+    },
+    {
+      'title': 'Article 324',
+      'desc':
+          'Superintendence, direction, and control of elections vested in the Election Commission of India.'
+    },
+    {
+      'title': 'Article 352',
+      'desc':
+          'National Emergency (Grounds: War, External Aggression, Armed Rebellion).'
+    },
+    {
+      'title': 'Article 356',
+      'desc':
+          'President\'s Rule (Failure of constitutional machinery in states).'
+    },
+    {
+      'title': 'Article 360',
+      'desc': 'Financial Emergency (Never declared so far in India).'
+    },
+    {
+      'title': 'Article 368',
+      'desc':
+          'Power of Parliament to amend the Constitution and procedure therefor.'
+    },
   ];
 
   // 6. MODERN INDIAN HISTORY TIMELINE (1857-1947)
   static const List<Map<String, String>> historyTimeline = [
-    {'title': '1857', 'desc': 'Sepoy Mutiny / First War of Independence begins at Meerut (Mangal Pandey at Barrackpore). Bahadur Shah Zafar declared Emperor.'},
-    {'title': '1885', 'desc': 'Formation of Indian National Congress (INC) by A.O. Hume. First session at Gokuldas Tejpal College, Bombay (W.C. Bonnerjee President).'},
-    {'title': '1905', 'desc': 'Partition of Bengal announced by Lord Curzon. Swadeshi & Boycott Movement begins; "Vande Mataram" becomes freedom anthem.'},
-    {'title': '1906', 'desc': 'All India Muslim League founded at Dhaka by Nawab Salimullah, Aga Khan, and Mohsin-ul-Mulk.'},
-    {'title': '1909', 'desc': 'Morley-Minto Reforms (Indian Councils Act 1909) introduces separate electorates for Muslims.'},
-    {'title': '1911', 'desc': 'Annulment of Partition of Bengal; Capital of British India shifted from Calcutta to Delhi.'},
-    {'title': '1915', 'desc': 'Mahatma Gandhi returns to India from South Africa (9 January - celebrated as Pravasi Bharatiya Divas).'},
-    {'title': '1916', 'desc': 'Lucknow Pact between INC and Muslim League. Home Rule Movement launched by Bal Gangadhar Tilak and Annie Besant.'},
-    {'title': '1917', 'desc': 'Champaran Satyagraha in Bihar: Gandhi\'s first Civil Disobedience against Tinkathia indigo system.'},
-    {'title': '1919', 'desc': 'Jallianwala Bagh Massacre (13 April) under General Dyer; Rowlatt Act ("No Dalil, No Vakil, No Appeal"); Montagu-Chelmsford Reforms (Dyarchy in provinces).'},
-    {'title': '1920', 'desc': 'Non-Cooperation Movement launched by Mahatma Gandhi along with the Khilafat Movement.'},
-    {'title': '1922', 'desc': 'Chauri Chaura incident (Gorakhpur, UP); violent mob burns police station. Gandhi suspends Non-Cooperation Movement.'},
-    {'title': '1928', 'desc': 'Simon Commission arrives ("Simon Go Back"); Lala Lajpat Rai martyred due to lathi charge. Nehru Report published.'},
-    {'title': '1929', 'desc': 'Lahore Congress Session presided by Jawaharlal Nehru passes "Purna Swaraj" (Complete Independence) resolution.'},
-    {'title': '1930', 'desc': 'Dandi March (12 March - 6 April) from Sabarmati to Dandi (240 miles). Civil Disobedience Movement launched by breaking Salt Law.'},
-    {'title': '1931', 'desc': 'Gandhi-Irwin Pact signed; Bhagat Singh, Sukhdev & Rajguru martyred (23 March). Second Round Table Conference attended by Gandhi.'},
-    {'title': '1932', 'desc': 'Poona Pact signed between Dr. B.R. Ambedkar and Mahatma Gandhi in Yerwada Jail, ensuring reserved seats for Depressed Classes.'},
-    {'title': '1935', 'desc': 'Government of India Act 1935 passed (Provincial Autonomy, Federal Court, Reserve Bank of India established).'},
-    {'title': '1942', 'desc': 'Cripps Mission fails. Quit India Movement launched (8 August) at Gowalia Tank, Bombay with the slogan "Do or Die" (Karo ya Maro).'},
-    {'title': '1946', 'desc': 'Cabinet Mission arrives in India; Constituent Assembly formed (Dr. Sachchidananda Sinha interim, Dr. Rajendra Prasad permanent President).'},
-    {'title': '1947', 'desc': 'Mountbatten Plan (3 June Plan); Indian Independence Act passed by British Parliament; India gains freedom on 15 August 1947.'},
+    {
+      'title': '1857',
+      'desc':
+          'Sepoy Mutiny / First War of Independence begins at Meerut (Mangal Pandey at Barrackpore). Bahadur Shah Zafar declared Emperor.'
+    },
+    {
+      'title': '1885',
+      'desc':
+          'Formation of Indian National Congress (INC) by A.O. Hume. First session at Gokuldas Tejpal College, Bombay (W.C. Bonnerjee President).'
+    },
+    {
+      'title': '1905',
+      'desc':
+          'Partition of Bengal announced by Lord Curzon. Swadeshi & Boycott Movement begins; "Vande Mataram" becomes freedom anthem.'
+    },
+    {
+      'title': '1906',
+      'desc':
+          'All India Muslim League founded at Dhaka by Nawab Salimullah, Aga Khan, and Mohsin-ul-Mulk.'
+    },
+    {
+      'title': '1909',
+      'desc':
+          'Morley-Minto Reforms (Indian Councils Act 1909) introduces separate electorates for Muslims.'
+    },
+    {
+      'title': '1911',
+      'desc':
+          'Annulment of Partition of Bengal; Capital of British India shifted from Calcutta to Delhi.'
+    },
+    {
+      'title': '1915',
+      'desc':
+          'Mahatma Gandhi returns to India from South Africa (9 January - celebrated as Pravasi Bharatiya Divas).'
+    },
+    {
+      'title': '1916',
+      'desc':
+          'Lucknow Pact between INC and Muslim League. Home Rule Movement launched by Bal Gangadhar Tilak and Annie Besant.'
+    },
+    {
+      'title': '1917',
+      'desc':
+          'Champaran Satyagraha in Bihar: Gandhi\'s first Civil Disobedience against Tinkathia indigo system.'
+    },
+    {
+      'title': '1919',
+      'desc':
+          'Jallianwala Bagh Massacre (13 April) under General Dyer; Rowlatt Act ("No Dalil, No Vakil, No Appeal"); Montagu-Chelmsford Reforms (Dyarchy in provinces).'
+    },
+    {
+      'title': '1920',
+      'desc':
+          'Non-Cooperation Movement launched by Mahatma Gandhi along with the Khilafat Movement.'
+    },
+    {
+      'title': '1922',
+      'desc':
+          'Chauri Chaura incident (Gorakhpur, UP); violent mob burns police station. Gandhi suspends Non-Cooperation Movement.'
+    },
+    {
+      'title': '1928',
+      'desc':
+          'Simon Commission arrives ("Simon Go Back"); Lala Lajpat Rai martyred due to lathi charge. Nehru Report published.'
+    },
+    {
+      'title': '1929',
+      'desc':
+          'Lahore Congress Session presided by Jawaharlal Nehru passes "Purna Swaraj" (Complete Independence) resolution.'
+    },
+    {
+      'title': '1930',
+      'desc':
+          'Dandi March (12 March - 6 April) from Sabarmati to Dandi (240 miles). Civil Disobedience Movement launched by breaking Salt Law.'
+    },
+    {
+      'title': '1931',
+      'desc':
+          'Gandhi-Irwin Pact signed; Bhagat Singh, Sukhdev & Rajguru martyred (23 March). Second Round Table Conference attended by Gandhi.'
+    },
+    {
+      'title': '1932',
+      'desc':
+          'Poona Pact signed between Dr. B.R. Ambedkar and Mahatma Gandhi in Yerwada Jail, ensuring reserved seats for Depressed Classes.'
+    },
+    {
+      'title': '1935',
+      'desc':
+          'Government of India Act 1935 passed (Provincial Autonomy, Federal Court, Reserve Bank of India established).'
+    },
+    {
+      'title': '1942',
+      'desc':
+          'Cripps Mission fails. Quit India Movement launched (8 August) at Gowalia Tank, Bombay with the slogan "Do or Die" (Karo ya Maro).'
+    },
+    {
+      'title': '1946',
+      'desc':
+          'Cabinet Mission arrives in India; Constituent Assembly formed (Dr. Sachchidananda Sinha interim, Dr. Rajendra Prasad permanent President).'
+    },
+    {
+      'title': '1947',
+      'desc':
+          'Mountbatten Plan (3 June Plan); Indian Independence Act passed by British Parliament; India gains freedom on 15 August 1947.'
+    },
   ];
 }

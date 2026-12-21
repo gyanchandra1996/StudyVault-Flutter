@@ -31,14 +31,15 @@ class AllInOneFileViewerScreen extends StatefulWidget {
   final double? initialScrollOffset;
 
   const AllInOneFileViewerScreen({
-    Key? key,
+    super.key,
     this.initialFilePath,
     this.initialPage,
     this.initialScrollOffset,
-  }) : super(key: key);
+  });
 
   @override
-  State<AllInOneFileViewerScreen> createState() => _AllInOneFileViewerScreenState();
+  State<AllInOneFileViewerScreen> createState() =>
+      _AllInOneFileViewerScreenState();
 }
 
 class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
@@ -59,19 +60,22 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
   double _zoomScale = 1.0;
   bool _isMinimized = false;
   bool _isPptxFullscreen = false;
-  final TransformationController _imageZoomController = TransformationController();
+  final TransformationController _imageZoomController =
+      TransformationController();
 
   // Search & Library Index for Document Viewer Landing
   final TextEditingController _searchCtrl = TextEditingController();
   String _searchQuery = '';
-  String _formatFilter = 'all'; // 'all' | 'pdf' | 'excel' | 'ppt' | 'word' | 'txt'
+  String _formatFilter =
+      'all'; // 'all' | 'pdf' | 'excel' | 'ppt' | 'word' | 'txt'
   List<String> _recentPaths = [];
   List<String> _favoritePaths = [];
   List<String> _knownAppFilePaths = [];
 
   // Parsed content states
   List<PptxSlideData> _pptxSlides = [];
-  bool _pptxPageMode = true; // Slide Mode matching modern PPTX presentation viewer
+  bool _pptxPageMode =
+      true; // Slide Mode matching modern PPTX presentation viewer
   int _currentSlideIndex = 0;
   final PageController _pptxPageController = PageController();
   final ScrollController _pptxVerticalScrollController = ScrollController();
@@ -99,7 +103,9 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
 
   Future<void> _initViewerAsync() async {
     await _loadViewerIndex();
-    if (mounted && widget.initialFilePath != null && widget.initialFilePath!.isNotEmpty) {
+    if (mounted &&
+        widget.initialFilePath != null &&
+        widget.initialFilePath!.isNotEmpty) {
       await _openFilePath(widget.initialFilePath!);
     }
   }
@@ -138,8 +144,11 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     if (!_pptxVerticalScrollController.hasClients) return;
     final maxScroll = _pptxVerticalScrollController.position.maxScrollExtent;
     if (maxScroll <= 0) return;
-    final ratio = (_pptxVerticalScrollController.offset / maxScroll).clamp(0.0, 1.0);
-    final approxIdx = (ratio * (_pptxSlides.length - 1)).round().clamp(0, _pptxSlides.length - 1);
+    final ratio =
+        (_pptxVerticalScrollController.offset / maxScroll).clamp(0.0, 1.0);
+    final approxIdx = (ratio * (_pptxSlides.length - 1))
+        .round()
+        .clamp(0, _pptxSlides.length - 1);
     if (approxIdx != _currentSlideIndex && mounted) {
       setState(() => _currentSlideIndex = approxIdx);
     }
@@ -169,7 +178,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     );
     if (!ok && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open share sheet for this file')),
+        const SnackBar(
+            content: Text('Could not open share sheet for this file')),
       );
     }
   }
@@ -243,7 +253,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     await RecentFilesRepo.instance.migrateLegacyIfNeeded();
     final prefs = await SharedPreferences.getInstance();
     final removedSet = await RecentFilesRepo.instance.getRemovedPaths();
-    final activeDbRecents = await RecentFilesRepo.instance.getActiveRecentFiles(limit: 40, checkFileExists: true);
+    final activeDbRecents = await RecentFilesRepo.instance
+        .getActiveRecentFiles(limit: 40, checkFileExists: true);
     final rawRecents = prefs.getStringList(_recentPrefsKey) ?? [];
 
     final mergedRecents = <String>[];
@@ -251,15 +262,20 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
       if (!mergedRecents.contains(r.path)) mergedRecents.add(r.path);
     }
     for (final r in rawRecents) {
-      if (!removedSet.contains(r) && !mergedRecents.contains(r) && File(r).existsSync()) {
+      if (!removedSet.contains(r) &&
+          !mergedRecents.contains(r) &&
+          File(r).existsSync()) {
         mergedRecents.add(r);
       }
     }
     if (mergedRecents.length != rawRecents.length) {
-      await prefs.setStringList(_recentPrefsKey, mergedRecents.take(30).toList());
+      await prefs.setStringList(
+          _recentPrefsKey, mergedRecents.take(30).toList());
     }
 
-    final favs = (prefs.getStringList(_favPrefsKey) ?? []).where((f) => File(f).existsSync()).toList();
+    final favs = (prefs.getStringList(_favPrefsKey) ?? [])
+        .where((f) => File(f).existsSync())
+        .toList();
     final indexed = <String>{...mergedRecents};
     try {
       final pdfs = await _pdfRepo.getAllPdfs();
@@ -309,9 +325,11 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     });
   }
 
-  Future<void> _saveRecentPath(String path, {int totalPages = 1, String? positionLabel}) async {
+  Future<void> _saveRecentPath(String path,
+      {int totalPages = 1, String? positionLabel}) async {
     final prefs = await SharedPreferences.getInstance();
-    final updated = [path, ..._recentPaths.where((e) => e != path)].take(30).toList();
+    final updated =
+        [path, ..._recentPaths.where((e) => e != path)].take(30).toList();
     await prefs.setStringList(_recentPrefsKey, updated);
     final ext = p.extension(path).replaceFirst('.', '').toLowerCase();
     await RecentFilesRepo.instance.upsertOpenedFile(
@@ -344,7 +362,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     if (mounted) {
       setState(() {
         _recentPaths = updated;
-        _knownAppFilePaths = _knownAppFilePaths.where((e) => e != path).toList();
+        _knownAppFilePaths =
+            _knownAppFilePaths.where((e) => e != path).toList();
       });
     }
   }
@@ -354,11 +373,15 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete Original File?'),
-        content: Text('Permanently delete "${p.basename(path)}" from device storage? This cannot be undone.'),
+        content: Text(
+            'Permanently delete "${p.basename(path)}" from device storage? This cannot be undone.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete File'),
           ),
@@ -381,7 +404,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
       setState(() {
         _recentPaths = updated;
         _favoritePaths = updatedFavs;
-        _knownAppFilePaths = _knownAppFilePaths.where((e) => e != path).toList();
+        _knownAppFilePaths =
+            _knownAppFilePaths.where((e) => e != path).toList();
         if (_currentPath == path) {
           _currentPath = null;
           _currentName = null;
@@ -486,11 +510,14 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
 
       if (ext == '.pptx') {
         final slides = PptxParser.parse(bytes);
-        final initialSlide = ((widget.initialPage ?? 1) - 1).clamp(0, slides.isEmpty ? 0 : slides.length - 1);
+        final initialSlide = ((widget.initialPage ?? 1) - 1)
+            .clamp(0, slides.isEmpty ? 0 : slides.length - 1);
         await _saveRecentPath(
           filePath,
           totalPages: slides.isEmpty ? 1 : slides.length,
-          positionLabel: slides.isEmpty ? 'Opened' : 'Slide ${initialSlide + 1} / ${slides.length}',
+          positionLabel: slides.isEmpty
+              ? 'Opened'
+              : 'Slide ${initialSlide + 1} / ${slides.length}',
         );
         if (!mounted) return;
         setState(() {
@@ -533,14 +560,17 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
 
       if (ext == '.csv' || ext == '.tsv') {
         final text = utf8.decode(bytes, allowMalformed: true);
-        final rows = _parseDelimitedRows(text, delimiter: ext == '.tsv' ? '\t' : ',');
+        final rows =
+            _parseDelimitedRows(text, delimiter: ext == '.tsv' ? '\t' : ',');
         setState(() {
           if (rows.isNotEmpty) {
             final sheetName = ext == '.tsv' ? 'TSV Sheet' : 'CSV Sheet';
             _excelSheets = {
               sheetName: XlsxSheetData(
                 name: sheetName,
-                rows: rows.map((r) => r.map((v) => XlsxCellData(value: v)).toList()).toList(),
+                rows: rows
+                    .map((r) => r.map((v) => XlsxCellData(value: v)).toList())
+                    .toList(),
               ),
             };
             _selectedSheetName = sheetName;
@@ -552,8 +582,21 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
         return;
       }
 
-      if (['.txt', '.md', '.markdown', '.json', '.xml', '.yaml', '.yml', '.log', '.html', '.htm', '.dart', '.py', '.js']
-          .contains(ext)) {
+      if ([
+        '.txt',
+        '.md',
+        '.markdown',
+        '.json',
+        '.xml',
+        '.yaml',
+        '.yml',
+        '.log',
+        '.html',
+        '.htm',
+        '.dart',
+        '.py',
+        '.js'
+      ].contains(ext)) {
         final text = utf8.decode(bytes, allowMalformed: true);
         setState(() {
           _plainText = text;
@@ -634,8 +677,11 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                 const Icon(Icons.tune_rounded, color: _purple),
                 const SizedBox(width: 8),
                 Text(
-                  isHi ? 'फ़ाइल प्रकार से फ़िल्टर करें' : 'Filter by File Format',
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                  isHi
+                      ? 'फ़ाइल प्रकार से फ़िल्टर करें'
+                      : 'Filter by File Format',
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.w800),
                 ),
               ],
             ),
@@ -645,7 +691,12 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
               runSpacing: 8,
               children: [
                 for (final entry in [
-                  ('all', isHi ? 'सभी (${allFiles.length})' : 'All (${allFiles.length})'),
+                  (
+                    'all',
+                    isHi
+                        ? 'सभी (${allFiles.length})'
+                        : 'All (${allFiles.length})'
+                  ),
                   ('pdf', 'PDF (${pdfFiles.length})'),
                   ('excel', 'Excel (${excelFiles.length})'),
                   ('ppt', 'PPT (${pptFiles.length})'),
@@ -653,7 +704,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                   ('txt', 'TXT (${txtFiles.length})'),
                 ])
                   ChoiceChip(
-                    label: Text(entry.$2, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    label: Text(entry.$2,
+                        style: const TextStyle(fontWeight: FontWeight.w700)),
                     selected: _formatFilter == entry.$1,
                     selectedColor: _purple,
                     labelStyle: TextStyle(
@@ -672,7 +724,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     );
   }
 
-  static List<List<String>> _parseDelimitedRows(String text, {String delimiter = ','}) {
+  static List<List<String>> _parseDelimitedRows(String text,
+      {String delimiter = ','}) {
     final lines = const LineSplitter().convert(text);
     final rows = <List<String>>[];
     int maxCols = 0;
@@ -704,7 +757,9 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     }
 
     return rows
-        .map((r) => r.length < maxCols ? [...r, ...List.filled(maxCols - r.length, '')] : r)
+        .map((r) => r.length < maxCols
+            ? [...r, ...List.filled(maxCols - r.length, '')]
+            : r)
         .toList();
   }
 
@@ -721,7 +776,9 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     }
     if (current.length >= 6) sb.writeln(current.toString().trim());
     final out = sb.toString().trim();
-    return out.length > 15000 ? '${out.substring(0, 15000)}\n\n... (truncated)' : out;
+    return out.length > 15000
+        ? '${out.substring(0, 15000)}\n\n... (truncated)'
+        : out;
   }
 
   List<String> _filesForExtensions(List<String>? exts) {
@@ -773,11 +830,13 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                       children: [
                         Text(
                           title,
-                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                          style: const TextStyle(
+                              fontSize: 17, fontWeight: FontWeight.bold),
                         ),
                         Text(
                           '${files.length} indexed file${files.length == 1 ? '' : 's'}',
-                          style: const TextStyle(fontSize: 12, color: Colors.grey),
+                          style:
+                              const TextStyle(fontSize: 12, color: Colors.grey),
                         ),
                       ],
                     ),
@@ -786,10 +845,13 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: badgeColor,
                       foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
                     ),
                     icon: const Icon(Icons.folder_open_rounded, size: 17),
-                    label: const Text('Browse Device', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
+                    label: const Text('Browse Device',
+                        style: TextStyle(
+                            fontSize: 12.5, fontWeight: FontWeight.bold)),
                     onPressed: () {
                       Navigator.pop(ctx);
                       _pickFile(allowedExtensions: extensions);
@@ -807,12 +869,14 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.folder_open_rounded, size: 48, color: badgeColor.withOpacity(0.5)),
+                            Icon(Icons.folder_open_rounded,
+                                size: 48, color: badgeColor.withOpacity(0.5)),
                             const SizedBox(height: 10),
                             Text(
                               'No $title opened or saved yet.\nTap "Browse Device" to pick from storage!',
                               textAlign: TextAlign.center,
-                              style: const TextStyle(color: Colors.grey, fontSize: 13),
+                              style: const TextStyle(
+                                  color: Colors.grey, fontSize: 13),
                             ),
                           ],
                         ),
@@ -850,7 +914,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     }
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F3FF),
+      backgroundColor:
+          isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F3FF),
       floatingActionButton: !viewingActive
           ? FloatingActionButton(
               onPressed: () => _pickFile(),
@@ -912,34 +977,42 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
               actions: [
                 if (_pptxSlides.isNotEmpty)
                   IconButton(
-                    icon: Icon(Icons.fullscreen_rounded, color: isDark ? Colors.white : _purple),
+                    icon: Icon(Icons.fullscreen_rounded,
+                        color: isDark ? Colors.white : _purple),
                     tooltip: 'Presentation Fullscreen',
                     onPressed: () => setState(() => _isPptxFullscreen = true),
                   ),
                 IconButton(
                   icon: Icon(
-                    _favoritePaths.contains(_currentPath) ? Icons.star_rounded : Icons.star_outline_rounded,
+                    _favoritePaths.contains(_currentPath)
+                        ? Icons.star_rounded
+                        : Icons.star_outline_rounded,
                     color: _favoritePaths.contains(_currentPath)
                         ? const Color(0xFFF59E0B)
                         : (isDark ? Colors.white70 : _purple),
                   ),
                   tooltip: 'Favourite',
                   onPressed: () {
-                    if (_currentPath != null) _toggleFavoritePath(_currentPath!);
+                    if (_currentPath != null) {
+                      _toggleFavoritePath(_currentPath!);
+                    }
                   },
                 ),
                 IconButton(
-                  icon: Icon(Icons.share_rounded, color: isDark ? Colors.white70 : _purple),
+                  icon: Icon(Icons.share_rounded,
+                      color: isDark ? Colors.white70 : _purple),
                   tooltip: 'Share File',
                   onPressed: () => _shareCurrentFile(),
                 ),
                 IconButton(
-                  icon: Icon(Icons.minimize_rounded, color: isDark ? Colors.white70 : _purple),
+                  icon: Icon(Icons.minimize_rounded,
+                      color: isDark ? Colors.white70 : _purple),
                   tooltip: 'Minimize File',
                   onPressed: () => setState(() => _isMinimized = true),
                 ),
                 IconButton(
-                  icon: Icon(Icons.open_in_new_rounded, color: isDark ? Colors.white70 : _purple),
+                  icon: Icon(Icons.open_in_new_rounded,
+                      color: isDark ? Colors.white70 : _purple),
                   tooltip: 'Open in External App',
                   onPressed: () => _openExternal(),
                 ),
@@ -966,8 +1039,10 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                   onBack: () => Navigator.pop(context),
                   actions: [
                     IconButton(
-                      icon: const Icon(Icons.folder_rounded, color: Colors.white, size: 25),
-                      tooltip: isHi ? 'डिवाइस से फ़ाइल खोलें' : 'Browse Any File',
+                      icon: const Icon(Icons.folder_rounded,
+                          color: Colors.white, size: 25),
+                      tooltip:
+                          isHi ? 'डिवाइस से फ़ाइल खोलें' : 'Browse Any File',
                       onPressed: () => _pickFile(),
                     ),
                   ],
@@ -978,28 +1053,36 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                 _buildInDocSearchBar(isDark),
               Expanded(
                 child: _isLoading
-                    ? const Center(child: CircularProgressIndicator(color: _purple))
+                    ? const Center(
+                        child: CircularProgressIndicator(color: _purple))
                     : _error != null
                         ? Center(
                             child: Padding(
                               padding: const EdgeInsets.all(24),
-                              child: Text(_error!, style: const TextStyle(color: Colors.red)),
+                              child: Text(_error!,
+                                  style: const TextStyle(color: Colors.red)),
                             ),
                           )
                         : (!viewingActive
                             ? _buildDocumentViewerHome(isDark)
-                            : _wrapWithInvertFilter(_buildFileContentView(isDark))),
+                            : _wrapWithInvertFilter(
+                                _buildFileContentView(isDark))),
               ),
               if (viewingActive && !_isLoading && _error == null)
                 _buildViewerBottomActionBar(isDark),
             ],
           ),
-          if (viewingActive && !_isLoading && _error == null && _pptxSlides.isNotEmpty && !_pptxPageMode)
+          if (viewingActive &&
+              !_isLoading &&
+              _error == null &&
+              _pptxSlides.isNotEmpty &&
+              !_pptxPageMode)
             Positioned(
               left: 14,
               bottom: 74,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
                   color: const Color(0xFF1E293B).withOpacity(0.88),
                   borderRadius: BorderRadius.circular(18),
@@ -1037,10 +1120,26 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     if (!_isInverted) return child;
     return ColorFiltered(
       colorFilter: const ColorFilter.matrix(<double>[
-        -1, 0, 0, 0, 255,
-        0, -1, 0, 0, 255,
-        0, 0, -1, 0, 255,
-        0, 0, 0, 1, 0,
+        -1,
+        0,
+        0,
+        0,
+        255,
+        0,
+        -1,
+        0,
+        0,
+        255,
+        0,
+        0,
+        -1,
+        0,
+        255,
+        0,
+        0,
+        0,
+        1,
+        0,
       ]),
       child: child,
     );
@@ -1077,7 +1176,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
               _matchingSlideIndices.isEmpty
                   ? '0'
                   : '${_matchingSlideCursor + 1}/${_matchingSlideIndices.length}',
-              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: _purple),
+              style: const TextStyle(
+                  fontSize: 11.5, fontWeight: FontWeight.bold, color: _purple),
             ),
             IconButton(
               visualDensity: VisualDensity.compact,
@@ -1085,7 +1185,9 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
               onPressed: _matchingSlideIndices.isEmpty
                   ? null
                   : () {
-                      final prev = (_matchingSlideCursor - 1 + _matchingSlideIndices.length) %
+                      final prev = (_matchingSlideCursor -
+                              1 +
+                              _matchingSlideIndices.length) %
                           _matchingSlideIndices.length;
                       setState(() => _matchingSlideCursor = prev);
                       _jumpToSlide(_matchingSlideIndices[prev]);
@@ -1097,7 +1199,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
               onPressed: _matchingSlideIndices.isEmpty
                   ? null
                   : () {
-                      final next = (_matchingSlideCursor + 1) % _matchingSlideIndices.length;
+                      final next = (_matchingSlideCursor + 1) %
+                          _matchingSlideIndices.length;
                       setState(() => _matchingSlideCursor = next);
                       _jumpToSlide(_matchingSlideIndices[next]);
                     },
@@ -1131,7 +1234,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
         decoration: BoxDecoration(
           color: bg,
           border: Border(
-            top: BorderSide(color: isDark ? Colors.white10 : const Color(0xFFE2E8F0)),
+            top: BorderSide(
+                color: isDark ? Colors.white10 : const Color(0xFFE2E8F0)),
           ),
           boxShadow: [
             BoxShadow(
@@ -1145,7 +1249,9 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
             _buildBottomBarAction(
-              icon: _pptxPageMode ? Icons.view_carousel_outlined : Icons.view_agenda_outlined,
+              icon: _pptxPageMode
+                  ? Icons.view_carousel_outlined
+                  : Icons.view_agenda_outlined,
               label: _pptxPageMode ? 'Slide' : 'Vertical',
               active: _pptxSlides.isNotEmpty,
               fg: fg,
@@ -1234,7 +1340,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     final wordFiles = _filesForExtensions(['doc', 'docx']);
     final excelFiles = _filesForExtensions(['xls', 'xlsx', 'csv', 'tsv']);
     final pptFiles = _filesForExtensions(['ppt', 'pptx']);
-    final txtFiles = _filesForExtensions(['txt', 'md', 'json', 'xml', 'log', 'yaml', 'yml']);
+    final txtFiles =
+        _filesForExtensions(['txt', 'md', 'json', 'xml', 'log', 'yaml', 'yml']);
 
     final query = _searchQuery.trim().toLowerCase();
     final baseFiltered = switch (_formatFilter) {
@@ -1247,7 +1354,9 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     };
     final searchMatches = query.isEmpty
         ? const <String>[]
-        : baseFiltered.where((path) => p.basename(path).toLowerCase().contains(query)).toList();
+        : baseFiltered
+            .where((path) => p.basename(path).toLowerCase().contains(query))
+            .toList();
     final filteredRecent = _recentPaths.where((path) {
       if (_formatFilter == 'all') return true;
       return baseFiltered.contains(path);
@@ -1303,7 +1412,9 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                               style: TextStyle(
                                 fontSize: 18.5,
                                 fontWeight: FontWeight.w900,
-                                color: isDark ? Colors.white : const Color(0xFF171636),
+                                color: isDark
+                                    ? Colors.white
+                                    : const Color(0xFF171636),
                               ),
                             ),
                             const SizedBox(width: 4),
@@ -1320,7 +1431,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                         style: TextStyle(
                           fontSize: 10.8,
                           fontWeight: FontWeight.w600,
-                          color: isDark ? Colors.white70 : const Color(0xFF334155),
+                          color:
+                              isDark ? Colors.white70 : const Color(0xFF334155),
                           height: 1.25,
                         ),
                       ),
@@ -1336,7 +1448,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                   ),
                   borderRadius: BorderRadius.circular(18),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 10),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
                         colors: [Color(0xFF5D34F5), Color(0xFF7B42FA)],
@@ -1367,7 +1480,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.description_rounded, color: Colors.white70, size: 17),
+                            const Icon(Icons.description_rounded,
+                                color: Colors.white70, size: 17),
                             const SizedBox(width: 4),
                             Text(
                               '${allFiles.length}',
@@ -1412,9 +1526,14 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                     onChanged: (v) => setState(() => _searchQuery = v),
                     style: TextStyle(color: titleColor, fontSize: 13),
                     decoration: InputDecoration(
-                      hintText: isHi ? 'दस्तावेज़ खोजें...' : 'Search documents...',
-                      hintStyle: TextStyle(color: subColor, fontSize: 13, fontWeight: FontWeight.w500),
-                      prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF4B37A8), size: 22),
+                      hintText:
+                          isHi ? 'दस्तावेज़ खोजें...' : 'Search documents...',
+                      hintStyle: TextStyle(
+                          color: subColor,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500),
+                      prefixIcon: const Icon(Icons.search_rounded,
+                          color: Color(0xFF4B37A8), size: 22),
                       suffixIcon: _searchQuery.isNotEmpty
                           ? IconButton(
                               icon: const Icon(Icons.close_rounded, size: 19),
@@ -1425,7 +1544,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                             )
                           : null,
                       border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 12),
                     ),
                   ),
                 ),
@@ -1446,11 +1566,14 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF28204A) : const Color(0xFFECE6FF),
+                    color: isDark
+                        ? const Color(0xFF28204A)
+                        : const Color(0xFFECE6FF),
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(color: borderCol),
                   ),
-                  child: const Icon(Icons.tune_rounded, color: _purple, size: 22),
+                  child:
+                      const Icon(Icons.tune_rounded, color: _purple, size: 22),
                 ),
               ),
             ],
@@ -1466,7 +1589,9 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
               children: [
                 _buildFormatPillChip(
                   id: 'all',
-                  label: isHi ? 'सभी (${allFiles.length})' : 'All (${allFiles.length})',
+                  label: isHi
+                      ? 'सभी (${allFiles.length})'
+                      : 'All (${allFiles.length})',
                   isDark: isDark,
                   titleColor: titleColor,
                   borderCol: borderCol,
@@ -1526,14 +1651,18 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
               isHi
                   ? 'खोज परिणाम (${searchMatches.length})'
                   : 'Search Results (${searchMatches.length})',
-              style: TextStyle(fontSize: 13.8, fontWeight: FontWeight.w800, color: titleColor),
+              style: TextStyle(
+                  fontSize: 13.8,
+                  fontWeight: FontWeight.w800,
+                  color: titleColor),
             ),
             const SizedBox(height: 10),
             if (searchMatches.isEmpty)
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(color: cardBg, borderRadius: BorderRadius.circular(18)),
+                decoration: BoxDecoration(
+                    color: cardBg, borderRadius: BorderRadius.circular(18)),
                 child: Column(
                   children: [
                     Text(
@@ -1544,9 +1673,13 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                     ),
                     const SizedBox(height: 10),
                     ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(backgroundColor: _purple, foregroundColor: Colors.white),
+                      style: ElevatedButton.styleFrom(
+                          backgroundColor: _purple,
+                          foregroundColor: Colors.white),
                       icon: const Icon(Icons.folder_open_rounded, size: 17),
-                      label: Text(isHi ? 'डिवाइस स्टोरेज ब्राउज़ करें' : 'Browse Device Storage'),
+                      label: Text(isHi
+                          ? 'डिवाइस स्टोरेज ब्राउज़ करें'
+                          : 'Browse Device Storage'),
                       onPressed: () => _pickFile(),
                     ),
                   ],
@@ -1576,8 +1709,12 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                     type: 'pdf',
                     title: isHi ? 'अध्ययन सामग्री' : 'Study Material',
                     subtitle: _formatCountAndSize(pdfFiles, isHi),
-                    bgStart: isDark ? const Color(0xFF2B1A22) : const Color(0xFFFFF1F2),
-                    bgEnd: isDark ? const Color(0xFF22151C) : const Color(0xFFFCE4E8),
+                    bgStart: isDark
+                        ? const Color(0xFF2B1A22)
+                        : const Color(0xFFFFF1F2),
+                    bgEnd: isDark
+                        ? const Color(0xFF22151C)
+                        : const Color(0xFFFCE4E8),
                     accentColor: const Color(0xFFE11D2A),
                     titleColor: titleColor,
                     subColor: subColor,
@@ -1594,8 +1731,12 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                     type: 'excel',
                     title: isHi ? 'एक्सेल शीट्स' : 'Excel Sheets',
                     subtitle: _formatCountAndSize(excelFiles, isHi),
-                    bgStart: isDark ? const Color(0xFF142921) : const Color(0xFFECFBF2),
-                    bgEnd: isDark ? const Color(0xFF10201A) : const Color(0xFFD9F5E5),
+                    bgStart: isDark
+                        ? const Color(0xFF142921)
+                        : const Color(0xFFECFBF2),
+                    bgEnd: isDark
+                        ? const Color(0xFF10201A)
+                        : const Color(0xFFD9F5E5),
                     accentColor: const Color(0xFF15803D),
                     titleColor: titleColor,
                     subColor: subColor,
@@ -1616,8 +1757,12 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                     type: 'ppt',
                     title: isHi ? 'प्रस्तुतियाँ' : 'Presentations',
                     subtitle: _formatCountAndSize(pptFiles, isHi),
-                    bgStart: isDark ? const Color(0xFF2B2016) : const Color(0xFFFFF5E8),
-                    bgEnd: isDark ? const Color(0xFF211810) : const Color(0xFFFCEAD4),
+                    bgStart: isDark
+                        ? const Color(0xFF2B2016)
+                        : const Color(0xFFFFF5E8),
+                    bgEnd: isDark
+                        ? const Color(0xFF211810)
+                        : const Color(0xFFFCEAD4),
                     accentColor: const Color(0xFFEA580C),
                     titleColor: titleColor,
                     subColor: subColor,
@@ -1634,8 +1779,12 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                     type: 'word',
                     title: isHi ? 'दस्तावेज़' : 'Documents',
                     subtitle: _formatCountAndSize(wordFiles, isHi),
-                    bgStart: isDark ? const Color(0xFF162136) : const Color(0xFFEEF4FF),
-                    bgEnd: isDark ? const Color(0xFF111A2B) : const Color(0xFFDCE8FF),
+                    bgStart: isDark
+                        ? const Color(0xFF162136)
+                        : const Color(0xFFEEF4FF),
+                    bgEnd: isDark
+                        ? const Color(0xFF111A2B)
+                        : const Color(0xFFDCE8FF),
                     accentColor: const Color(0xFF2563EB),
                     titleColor: titleColor,
                     subColor: subColor,
@@ -1659,7 +1808,9 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
               onTap: () => _openCustomListSheet(
                 title: isHi ? 'हालिया फ़ाइलें' : 'Recent files',
                 paths: _recentPaths,
-                emptyText: isHi ? 'अभी कोई हालिया फ़ाइल नहीं है।' : 'No recently opened files yet.',
+                emptyText: isHi
+                    ? 'अभी कोई हालिया फ़ाइल नहीं है।'
+                    : 'No recently opened files yet.',
               ),
             ),
             const SizedBox(height: 10),
@@ -1669,7 +1820,9 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                   child: _buildQuickAccessSquare(
                     icon: Icons.folder_rounded,
                     iconColor: const Color(0xFFFBBF24),
-                    bgColor: isDark ? const Color(0xFF2B2416) : const Color(0xFFFFF5E3),
+                    bgColor: isDark
+                        ? const Color(0xFF2B2416)
+                        : const Color(0xFFFFF5E3),
                     label: isHi ? 'फ़ोल्डर' : 'Folders',
                     titleColor: titleColor,
                     onTap: () => _pickFile(),
@@ -1680,13 +1833,17 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                   child: _buildQuickAccessSquare(
                     icon: Icons.schedule_rounded,
                     iconColor: const Color(0xFF2563EB),
-                    bgColor: isDark ? const Color(0xFF17223B) : const Color(0xFFECF3FF),
+                    bgColor: isDark
+                        ? const Color(0xFF17223B)
+                        : const Color(0xFFECF3FF),
                     label: isHi ? 'हालिया' : 'Recent Files',
                     titleColor: titleColor,
                     onTap: () => _openCustomListSheet(
                       title: isHi ? 'हालिया फ़ाइलें' : 'Recent files',
                       paths: _recentPaths,
-                      emptyText: isHi ? 'अभी कोई हालिया फ़ाइल नहीं है।' : 'No recently opened files yet.',
+                      emptyText: isHi
+                          ? 'अभी कोई हालिया फ़ाइल नहीं है।'
+                          : 'No recently opened files yet.',
                     ),
                   ),
                 ),
@@ -1695,7 +1852,9 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                   child: _buildQuickAccessSquare(
                     icon: Icons.favorite_rounded,
                     iconColor: const Color(0xFFEC4899),
-                    bgColor: isDark ? const Color(0xFF2E1A26) : const Color(0xFFFFEFF3),
+                    bgColor: isDark
+                        ? const Color(0xFF2E1A26)
+                        : const Color(0xFFFFEFF3),
                     label: isHi ? 'पसंदीदा' : 'Favourites',
                     titleColor: titleColor,
                     onTap: () {
@@ -1703,10 +1862,15 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                         _openCustomListSheet(
                           title: isHi ? 'पसंदीदा' : 'Favourites',
                           paths: _favoritePaths,
-                          emptyText: isHi ? 'अभी कोई पसंदीदा फ़ाइल नहीं है।' : 'No favourite documents yet.',
+                          emptyText: isHi
+                              ? 'अभी कोई पसंदीदा फ़ाइल नहीं है।'
+                              : 'No favourite documents yet.',
                         );
                       } else {
-                        Navigator.push(context, MaterialPageRoute(builder: (_) => const FavoritesScreen()));
+                        Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const FavoritesScreen()));
                       }
                     },
                   ),
@@ -1717,12 +1881,15 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                     icon: Icons.add_rounded,
                     iconColor: Colors.white,
                     filledCircleColor: const Color(0xFF6B39F5),
-                    bgColor: isDark ? const Color(0xFF241B40) : const Color(0xFFF2EDFF),
+                    bgColor: isDark
+                        ? const Color(0xFF241B40)
+                        : const Color(0xFFF2EDFF),
                     label: isHi ? 'मेरी रचना' : 'My Creation',
                     titleColor: titleColor,
                     onTap: () => Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => const DocumentVaultScreen()),
+                      MaterialPageRoute(
+                          builder: (_) => const DocumentVaultScreen()),
                     ),
                   ),
                 ),
@@ -1768,7 +1935,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 3.5),
                             decoration: BoxDecoration(
                               color: const Color(0xFF5D34F5),
                               borderRadius: BorderRadius.circular(8),
@@ -1776,7 +1944,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.grid_view_rounded, color: Colors.white, size: 12),
+                                const Icon(Icons.grid_view_rounded,
+                                    color: Colors.white, size: 12),
                                 const SizedBox(width: 4),
                                 Flexible(
                                   child: Text(
@@ -1799,7 +1968,9 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                             style: TextStyle(
                               fontSize: 19,
                               fontWeight: FontWeight.w900,
-                              color: isDark ? Colors.white : const Color(0xFF171636),
+                              color: isDark
+                                  ? Colors.white
+                                  : const Color(0xFF171636),
                               height: 1.1,
                             ),
                           ),
@@ -1811,12 +1982,15 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                             style: TextStyle(
                               fontSize: 11.2,
                               fontWeight: FontWeight.w500,
-                              color: isDark ? Colors.white70 : const Color(0xFF475569),
+                              color: isDark
+                                  ? Colors.white70
+                                  : const Color(0xFF475569),
                             ),
                           ),
                           const SizedBox(height: 10),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7.5),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 7.5),
                             decoration: BoxDecoration(
                               gradient: const LinearGradient(
                                 colors: [Color(0xFF5D34F5), Color(0xFF7B3FF6)],
@@ -1842,7 +2016,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                                   ),
                                 ),
                                 const SizedBox(width: 5),
-                                const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 15),
+                                const Icon(Icons.arrow_forward_rounded,
+                                    color: Colors.white, size: 15),
                               ],
                             ),
                           ),
@@ -1869,7 +2044,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                     isDark: isDark,
                     onTap: () => showDialog(
                       context: context,
-                      builder: (_) => PdfToolsModal(onUpdated: _loadViewerIndex),
+                      builder: (_) =>
+                          PdfToolsModal(onUpdated: _loadViewerIndex),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -1880,7 +2056,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                     isDark: isDark,
                     onTap: () => showDialog(
                       context: context,
-                      builder: (_) => PdfToolsModal(onUpdated: _loadViewerIndex),
+                      builder: (_) =>
+                          PdfToolsModal(onUpdated: _loadViewerIndex),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -1891,7 +2068,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                     isDark: isDark,
                     onTap: () => showDialog(
                       context: context,
-                      builder: (_) => PdfToolsModal(onUpdated: _loadViewerIndex),
+                      builder: (_) =>
+                          PdfToolsModal(onUpdated: _loadViewerIndex),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -1921,11 +2099,14 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                 onTap: () => _openCustomListSheet(
                   title: isHi ? 'हालिया फ़ाइलें' : 'Recent files',
                   paths: filteredRecent,
-                  emptyText: isHi ? 'कोई हालिया फ़ाइल नहीं।' : 'No recent files.',
+                  emptyText:
+                      isHi ? 'कोई हालिया फ़ाइल नहीं।' : 'No recent files.',
                 ),
               ),
               const SizedBox(height: 8),
-              ...filteredRecent.take(4).map((path) => _buildFileItemTile(path, isDark)),
+              ...filteredRecent
+                  .take(4)
+                  .map((path) => _buildFileItemTile(path, isDark)),
             ],
           ],
         ],
@@ -1953,7 +2134,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
         Expanded(
           child: Text(
             title,
-            style: TextStyle(fontSize: 15.8, fontWeight: FontWeight.w900, color: titleColor),
+            style: TextStyle(
+                fontSize: 15.8, fontWeight: FontWeight.w900, color: titleColor),
           ),
         ),
         InkWell(
@@ -1973,7 +2155,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                   ),
                 ),
                 const SizedBox(width: 3),
-                const Icon(Icons.arrow_forward_rounded, size: 15, color: Color(0xFF4F2EE5)),
+                const Icon(Icons.arrow_forward_rounded,
+                    size: 15, color: Color(0xFF4F2EE5)),
               ],
             ),
           ),
@@ -1998,9 +2181,12 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7.5),
         decoration: BoxDecoration(
           gradient: selected
-              ? const LinearGradient(colors: [Color(0xFF5D34F5), Color(0xFF7B42FA)])
+              ? const LinearGradient(
+                  colors: [Color(0xFF5D34F5), Color(0xFF7B42FA)])
               : null,
-          color: selected ? null : (isDark ? const Color(0xFF1E2229) : Colors.white),
+          color: selected
+              ? null
+              : (isDark ? const Color(0xFF1E2229) : Colors.white),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: selected ? Colors.transparent : borderCol,
@@ -2008,7 +2194,9 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
           ),
           boxShadow: [
             BoxShadow(
-              color: selected ? _purple.withOpacity(0.24) : Colors.black.withOpacity(0.03),
+              color: selected
+                  ? _purple.withOpacity(0.24)
+                  : Colors.black.withOpacity(0.03),
               blurRadius: 6,
               offset: const Offset(0, 2),
             ),
@@ -2105,7 +2293,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                 ],
               ),
             ),
-            Icon(Icons.chevron_right_rounded, size: 18, color: titleColor.withOpacity(0.75)),
+            Icon(Icons.chevron_right_rounded,
+                size: 18, color: titleColor.withOpacity(0.75)),
           ],
         ),
       ),
@@ -2244,22 +2433,30 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
               Container(
                 width: 40,
                 height: 4,
-                decoration: BoxDecoration(color: Colors.grey.shade400, borderRadius: BorderRadius.circular(2)),
+                decoration: BoxDecoration(
+                    color: Colors.grey.shade400,
+                    borderRadius: BorderRadius.circular(2)),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
                 child: Row(
                   children: [
-                    Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                    Text(title,
+                        style: const TextStyle(
+                            fontSize: 17, fontWeight: FontWeight.bold)),
                     const Spacer(),
-                    Text('${sheetPaths.length} files', style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                    Text('${sheetPaths.length} files',
+                        style:
+                            const TextStyle(fontSize: 12, color: Colors.grey)),
                   ],
                 ),
               ),
               const Divider(height: 1),
               Expanded(
                 child: sheetPaths.isEmpty
-                    ? Center(child: Text(emptyText, style: const TextStyle(color: Colors.grey)))
+                    ? Center(
+                        child: Text(emptyText,
+                            style: const TextStyle(color: Colors.grey)))
                     : ListView.builder(
                         controller: scrollCtrl,
                         padding: const EdgeInsets.all(14),
@@ -2293,7 +2490,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     VoidCallback? onOpen,
     VoidCallback? onAfterRemove,
   }) {
-    final ext = p.extension(path).toLowerCase().replaceFirst('.', '').toUpperCase();
+    final ext =
+        p.extension(path).toLowerCase().replaceFirst('.', '').toUpperCase();
     final Color badgeColor;
     switch (ext) {
       case 'PDF':
@@ -2321,18 +2519,21 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1E2229) : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: isDark ? Colors.white10 : const Color(0xFFE9E5FF)),
+        border: Border.all(
+            color: isDark ? Colors.white10 : const Color(0xFFE9E5FF)),
       ),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
         leading: Container(
           width: 42,
           height: 42,
-          decoration: BoxDecoration(color: badgeColor, borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(
+              color: badgeColor, borderRadius: BorderRadius.circular(12)),
           alignment: Alignment.center,
           child: Text(
             ext.isEmpty ? 'FILE' : ext,
-            style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+                color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
           ),
         ),
         title: Text(
@@ -2348,7 +2549,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
           style: const TextStyle(fontSize: 11, color: Colors.grey),
         ),
         trailing: PopupMenuButton<String>(
-          icon: const Icon(Icons.more_vert_rounded, size: 18, color: Colors.grey),
+          icon:
+              const Icon(Icons.more_vert_rounded, size: 18, color: Colors.grey),
           onSelected: (val) async {
             if (val == 'open') (onOpen ?? () => _openFilePath(path))();
             if (val == 'share') _shareCurrentFile(path);
@@ -2370,13 +2572,17 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
             const PopupMenuItem(value: 'share', child: Text('Share File')),
             PopupMenuItem(
               value: 'fav',
-              child: Text(_favoritePaths.contains(path) ? 'Remove Favourite' : 'Add to Favourites'),
+              child: Text(_favoritePaths.contains(path)
+                  ? 'Remove Favourite'
+                  : 'Add to Favourites'),
             ),
             const PopupMenuItem(value: 'ext', child: Text('Open Externally')),
-            const PopupMenuItem(value: 'remove', child: Text('Remove from Recent')),
+            const PopupMenuItem(
+                value: 'remove', child: Text('Remove from Recent')),
             const PopupMenuItem(
               value: 'delete_disk',
-              child: Text('Delete Original File', style: TextStyle(color: Colors.red)),
+              child: Text('Delete Original File',
+                  style: TextStyle(color: Colors.red)),
             ),
           ],
         ),
@@ -2394,7 +2600,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1E2229) : Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: isDark ? Colors.white10 : _purple.withOpacity(0.18)),
+        border: Border.all(
+            color: isDark ? Colors.white10 : _purple.withOpacity(0.18)),
       ),
       child: Row(
         children: [
@@ -2425,10 +2632,14 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                 children: [
                   Text(
                     '${(_zoomScale * 100).round()}%',
-                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: _purple),
+                    style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.bold,
+                        color: _purple),
                   ),
                   const SizedBox(width: 2),
-                  const Icon(Icons.arrow_drop_down_rounded, size: 16, color: _purple),
+                  const Icon(Icons.arrow_drop_down_rounded,
+                      size: 16, color: _purple),
                 ],
               ),
             ),
@@ -2445,16 +2656,20 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
               onTap: () => setState(() => _pptxPageMode = !_pptxPageMode),
               borderRadius: BorderRadius.circular(14),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
                 decoration: BoxDecoration(
-                  color: _pptxPageMode ? _purple : (isDark ? Colors.white10 : Colors.grey.shade200),
+                  color: _pptxPageMode
+                      ? _purple
+                      : (isDark ? Colors.white10 : Colors.grey.shade200),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (_pptxPageMode) ...[
-                      const Icon(Icons.check_rounded, size: 14, color: Colors.white),
+                      const Icon(Icons.check_rounded,
+                          size: 14, color: Colors.white),
                       const SizedBox(width: 4),
                     ],
                     Text(
@@ -2462,7 +2677,11 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
-                        color: _pptxPageMode ? Colors.white : (isDark ? Colors.white70 : const Color(0xFF334155)),
+                        color: _pptxPageMode
+                            ? Colors.white
+                            : (isDark
+                                ? Colors.white70
+                                : const Color(0xFF334155)),
                       ),
                     ),
                   ],
@@ -2510,7 +2729,10 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                 ),
                 child: Text(
                   ext.isEmpty ? 'FILE' : ext,
-                  style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold),
                 ),
               ),
               const SizedBox(width: 10),
@@ -2523,7 +2745,10 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                       _currentName ?? 'Opened File',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13),
                     ),
                     const Text(
                       'Minimized • Tap to restore',
@@ -2537,14 +2762,18 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                   backgroundColor: Colors.white,
                   foregroundColor: _purple,
                   visualDensity: VisualDensity.compact,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
                 ),
                 onPressed: () => setState(() => _isMinimized = false),
-                child: const Text('Open', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                child: const Text('Open',
+                    style:
+                        TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
               ),
               IconButton(
                 visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.close_rounded, color: Colors.white, size: 19),
+                icon: const Icon(Icons.close_rounded,
+                    color: Colors.white, size: 19),
                 onPressed: () => setState(() {
                   _currentPath = null;
                   _currentName = null;
@@ -2593,13 +2822,22 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                 children: [
                   Text(
                     _showRawMarkdown ? 'Raw Markdown' : 'Formatted Markdown',
-                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: _purple),
+                    style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: _purple),
                   ),
                   const Spacer(),
                   TextButton.icon(
-                    onPressed: () => setState(() => _showRawMarkdown = !_showRawMarkdown),
-                    icon: Icon(_showRawMarkdown ? Icons.preview_rounded : Icons.code_rounded, size: 16),
-                    label: Text(_showRawMarkdown ? 'Preview' : 'Raw Source', style: const TextStyle(fontSize: 11.5)),
+                    onPressed: () =>
+                        setState(() => _showRawMarkdown = !_showRawMarkdown),
+                    icon: Icon(
+                        _showRawMarkdown
+                            ? Icons.preview_rounded
+                            : Icons.code_rounded,
+                        size: 16),
+                    label: Text(_showRawMarkdown ? 'Preview' : 'Raw Source',
+                        style: const TextStyle(fontSize: 11.5)),
                   ),
                 ],
               ),
@@ -2610,12 +2848,17 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                       padding: const EdgeInsets.all(16),
                       child: SelectableText(
                         _plainText!,
-                        style: TextStyle(fontFamily: 'monospace', fontSize: 12.5 * _zoomScale, height: 1.45),
+                        style: TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 12.5 * _zoomScale,
+                            height: 1.45),
                       ),
                     )
                   : MarkdownViewerWidget(
                       markdown: _plainText!,
-                      baseDirectory: _currentPath != null ? p.dirname(_currentPath!) : null,
+                      baseDirectory: _currentPath != null
+                          ? p.dirname(_currentPath!)
+                          : null,
                       zoomScale: _zoomScale,
                       forceDark: isDark,
                     ),
@@ -2635,7 +2878,10 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
           ),
           child: SelectableText(
             _plainText!,
-            style: TextStyle(fontFamily: 'monospace', fontSize: 12.5 * _zoomScale, height: 1.45),
+            style: TextStyle(
+                fontFamily: 'monospace',
+                fontSize: 12.5 * _zoomScale,
+                height: 1.45),
           ),
         ),
       );
@@ -2647,7 +2893,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Card(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -2655,16 +2902,20 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.insert_drive_file_rounded, size: 32, color: _purple),
+                      const Icon(Icons.insert_drive_file_rounded,
+                          size: 32, color: _purple),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(_currentName ?? '', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                            Text(_currentName ?? '',
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold, fontSize: 15)),
                             Text(
                               '${_currentExt.toUpperCase()} • ${_formatBytes(_fileSizeBytes)}',
-                              style: const TextStyle(fontSize: 12, color: Colors.grey),
+                              style: const TextStyle(
+                                  fontSize: 12, color: Colors.grey),
                             ),
                           ],
                         ),
@@ -2675,7 +2926,9 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(backgroundColor: _purple, foregroundColor: Colors.white),
+                      style: ElevatedButton.styleFrom(
+                          backgroundColor: _purple,
+                          foregroundColor: Colors.white),
                       icon: const Icon(Icons.open_in_new),
                       label: const Text('Open in System Viewer'),
                       onPressed: () => _openExternal(),
@@ -2687,7 +2940,11 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
           ),
           if (_plainText != null && _plainText!.isNotEmpty) ...[
             const SizedBox(height: 14),
-            const Text('EXTRACTED TEXT PREVIEW', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey)),
+            const Text('EXTRACTED TEXT PREVIEW',
+                style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.grey)),
             const SizedBox(height: 8),
             Container(
               width: double.infinity,
@@ -2696,7 +2953,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                 color: isDark ? const Color(0xFF1E2229) : Colors.white,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: SelectableText(_plainText!, style: const TextStyle(fontSize: 12.5, height: 1.4)),
+              child: SelectableText(_plainText!,
+                  style: const TextStyle(fontSize: 12.5, height: 1.4)),
             ),
           ],
         ],
@@ -2714,7 +2972,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
           appBar: AppBar(
             backgroundColor: Colors.black,
             foregroundColor: Colors.white,
-            title: Text(title, style: const TextStyle(fontSize: 15, color: Colors.white)),
+            title: Text(title,
+                style: const TextStyle(fontSize: 15, color: Colors.white)),
           ),
           body: InteractiveViewer(
             minScale: 0.5,
@@ -2749,10 +3008,13 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                 return Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: ChoiceChip(
-                    label: Text(name, style: TextStyle(fontSize: 12, color: sel ? Colors.white : null)),
+                    label: Text(name,
+                        style: TextStyle(
+                            fontSize: 12, color: sel ? Colors.white : null)),
                     selected: sel,
                     selectedColor: const Color(0xFF059669),
-                    onSelected: (_) => setState(() => _selectedSheetName = name),
+                    onSelected: (_) =>
+                        setState(() => _selectedSheetName = name),
                   ),
                 );
               }).toList(),
@@ -2775,15 +3037,22 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                           decoration: BoxDecoration(color: headerBg),
                           children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 7),
                               alignment: Alignment.center,
-                              child: const Text('#', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey)),
+                              child: const Text('#',
+                                  style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.grey)),
                             ),
                             ...List.generate(colCount, (c) {
                               return Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 7),
                                 alignment: Alignment.center,
-                                constraints: const BoxConstraints(minWidth: 72, maxWidth: 260),
+                                constraints: const BoxConstraints(
+                                    minWidth: 72, maxWidth: 260),
                                 child: Text(
                                   XlsxParser.columnLabel(c),
                                   style: TextStyle(
@@ -2804,32 +3073,50 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                               color: isFirstRow
                                   ? const Color(0xFF059669).withOpacity(0.10)
                                   : (rIdx.isOdd
-                                      ? (isDark ? Colors.white.withOpacity(0.02) : const Color(0xFFF8FAFC))
-                                      : (isDark ? const Color(0xFF14181F) : Colors.white)),
+                                      ? (isDark
+                                          ? Colors.white.withOpacity(0.02)
+                                          : const Color(0xFFF8FAFC))
+                                      : (isDark
+                                          ? const Color(0xFF14181F)
+                                          : Colors.white)),
                             ),
                             children: [
                               Container(
                                 color: headerBg,
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 8),
                                 alignment: Alignment.center,
-                                child: Text('${rIdx + 1}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.grey)),
+                                child: Text('${rIdx + 1}',
+                                    style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                        color: Colors.grey)),
                               ),
                               ...List.generate(colCount, (cIdx) {
-                                final cell = cIdx < row.length ? row[cIdx] : const XlsxCellData(value: '');
+                                final cell = cIdx < row.length
+                                    ? row[cIdx]
+                                    : const XlsxCellData(value: '');
                                 final bg = cell.style.fillColor;
                                 Color? textColor = cell.style.textColor;
                                 if (bg != null && textColor == null) {
-                                  textColor = bg.computeLuminance() < 0.45 ? Colors.white : const Color(0xFF0F172A);
+                                  textColor = bg.computeLuminance() < 0.45
+                                      ? Colors.white
+                                      : const Color(0xFF0F172A);
                                 }
                                 return Container(
                                   color: bg,
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                                  constraints: const BoxConstraints(minWidth: 72, maxWidth: 260),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 8),
+                                  constraints: const BoxConstraints(
+                                      minWidth: 72, maxWidth: 260),
                                   child: SelectableText(
                                     cell.value,
                                     style: TextStyle(
                                       fontSize: 12.5 * _zoomScale,
-                                      fontWeight: (cell.style.bold || isFirstRow) ? FontWeight.bold : FontWeight.normal,
+                                      fontWeight:
+                                          (cell.style.bold || isFirstRow)
+                                              ? FontWeight.bold
+                                              : FontWeight.normal,
                                       color: textColor,
                                     ),
                                   ),
@@ -2874,20 +3161,26 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
               child: Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
                       color: Colors.black54,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
                       'Slide ${slide.slideNumber} / ${_pptxSlides.length}',
-                      style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold),
                     ),
                   ),
                   const Spacer(),
                   IconButton(
-                    style: IconButton.styleFrom(backgroundColor: Colors.black54),
-                    icon: const Icon(Icons.fullscreen_exit_rounded, color: Colors.white),
+                    style:
+                        IconButton.styleFrom(backgroundColor: Colors.black54),
+                    icon: const Icon(Icons.fullscreen_exit_rounded,
+                        color: Colors.white),
                     onPressed: () => setState(() => _isPptxFullscreen = false),
                   ),
                 ],
@@ -2906,9 +3199,11 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 70),
         itemCount: _pptxSlides.length,
         itemBuilder: (ctx, idx) {
-          final isMatch = _inDocSearchQuery.isNotEmpty && _matchingSlideIndices.contains(idx);
+          final isMatch = _inDocSearchQuery.isNotEmpty &&
+              _matchingSlideIndices.contains(idx);
           return TweenAnimationBuilder<double>(
-            key: ValueKey('vslide_${_pptxSlides[idx].slideNumber}_$_currentPath'),
+            key: ValueKey(
+                'vslide_${_pptxSlides[idx].slideNumber}_$_currentPath'),
             tween: Tween(begin: 0.0, end: 1.0),
             duration: const Duration(milliseconds: 340),
             curve: Curves.easeOutCubic,
@@ -2950,7 +3245,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
               builder: (context, child) {
                 double delta = 0.0;
                 if (_pptxPageController.position.haveDimensions) {
-                  final page = _pptxPageController.page ?? _currentSlideIndex.toDouble();
+                  final page =
+                      _pptxPageController.page ?? _currentSlideIndex.toDouble();
                   delta = (page - idx).clamp(-1.0, 1.0);
                 }
                 final scale = 1.0 - (delta.abs() * 0.08);
@@ -2979,7 +3275,9 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
           padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
           decoration: BoxDecoration(
             color: isDark ? const Color(0xFF1B1E23) : Colors.white,
-            border: Border(top: BorderSide(color: isDark ? Colors.white10 : const Color(0xFFE2E8F0))),
+            border: Border(
+                top: BorderSide(
+                    color: isDark ? Colors.white10 : const Color(0xFFE2E8F0))),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -2990,7 +3288,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                 child: Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
                         color: _purple,
                         borderRadius: BorderRadius.circular(16),
@@ -3021,15 +3320,22 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                             borderRadius: BorderRadius.circular(10),
                             child: Container(
                               constraints: const BoxConstraints(minWidth: 42),
-                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 12),
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
                                 color: sel
                                     ? _purple.withOpacity(0.12)
-                                    : (isDark ? const Color(0xFF262B33) : const Color(0xFFF8FAFC)),
+                                    : (isDark
+                                        ? const Color(0xFF262B33)
+                                        : const Color(0xFFF8FAFC)),
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
-                                  color: sel ? _purple : (isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
+                                  color: sel
+                                      ? _purple
+                                      : (isDark
+                                          ? Colors.white12
+                                          : const Color(0xFFE2E8F0)),
                                   width: sel ? 1.4 : 1.0,
                                 ),
                               ),
@@ -3038,7 +3344,11 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
-                                  color: sel ? _purple : (isDark ? Colors.white70 : const Color(0xFF1E293B)),
+                                  color: sel
+                                      ? _purple
+                                      : (isDark
+                                          ? Colors.white70
+                                          : const Color(0xFF1E293B)),
                                 ),
                               ),
                             ),
@@ -3059,17 +3369,23 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                         width: 34,
                         height: 32,
                         decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF262B33) : const Color(0xFFF8FAFC),
+                          color: isDark
+                              ? const Color(0xFF262B33)
+                              : const Color(0xFFF8FAFC),
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                            color: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
+                            color: isDark
+                                ? Colors.white12
+                                : const Color(0xFFE2E8F0),
                           ),
                         ),
                         child: Icon(
                           Icons.chevron_right_rounded,
                           size: 19,
                           color: _currentSlideIndex < _pptxSlides.length - 1
-                              ? (isDark ? Colors.white : const Color(0xFF1E293B))
+                              ? (isDark
+                                  ? Colors.white
+                                  : const Color(0xFF1E293B))
                               : Colors.grey,
                         ),
                       ),
@@ -3101,7 +3417,11 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
-                            color: sel ? _purple : (isDark ? Colors.white12 : Colors.grey.shade300),
+                            color: sel
+                                ? _purple
+                                : (isDark
+                                    ? Colors.white12
+                                    : Colors.grey.shade300),
                             width: sel ? 2.2 : 1.0,
                           ),
                         ),
@@ -3120,9 +3440,12 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                               left: 4,
                               bottom: 4,
                               child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 6, vertical: 1.5),
                                 decoration: BoxDecoration(
-                                  color: sel ? _purple : Colors.black.withOpacity(0.68),
+                                  color: sel
+                                      ? _purple
+                                      : Colors.black.withOpacity(0.68),
                                   borderRadius: BorderRadius.circular(5),
                                 ),
                                 child: Text(
@@ -3158,7 +3481,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
           child: Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: _purple.withOpacity(0.11),
                   borderRadius: BorderRadius.circular(12),
@@ -3170,7 +3494,10 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                     const SizedBox(width: 4),
                     Text(
                       'Slide ${slide.slideNumber} of ${_pptxSlides.length}',
-                      style: const TextStyle(color: _purple, fontWeight: FontWeight.w700, fontSize: 11.5),
+                      style: const TextStyle(
+                          color: _purple,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 11.5),
                     ),
                   ],
                 ),
@@ -3178,7 +3505,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
               if (slide.totalImageCount > 0) ...[
                 const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                   decoration: BoxDecoration(
                     color: _purple.withOpacity(0.12),
                     borderRadius: BorderRadius.circular(10),
@@ -3190,7 +3518,10 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                       const SizedBox(width: 4),
                       Text(
                         '${slide.totalImageCount} image${slide.totalImageCount > 1 ? "s" : ""}',
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: _purple),
+                        style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: _purple),
                       ),
                     ],
                   ),
@@ -3202,7 +3533,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
         Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: isDark ? Colors.white12 : Colors.grey.shade300),
+            border: Border.all(
+                color: isDark ? Colors.white12 : Colors.grey.shade300),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withOpacity(0.12),
@@ -3263,196 +3595,223 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
         builder: (context, constraints) {
           final boxW = constraints.maxWidth;
           final boxH = constraints.maxHeight;
-          final ptScale = (boxW / slideWidthPt) * (isThumbnail ? 1.0 : _zoomScale);
+          final ptScale =
+              (boxW / slideWidthPt) * (isThumbnail ? 1.0 : _zoomScale);
 
           final canvasContainer = Container(
-              width: boxW,
-              height: boxH,
-              decoration: BoxDecoration(
-                color: slideBg,
-                gradient: slide.backgroundGradient != null && slide.backgroundGradient!.length >= 2
-                    ? LinearGradient(
-                        colors: slide.backgroundGradient!,
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      )
-                    : null,
-              ),
-              child: Stack(
-                clipBehavior: Clip.hardEdge,
-                children: [
-                  if (slide.backgroundImage != null)
-                    Positioned.fill(
-                      child: Image.memory(
-                        slide.backgroundImage!,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                      ),
+            width: boxW,
+            height: boxH,
+            decoration: BoxDecoration(
+              color: slideBg,
+              gradient: slide.backgroundGradient != null &&
+                      slide.backgroundGradient!.length >= 2
+                  ? LinearGradient(
+                      colors: slide.backgroundGradient!,
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    )
+                  : null,
+            ),
+            child: Stack(
+              clipBehavior: Clip.hardEdge,
+              children: [
+                if (slide.backgroundImage != null)
+                  Positioned.fill(
+                    child: Image.memory(
+                      slide.backgroundImage!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                     ),
-                  ...slide.elements.map((el) {
-                    final left = (el.x / slide.widthEmu) * boxW;
-                    final top = (el.y / slide.heightEmu) * boxH;
-                    final width = ((el.w / slide.widthEmu) * boxW).clamp(4.0, boxW);
-                    final height = ((el.h / slide.heightEmu) * boxH).clamp(4.0, boxH);
+                  ),
+                ...slide.elements.map((el) {
+                  final left = (el.x / slide.widthEmu) * boxW;
+                  final top = (el.y / slide.heightEmu) * boxH;
+                  final width =
+                      ((el.w / slide.widthEmu) * boxW).clamp(4.0, boxW);
+                  final height =
+                      ((el.h / slide.heightEmu) * boxH).clamp(4.0, boxH);
 
-                    if (el.type == PptxElementType.image && el.imageBytes != null) {
-                      return Positioned(
-                        left: left,
-                        top: top,
-                        width: width,
-                        height: height,
-                        child: GestureDetector(
-                          onTap: isThumbnail
-                              ? null
-                              : () => _showFullScreenImage(
-                                    el.imageBytes!,
-                                    title: 'Slide ${slide.slideNumber} Image',
-                                  ),
-                          child: Image.memory(
-                            el.imageBytes!,
-                            fit: BoxFit.contain,
-                            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                          ),
-                        ),
-                      );
-                    }
-
-                    if (el.type == PptxElementType.table && el.tableRows != null) {
-                      final rows = el.tableRows!;
-                      return Positioned(
-                        left: left,
-                        top: top,
-                        width: width,
-                        height: height,
-                        child: SingleChildScrollView(
-                          child: Table(
-                            border: TableBorder.all(color: Colors.grey.shade400, width: 0.6),
-                            children: rows.asMap().entries.map((entry) {
-                              final isHeader = entry.key == 0;
-                              return TableRow(
-                                decoration: BoxDecoration(
-                                  color: isHeader
-                                      ? _purple.withOpacity(0.18)
-                                      : Colors.white.withOpacity(0.88),
-                                ),
-                                children: entry.value
-                                    .map((c) => Padding(
-                                          padding: const EdgeInsets.all(3),
-                                          child: Text(
-                                            c,
-                                            style: TextStyle(
-                                              fontSize: (10.5 * ptScale).clamp(6.0, 22.0),
-                                              fontWeight: isHeader ? FontWeight.bold : FontWeight.normal,
-                                              color: const Color(0xFF0F172A),
-                                            ),
-                                          ),
-                                        ))
-                                    .toList(),
-                              );
-                            }).toList(),
-                          ),
-                        ),
-                      );
-                    }
-
-                    // Shape / TextBox
-                    BorderRadius? radius;
-                    if (el.geometry == PptxShapeGeometry.ellipse) {
-                      radius = BorderRadius.circular(9999);
-                    } else if (el.geometry == PptxShapeGeometry.roundRect) {
-                      final minDim = math.min(width, height);
-                      radius = BorderRadius.circular(
-                        (minDim * (el.roundRadiusFraction ?? 0.25)).clamp(3.0, 9999.0),
-                      );
-                    }
-
-                    final shapeDark = el.fillColor != null
-                        ? el.fillColor!.computeLuminance() < 0.45
-                        : darkSlideBg;
-                    final defaultTextColor = shapeDark ? Colors.white : const Color(0xFF0F172A);
-
-                    final padL = (el.insetsEmu.left / 12700.0) * ptScale;
-                    final padR = (el.insetsEmu.right / 12700.0) * ptScale;
-                    final padT = (el.insetsEmu.top / 12700.0) * ptScale;
-                    final padB = (el.insetsEmu.bottom / 12700.0) * ptScale;
-
+                  if (el.type == PptxElementType.image &&
+                      el.imageBytes != null) {
                     return Positioned(
                       left: left,
                       top: top,
                       width: width,
                       height: height,
-                      child: Container(
-                        padding: EdgeInsets.fromLTRB(
-                          padL.clamp(1.0, 14.0),
-                          padT.clamp(0.5, 10.0),
-                          padR.clamp(1.0, 14.0),
-                          padB.clamp(0.5, 10.0),
-                        ),
-                        alignment: el.verticalAnchor,
-                        decoration: BoxDecoration(
-                          color: el.gradientColors == null ? el.fillColor : null,
-                          gradient: el.gradientColors != null && el.gradientColors!.length >= 2
-                              ? LinearGradient(colors: el.gradientColors!)
-                              : null,
-                          borderRadius: radius,
-                          border: el.borderColor != null
-                              ? Border.all(
-                                  color: el.borderColor!,
-                                  width: (el.borderWidthPt * ptScale).clamp(0.6, 4.0),
-                                )
-                              : null,
-                        ),
-                        child: el.paragraphs.isEmpty
-                            ? const SizedBox.shrink()
-                            : FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: el.verticalAnchor,
-                                child: SizedBox(
-                                  width: (width - padL.clamp(1.0, 14.0) - padR.clamp(1.0, 14.0)).clamp(8.0, boxW),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: el.paragraphs.map((p) {
-                                      return Padding(
-                                        padding: const EdgeInsets.only(bottom: 1.5),
-                                        child: RichText(
-                                          textAlign: p.align,
-                                          softWrap: true,
-                                          text: TextSpan(
-                                            children: [
-                                              if (p.isBullet)
-                                                TextSpan(
-                                                  text: '• ',
-                                                  style: TextStyle(
-                                                    fontSize: (14 * ptScale).clamp(5.5, 36.0),
-                                                    color: defaultTextColor,
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
-                                                ),
-                                              ...p.spans.map((sp) => TextSpan(
-                                                    text: sp.text,
-                                                    style: TextStyle(
-                                                      fontSize: (sp.fontSizePt * ptScale).clamp(5.5, 48.0),
-                                                      fontWeight: sp.bold ? FontWeight.bold : FontWeight.normal,
-                                                      fontStyle: sp.italic ? FontStyle.italic : FontStyle.normal,
-                                                      color: sp.color ?? defaultTextColor,
-                                                      height: 1.2,
-                                                    ),
-                                                  )),
-                                            ],
-                                          ),
-                                        ),
-                                      );
-                                    }).toList(),
-                                  ),
+                      child: GestureDetector(
+                        onTap: isThumbnail
+                            ? null
+                            : () => _showFullScreenImage(
+                                  el.imageBytes!,
+                                  title: 'Slide ${slide.slideNumber} Image',
                                 ),
-                              ),
+                        child: Image.memory(
+                          el.imageBytes!,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                        ),
                       ),
                     );
-                  }),
-                ],
-              ),
-            );
+                  }
+
+                  if (el.type == PptxElementType.table &&
+                      el.tableRows != null) {
+                    final rows = el.tableRows!;
+                    return Positioned(
+                      left: left,
+                      top: top,
+                      width: width,
+                      height: height,
+                      child: SingleChildScrollView(
+                        child: Table(
+                          border: TableBorder.all(
+                              color: Colors.grey.shade400, width: 0.6),
+                          children: rows.asMap().entries.map((entry) {
+                            final isHeader = entry.key == 0;
+                            return TableRow(
+                              decoration: BoxDecoration(
+                                color: isHeader
+                                    ? _purple.withOpacity(0.18)
+                                    : Colors.white.withOpacity(0.88),
+                              ),
+                              children: entry.value
+                                  .map((c) => Padding(
+                                        padding: const EdgeInsets.all(3),
+                                        child: Text(
+                                          c,
+                                          style: TextStyle(
+                                            fontSize: (10.5 * ptScale)
+                                                .clamp(6.0, 22.0),
+                                            fontWeight: isHeader
+                                                ? FontWeight.bold
+                                                : FontWeight.normal,
+                                            color: const Color(0xFF0F172A),
+                                          ),
+                                        ),
+                                      ))
+                                  .toList(),
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                    );
+                  }
+
+                  // Shape / TextBox
+                  BorderRadius? radius;
+                  if (el.geometry == PptxShapeGeometry.ellipse) {
+                    radius = BorderRadius.circular(9999);
+                  } else if (el.geometry == PptxShapeGeometry.roundRect) {
+                    final minDim = math.min(width, height);
+                    radius = BorderRadius.circular(
+                      (minDim * (el.roundRadiusFraction ?? 0.25))
+                          .clamp(3.0, 9999.0),
+                    );
+                  }
+
+                  final shapeDark = el.fillColor != null
+                      ? el.fillColor!.computeLuminance() < 0.45
+                      : darkSlideBg;
+                  final defaultTextColor =
+                      shapeDark ? Colors.white : const Color(0xFF0F172A);
+
+                  final padL = (el.insetsEmu.left / 12700.0) * ptScale;
+                  final padR = (el.insetsEmu.right / 12700.0) * ptScale;
+                  final padT = (el.insetsEmu.top / 12700.0) * ptScale;
+                  final padB = (el.insetsEmu.bottom / 12700.0) * ptScale;
+
+                  return Positioned(
+                    left: left,
+                    top: top,
+                    width: width,
+                    height: height,
+                    child: Container(
+                      padding: EdgeInsets.fromLTRB(
+                        padL.clamp(1.0, 14.0),
+                        padT.clamp(0.5, 10.0),
+                        padR.clamp(1.0, 14.0),
+                        padB.clamp(0.5, 10.0),
+                      ),
+                      alignment: el.verticalAnchor,
+                      decoration: BoxDecoration(
+                        color: el.gradientColors == null ? el.fillColor : null,
+                        gradient: el.gradientColors != null &&
+                                el.gradientColors!.length >= 2
+                            ? LinearGradient(colors: el.gradientColors!)
+                            : null,
+                        borderRadius: radius,
+                        border: el.borderColor != null
+                            ? Border.all(
+                                color: el.borderColor!,
+                                width: (el.borderWidthPt * ptScale)
+                                    .clamp(0.6, 4.0),
+                              )
+                            : null,
+                      ),
+                      child: el.paragraphs.isEmpty
+                          ? const SizedBox.shrink()
+                          : FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: el.verticalAnchor,
+                              child: SizedBox(
+                                width: (width -
+                                        padL.clamp(1.0, 14.0) -
+                                        padR.clamp(1.0, 14.0))
+                                    .clamp(8.0, boxW),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: el.paragraphs.map((p) {
+                                    return Padding(
+                                      padding:
+                                          const EdgeInsets.only(bottom: 1.5),
+                                      child: RichText(
+                                        textAlign: p.align,
+                                        softWrap: true,
+                                        text: TextSpan(
+                                          children: [
+                                            if (p.isBullet)
+                                              TextSpan(
+                                                text: '• ',
+                                                style: TextStyle(
+                                                  fontSize: (14 * ptScale)
+                                                      .clamp(5.5, 36.0),
+                                                  color: defaultTextColor,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                            ...p.spans.map((sp) => TextSpan(
+                                                  text: sp.text,
+                                                  style: TextStyle(
+                                                    fontSize: (sp.fontSizePt *
+                                                            ptScale)
+                                                        .clamp(5.5, 48.0),
+                                                    fontWeight: sp.bold
+                                                        ? FontWeight.bold
+                                                        : FontWeight.normal,
+                                                    fontStyle: sp.italic
+                                                        ? FontStyle.italic
+                                                        : FontStyle.normal,
+                                                    color: sp.color ??
+                                                        defaultTextColor,
+                                                    height: 1.2,
+                                                  ),
+                                                )),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  }).toList(),
+                                ),
+                              ),
+                            ),
+                    ),
+                  );
+                }),
+              ],
+            ),
+          );
 
           if (isThumbnail) {
             return IgnorePointer(child: canvasContainer);
@@ -3471,7 +3830,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
 
   Widget _buildDocxDocumentView(bool isDark) {
     final paperColor = isDark ? const Color(0xFF1E2229) : Colors.white;
-    final defaultTextColor = isDark ? const Color(0xFFF1F5F9) : const Color(0xFF0F172A);
+    final defaultTextColor =
+        isDark ? const Color(0xFFF1F5F9) : const Color(0xFF0F172A);
     final query = _inDocSearchQuery.trim().toLowerCase();
 
     return Container(
@@ -3479,7 +3839,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
       decoration: BoxDecoration(
         color: paperColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: isDark ? Colors.white10 : Colors.grey.shade300),
+        border:
+            Border.all(color: isDark ? Colors.white10 : Colors.grey.shade300),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(isDark ? 0.25 : 0.06),
@@ -3499,23 +3860,32 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
               padding: const EdgeInsets.symmetric(vertical: 16),
               child: Row(
                 children: [
-                  Expanded(child: Divider(color: Colors.grey.withOpacity(0.35))),
+                  Expanded(
+                      child: Divider(color: Colors.grey.withOpacity(0.35))),
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 10),
-                    child: Text('Page Break', style: TextStyle(fontSize: 10, color: Colors.grey, fontWeight: FontWeight.w600)),
+                    child: Text('Page Break',
+                        style: TextStyle(
+                            fontSize: 10,
+                            color: Colors.grey,
+                            fontWeight: FontWeight.w600)),
                   ),
-                  Expanded(child: Divider(color: Colors.grey.withOpacity(0.35))),
+                  Expanded(
+                      child: Divider(color: Colors.grey.withOpacity(0.35))),
                 ],
               ),
             );
           }
 
-          if (block.type == DocxBlockType.header || block.type == DocxBlockType.footer) {
+          if (block.type == DocxBlockType.header ||
+              block.type == DocxBlockType.footer) {
             return Container(
               margin: const EdgeInsets.symmetric(vertical: 6),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: isDark ? Colors.white.withOpacity(0.05) : const Color(0xFFF8FAFC),
+                color: isDark
+                    ? Colors.white.withOpacity(0.05)
+                    : const Color(0xFFF8FAFC),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: Colors.grey.withOpacity(0.2)),
               ),
@@ -3535,7 +3905,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
             return Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
               child: GestureDetector(
-                onTap: () => _showFullScreenImage(block.imageBytes!, title: _currentName ?? 'Document Image'),
+                onTap: () => _showFullScreenImage(block.imageBytes!,
+                    title: _currentName ?? 'Document Image'),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(10),
                   child: ConstrainedBox(
@@ -3570,13 +3941,18 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                       ),
                       children: entry.value.map((cell) {
                         final bg = cell.shadingColor;
-                        final cellFg = (bg != null && bg.computeLuminance() < 0.45)
-                            ? Colors.white
-                            : (bg != null && isDark ? const Color(0xFF0F172A) : defaultTextColor);
+                        final cellFg =
+                            (bg != null && bg.computeLuminance() < 0.45)
+                                ? Colors.white
+                                : (bg != null && isDark
+                                    ? const Color(0xFF0F172A)
+                                    : defaultTextColor);
                         return Container(
                           color: bg,
-                          constraints: const BoxConstraints(minWidth: 72, maxWidth: 250),
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          constraints:
+                              const BoxConstraints(minWidth: 72, maxWidth: 250),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 8),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -3584,8 +3960,10 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                                 Padding(
                                   padding: const EdgeInsets.only(bottom: 4),
                                   child: ConstrainedBox(
-                                    constraints: const BoxConstraints(maxHeight: 120),
-                                    child: Image.memory(img, fit: BoxFit.contain),
+                                    constraints:
+                                        const BoxConstraints(maxHeight: 120),
+                                    child:
+                                        Image.memory(img, fit: BoxFit.contain),
                                   ),
                                 ),
                               if (cell.text.isNotEmpty)
@@ -3593,7 +3971,9 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                                   cell.text,
                                   style: TextStyle(
                                     fontSize: 13 * _zoomScale,
-                                    fontWeight: (cell.isBold || isHeader) ? FontWeight.bold : FontWeight.normal,
+                                    fontWeight: (cell.isBold || isHeader)
+                                        ? FontWeight.bold
+                                        : FontWeight.normal,
                                     color: cellFg,
                                   ),
                                 ),
@@ -3633,29 +4013,46 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
             topPad = 4;
           }
 
-          final paraTextColor = (block.shadingColor != null && block.shadingColor!.computeLuminance() < 0.45)
+          final paraTextColor = (block.shadingColor != null &&
+                  block.shadingColor!.computeLuminance() < 0.45)
               ? Colors.white
-              : (block.shadingColor != null && isDark ? const Color(0xFF0F172A) : defaultTextColor);
-          final bool isSearchHit = query.isNotEmpty && block.plainText.toLowerCase().contains(query);
+              : (block.shadingColor != null && isDark
+                  ? const Color(0xFF0F172A)
+                  : defaultTextColor);
+          final bool isSearchHit =
+              query.isNotEmpty && block.plainText.toLowerCase().contains(query);
 
           return Container(
             margin: EdgeInsets.only(top: topPad, bottom: bottomPad),
-            padding: (block.shadingColor != null || block.leftBorderColor != null || isSearchHit)
+            padding: (block.shadingColor != null ||
+                    block.leftBorderColor != null ||
+                    isSearchHit)
                 ? const EdgeInsets.symmetric(horizontal: 10, vertical: 8)
-                : EdgeInsets.only(left: block.isBullet ? (12.0 + block.listIndentLevel * 12.0) : 0),
+                : EdgeInsets.only(
+                    left: block.isBullet
+                        ? (12.0 + block.listIndentLevel * 12.0)
+                        : 0),
             decoration: BoxDecoration(
-              color: isSearchHit ? Colors.amber.withOpacity(0.22) : block.shadingColor,
+              color: isSearchHit
+                  ? Colors.amber.withOpacity(0.22)
+                  : block.shadingColor,
               border: block.leftBorderColor != null
-                  ? Border(left: BorderSide(color: block.leftBorderColor!, width: 3.5))
+                  ? Border(
+                      left:
+                          BorderSide(color: block.leftBorderColor!, width: 3.5))
                   : null,
-              borderRadius: (block.shadingColor != null || isSearchHit) ? BorderRadius.circular(8) : null,
+              borderRadius: (block.shadingColor != null || isSearchHit)
+                  ? BorderRadius.circular(8)
+                  : null,
             ),
             child: SelectableText.rich(
               TextSpan(
                 children: [
                   if (block.isBullet)
                     TextSpan(
-                      text: block.listMarker.isNotEmpty ? '${block.listMarker} ' : '•  ',
+                      text: block.listMarker.isNotEmpty
+                          ? '${block.listMarker} '
+                          : '•  ',
                       style: TextStyle(
                         fontSize: baseSize * _zoomScale,
                         fontWeight: FontWeight.bold,
@@ -3664,7 +4061,10 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                     ),
                   ...block.runs.map((r) {
                     Color? runColor = r.color;
-                    if (isDark && runColor != null && runColor.computeLuminance() < 0.12 && block.shadingColor == null) {
+                    if (isDark &&
+                        runColor != null &&
+                        runColor.computeLuminance() < 0.12 &&
+                        block.shadingColor == null) {
                       runColor = defaultTextColor;
                     }
                     final decos = <TextDecoration>[
@@ -3676,9 +4076,14 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                       style: TextStyle(
                         fontFamily: r.fontFamily,
                         fontSize: (r.fontSizePt ?? baseSize) * _zoomScale,
-                        fontWeight: (r.bold || block.headingLevel > 0) ? FontWeight.bold : defaultWeight,
-                        fontStyle: r.italic ? FontStyle.italic : FontStyle.normal,
-                        decoration: decos.isEmpty ? null : TextDecoration.combine(decos),
+                        fontWeight: (r.bold || block.headingLevel > 0)
+                            ? FontWeight.bold
+                            : defaultWeight,
+                        fontStyle:
+                            r.italic ? FontStyle.italic : FontStyle.normal,
+                        decoration: decos.isEmpty
+                            ? null
+                            : TextDecoration.combine(decos),
                         backgroundColor: r.highlightColor,
                         color: runColor ?? paraTextColor,
                         height: 1.5,

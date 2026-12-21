@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -18,18 +18,22 @@ import 'settings_screen.dart';
 import 'favorites_screen.dart';
 
 class DigiProfileScreen extends StatelessWidget {
-  const DigiProfileScreen({Key? key}) : super(key: key);
+  const DigiProfileScreen({super.key});
 
-  Future<void> _saveAndSetProfilePic(String srcPath, SettingsProvider settings, BuildContext context) async {
+  Future<void> _saveAndSetProfilePic(
+      String srcPath, SettingsProvider settings, BuildContext context) async {
     try {
       final appDir = await getApplicationDocumentsDirectory();
       final ext = p.extension(srcPath);
-      final destPath = p.join(appDir.path, 'profile_${DateTime.now().millisecondsSinceEpoch}$ext');
+      final destPath = p.join(
+          appDir.path, 'profile_${DateTime.now().millisecondsSinceEpoch}$ext');
       await File(srcPath).copy(destPath);
       await settings.updateProfilePicture(destPath);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('✓ Profile picture updated!'), behavior: SnackBarBehavior.floating),
+          const SnackBar(
+              content: Text('✓ Profile picture updated!'),
+              behavior: SnackBarBehavior.floating),
         );
       }
     } catch (_) {
@@ -37,7 +41,8 @@ class DigiProfileScreen extends StatelessWidget {
     }
   }
 
-  Future<void> _pickAndSetProfilePicture(BuildContext context, SettingsProvider settings) async {
+  Future<void> _pickAndSetProfilePicture(
+      BuildContext context, SettingsProvider settings) async {
     final picker = ImagePicker();
 
     showModalBottomSheet(
@@ -72,7 +77,8 @@ class DigiProfileScreen extends StatelessWidget {
                       imageQuality: 85,
                     );
                     if (picked != null) {
-                      await _saveAndSetProfilePic(picked.path, settings, context);
+                      await _saveAndSetProfilePic(
+                          picked.path, settings, context);
                     }
                   } catch (e) {
                     if (context.mounted) {
@@ -99,7 +105,8 @@ class DigiProfileScreen extends StatelessWidget {
                       imageQuality: 85,
                     );
                     if (picked != null) {
-                      await _saveAndSetProfilePic(picked.path, settings, context);
+                      await _saveAndSetProfilePic(
+                          picked.path, settings, context);
                     }
                   } catch (e) {
                     if (context.mounted) {
@@ -124,7 +131,8 @@ class DigiProfileScreen extends StatelessWidget {
                       allowedExtensions: ['jpg', 'jpeg', 'png', 'webp'],
                     );
                     if (res != null && res.files.single.path != null) {
-                      await _saveAndSetProfilePic(res.files.single.path!, settings, context);
+                      await _saveAndSetProfilePic(
+                          res.files.single.path!, settings, context);
                     }
                   } catch (e) {
                     if (context.mounted) {
@@ -141,7 +149,8 @@ class DigiProfileScreen extends StatelessWidget {
                     backgroundColor: Color(0xFFFEF2F2),
                     child: Icon(Icons.delete_outline, color: Colors.red),
                   ),
-                  title: const Text('Remove Profile Picture', style: TextStyle(color: Colors.red)),
+                  title: const Text('Remove Profile Picture',
+                      style: TextStyle(color: Colors.red)),
                   onTap: () async {
                     Navigator.pop(ctx);
                     await settings.updateProfilePicture('');
@@ -154,7 +163,8 @@ class DigiProfileScreen extends StatelessWidget {
     );
   }
 
-  void _showLogoutConfirmation(BuildContext context, SettingsProvider settings) {
+  void _showLogoutConfirmation(
+      BuildContext context, SettingsProvider settings) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -167,7 +177,8 @@ class DigiProfileScreen extends StatelessWidget {
                 color: Colors.red.withOpacity(0.12),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(Icons.logout_rounded, color: Colors.red, size: 24),
+              child:
+                  const Icon(Icons.logout_rounded, color: Colors.red, size: 24),
             ),
             const SizedBox(width: 12),
             const Text(
@@ -183,17 +194,20 @@ class DigiProfileScreen extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel', style: TextStyle(fontWeight: FontWeight.w600)),
+            child: const Text('Cancel',
+                style: TextStyle(fontWeight: FontWeight.w600)),
           ),
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red,
               foregroundColor: Colors.white,
               elevation: 2,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10)),
             ),
             icon: const Icon(Icons.logout_rounded, size: 18),
-            label: const Text('Log Out', style: TextStyle(fontWeight: FontWeight.bold)),
+            label: const Text('Log Out',
+                style: TextStyle(fontWeight: FontWeight.bold)),
             onPressed: () async {
               final nav = Navigator.of(context);
               Navigator.pop(ctx);
@@ -225,8 +239,10 @@ class DigiProfileScreen extends StatelessWidget {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
           return AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            title: const Text('Edit Student Profile', style: TextStyle(fontWeight: FontWeight.bold)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            title: const Text('Edit Student Profile',
+                style: TextStyle(fontWeight: FontWeight.bold)),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -234,28 +250,36 @@ class DigiProfileScreen extends StatelessWidget {
                 children: [
                   TextField(
                     controller: nameCtrl,
-                    decoration: const InputDecoration(labelText: 'Full Name', border: OutlineInputBorder()),
+                    decoration: const InputDecoration(
+                        labelText: 'Full Name', border: OutlineInputBorder()),
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: emailCtrl,
-                    decoration: const InputDecoration(labelText: 'Email Address', border: OutlineInputBorder()),
+                    decoration: const InputDecoration(
+                        labelText: 'Email Address',
+                        border: OutlineInputBorder()),
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: mobileCtrl,
                     keyboardType: TextInputType.phone,
-                    decoration: const InputDecoration(labelText: 'Mobile Number', border: OutlineInputBorder()),
+                    decoration: const InputDecoration(
+                        labelText: 'Mobile Number',
+                        border: OutlineInputBorder()),
                   ),
                   const SizedBox(height: 14),
-                  const Text('Gender', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                  const Text('Gender',
+                      style:
+                          TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 6),
                   DropdownButtonFormField<String>(
                     value: selectedGender,
                     isExpanded: true,
                     decoration: const InputDecoration(
                       border: OutlineInputBorder(),
-                      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      contentPadding:
+                          EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     ),
                     items: genders.map((g) {
                       return DropdownMenuItem<String>(
@@ -273,7 +297,9 @@ class DigiProfileScreen extends StatelessWidget {
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+              TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Cancel')),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF5B3DF5),
@@ -308,8 +334,10 @@ class DigiProfileScreen extends StatelessWidget {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: Text('Set PIN for ${settings.userProfile.name.isNotEmpty ? settings.userProfile.name : 'Profile'}'),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text(
+              'Set PIN for ${settings.userProfile.name.isNotEmpty ? settings.userProfile.name : 'Profile'}'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -321,7 +349,10 @@ class DigiProfileScreen extends StatelessWidget {
                 maxLength: 4,
                 obscureText: true,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 24, letterSpacing: 10, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                    fontSize: 24,
+                    letterSpacing: 10,
+                    fontWeight: FontWeight.bold),
                 decoration: InputDecoration(
                   counterText: '',
                   errorText: error.isNotEmpty ? error : null,
@@ -331,7 +362,9 @@ class DigiProfileScreen extends StatelessWidget {
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel')),
             ElevatedButton(
               onPressed: () async {
                 final pin = pinController.text.trim();
@@ -342,7 +375,8 @@ class DigiProfileScreen extends StatelessWidget {
                   if (ctx.mounted) Navigator.pop(ctx);
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('PIN lock enabled for this profile!')),
+                      const SnackBar(
+                          content: Text('PIN lock enabled for this profile!')),
                     );
                   }
                 }
@@ -355,7 +389,8 @@ class DigiProfileScreen extends StatelessWidget {
     );
   }
 
-  void _showSwitchProfileSheet(BuildContext context, SettingsProvider settings) {
+  void _showSwitchProfileSheet(
+      BuildContext context, SettingsProvider settings) {
     final profiles = settings.allProfiles;
     final activeId = settings.userProfile.id;
     showModalBottomSheet(
@@ -384,31 +419,43 @@ class DigiProfileScreen extends StatelessWidget {
                 return ListTile(
                   leading: CircleAvatar(
                     backgroundColor: AppDesign.primary.withOpacity(0.14),
-                    backgroundImage: hasPic ? FileImage(File(p.profilePicturePath)) : null,
+                    backgroundImage:
+                        hasPic ? FileImage(File(p.profilePicturePath)) : null,
                     child: !hasPic
                         ? Text(
                             p.name.isNotEmpty ? p.name[0].toUpperCase() : 'S',
-                            style: const TextStyle(fontWeight: FontWeight.bold, color: AppDesign.primary),
+                            style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: AppDesign.primary),
                           )
                         : null,
                   ),
-                  title: Text(p.name.isNotEmpty ? p.name : 'Student', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  title: Text(p.name.isNotEmpty ? p.name : 'Student',
+                      style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text(
                     isCurrent
                         ? 'Currently active'
-                        : (locked ? 'Protected • Login required' : 'Tap to switch'),
+                        : (locked
+                            ? 'Protected • Login required'
+                            : 'Tap to switch'),
                     style: const TextStyle(fontSize: 11.5),
                   ),
                   trailing: isCurrent
-                      ? const Icon(Icons.check_circle_rounded, color: Colors.green)
-                      : Icon(locked ? Icons.lock_rounded : Icons.chevron_right_rounded, color: AppDesign.primary),
+                      ? const Icon(Icons.check_circle_rounded,
+                          color: Colors.green)
+                      : Icon(
+                          locked
+                              ? Icons.lock_rounded
+                              : Icons.chevron_right_rounded,
+                          color: AppDesign.primary),
                   onTap: () async {
                     if (isCurrent) {
                       Navigator.pop(ctx);
                       return;
                     }
                     final nav = Navigator.of(context);
-                    final study = Provider.of<StudyProvider>(context, listen: false);
+                    final study =
+                        Provider.of<StudyProvider>(context, listen: false);
                     Navigator.pop(ctx);
                     if (locked) {
                       await settings.switchProfile(p.id, keepLoggedOut: true);
@@ -427,15 +474,22 @@ class DigiProfileScreen extends StatelessWidget {
               ListTile(
                 leading: const CircleAvatar(
                   backgroundColor: Color(0xFFEDE9FE),
-                  child: Icon(Icons.person_add_alt_1_rounded, color: AppDesign.primary),
+                  child: Icon(Icons.person_add_alt_1_rounded,
+                      color: AppDesign.primary),
                 ),
-                title: const Text('Create New Profile', style: TextStyle(fontWeight: FontWeight.w700, color: AppDesign.primary)),
-                subtitle: const Text('Each profile has its own separate study data & lock settings', style: TextStyle(fontSize: 11)),
+                title: const Text('Create New Profile',
+                    style: TextStyle(
+                        fontWeight: FontWeight.w700, color: AppDesign.primary)),
+                subtitle: const Text(
+                    'Each profile has its own separate study data & lock settings',
+                    style: TextStyle(fontSize: 11)),
                 onTap: () {
                   Navigator.pop(ctx);
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const RegistrationScreen(isAddingNewProfile: true)),
+                    MaterialPageRoute(
+                        builder: (_) =>
+                            const RegistrationScreen(isAddingNewProfile: true)),
                   );
                 },
               ),
@@ -459,14 +513,16 @@ class DigiProfileScreen extends StatelessWidget {
         File(profile.profilePicturePath).existsSync();
 
     return Scaffold(
-      backgroundColor: isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
+      backgroundColor:
+          isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
       body: SingleChildScrollView(
         child: Column(
           children: [
             // SmartDesk Profile Header
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.only(top: 48, bottom: 24, left: 16, right: 16),
+              padding: const EdgeInsets.only(
+                  top: 48, bottom: 24, left: 16, right: 16),
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
                   colors: AppDesign.heroGradient,
@@ -486,7 +542,8 @@ class DigiProfileScreen extends StatelessWidget {
                     children: [
                       if (Navigator.canPop(context))
                         IconButton(
-                          icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 20),
+                          icon: const Icon(Icons.arrow_back_ios_new,
+                              color: Colors.white, size: 20),
                           tooltip: 'Back',
                           onPressed: () => Navigator.pop(context),
                         )
@@ -494,12 +551,17 @@ class DigiProfileScreen extends StatelessWidget {
                         const SizedBox(width: 40),
                       const Text(
                         'Student Profile',
-                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18),
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 18),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.edit, color: Colors.white, size: 20),
+                        icon: const Icon(Icons.edit,
+                            color: Colors.white, size: 20),
                         tooltip: 'Edit Profile',
-                        onPressed: () => _showEditProfileDialog(context, settings),
+                        onPressed: () =>
+                            _showEditProfileDialog(context, settings),
                       ),
                     ],
                   ),
@@ -511,11 +573,18 @@ class DigiProfileScreen extends StatelessWidget {
                       CircleAvatar(
                         radius: 46,
                         backgroundColor: Colors.white,
-                        foregroundImage: hasValidPic ? FileImage(File(profile.profilePicturePath)) : null,
+                        foregroundImage: hasValidPic
+                            ? FileImage(File(profile.profilePicturePath))
+                            : null,
                         child: !hasValidPic
                             ? Text(
-                                profile.name.isNotEmpty ? profile.name[0].toUpperCase() : 'M',
-                                style: const TextStyle(fontSize: 34, fontWeight: FontWeight.bold, color: primaryBlue),
+                                profile.name.isNotEmpty
+                                    ? profile.name[0].toUpperCase()
+                                    : 'M',
+                                style: const TextStyle(
+                                    fontSize: 34,
+                                    fontWeight: FontWeight.bold,
+                                    color: primaryBlue),
                               )
                             : null,
                       ),
@@ -523,7 +592,8 @@ class DigiProfileScreen extends StatelessWidget {
                         bottom: 0,
                         right: 0,
                         child: InkWell(
-                          onTap: () => _pickAndSetProfilePicture(context, settings),
+                          onTap: () =>
+                              _pickAndSetProfilePicture(context, settings),
                           borderRadius: BorderRadius.circular(20),
                           child: Container(
                             padding: const EdgeInsets.all(8),
@@ -538,7 +608,8 @@ class DigiProfileScreen extends StatelessWidget {
                                 ),
                               ],
                             ),
-                            child: const Icon(Icons.camera_alt, color: primaryBlue, size: 18),
+                            child: const Icon(Icons.camera_alt,
+                                color: primaryBlue, size: 18),
                           ),
                         ),
                       ),
@@ -547,23 +618,31 @@ class DigiProfileScreen extends StatelessWidget {
                   const SizedBox(height: 12),
                   Text(
                     profile.name.isNotEmpty ? profile.name : 'Scholar',
-                    style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    profile.email.isNotEmpty ? profile.email : 'student@smartdesk.vault',
-                    style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 13),
+                    profile.email.isNotEmpty
+                        ? profile.email
+                        : 'student@smartdesk.vault',
+                    style: TextStyle(
+                        color: Colors.white.withOpacity(0.85), fontSize: 13),
                   ),
                   if (profile.mobile.isNotEmpty) ...[
                     const SizedBox(height: 2),
                     Text(
                       '+91 ${profile.mobile} • ${profile.gender}',
-                      style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 12),
+                      style: TextStyle(
+                          color: Colors.white.withOpacity(0.85), fontSize: 12),
                     ),
                   ],
                   const SizedBox(height: 10),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                     decoration: BoxDecoration(
                       color: Colors.white.withOpacity(0.2),
                       borderRadius: BorderRadius.circular(16),
@@ -575,7 +654,10 @@ class DigiProfileScreen extends StatelessWidget {
                         SizedBox(width: 4),
                         Text(
                           'Verified SmartDesk Student',
-                          style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600),
                         ),
                       ],
                     ),
@@ -596,14 +678,19 @@ class DigiProfileScreen extends StatelessWidget {
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size.fromHeight(44),
                         side: const BorderSide(color: AppDesign.primary),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
                       ),
-                      icon: const Icon(Icons.edit, size: 16, color: AppDesign.primary),
+                      icon: const Icon(Icons.edit,
+                          size: 16, color: AppDesign.primary),
                       label: const Text(
                         'Update Profile',
-                        style: TextStyle(color: AppDesign.primary, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                            color: AppDesign.primary,
+                            fontWeight: FontWeight.bold),
                       ),
-                      onPressed: () => _showEditProfileDialog(context, settings),
+                      onPressed: () =>
+                          _showEditProfileDialog(context, settings),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -611,14 +698,19 @@ class DigiProfileScreen extends StatelessWidget {
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(120, 44),
                       side: const BorderSide(color: AppDesign.blueAccent),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
                     ),
-                    icon: const Icon(Icons.add_a_photo, size: 16, color: AppDesign.blueAccent),
+                    icon: const Icon(Icons.add_a_photo,
+                        size: 16, color: AppDesign.blueAccent),
                     label: const Text(
                       'Photo',
-                      style: TextStyle(color: AppDesign.blueAccent, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                          color: AppDesign.blueAccent,
+                          fontWeight: FontWeight.bold),
                     ),
-                    onPressed: () => _pickAndSetProfilePicture(context, settings),
+                    onPressed: () =>
+                        _pickAndSetProfilePicture(context, settings),
                   ),
                 ],
               ),
@@ -639,20 +731,26 @@ class DigiProfileScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Card(
                 elevation: 1,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16)),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   child: SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Dark Mode Theme', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                    subtitle: const Text('Comfortable night reading style', style: TextStyle(fontSize: 12)),
+                    title: const Text('Dark Mode Theme',
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 14)),
+                    subtitle: const Text('Comfortable night reading style',
+                        style: TextStyle(fontSize: 12)),
                     secondary: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
                         color: AppDesign.primary.withOpacity(0.12),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(Icons.dark_mode, color: AppDesign.primary),
+                      child:
+                          const Icon(Icons.dark_mode, color: AppDesign.primary),
                     ),
                     value: settings.isDarkMode,
                     activeColor: const Color(0xFF5B3DF5),
@@ -669,24 +767,30 @@ class DigiProfileScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Card(
                 elevation: 1,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16)),
                 child: Column(
                   children: [
                     ListTile(
                       leading: const Icon(Icons.star, color: Colors.amber),
-                      title: const Text('Favorite Documents & Bookmarks', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                      title: const Text('Favorite Documents & Bookmarks',
+                          style: TextStyle(
+                              fontWeight: FontWeight.w600, fontSize: 14)),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (_) => const FavoritesScreen()),
+                          MaterialPageRoute(
+                              builder: (_) => const FavoritesScreen()),
                         );
                       },
                     ),
                     const Divider(height: 1),
                     ListTile(
                       leading: const Icon(Icons.backup, color: Colors.blue),
-                      title: const Text('Backup & Restore Local Data', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                      title: const Text('Backup & Restore Local Data',
+                          style: TextStyle(
+                              fontWeight: FontWeight.w600, fontSize: 14)),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () {
                         showDialog(
@@ -697,13 +801,17 @@ class DigiProfileScreen extends StatelessWidget {
                     ),
                     const Divider(height: 1),
                     ListTile(
-                      leading: const Icon(Icons.settings, color: AppDesign.textSecondary),
-                      title: const Text('Advanced Settings & AI Key', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                      leading: const Icon(Icons.settings,
+                          color: AppDesign.textSecondary),
+                      title: const Text('Advanced Settings & AI Key',
+                          style: TextStyle(
+                              fontWeight: FontWeight.w600, fontSize: 14)),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                          MaterialPageRoute(
+                              builder: (_) => const SettingsScreen()),
                         );
                       },
                     ),
@@ -719,7 +827,8 @@ class DigiProfileScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Card(
                 elevation: 1,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16)),
                 child: Column(
                   children: [
                     SwitchListTile(
@@ -729,11 +838,16 @@ class DigiProfileScreen extends StatelessWidget {
                           color: Colors.amber.withOpacity(0.14),
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: const Icon(Icons.pin_rounded, color: Colors.amber),
+                        child:
+                            const Icon(Icons.pin_rounded, color: Colors.amber),
                       ),
-                      title: const Text('PIN Lock (This Profile)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+                      title: const Text('PIN Lock (This Profile)',
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 13.5)),
                       subtitle: Text(
-                        settings.isLockEnabled ? '4-digit PIN required to open this profile' : 'Off • Tap to enable PIN lock',
+                        settings.isLockEnabled
+                            ? '4-digit PIN required to open this profile'
+                            : 'Off • Tap to enable PIN lock',
                         style: const TextStyle(fontSize: 11.5),
                       ),
                       value: settings.isLockEnabled,
@@ -758,12 +872,19 @@ class DigiProfileScreen extends StatelessWidget {
                               color: AppDesign.primary.withOpacity(0.12),
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: Icon(Icons.fingerprint_rounded, color: supported ? AppDesign.primary : Colors.grey),
+                            child: Icon(Icons.fingerprint_rounded,
+                                color: supported
+                                    ? AppDesign.primary
+                                    : Colors.grey),
                           ),
-                          title: const Text('Biometric Lock (This Profile)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+                          title: const Text('Biometric Lock (This Profile)',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.bold, fontSize: 13.5)),
                           subtitle: Text(
                             supported
-                                ? (settings.isBiometricEnabled ? 'Fingerprint / Face enabled for this profile' : 'Off • Tap to enable Fingerprint / Face')
+                                ? (settings.isBiometricEnabled
+                                    ? 'Fingerprint / Face enabled for this profile'
+                                    : 'Off • Tap to enable Fingerprint / Face')
                                 : 'Biometric not available on this device',
                             style: const TextStyle(fontSize: 11.5),
                           ),
@@ -772,10 +893,14 @@ class DigiProfileScreen extends StatelessWidget {
                           onChanged: supported
                               ? (val) async {
                                   if (val) {
-                                    final ok = await BiometricService.authenticate(
-                                      reason: 'Confirm biometrics for ${profile.name.isNotEmpty ? profile.name : 'this profile'}',
+                                    final ok =
+                                        await BiometricService.authenticate(
+                                      reason:
+                                          'Confirm biometrics for ${profile.name.isNotEmpty ? profile.name : 'this profile'}',
                                     );
-                                    if (ok) await settings.setBiometricEnabled(true);
+                                    if (ok) {
+                                      await settings.setBiometricEnabled(true);
+                                    }
                                   } else {
                                     await settings.setBiometricEnabled(false);
                                   }
@@ -792,15 +917,19 @@ class DigiProfileScreen extends StatelessWidget {
                           color: Colors.blue.withOpacity(0.12),
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: const Icon(Icons.switch_account_rounded, color: Colors.blue),
+                        child: const Icon(Icons.switch_account_rounded,
+                            color: Colors.blue),
                       ),
                       title: Text(
                         settings.allProfiles.length > 1
                             ? 'Switch Profile (${settings.allProfiles.length} profiles)'
                             : 'Add / Switch Profile',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+                        style: const TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 13.5),
                       ),
-                      subtitle: const Text('Each profile keeps its own separate study data', style: TextStyle(fontSize: 11.5)),
+                      subtitle: const Text(
+                          'Each profile keeps its own separate study data',
+                          style: TextStyle(fontSize: 11.5)),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => _showSwitchProfileSheet(context, settings),
                     ),
@@ -819,17 +948,20 @@ class DigiProfileScreen extends StatelessWidget {
                 color: isDark ? const Color(0xFF1E293B) : Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
-                  side: BorderSide(color: Colors.red.withOpacity(0.3), width: 1.2),
+                  side: BorderSide(
+                      color: Colors.red.withOpacity(0.3), width: 1.2),
                 ),
                 child: ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                   leading: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
                       color: Colors.red.withOpacity(0.12),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Icon(Icons.logout_rounded, color: Colors.red, size: 22),
+                    child: const Icon(Icons.logout_rounded,
+                        color: Colors.red, size: 22),
                   ),
                   title: const Text(
                     'Log Out from DigiStudy',
@@ -843,7 +975,8 @@ class DigiProfileScreen extends StatelessWidget {
                     'Securely end session and return to registration screen',
                     style: TextStyle(fontSize: 12, color: Colors.grey),
                   ),
-                  trailing: const Icon(Icons.arrow_forward_ios, color: Colors.red, size: 16),
+                  trailing: const Icon(Icons.arrow_forward_ios,
+                      color: Colors.red, size: 16),
                   onTap: () => _showLogoutConfirmation(context, settings),
                 ),
               ),

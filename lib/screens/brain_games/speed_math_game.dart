@@ -6,7 +6,7 @@ import '../../services/gamification_service.dart';
 import '../../theme/app_design.dart';
 
 class SpeedMathGame extends StatefulWidget {
-  const SpeedMathGame({Key? key}) : super(key: key);
+  const SpeedMathGame({super.key});
 
   @override
   State<SpeedMathGame> createState() => _SpeedMathGameState();
@@ -113,7 +113,20 @@ class _SpeedMathGameState extends State<SpeedMathGame> {
         q = '$a × $b';
         break;
       case 3: // Squares
-        final base = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 25, 30][_random.nextInt(12)];
+        final base = [
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          25,
+          30
+        ][_random.nextInt(12)];
         answer = base * base;
         q = '$base²';
         break;
@@ -170,7 +183,8 @@ class _SpeedMathGameState extends State<SpeedMathGame> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Speed Math Blitz', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text('Speed Math Blitz',
+            style: TextStyle(fontWeight: FontWeight.bold)),
       ),
       body: SafeArea(
         child: Padding(
@@ -194,7 +208,8 @@ class _SpeedMathGameState extends State<SpeedMathGame> {
               color: Colors.amber.withOpacity(0.15),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.flash_on_rounded, size: 72, color: Colors.amber),
+            child: const Icon(Icons.flash_on_rounded,
+                size: 72, color: Colors.amber),
           ),
           const SizedBox(height: 20),
           const Text(
@@ -221,7 +236,8 @@ class _SpeedMathGameState extends State<SpeedMathGame> {
                 const SizedBox(width: 8),
                 Text(
                   'Best High Score: $_highScore pts',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  style: const TextStyle(
+                      fontWeight: FontWeight.bold, fontSize: 14),
                 ),
               ],
             ),
@@ -234,10 +250,12 @@ class _SpeedMathGameState extends State<SpeedMathGame> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppDesign.primary,
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
               ),
               icon: const Icon(Icons.play_arrow),
-              label: const Text('Start 60s Blitz', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+              label: const Text('Start 60s Blitz',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
               onPressed: _startGame,
             ),
           ),
@@ -256,11 +274,16 @@ class _SpeedMathGameState extends State<SpeedMathGame> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Score: $_score', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                Text('Score: $_score',
+                    style: const TextStyle(
+                        fontSize: 20, fontWeight: FontWeight.bold)),
                 if (_streak >= 3)
                   Text(
                     '🔥 ${_streak}x Streak! (${_streak >= 5 ? "3x" : "2x"} Bonus)',
-                    style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold, fontSize: 11),
+                    style: const TextStyle(
+                        color: Colors.orange,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 11),
                   ),
               ],
             ),
@@ -276,7 +299,10 @@ class _SpeedMathGameState extends State<SpeedMathGame> {
                   const SizedBox(width: 6),
                   Text(
                     '${_secondsRemaining}s',
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16),
                   ),
                 ],
               ),
@@ -307,7 +333,8 @@ class _SpeedMathGameState extends State<SpeedMathGame> {
           alignment: Alignment.center,
           child: Text(
             _currentQuestion,
-            style: const TextStyle(fontSize: 42, fontWeight: FontWeight.bold, letterSpacing: 1),
+            style: const TextStyle(
+                fontSize: 42, fontWeight: FontWeight.bold, letterSpacing: 1),
           ),
         ),
         const Spacer(),
@@ -333,7 +360,8 @@ class _SpeedMathGameState extends State<SpeedMathGame> {
               onPressed: () => _onSelectAnswer(opt),
               child: Text(
                 '$opt',
-                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                style:
+                    const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
               ),
             );
           }).toList(),
@@ -362,20 +390,26 @@ class _SpeedMathGameState extends State<SpeedMathGame> {
           const SizedBox(height: 8),
           Text(
             'Final Score: $_score points',
-            style: const TextStyle(fontSize: 18, color: AppDesign.primary, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+                fontSize: 18,
+                color: AppDesign.primary,
+                fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 4),
-          Text('High Score: $_highScore pts', style: const TextStyle(color: Colors.grey, fontSize: 13)),
+          Text('High Score: $_highScore pts',
+              style: const TextStyle(color: Colors.grey, fontSize: 13)),
           const SizedBox(height: 28),
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppDesign.primary,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
             ),
             icon: const Icon(Icons.replay),
-            label: const Text('Play Again', style: TextStyle(fontWeight: FontWeight.bold)),
+            label: const Text('Play Again',
+                style: TextStyle(fontWeight: FontWeight.bold)),
             onPressed: _startGame,
           ),
         ],

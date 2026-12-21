@@ -27,7 +27,8 @@ class MarkdownViewerWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = forceDark ?? (Theme.of(context).brightness == Brightness.dark);
+    final isDark =
+        forceDark ?? (Theme.of(context).brightness == Brightness.dark);
     final blocks = _parseMarkdownBlocks(markdown);
     final baseFontSize = 14.5 * zoomScale;
 
@@ -35,11 +36,13 @@ class MarkdownViewerWidget extends StatelessWidget {
       controller: scrollController,
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 36),
       itemCount: blocks.length,
-      itemBuilder: (ctx, idx) => _buildBlock(ctx, blocks[idx], isDark, baseFontSize),
+      itemBuilder: (ctx, idx) =>
+          _buildBlock(ctx, blocks[idx], isDark, baseFontSize),
     );
   }
 
-  Widget _buildBlock(BuildContext context, _MdBlock block, bool isDark, double baseSize) {
+  Widget _buildBlock(
+      BuildContext context, _MdBlock block, bool isDark, double baseSize) {
     final textCol = isDark ? const Color(0xFFE2E8F0) : const Color(0xFF1E293B);
     final mutedCol = isDark ? Colors.white60 : const Color(0xFF64748B);
 
@@ -58,7 +61,9 @@ class MarkdownViewerWidget extends StatelessWidget {
                 TextStyle(
                   fontSize: baseSize * scale,
                   fontWeight: FontWeight.w800,
-                  color: lvl <= 2 ? (isDark ? Colors.white : const Color(0xFF1E1B4B)) : textCol,
+                  color: lvl <= 2
+                      ? (isDark ? Colors.white : const Color(0xFF1E1B4B))
+                      : textCol,
                   height: 1.3,
                 ),
                 isDark,
@@ -66,7 +71,8 @@ class MarkdownViewerWidget extends StatelessWidget {
               if (lvl <= 2)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
-                  child: Divider(height: 1, color: AppDesign.primary.withOpacity(0.2)),
+                  child: Divider(
+                      height: 1, color: AppDesign.primary.withOpacity(0.2)),
                 ),
             ],
           ),
@@ -90,30 +96,42 @@ class MarkdownViewerWidget extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
-                  color: isDark ? Colors.white10 : Colors.black.withOpacity(0.04),
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                  color:
+                      isDark ? Colors.white10 : Colors.black.withOpacity(0.04),
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(12)),
                 ),
                 child: Row(
                   children: [
                     Text(
                       block.lang.isEmpty ? 'code' : block.lang,
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: mutedCol),
+                      style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: mutedCol),
                     ),
                     const Spacer(),
                     InkWell(
                       onTap: () {
                         Clipboard.setData(ClipboardData(text: block.text));
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Code copied to clipboard'), duration: Duration(seconds: 1)),
+                          const SnackBar(
+                              content: Text('Code copied to clipboard'),
+                              duration: Duration(seconds: 1)),
                         );
                       },
                       child: Row(
                         children: [
                           Icon(Icons.copy_rounded, size: 13, color: mutedCol),
                           const SizedBox(width: 4),
-                          Text('Copy', style: TextStyle(fontSize: 11, color: mutedCol, fontWeight: FontWeight.w600)),
+                          Text('Copy',
+                              style: TextStyle(
+                                  fontSize: 11,
+                                  color: mutedCol,
+                                  fontWeight: FontWeight.w600)),
                         ],
                       ),
                     ),
@@ -128,7 +146,9 @@ class MarkdownViewerWidget extends StatelessWidget {
                   style: TextStyle(
                     fontFamily: 'monospace',
                     fontSize: baseSize * 0.88,
-                    color: isDark ? const Color(0xFF93C5FD) : const Color(0xFF0F172A),
+                    color: isDark
+                        ? const Color(0xFF93C5FD)
+                        : const Color(0xFF0F172A),
                     height: 1.45,
                   ),
                 ),
@@ -142,9 +162,13 @@ class MarkdownViewerWidget extends StatelessWidget {
           margin: const EdgeInsets.symmetric(vertical: 6),
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
           decoration: BoxDecoration(
-            color: isDark ? AppDesign.primary.withOpacity(0.12) : AppDesign.purpleBg.withOpacity(0.65),
-            border: const Border(left: BorderSide(color: AppDesign.primary, width: 3.5)),
-            borderRadius: const BorderRadius.horizontal(right: Radius.circular(10)),
+            color: isDark
+                ? AppDesign.primary.withOpacity(0.12)
+                : AppDesign.purpleBg.withOpacity(0.65),
+            border: const Border(
+                left: BorderSide(color: AppDesign.primary, width: 3.5)),
+            borderRadius:
+                const BorderRadius.horizontal(right: Radius.circular(10)),
           ),
           child: _buildRichText(
             context,
@@ -161,7 +185,8 @@ class MarkdownViewerWidget extends StatelessWidget {
 
       case _MdBlockType.listItem:
         return Padding(
-          padding: EdgeInsets.only(left: 12.0 + (block.indent * 16.0), top: 3, bottom: 3),
+          padding: EdgeInsets.only(
+              left: 12.0 + (block.indent * 16.0), top: 3, bottom: 3),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -169,9 +194,12 @@ class MarkdownViewerWidget extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(right: 6, top: 2),
                   child: Icon(
-                    block.taskChecked! ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                    block.taskChecked!
+                        ? Icons.check_box_rounded
+                        : Icons.check_box_outline_blank_rounded,
                     size: baseSize * 1.1,
-                    color: block.taskChecked! ? AppDesign.greenAccent : mutedCol,
+                    color:
+                        block.taskChecked! ? AppDesign.greenAccent : mutedCol,
                   ),
                 )
               else
@@ -179,7 +207,10 @@ class MarkdownViewerWidget extends StatelessWidget {
                   padding: const EdgeInsets.only(right: 8),
                   child: Text(
                     block.marker.isNotEmpty ? block.marker : '•',
-                    style: TextStyle(fontSize: baseSize, fontWeight: FontWeight.w800, color: AppDesign.primary),
+                    style: TextStyle(
+                        fontSize: baseSize,
+                        fontWeight: FontWeight.w800,
+                        color: AppDesign.primary),
                   ),
                 ),
               Expanded(
@@ -202,24 +233,33 @@ class MarkdownViewerWidget extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             child: Table(
               defaultColumnWidth: const IntrinsicColumnWidth(),
-              border: TableBorder.all(color: Colors.grey.withOpacity(0.35), width: 0.9),
+              border: TableBorder.all(
+                  color: Colors.grey.withOpacity(0.35), width: 0.9),
               children: List.generate(block.rows.length, (rIdx) {
                 final isHeader = rIdx == 0;
                 return TableRow(
                   decoration: BoxDecoration(
                     color: isHeader
-                        ? (isDark ? AppDesign.primary.withOpacity(0.22) : AppDesign.purpleBg)
-                        : (rIdx.isOdd ? (isDark ? Colors.white.withOpacity(0.03) : const Color(0xFFF8FAFC)) : null),
+                        ? (isDark
+                            ? AppDesign.primary.withOpacity(0.22)
+                            : AppDesign.purpleBg)
+                        : (rIdx.isOdd
+                            ? (isDark
+                                ? Colors.white.withOpacity(0.03)
+                                : const Color(0xFFF8FAFC))
+                            : null),
                   ),
                   children: block.rows[rIdx].map((cell) {
                     return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 7),
                       child: _buildRichText(
                         context,
                         cell,
                         TextStyle(
                           fontSize: baseSize * 0.92,
-                          fontWeight: isHeader ? FontWeight.w800 : FontWeight.w500,
+                          fontWeight:
+                              isHeader ? FontWeight.w800 : FontWeight.w500,
                           color: textCol,
                         ),
                         isDark,
@@ -255,12 +295,15 @@ class MarkdownViewerWidget extends StatelessWidget {
       imgWidget = Image.network(
         src,
         fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) => Text('[Image: $src]', style: TextStyle(color: mutedCol)),
+        errorBuilder: (_, __, ___) =>
+            Text('[Image: $src]', style: TextStyle(color: mutedCol)),
       );
     } else if (src.isNotEmpty) {
       final resolved = p.isAbsolute(src)
           ? src
-          : (baseDirectory != null ? p.normalize(p.join(baseDirectory!, src)) : src);
+          : (baseDirectory != null
+              ? p.normalize(p.join(baseDirectory!, src))
+              : src);
       final f = File(resolved);
       if (f.existsSync()) {
         imgWidget = Image.file(f, fit: BoxFit.contain);
@@ -282,21 +325,25 @@ class MarkdownViewerWidget extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
-                block.text.isNotEmpty ? '[Image: ${block.text}]' : '[Image: $src]',
+                block.text.isNotEmpty
+                    ? '[Image: ${block.text}]'
+                    : '[Image: $src]',
                 style: TextStyle(fontSize: baseSize * 0.85, color: mutedCol),
               ),
             ),
           if (block.text.isNotEmpty && imgWidget != null)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text(block.text, style: TextStyle(fontSize: baseSize * 0.82, color: mutedCol)),
+              child: Text(block.text,
+                  style: TextStyle(fontSize: baseSize * 0.82, color: mutedCol)),
             ),
         ],
       ),
     );
   }
 
-  Widget _buildRichText(BuildContext context, String input, TextStyle baseStyle, bool isDark) {
+  Widget _buildRichText(
+      BuildContext context, String input, TextStyle baseStyle, bool isDark) {
     final spans = _parseInlineSpans(context, input, baseStyle, isDark);
     return RichText(text: TextSpan(children: spans));
   }
@@ -314,7 +361,8 @@ class MarkdownViewerWidget extends StatelessWidget {
     int last = 0;
     for (final m in tokenRegex.allMatches(text)) {
       if (m.start > last) {
-        spans.add(TextSpan(text: text.substring(last, m.start), style: baseStyle));
+        spans.add(
+            TextSpan(text: text.substring(last, m.start), style: baseStyle));
       }
       final tok = m.group(0)!;
       if (tok.startsWith('`') && tok.endsWith('`') && tok.length >= 2) {
@@ -326,10 +374,13 @@ class MarkdownViewerWidget extends StatelessWidget {
             backgroundColor: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
           ),
         ));
-      } else if (tok.startsWith('***') && tok.endsWith('***') && tok.length >= 6) {
+      } else if (tok.startsWith('***') &&
+          tok.endsWith('***') &&
+          tok.length >= 6) {
         spans.add(TextSpan(
           text: tok.substring(3, tok.length - 3),
-          style: baseStyle.copyWith(fontWeight: FontWeight.w800, fontStyle: FontStyle.italic),
+          style: baseStyle.copyWith(
+              fontWeight: FontWeight.w800, fontStyle: FontStyle.italic),
         ));
       } else if ((tok.startsWith('**') && tok.endsWith('**')) ||
           (tok.startsWith('__') && tok.endsWith('__'))) {
@@ -363,7 +414,10 @@ class MarkdownViewerWidget extends StatelessWidget {
             recognizer: TapGestureRecognizer()
               ..onTap = () async {
                 final uri = Uri.tryParse(url);
-                if (uri != null && (uri.scheme == 'http' || uri.scheme == 'https' || uri.scheme == 'mailto')) {
+                if (uri != null &&
+                    (uri.scheme == 'http' ||
+                        uri.scheme == 'https' ||
+                        uri.scheme == 'mailto')) {
                   await launchUrl(uri, mode: LaunchMode.externalApplication);
                 }
               },
@@ -381,7 +435,8 @@ class MarkdownViewerWidget extends StatelessWidget {
   }
 
   static List<_MdBlock> _parseMarkdownBlocks(String raw) {
-    final lines = raw.replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n');
+    final lines =
+        raw.replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n');
     final blocks = <_MdBlock>[];
     int i = 0;
 
@@ -404,7 +459,8 @@ class MarkdownViewerWidget extends StatelessWidget {
           i++;
         }
         if (i < lines.length) i++;
-        blocks.add(_MdBlock(type: _MdBlockType.codeBlock, text: buf.join('\n'), lang: lang));
+        blocks.add(_MdBlock(
+            type: _MdBlockType.codeBlock, text: buf.join('\n'), lang: lang));
         continue;
       }
 
@@ -428,7 +484,8 @@ class MarkdownViewerWidget extends StatelessWidget {
       }
 
       // Standalone Image ![alt](url)
-      final imgMatch = RegExp(r'^!\[([^\]]*)\]\(([^)]+)\)$').firstMatch(trimmed);
+      final imgMatch =
+          RegExp(r'^!\[([^\]]*)\]\(([^)]+)\)$').firstMatch(trimmed);
       if (imgMatch != null) {
         blocks.add(_MdBlock(
           type: _MdBlockType.image,
@@ -446,7 +503,8 @@ class MarkdownViewerWidget extends StatelessWidget {
           quoteLines.add(lines[i].trim().replaceFirst(RegExp(r'^>\s?'), ''));
           i++;
         }
-        blocks.add(_MdBlock(type: _MdBlockType.blockquote, text: quoteLines.join('\n')));
+        blocks.add(_MdBlock(
+            type: _MdBlockType.blockquote, text: quoteLines.join('\n')));
         continue;
       }
 
@@ -464,7 +522,9 @@ class MarkdownViewerWidget extends StatelessWidget {
 
         rows.add(splitRow(trimmed));
         i += 2; // Skip separator row
-        while (i < lines.length && lines[i].trim().contains('|') && lines[i].trim().isNotEmpty) {
+        while (i < lines.length &&
+            lines[i].trim().contains('|') &&
+            lines[i].trim().isNotEmpty) {
           rows.add(splitRow(lines[i]));
           i++;
         }
@@ -473,7 +533,8 @@ class MarkdownViewerWidget extends StatelessWidget {
       }
 
       // Unordered / Task / Ordered List Items
-      final taskMatch = RegExp(r'^(\s*)[-*+]\s+\[([ xX])\]\s+(.*)$').firstMatch(line);
+      final taskMatch =
+          RegExp(r'^(\s*)[-*+]\s+\[([ xX])\]\s+(.*)$').firstMatch(line);
       if (taskMatch != null) {
         blocks.add(_MdBlock(
           type: _MdBlockType.listItem,
@@ -525,13 +586,23 @@ class MarkdownViewerWidget extends StatelessWidget {
         pLines.add(next);
         i++;
       }
-      blocks.add(_MdBlock(type: _MdBlockType.paragraph, text: pLines.join(' ')));
+      blocks
+          .add(_MdBlock(type: _MdBlockType.paragraph, text: pLines.join(' ')));
     }
     return blocks;
   }
 }
 
-enum _MdBlockType { heading, paragraph, listItem, codeBlock, table, blockquote, hr, image }
+enum _MdBlockType {
+  heading,
+  paragraph,
+  listItem,
+  codeBlock,
+  table,
+  blockquote,
+  hr,
+  image
+}
 
 class _MdBlock {
   final _MdBlockType type;

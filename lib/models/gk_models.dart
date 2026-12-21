@@ -194,19 +194,35 @@ GkCategory parseGkCategory(String raw) {
   if (s.contains('geograph') || s.contains('भूगोल') || s == 'geo') {
     return GkCategory.geography;
   }
-  if (s.contains('science') || s.contains('विज्ञान') || s.contains('physics') || s.contains('chem') || s.contains('bio')) {
+  if (s.contains('science') ||
+      s.contains('विज्ञान') ||
+      s.contains('physics') ||
+      s.contains('chem') ||
+      s.contains('bio')) {
     return GkCategory.science;
   }
-  if (s.contains('constitut') || s.contains('polity') || s.contains('संविधान') || s.contains('राजव्यवस्था')) {
+  if (s.contains('constitut') ||
+      s.contains('polity') ||
+      s.contains('संविधान') ||
+      s.contains('राजव्यवस्था')) {
     return GkCategory.constitution;
   }
-  if (s.contains('sport') || s.contains('खेल') || s.contains('cricket') || s.contains('olympic')) {
+  if (s.contains('sport') ||
+      s.contains('खेल') ||
+      s.contains('cricket') ||
+      s.contains('olympic')) {
     return GkCategory.sports;
   }
-  if (s.contains('current') || s.contains('affair') || s.contains('करेंट') || s.contains('समसामयिकी')) {
+  if (s.contains('current') ||
+      s.contains('affair') ||
+      s.contains('करेंट') ||
+      s.contains('समसामयिकी')) {
     return GkCategory.currentAffairs;
   }
-  if (s.contains('day') || s.contains('date') || s.contains('दिवस') || s.contains('important')) {
+  if (s.contains('day') ||
+      s.contains('date') ||
+      s.contains('दिवस') ||
+      s.contains('important')) {
     return GkCategory.importantDays;
   }
   return GkCategory.generalKnowledge;
@@ -280,7 +296,8 @@ class GkQuestion {
         'difficulty': difficulty.name,
         'language': language,
         'is_imported': isImported ? 1 : 0,
-        'created_at': createdAt > 0 ? createdAt : DateTime.now().millisecondsSinceEpoch,
+        'created_at':
+            createdAt > 0 ? createdAt : DateTime.now().millisecondsSinceEpoch,
       };
 
   factory GkQuestion.fromMap(Map<String, dynamic> map) {

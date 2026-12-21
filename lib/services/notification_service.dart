@@ -24,8 +24,10 @@ Future<void> notificationTapBackground(NotificationResponse response) async {
     final now = DateTime.now();
 
     if (payload.startsWith(NotificationService.taskAlarmPayloadPrefix)) {
-      final taskId = payload.substring(NotificationService.taskAlarmPayloadPrefix.length);
-      final rows = await db.query('task_reminders', where: 'id = ?', whereArgs: [taskId], limit: 1);
+      final taskId =
+          payload.substring(NotificationService.taskAlarmPayloadPrefix.length);
+      final rows = await db.query('task_reminders',
+          where: 'id = ?', whereArgs: [taskId], limit: 1);
       if (rows.isEmpty) return;
       final rem = TaskReminder.fromMap(rows.first);
       final plugin = FlutterLocalNotificationsPlugin();
@@ -82,8 +84,10 @@ Future<void> notificationTapBackground(NotificationResponse response) async {
         'details': 'Notification action',
       });
     } else if (payload.startsWith(NotificationService.alarmPayloadPrefix)) {
-      final alarmId = payload.substring(NotificationService.alarmPayloadPrefix.length);
-      final rows = await db.query('alarms', where: 'id = ?', whereArgs: [alarmId], limit: 1);
+      final alarmId =
+          payload.substring(NotificationService.alarmPayloadPrefix.length);
+      final rows = await db.query('alarms',
+          where: 'id = ?', whereArgs: [alarmId], limit: 1);
       if (rows.isEmpty) return;
       final alarm = AlarmItem.fromMap(rows.first);
       final plugin = FlutterLocalNotificationsPlugin();
@@ -153,7 +157,8 @@ class NotificationService {
   static const String actionTurnOff = 'turn_off';
   static const String actionMarkCompleted = 'mark_completed';
 
-  final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
+  final FlutterLocalNotificationsPlugin _plugin =
+      FlutterLocalNotificationsPlugin();
   bool _isInitialized = false;
   bool _tzInitialized = false;
   bool _permissionRequestedOnce = false;
@@ -188,7 +193,8 @@ class NotificationService {
     } catch (_) {}
   }
 
-  static int examNotificationId(int? examId) => 100000 + ((examId ?? 100).abs() % 50000);
+  static int examNotificationId(int? examId) =>
+      100000 + ((examId ?? 100).abs() % 50000);
 
   static int taskNotificationId(String taskId) => stableTaskNotifId(taskId);
 
@@ -204,42 +210,44 @@ class NotificationService {
   }
 
   Future<void> initialize() async {
-    if (_isInitialized || Platform.environment.containsKey('FLUTTER_TEST')) return;
+    if (_isInitialized || Platform.environment.containsKey('FLUTTER_TEST')) {
+      return;
+    }
     try {
       _ensureTimezoneInitialized();
-      const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
+      const androidSettings =
+          AndroidInitializationSettings('@mipmap/ic_launcher');
       const initSettings = InitializationSettings(android: androidSettings);
 
-      await _plugin
-          .initialize(
-            initSettings,
-            onDidReceiveNotificationResponse: (response) async {
-              final actionId = response.actionId ?? '';
-              final payload = response.payload ?? '';
-              if (actionId.isNotEmpty) {
-                await AlarmSoundService.instance.stopAlarm();
-                await notificationTapBackground(response);
-                onActionPerformedForeground?.call(actionId, payload);
-                return;
-              }
-              if (payload == dailyQuotePayload) {
-                onDailyQuoteNotificationTap?.call();
-              } else if (payload.startsWith(taskAlarmPayloadPrefix)) {
-                onTaskReminderNotificationTap?.call(payload.substring(taskAlarmPayloadPrefix.length));
-              } else if (payload.startsWith(examReminderPayloadPrefix)) {
-                onExamReminderNotificationTap?.call();
-              } else if (payload.startsWith(alarmPayloadPrefix)) {
-                final id = payload.substring(alarmPayloadPrefix.length);
-                if (onAlarmNotificationTap != null) {
-                  onAlarmNotificationTap!(id);
-                } else {
-                  onTaskReminderNotificationTap?.call('');
-                }
-              }
-            },
-            onDidReceiveBackgroundNotificationResponse: notificationTapBackground,
-          )
-          .timeout(const Duration(seconds: 2));
+      await _plugin.initialize(
+        initSettings,
+        onDidReceiveNotificationResponse: (response) async {
+          final actionId = response.actionId ?? '';
+          final payload = response.payload ?? '';
+          if (actionId.isNotEmpty) {
+            await AlarmSoundService.instance.stopAlarm();
+            await notificationTapBackground(response);
+            onActionPerformedForeground?.call(actionId, payload);
+            return;
+          }
+          if (payload == dailyQuotePayload) {
+            onDailyQuoteNotificationTap?.call();
+          } else if (payload.startsWith(taskAlarmPayloadPrefix)) {
+            onTaskReminderNotificationTap
+                ?.call(payload.substring(taskAlarmPayloadPrefix.length));
+          } else if (payload.startsWith(examReminderPayloadPrefix)) {
+            onExamReminderNotificationTap?.call();
+          } else if (payload.startsWith(alarmPayloadPrefix)) {
+            final id = payload.substring(alarmPayloadPrefix.length);
+            if (onAlarmNotificationTap != null) {
+              onAlarmNotificationTap!(id);
+            } else {
+              onTaskReminderNotificationTap?.call('');
+            }
+          }
+        },
+        onDidReceiveBackgroundNotificationResponse: notificationTapBackground,
+      ).timeout(const Duration(seconds: 2));
       _isInitialized = true;
     } catch (_) {}
   }
@@ -257,13 +265,15 @@ class NotificationService {
   }
 
   Future<NotificationPermissionStatus> checkPermissions() async {
-    if (Platform.environment.containsKey('FLUTTER_TEST') || !Platform.isAndroid) {
-      return const NotificationPermissionStatus(notificationsGranted: true, exactAlarmsGranted: true);
+    if (Platform.environment.containsKey('FLUTTER_TEST') ||
+        !Platform.isAndroid) {
+      return const NotificationPermissionStatus(
+          notificationsGranted: true, exactAlarmsGranted: true);
     }
     try {
       await initialize();
-      final androidPlugin =
-          _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
       final notifOk = await androidPlugin?.areNotificationsEnabled() ?? true;
       final exactOk = await AlarmSoundService.instance.canScheduleExactAlarms();
       return NotificationPermissionStatus(
@@ -271,13 +281,17 @@ class NotificationService {
         exactAlarmsGranted: exactOk,
       );
     } catch (_) {
-      return const NotificationPermissionStatus(notificationsGranted: true, exactAlarmsGranted: true);
+      return const NotificationPermissionStatus(
+          notificationsGranted: true, exactAlarmsGranted: true);
     }
   }
 
-  Future<NotificationPermissionStatus> requestPermission({bool force = false}) async {
-    if (Platform.environment.containsKey('FLUTTER_TEST') || !Platform.isAndroid) {
-      return const NotificationPermissionStatus(notificationsGranted: true, exactAlarmsGranted: true);
+  Future<NotificationPermissionStatus> requestPermission(
+      {bool force = false}) async {
+    if (Platform.environment.containsKey('FLUTTER_TEST') ||
+        !Platform.isAndroid) {
+      return const NotificationPermissionStatus(
+          notificationsGranted: true, exactAlarmsGranted: true);
     }
     if (_permissionRequestedOnce && !force) {
       return checkPermissions();
@@ -285,11 +299,12 @@ class NotificationService {
     _permissionRequestedOnce = true;
     try {
       await initialize();
-      final androidPlugin =
-          _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
       await androidPlugin?.requestNotificationsPermission();
       if (force) {
-        final canExact = await AlarmSoundService.instance.canScheduleExactAlarms();
+        final canExact =
+            await AlarmSoundService.instance.canScheduleExactAlarms();
         if (!canExact) {
           await androidPlugin?.requestExactAlarmsPermission();
         }
@@ -330,7 +345,9 @@ class NotificationService {
       );
       final notificationDetails = NotificationDetails(android: androidDetails);
 
-      final title = isHi ? '🎯 ${exam.title} परीक्षा रिमाइंडर' : '🎯 ${exam.title} Countdown';
+      final title = isHi
+          ? '🎯 ${exam.title} परीक्षा रिमाइंडर'
+          : '🎯 ${exam.title} Countdown';
       final body = days == 0
           ? (isHi
               ? '🚨 आज आपकी ${exam.title} परीक्षा है! शुभकामनाएं!'
@@ -340,11 +357,16 @@ class NotificationService {
               : '⏳ Keep revising for ${exam.title} — daily target focus check!');
 
       final timeParts = exam.reminderTime.split(':');
-      final hour = timeParts.isNotEmpty ? (int.tryParse(timeParts[0]) ?? 8).clamp(0, 23) : 8;
-      final minute = timeParts.length > 1 ? (int.tryParse(timeParts[1]) ?? 0).clamp(0, 59) : 0;
+      final hour = timeParts.isNotEmpty
+          ? (int.tryParse(timeParts[0]) ?? 8).clamp(0, 23)
+          : 8;
+      final minute = timeParts.length > 1
+          ? (int.tryParse(timeParts[1]) ?? 0).clamp(0, 59)
+          : 0;
 
       final now = tz.TZDateTime.now(tz.local);
-      var scheduled = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
+      var scheduled =
+          tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
       if (!scheduled.isAfter(now)) {
         scheduled = scheduled.add(const Duration(days: 1));
       }
@@ -356,7 +378,8 @@ class NotificationService {
         scheduled,
         notificationDetails,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
         matchDateTimeComponents: DateTimeComponents.time,
         payload: '$examReminderPayloadPrefix${exam.id ?? 0}',
       );
@@ -372,7 +395,8 @@ class NotificationService {
     } catch (_) {}
   }
 
-  Future<List<AndroidNotificationAction>> _reminderActions(TaskReminder reminder) async {
+  Future<List<AndroidNotificationAction>> _reminderActions(
+      TaskReminder reminder) async {
     final isHi = await _isHindiLocale();
     return [
       AndroidNotificationAction(
@@ -383,7 +407,9 @@ class NotificationService {
       ),
       AndroidNotificationAction(
         actionSnooze,
-        isHi ? 'स्नूज़ (${reminder.snoozeMinutes}m)' : 'Snooze (${reminder.snoozeMinutes}m)',
+        isHi
+            ? 'स्नूज़ (${reminder.snoozeMinutes}m)'
+            : 'Snooze (${reminder.snoozeMinutes}m)',
         cancelNotification: true,
         showsUserInterface: false,
       ),
@@ -455,13 +481,16 @@ class NotificationService {
       await _plugin.zonedSchedule(
         notifId,
         '⏰ ${reminder.title}',
-        reminder.note.isNotEmpty ? reminder.note : 'Scheduled task reminder is due now!',
+        reminder.note.isNotEmpty
+            ? reminder.note
+            : 'Scheduled task reminder is due now!',
         scheduled,
         NotificationDetails(android: androidDetails),
         androidScheduleMode: status.exactAlarmsGranted
             ? AndroidScheduleMode.exactAllowWhileIdle
             : AndroidScheduleMode.inexactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
         payload: '$taskAlarmPayloadPrefix${reminder.id}',
       );
     } catch (_) {}
@@ -481,7 +510,8 @@ class NotificationService {
     } catch (_) {}
   }
 
-  Future<void> showTestNotification({required String title, required String body}) async {
+  Future<void> showTestNotification(
+      {required String title, required String body}) async {
     if (Platform.environment.containsKey('FLUTTER_TEST')) return;
     try {
       await initialize();
@@ -493,7 +523,8 @@ class NotificationService {
         priority: Priority.high,
         icon: '@mipmap/ic_launcher',
       );
-      await _plugin.show(testNotifId, title, body, const NotificationDetails(android: androidDetails));
+      await _plugin.show(testNotifId, title, body,
+          const NotificationDetails(android: androidDetails));
     } catch (_) {}
   }
 
@@ -522,7 +553,9 @@ class NotificationService {
               ),
               AndroidNotificationAction(
                 actionSnooze,
-                isHi ? 'स्नूज़ (${snoozeMinutes}m)' : 'Snooze (${snoozeMinutes}m)',
+                isHi
+                    ? 'स्नूज़ (${snoozeMinutes}m)'
+                    : 'Snooze (${snoozeMinutes}m)',
                 cancelNotification: true,
                 showsUserInterface: false,
               ),
@@ -563,11 +596,14 @@ class NotificationService {
     required bool isWorkFinished,
     required int nextMinutes,
   }) async {
-    if (Platform.environment.containsKey('FLUTTER_TEST') || delaySeconds <= 0) return;
+    if (Platform.environment.containsKey('FLUTTER_TEST') || delaySeconds <= 0) {
+      return;
+    }
     try {
       await initialize();
       _ensureTimezoneInitialized();
-      final scheduled = tz.TZDateTime.now(tz.local).add(Duration(seconds: delaySeconds));
+      final scheduled =
+          tz.TZDateTime.now(tz.local).add(Duration(seconds: delaySeconds));
       final androidDetails = AndroidNotificationDetails(
         'pomodoro_alarm_channel',
         'Pomodoro Timer Alarms',
@@ -580,7 +616,8 @@ class NotificationService {
         category: AndroidNotificationCategory.alarm,
         icon: '@mipmap/ic_launcher',
       );
-      final title = isWorkFinished ? '⏰ Focus Session Complete!' : '🔔 Break Time Over!';
+      final title =
+          isWorkFinished ? '⏰ Focus Session Complete!' : '🔔 Break Time Over!';
       final body = isWorkFinished
           ? 'Great job! Take a $nextMinutes min break to recharge.'
           : 'Break finished! Ready for your next $nextMinutes min study session?';
@@ -591,7 +628,8 @@ class NotificationService {
         scheduled,
         NotificationDetails(android: androidDetails),
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
       );
     } catch (_) {}
   }
@@ -626,11 +664,13 @@ class NotificationService {
         category: AndroidNotificationCategory.alarm,
         icon: '@mipmap/ic_launcher',
       );
-      final title = isWorkFinished ? '⏰ Focus Session Complete!' : '🔔 Break Time Over!';
+      final title =
+          isWorkFinished ? '⏰ Focus Session Complete!' : '🔔 Break Time Over!';
       final body = isWorkFinished
           ? 'Great job! Take a $nextMinutes min break to recharge.'
           : 'Break finished! Ready for your next $nextMinutes min study session?';
-      await _plugin.show(pomodoroNotifId, title, body, NotificationDetails(android: androidDetails));
+      await _plugin.show(pomodoroNotifId, title, body,
+          NotificationDetails(android: androidDetails));
     } catch (_) {}
   }
 
@@ -641,7 +681,8 @@ class NotificationService {
     final androidDetails = AndroidNotificationDetails(
       'daily_quotes_gk_channel',
       'Daily Quotes & Study GK',
-      channelDescription: 'Daily motivational quotes and high-yield GK notifications',
+      channelDescription:
+          'Daily motivational quotes and high-yield GK notifications',
       importance: Importance.high,
       priority: Priority.high,
       styleInformation: BigTextStyleInformation(
@@ -685,7 +726,8 @@ class NotificationService {
       _ensureTimezoneInitialized();
 
       final now = tz.TZDateTime.now(tz.local);
-      var scheduled = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
+      var scheduled =
+          tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
       if (!scheduled.isAfter(now)) {
         scheduled = scheduled.add(const Duration(days: 1));
       }
@@ -697,7 +739,8 @@ class NotificationService {
         scheduled,
         _buildQuoteNotificationDetails(title: title, body: body),
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
         matchDateTimeComponents: DateTimeComponents.time,
         payload: dailyQuotePayload,
       );

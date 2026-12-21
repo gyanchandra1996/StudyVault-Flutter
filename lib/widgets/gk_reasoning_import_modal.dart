@@ -41,7 +41,8 @@ class _QuestionBankImportSheet extends StatefulWidget {
   });
 
   @override
-  State<_QuestionBankImportSheet> createState() => _QuestionBankImportSheetState();
+  State<_QuestionBankImportSheet> createState() =>
+      _QuestionBankImportSheetState();
 }
 
 class _QuestionBankImportSheetState extends State<_QuestionBankImportSheet> {
@@ -78,7 +79,8 @@ class _QuestionBankImportSheetState extends State<_QuestionBankImportSheet> {
           });
         }
       } else {
-        final preview = await QuestionBankImportService.previewReasoningFromFile(
+        final preview =
+            await QuestionBankImportService.previewReasoningFromFile(
           filename: file.name,
           bytes: file.bytes,
           filePath: file.path,
@@ -109,7 +111,8 @@ class _QuestionBankImportSheetState extends State<_QuestionBankImportSheet> {
       );
       await ShareService.shareFile(
         file.path,
-        title: 'SmartDesk ${widget.isGk ? "GK" : "Reasoning"} Sample Template ($format)',
+        title:
+            'SmartDesk ${widget.isGk ? "GK" : "Reasoning"} Sample Template ($format)',
       );
     } catch (e) {
       if (mounted) {
@@ -156,8 +159,12 @@ class _QuestionBankImportSheetState extends State<_QuestionBankImportSheet> {
       } else if (!widget.isGk && _reasoningPreview != null) {
         final toInsert = _skipDuplicates
             ? _reasoningPreview!.newItems
-            : [..._reasoningPreview!.newItems, ..._reasoningPreview!.duplicateItems];
-        inserted = await ReasoningProgressService.instance.insertImportedQuestions(
+            : [
+                ..._reasoningPreview!.newItems,
+                ..._reasoningPreview!.duplicateItems
+              ];
+        inserted =
+            await ReasoningProgressService.instance.insertImportedQuestions(
           toInsert,
           skipDuplicates: _skipDuplicates,
           builtInBank: ReasoningQuestionBank.curatedBuiltIn,
@@ -185,13 +192,19 @@ class _QuestionBankImportSheetState extends State<_QuestionBankImportSheet> {
     final hi = widget.isHindi;
 
     final hasPreview = _gkPreview != null || _reasoningPreview != null;
-    final newCount = _gkPreview?.newItems.length ?? _reasoningPreview?.newItems.length ?? 0;
-    final dupCount = _gkPreview?.duplicateItems.length ?? _reasoningPreview?.duplicateItems.length ?? 0;
-    final errs = _gkPreview?.errors ?? _reasoningPreview?.errors ?? const <ImportRowIssue>[];
+    final newCount =
+        _gkPreview?.newItems.length ?? _reasoningPreview?.newItems.length ?? 0;
+    final dupCount = _gkPreview?.duplicateItems.length ??
+        _reasoningPreview?.duplicateItems.length ??
+        0;
+    final errs = _gkPreview?.errors ??
+        _reasoningPreview?.errors ??
+        const <ImportRowIssue>[];
     final readyCount = _skipDuplicates ? newCount : (newCount + dupCount);
 
     return Container(
-      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.9),
+      constraints:
+          BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.9),
       decoration: BoxDecoration(
         color: isDark ? AppDesign.cardDark : Colors.white,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
@@ -214,7 +227,8 @@ class _QuestionBankImportSheetState extends State<_QuestionBankImportSheet> {
               children: [
                 CircleAvatar(
                   backgroundColor: AppDesign.purpleBg,
-                  child: const Icon(Icons.upload_file_rounded, color: AppDesign.primary),
+                  child: const Icon(Icons.upload_file_rounded,
+                      color: AppDesign.primary),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -223,15 +237,21 @@ class _QuestionBankImportSheetState extends State<_QuestionBankImportSheet> {
                     children: [
                       Text(
                         widget.isGk
-                            ? (hi ? 'सामान्य ज्ञान प्रश्न आयात (CSV / XLSX / JSON)' : 'Import GK Questions (CSV / XLSX / JSON)')
-                            : (hi ? 'रीजनिंग प्रश्न आयात (CSV / XLSX / JSON)' : 'Import Reasoning Questions (CSV / XLSX / JSON)'),
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                            ? (hi
+                                ? 'सामान्य ज्ञान प्रश्न आयात (CSV / XLSX / JSON)'
+                                : 'Import GK Questions (CSV / XLSX / JSON)')
+                            : (hi
+                                ? 'रीजनिंग प्रश्न आयात (CSV / XLSX / JSON)'
+                                : 'Import Reasoning Questions (CSV / XLSX / JSON)'),
+                        style: const TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.w800),
                       ),
                       Text(
                         hi
                             ? 'हिंदी व अंग्रेजी समर्थन • डुप्लिकेट जाँच व प्रीव्यू'
                             : 'Supports Hindi & English • Validates fields & detects duplicates',
-                        style: const TextStyle(fontSize: 11, color: Colors.grey),
+                        style:
+                            const TextStyle(fontSize: 11, color: Colors.grey),
                       ),
                     ],
                   ),
@@ -252,8 +272,11 @@ class _QuestionBankImportSheetState extends State<_QuestionBankImportSheet> {
                 children: [
                   // Sample Templates Section
                   Text(
-                    hi ? 'सैंपल टेम्पलेट डाउनलोड / कॉपी करें:' : 'Sample Import Templates:',
-                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                    hi
+                        ? 'सैंपल टेम्पलेट डाउनलोड / कॉपी करें:'
+                        : 'Sample Import Templates:',
+                    style: const TextStyle(
+                        fontSize: 12.5, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 8),
                   Wrap(
@@ -261,22 +284,26 @@ class _QuestionBankImportSheetState extends State<_QuestionBankImportSheet> {
                     runSpacing: 8,
                     children: [
                       ActionChip(
-                        avatar: const Icon(Icons.table_chart_outlined, size: 16, color: AppDesign.greenAccent),
+                        avatar: const Icon(Icons.table_chart_outlined,
+                            size: 16, color: AppDesign.greenAccent),
                         label: const Text('CSV Template'),
                         onPressed: () => _downloadTemplate('csv'),
                       ),
                       ActionChip(
-                        avatar: const Icon(Icons.grid_on_rounded, size: 16, color: AppDesign.blueAccent),
+                        avatar: const Icon(Icons.grid_on_rounded,
+                            size: 16, color: AppDesign.blueAccent),
                         label: const Text('XLSX Template'),
                         onPressed: () => _downloadTemplate('xlsx'),
                       ),
                       ActionChip(
-                        avatar: const Icon(Icons.data_object_rounded, size: 16, color: AppDesign.orangeAccent),
+                        avatar: const Icon(Icons.data_object_rounded,
+                            size: 16, color: AppDesign.orangeAccent),
                         label: const Text('JSON Template'),
                         onPressed: () => _downloadTemplate('json'),
                       ),
                       ActionChip(
-                        avatar: const Icon(Icons.copy_rounded, size: 15, color: AppDesign.primary),
+                        avatar: const Icon(Icons.copy_rounded,
+                            size: 15, color: AppDesign.primary),
                         label: const Text('Copy CSV Sample'),
                         onPressed: () => _copyTemplate('csv'),
                       ),
@@ -290,13 +317,16 @@ class _QuestionBankImportSheetState extends State<_QuestionBankImportSheet> {
                         backgroundColor: AppDesign.primary,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14)),
                       ),
                       icon: const Icon(Icons.folder_open_rounded),
                       label: Text(
                         _pickedName != null
                             ? '${hi ? "चयनित:" : "Selected:"} $_pickedName'
-                            : (hi ? 'CSV / XLSX / JSON फ़ाइल चुनें' : 'Select CSV, XLSX, or JSON File'),
+                            : (hi
+                                ? 'CSV / XLSX / JSON फ़ाइल चुनें'
+                                : 'Select CSV, XLSX, or JSON File'),
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       onPressed: _loading ? null : _pickFile,
@@ -310,8 +340,11 @@ class _QuestionBankImportSheetState extends State<_QuestionBankImportSheet> {
                   if (hasPreview && !_loading) ...[
                     const SizedBox(height: 16),
                     Text(
-                      hi ? 'आयात प्रीव्यू व सत्यापन रिपोर्ट' : 'Import Preview & Validation Summary',
-                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+                      hi
+                          ? 'आयात प्रीव्यू व सत्यापन रिपोर्ट'
+                          : 'Import Preview & Validation Summary',
+                      style: const TextStyle(
+                          fontSize: 13.5, fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 8),
                     Row(
@@ -344,26 +377,34 @@ class _QuestionBankImportSheetState extends State<_QuestionBankImportSheet> {
                         dense: true,
                         contentPadding: EdgeInsets.zero,
                         value: _skipDuplicates,
-                        onChanged: (v) => setState(() => _skipDuplicates = v ?? true),
+                        onChanged: (v) =>
+                            setState(() => _skipDuplicates = v ?? true),
                         title: Text(
                           hi
                               ? 'डुप्लिकेट प्रश्न छोड़ें (मौजूदा प्रश्न सुरक्षित रहेंगे)'
                               : 'Skip duplicates (recommended — never overwrite existing questions)',
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                          style: const TextStyle(
+                              fontSize: 12, fontWeight: FontWeight.w600),
                         ),
                       ),
                     ],
                     if (errs.isNotEmpty) ...[
                       const SizedBox(height: 10),
                       Text(
-                        hi ? 'त्रुटि वाली पंक्तियाँ (आयात नहीं होंगी):' : 'Validation Errors (Skipped):',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppDesign.roseAccent),
+                        hi
+                            ? 'त्रुटि वाली पंक्तियाँ (आयात नहीं होंगी):'
+                            : 'Validation Errors (Skipped):',
+                        style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: AppDesign.roseAccent),
                       ),
                       const SizedBox(height: 6),
                       Container(
                         constraints: const BoxConstraints(maxHeight: 130),
                         decoration: BoxDecoration(
-                          color: AppDesign.roseBg.withOpacity(isDark ? 0.14 : 0.65),
+                          color: AppDesign.roseBg
+                              .withOpacity(isDark ? 0.14 : 0.65),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: ListView.separated(
@@ -375,7 +416,8 @@ class _QuestionBankImportSheetState extends State<_QuestionBankImportSheet> {
                             final e = errs[idx];
                             return Text(
                               'Row ${e.rowNumber}: ${e.reason}${e.preview.isNotEmpty ? " (${e.preview})" : ""}',
-                              style: const TextStyle(fontSize: 11, color: Colors.redAccent),
+                              style: const TextStyle(
+                                  fontSize: 11, color: Colors.redAccent),
                             );
                           },
                         ),
@@ -384,8 +426,11 @@ class _QuestionBankImportSheetState extends State<_QuestionBankImportSheet> {
                     if (newCount > 0) ...[
                       const SizedBox(height: 12),
                       Text(
-                        hi ? 'नए प्रश्नों की झलक:' : 'Preview of New Valid Questions:',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                        hi
+                            ? 'नए प्रश्नों की झलक:'
+                            : 'Preview of New Valid Questions:',
+                        style: const TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 6),
                       ...List.generate(newCount.clamp(0, 5), (i) {
@@ -410,7 +455,8 @@ class _QuestionBankImportSheetState extends State<_QuestionBankImportSheet> {
                           padding: const EdgeInsets.only(top: 4),
                           child: Text(
                             '+ ${newCount - 5} more questions ready...',
-                            style: const TextStyle(fontSize: 11, color: Colors.grey),
+                            style: const TextStyle(
+                                fontSize: 11, color: Colors.grey),
                           ),
                         ),
                     ],
@@ -422,7 +468,8 @@ class _QuestionBankImportSheetState extends State<_QuestionBankImportSheet> {
                           backgroundColor: AppDesign.greenAccent,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14)),
                         ),
                         icon: const Icon(Icons.check_circle_rounded),
                         label: Text(
@@ -448,11 +495,16 @@ class _QuestionBankImportSheetState extends State<_QuestionBankImportSheet> {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
+        decoration:
+            BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
         child: Column(
           children: [
-            Text(val, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: fg)),
-            Text(label, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: fg)),
+            Text(val,
+                style: TextStyle(
+                    fontSize: 16, fontWeight: FontWeight.w800, color: fg)),
+            Text(label,
+                style: TextStyle(
+                    fontSize: 10.5, fontWeight: FontWeight.w600, color: fg)),
           ],
         ),
       ),
@@ -468,9 +520,17 @@ class _QuestionBankImportSheetState extends State<_QuestionBankImportSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+          Text(title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style:
+                  const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
           const SizedBox(height: 3),
-          Text(sub, style: const TextStyle(fontSize: 10.5, color: AppDesign.primary, fontWeight: FontWeight.w600)),
+          Text(sub,
+              style: const TextStyle(
+                  fontSize: 10.5,
+                  color: AppDesign.primary,
+                  fontWeight: FontWeight.w600)),
         ],
       ),
     );

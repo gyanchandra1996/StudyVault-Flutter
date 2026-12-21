@@ -1,7 +1,8 @@
 class RecentFileItem {
   final String path;
   final String title;
-  final String fileType; // 'pdf', 'ebook', 'docx', 'pptx', 'xlsx', 'md', 'txt', etc.
+  final String
+      fileType; // 'pdf', 'ebook', 'docx', 'pptx', 'xlsx', 'md', 'txt', etc.
   final int lastPage;
   final int totalPages;
   final double scrollOffset;
@@ -84,7 +85,8 @@ class RecentFileItem {
       lastPage: (map['last_page'] as num?)?.toInt() ?? 1,
       totalPages: (map['total_pages'] as num?)?.toInt() ?? 1,
       scrollOffset: (map['scroll_offset'] as num?)?.toDouble() ?? 0.0,
-      progressPercent: ((map['progress_percent'] as num?)?.toDouble() ?? 0.0).clamp(0.0, 100.0),
+      progressPercent: ((map['progress_percent'] as num?)?.toDouble() ?? 0.0)
+          .clamp(0.0, 100.0),
       lastPositionLabel: map['last_position_label']?.toString() ?? '',
       openedAt: (map['opened_at'] as num?)?.toInt() ?? 0,
       removedFromRecent: (map['removed_from_recent'] as int? ?? 0) == 1,

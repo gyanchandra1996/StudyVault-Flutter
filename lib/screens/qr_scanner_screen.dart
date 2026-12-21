@@ -26,7 +26,8 @@ class _QrScanHistoryItem {
         'timestampMs': timestampMs,
       };
 
-  factory _QrScanHistoryItem.fromJson(Map<String, dynamic> json) => _QrScanHistoryItem(
+  factory _QrScanHistoryItem.fromJson(Map<String, dynamic> json) =>
+      _QrScanHistoryItem(
         value: (json['value'] as String?) ?? '',
         type: (json['type'] as String?) ?? 'Text',
         timestampMs: (json['timestampMs'] as num?)?.toInt() ?? 0,
@@ -42,7 +43,8 @@ class QrScannerScreen extends StatefulWidget {
 
 class _QrScannerScreenState extends State<QrScannerScreen> {
   static const String _historyPrefsKey = 'smartdesk_qr_scan_history_v1';
-  static String get _scopedHistoryKey => AppDatabase.profileScopedKey(_historyPrefsKey);
+  static String get _scopedHistoryKey =>
+      AppDatabase.profileScopedKey(_historyPrefsKey);
 
   MobileScannerController? _controller;
   final ImagePicker _imagePicker = ImagePicker();
@@ -53,7 +55,8 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
   String? _lastScannedValue;
   List<_QrScanHistoryItem> _history = [];
 
-  bool get _isCameraSupported => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+  bool get _isCameraSupported =>
+      !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
   @override
   void initState() {
@@ -80,7 +83,8 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
       final raw = prefs.getString(_scopedHistoryKey);
       if (raw == null || raw.isEmpty) return;
       final list = (jsonDecode(raw) as List<dynamic>)
-          .map((e) => _QrScanHistoryItem.fromJson(Map<String, dynamic>.from(e as Map)))
+          .map((e) =>
+              _QrScanHistoryItem.fromJson(Map<String, dynamic>.from(e as Map)))
           .where((e) => e.value.isNotEmpty)
           .toList();
       if (mounted) {
@@ -119,7 +123,9 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
 
   String _detectType(String value) {
     final lower = value.trim().toLowerCase();
-    if (lower.startsWith('http://') || lower.startsWith('https://')) return 'URL';
+    if (lower.startsWith('http://') || lower.startsWith('https://')) {
+      return 'URL';
+    }
     if (lower.startsWith('mailto:')) return 'Email';
     if (lower.startsWith('tel:')) return 'Phone';
     if (lower.startsWith('wifi:')) return 'Wi-Fi';
@@ -168,7 +174,9 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
     if (_isAnalyzingGallery || _isResultSheetOpen) return;
     if (!_isCameraSupported || _controller == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Gallery QR scanning is supported on Android & iOS devices.')),
+        const SnackBar(
+            content: Text(
+                'Gallery QR scanning is supported on Android & iOS devices.')),
       );
       return;
     }
@@ -220,7 +228,8 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
         setState(() => _isAnalyzingGallery = false);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('No QR code found in the selected image. Please try another photo.'),
+            content: Text(
+                'No QR code found in the selected image. Please try another photo.'),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -293,11 +302,13 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                       children: [
                         const Text(
                           'QR Code Scanned',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                          style: TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.w800),
                         ),
                         const SizedBox(height: 2),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 2),
                           decoration: BoxDecoration(
                             color: accent.withOpacity(0.12),
                             borderRadius: BorderRadius.circular(8),
@@ -321,13 +332,16 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F5FF),
+                  color: isDark
+                      ? const Color(0xFF0F172A)
+                      : const Color(0xFFF6F5FF),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: accent.withOpacity(0.18)),
                 ),
                 child: SelectableText(
                   value,
-                  style: const TextStyle(fontSize: 13.5, height: 1.4, fontWeight: FontWeight.w500),
+                  style: const TextStyle(
+                      fontSize: 13.5, height: 1.4, fontWeight: FontWeight.w500),
                 ),
               ),
               const SizedBox(height: 16),
@@ -341,7 +355,8 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                         await Clipboard.setData(ClipboardData(text: value));
                         if (ctx.mounted) {
                           ScaffoldMessenger.of(ctx).showSnackBar(
-                            const SnackBar(content: Text('Copied to clipboard')),
+                            const SnackBar(
+                                content: Text('Copied to clipboard')),
                           );
                         }
                       },
@@ -351,12 +366,15 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: ElevatedButton.icon(
-                        icon: const Icon(Icons.open_in_new_rounded, size: 18, color: Colors.white),
-                        label: const Text('Open Link', style: TextStyle(color: Colors.white)),
+                        icon: const Icon(Icons.open_in_new_rounded,
+                            size: 18, color: Colors.white),
+                        label: const Text('Open Link',
+                            style: TextStyle(color: Colors.white)),
                         onPressed: () async {
                           final uri = Uri.tryParse(value.trim());
                           if (uri != null) {
-                            await launchUrl(uri, mode: LaunchMode.externalApplication);
+                            await launchUrl(uri,
+                                mode: LaunchMode.externalApplication);
                           }
                         },
                       ),
@@ -407,13 +425,16 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                   const Expanded(
                     child: Text(
                       'Scan History',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                      style:
+                          TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                     ),
                   ),
                   if (_history.isNotEmpty)
                     TextButton.icon(
-                      icon: const Icon(Icons.delete_sweep_outlined, size: 18, color: Colors.redAccent),
-                      label: const Text('Clear', style: TextStyle(color: Colors.redAccent)),
+                      icon: const Icon(Icons.delete_sweep_outlined,
+                          size: 18, color: Colors.redAccent),
+                      label: const Text('Clear',
+                          style: TextStyle(color: Colors.redAccent)),
                       onPressed: () {
                         _clearHistory();
                         Navigator.pop(ctx);
@@ -446,7 +467,9 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                           leading: CircleAvatar(
                             backgroundColor: accent.withOpacity(0.12),
                             child: Icon(
-                              _isLaunchable(item.value) ? Icons.link_rounded : Icons.qr_code_rounded,
+                              _isLaunchable(item.value)
+                                  ? Icons.link_rounded
+                                  : Icons.qr_code_rounded,
                               color: accent,
                               size: 20,
                             ),
@@ -455,16 +478,20 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                             item.value,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                            style: const TextStyle(
+                                fontSize: 13, fontWeight: FontWeight.w600),
                           ),
-                          subtitle: Text(item.type, style: const TextStyle(fontSize: 11)),
+                          subtitle: Text(item.type,
+                              style: const TextStyle(fontSize: 11)),
                           trailing: IconButton(
                             icon: const Icon(Icons.copy_rounded, size: 18),
                             onPressed: () async {
-                              await Clipboard.setData(ClipboardData(text: item.value));
+                              await Clipboard.setData(
+                                  ClipboardData(text: item.value));
                               if (ctx.mounted) {
                                 ScaffoldMessenger.of(ctx).showSnackBar(
-                                  const SnackBar(content: Text('Copied to clipboard')),
+                                  const SnackBar(
+                                      content: Text('Copied to clipboard')),
                                 );
                               }
                             },
@@ -529,7 +556,8 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
               },
             ),
             IconButton(
-              icon: const Icon(Icons.photo_library_rounded, color: Colors.white),
+              icon:
+                  const Icon(Icons.photo_library_rounded, color: Colors.white),
               tooltip: isHi ? 'गैलरी से चुनें' : 'Choose from Gallery',
               onPressed: _isAnalyzingGallery ? null : _scanFromGallery,
             ),
@@ -543,7 +571,8 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
             ),
           ],
           IconButton(
-            icon: Icon(Icons.history_rounded, color: _isCameraSupported ? Colors.white : null),
+            icon: Icon(Icons.history_rounded,
+                color: _isCameraSupported ? Colors.white : null),
             tooltip: isHi ? 'स्कैन इतिहास' : 'Scan History',
             onPressed: _showHistorySheet,
           ),
@@ -556,18 +585,21 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.qr_code_scanner_rounded, size: 72, color: accent),
+                    Icon(Icons.qr_code_scanner_rounded,
+                        size: 72, color: accent),
                     const SizedBox(height: 16),
                     Text(
                       isHi
                           ? 'QR स्कैनर Android और iOS डिवाइस पर उपलब्ध है।'
                           : 'QR Scanner is supported on Android & iOS devices.',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                      style: const TextStyle(
+                          fontSize: 15, fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 12),
                     ElevatedButton.icon(
-                      icon: const Icon(Icons.history_rounded, color: Colors.white),
+                      icon: const Icon(Icons.history_rounded,
+                          color: Colors.white),
                       label: Text(
                         isHi ? 'स्कैन इतिहास देखें' : 'View Scan History',
                         style: const TextStyle(color: Colors.white),
@@ -592,19 +624,22 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.videocam_off_rounded, color: Colors.white70, size: 52),
+                              const Icon(Icons.videocam_off_rounded,
+                                  color: Colors.white70, size: 52),
                               const SizedBox(height: 12),
                               Text(
                                 isHi
                                     ? 'कैमरा उपलब्ध नहीं है: ${error.errorCode.name}'
                                     : 'Camera unavailable: ${error.errorCode.name}',
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(color: Colors.white, fontSize: 14),
+                                style: const TextStyle(
+                                    color: Colors.white, fontSize: 14),
                               ),
                               const SizedBox(height: 14),
                               ElevatedButton(
                                 onPressed: () => _controller?.start(),
-                                child: Text(isHi ? 'पुनः प्रयास करें' : 'Retry Camera'),
+                                child: Text(
+                                    isHi ? 'पुनः प्रयास करें' : 'Retry Camera'),
                               ),
                             ],
                           ),
@@ -636,24 +671,36 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: accent,
                           foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 20, vertical: 12),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(24)),
                           elevation: 4,
                         ),
                         icon: _isAnalyzingGallery
                             ? const SizedBox(
                                 width: 18,
                                 height: 18,
-                                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                    color: Colors.white, strokeWidth: 2),
                               )
-                            : const Icon(Icons.photo_library_rounded, size: 19, color: Colors.white),
+                            : const Icon(Icons.photo_library_rounded,
+                                size: 19, color: Colors.white),
                         label: Text(
                           _isAnalyzingGallery
-                              ? (isHi ? 'इमेज स्कैन हो रही है...' : 'Scanning Image...')
-                              : (isHi ? 'गैलरी से चुनें' : 'Choose from Gallery'),
-                          style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w700),
+                              ? (isHi
+                                  ? 'इमेज स्कैन हो रही है...'
+                                  : 'Scanning Image...')
+                              : (isHi
+                                  ? 'गैलरी से चुनें'
+                                  : 'Choose from Gallery'),
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700),
                         ),
-                        onPressed: _isAnalyzingGallery ? null : _scanFromGallery,
+                        onPressed:
+                            _isAnalyzingGallery ? null : _scanFromGallery,
                       ),
                       const SizedBox(height: 12),
                       Row(
@@ -663,13 +710,17 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
                             Icons.qr_code_scanner_rounded,
                             color: accent,
                             size: 18,
-                            shadows: const [Shadow(color: Colors.black54, blurRadius: 6)],
+                            shadows: const [
+                              Shadow(color: Colors.black54, blurRadius: 6)
+                            ],
                           ),
                           const SizedBox(width: 7),
                           Flexible(
                             child: Text(
                               _lastScannedValue != null
-                                  ? (isHi ? 'QR कोड स्कैन हो गया!' : 'QR Code Detected!')
+                                  ? (isHi
+                                      ? 'QR कोड स्कैन हो गया!'
+                                      : 'QR Code Detected!')
                                   : (isHi
                                       ? 'कैमरा QR कोड पर रखें या गैलरी से चुनें'
                                       : 'Point camera at any QR code or choose from gallery'),

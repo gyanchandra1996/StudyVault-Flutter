@@ -119,7 +119,8 @@ class FlashcardRepo {
   // SuperMemo SM-2 Spaced Repetition calculation
   Future<void> reviewCard(int cardId, String rating) async {
     final db = await _db.database;
-    final maps = await db.query('flashcards', where: 'id = ?', whereArgs: [cardId]);
+    final maps =
+        await db.query('flashcards', where: 'id = ?', whereArgs: [cardId]);
     if (maps.isEmpty) return;
 
     final card = Flashcard.fromMap(maps.first);
@@ -146,7 +147,8 @@ class FlashcardRepo {
       newInterval = 1;
     }
 
-    newEaseFactor = newEaseFactor + (0.1 - (5 - grade) * (0.08 + (5 - grade) * 0.02));
+    newEaseFactor =
+        newEaseFactor + (0.1 - (5 - grade) * (0.08 + (5 - grade) * 0.02));
     if (newEaseFactor < 1.3) newEaseFactor = 1.3;
 
     final nextDueDate = DateFormat('yyyy-MM-dd').format(

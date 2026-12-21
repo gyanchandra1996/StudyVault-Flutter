@@ -96,7 +96,9 @@ class AppDesign {
   );
 
   // Standard Card Decoration
-  static BoxDecoration cardDecoration(bool isDark, {double radius = cardRadius}) => BoxDecoration(
+  static BoxDecoration cardDecoration(bool isDark,
+          {double radius = cardRadius}) =>
+      BoxDecoration(
         color: isDark ? cardDark : Colors.white,
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
@@ -105,18 +107,23 @@ class AppDesign {
         ),
         boxShadow: [
           BoxShadow(
-            color: isDark ? Colors.black.withOpacity(0.22) : primary.withOpacity(0.055),
+            color: isDark
+                ? Colors.black.withOpacity(0.22)
+                : primary.withOpacity(0.055),
             blurRadius: 12,
             offset: const Offset(0, 3),
           ),
         ],
       );
 
-  static BoxDecoration innerBoxDecoration(bool isDark, {double radius = innerRadius}) => BoxDecoration(
+  static BoxDecoration innerBoxDecoration(bool isDark,
+          {double radius = innerRadius}) =>
+      BoxDecoration(
         color: isDark ? scaffoldDark : innerTintLight,
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
-          color: isDark ? Colors.white.withOpacity(0.06) : const Color(0xFFEAE7FA),
+          color:
+              isDark ? Colors.white.withOpacity(0.06) : const Color(0xFFEAE7FA),
           width: 0.9,
         ),
       );
@@ -139,12 +146,16 @@ class AppDesign {
         color: isDark ? cardDark : null,
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
-          color: isDark ? accentColor.withOpacity(0.25) : accentColor.withOpacity(0.14),
+          color: isDark
+              ? accentColor.withOpacity(0.25)
+              : accentColor.withOpacity(0.14),
           width: 0.9,
         ),
         boxShadow: [
           BoxShadow(
-            color: isDark ? Colors.black.withOpacity(0.18) : accentColor.withOpacity(0.07),
+            color: isDark
+                ? Colors.black.withOpacity(0.18)
+                : accentColor.withOpacity(0.07),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -221,7 +232,8 @@ class _SmartDeskAmbientWavesPainter extends CustomPainter {
     final h = size.height;
 
     final topWave = Paint()
-      ..color = (isDark ? AppDesign.primary : const Color(0xFFC4B5FD)).withOpacity(isDark ? 0.14 : 0.28)
+      ..color = (isDark ? AppDesign.primary : const Color(0xFFC4B5FD))
+          .withOpacity(isDark ? 0.14 : 0.28)
       ..style = PaintingStyle.fill;
 
     final topPath = Path()
@@ -234,7 +246,8 @@ class _SmartDeskAmbientWavesPainter extends CustomPainter {
     canvas.drawPath(topPath, topWave);
 
     final midWave = Paint()
-      ..color = (isDark ? AppDesign.primaryLight : const Color(0xFFDDD6FE)).withOpacity(isDark ? 0.09 : 0.34)
+      ..color = (isDark ? AppDesign.primaryLight : const Color(0xFFDDD6FE))
+          .withOpacity(isDark ? 0.09 : 0.34)
       ..style = PaintingStyle.fill;
 
     final midPath = Path()
@@ -245,7 +258,8 @@ class _SmartDeskAmbientWavesPainter extends CustomPainter {
     canvas.drawPath(midPath, midWave);
 
     final bottomLeft = Paint()
-      ..color = (isDark ? AppDesign.primary : const Color(0xFFC4B5FD)).withOpacity(isDark ? 0.12 : 0.28)
+      ..color = (isDark ? AppDesign.primary : const Color(0xFFC4B5FD))
+          .withOpacity(isDark ? 0.12 : 0.28)
       ..style = PaintingStyle.fill;
 
     final blPath = Path()
@@ -256,7 +270,8 @@ class _SmartDeskAmbientWavesPainter extends CustomPainter {
     canvas.drawPath(blPath, bottomLeft);
 
     final bottomRight = Paint()
-      ..color = (isDark ? AppDesign.primaryLight : const Color(0xFFD8CCFF)).withOpacity(isDark ? 0.10 : 0.32)
+      ..color = (isDark ? AppDesign.primaryLight : const Color(0xFFD8CCFF))
+          .withOpacity(isDark ? 0.10 : 0.32)
       ..style = PaintingStyle.fill;
 
     final brPath = Path()
@@ -268,7 +283,8 @@ class _SmartDeskAmbientWavesPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _SmartDeskAmbientWavesPainter oldDelegate) => oldDelegate.isDark != isDark;
+  bool shouldRepaint(covariant _SmartDeskAmbientWavesPainter oldDelegate) =>
+      oldDelegate.isDark != isDark;
 }
 
 /// Flowing organic violet wave overlays for hero banners matching the Home reference.

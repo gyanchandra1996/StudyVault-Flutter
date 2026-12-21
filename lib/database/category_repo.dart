@@ -166,8 +166,8 @@ class CategoryRepo {
     }
 
     final existingParent = await findCategoryByTitle(catClean, examId: examId);
-    final parent = existingParent ??
-        await ensureCategory(title: catClean, examId: examId);
+    final parent =
+        existingParent ?? await ensureCategory(title: catClean, examId: examId);
 
     if (subClean.isEmpty) return parent;
 
@@ -185,7 +185,8 @@ class CategoryRepo {
 
   Future<int> updateCategory(Category category) async {
     final db = await dbProvider.database;
-    final previous = category.id != null ? await getCategoryById(category.id!) : null;
+    final previous =
+        category.id != null ? await getCategoryById(category.id!) : null;
     final updatedRows = await db.transaction((txn) async {
       final count = await txn.update(
         'categories',
@@ -220,7 +221,8 @@ class CategoryRepo {
     return updatedRows;
   }
 
-  Future<void> _syncSavedCategoryQuizName(int categoryId, String newTitle) async {
+  Future<void> _syncSavedCategoryQuizName(
+      int categoryId, String newTitle) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString('category_quizzes_v1');
@@ -256,7 +258,8 @@ class CategoryRepo {
     return (res.first['count'] as int?) ?? 0;
   }
 
-  Future<int> getQuestionCountForCategory(int categoryId, {bool recursive = true}) async {
+  Future<int> getQuestionCountForCategory(int categoryId,
+      {bool recursive = true}) async {
     final db = await dbProvider.database;
     if (!recursive) {
       final res = await db.rawQuery(
@@ -291,7 +294,8 @@ class CategoryRepo {
     return allCatIds;
   }
 
-  Future<int> getPdfCountForCategory(int categoryId, {bool recursive = true}) async {
+  Future<int> getPdfCountForCategory(int categoryId,
+      {bool recursive = true}) async {
     final db = await dbProvider.database;
     if (!recursive) {
       final res = await db.rawQuery(
@@ -458,7 +462,8 @@ class CategoryRepo {
   Future<void> seedDefaultHierarchicalCategories(int? examId) async {
     final db = await dbProvider.database;
     final prefs = await SharedPreferences.getInstance();
-    final hasMigratedSingleDefault = prefs.getBool('migrated_single_default_category_v1') ?? false;
+    final hasMigratedSingleDefault =
+        prefs.getBool('migrated_single_default_category_v1') ?? false;
 
     final countRes = await db.rawQuery('SELECT COUNT(*) as c FROM categories');
     final total = (countRes.first['c'] as int?) ?? 0;
@@ -491,11 +496,14 @@ class CategoryRepo {
       }
 
       // Check remaining root categories; if none left, seed the single default category
-      final remainingRes = await db.rawQuery('SELECT COUNT(*) as c FROM categories WHERE parent_id IS NULL');
+      final remainingRes = await db.rawQuery(
+          'SELECT COUNT(*) as c FROM categories WHERE parent_id IS NULL');
       final remainingRoots = (remainingRes.first['c'] as int?) ?? 0;
       if (remainingRoots > 0) {
         // Ensure Computer Science has its default subcategories if empty
-        final csCats = await db.query('categories', where: 'title LIKE ? AND parent_id IS NULL', whereArgs: ['%Computer Science%']);
+        final csCats = await db.query('categories',
+            where: 'title LIKE ? AND parent_id IS NULL',
+            whereArgs: ['%Computer Science%']);
         if (csCats.isNotEmpty) {
           final csId = csCats.first['id'] as int;
           final subCount = await getSubcategoryCount(csId);
@@ -511,7 +519,8 @@ class CategoryRepo {
     await prefs.setBool('migrated_single_default_category_v1', true);
     final csId = await insertCategory(Category(
       title: 'Computer Science',
-      description: 'Core CS Subjects, Algorithms, Operating Systems & Engineering',
+      description:
+          'Core CS Subjects, Algorithms, Operating Systems & Engineering',
       color: '#2563EB',
       icon: 'computer',
       examId: examId,
@@ -523,7 +532,8 @@ class CategoryRepo {
     // Subcategory 1: Data Structures
     final dsId = await insertCategory(Category(
       title: 'Data Structures',
-      description: 'Linear & Non-linear data structures, Algorithms & Complexity',
+      description:
+          'Linear & Non-linear data structures, Algorithms & Complexity',
       color: '#2563EB',
       icon: 'folder',
       parentId: csId,

@@ -14,9 +14,9 @@ class ExamCountdownWidget extends StatefulWidget {
   final bool compact;
 
   const ExamCountdownWidget({
-    Key? key,
+    super.key,
     this.compact = false,
-  }) : super(key: key);
+  });
 
   @override
   State<ExamCountdownWidget> createState() => _ExamCountdownWidgetState();
@@ -50,7 +50,9 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
     // Auto-migrate legacy single target exam if list is empty
     if (list.isEmpty && settings.targetExamDate.isNotEmpty) {
       final legacy = TargetExamReminder(
-        title: settings.targetExamName.isNotEmpty ? settings.targetExamName : 'Target Exam',
+        title: settings.targetExamName.isNotEmpty
+            ? settings.targetExamName
+            : 'Target Exam',
         examDate: settings.targetExamDate,
         category: 'General',
         isNotificationEnabled: true,
@@ -78,18 +80,24 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
     final isEditing = existing != null;
 
     final nameController = TextEditingController(text: existing?.title ?? '');
-    final scoreController = TextEditingController(text: existing?.targetScore ?? '');
+    final scoreController =
+        TextEditingController(text: existing?.targetScore ?? '');
     String category = existing?.category ?? 'General';
     String reminderTimeStr = existing?.reminderTime ?? '08:00';
     final timeParts = reminderTimeStr.split(':');
     TimeOfDay selectedReminderTime = TimeOfDay(
-      hour: timeParts.isNotEmpty ? (int.tryParse(timeParts[0]) ?? 8).clamp(0, 23) : 8,
-      minute: timeParts.length > 1 ? (int.tryParse(timeParts[1]) ?? 0).clamp(0, 59) : 0,
+      hour: timeParts.isNotEmpty
+          ? (int.tryParse(timeParts[0]) ?? 8).clamp(0, 23)
+          : 8,
+      minute: timeParts.length > 1
+          ? (int.tryParse(timeParts[1]) ?? 0).clamp(0, 59)
+          : 0,
     );
     bool isNotification = existing?.isNotificationEnabled ?? true;
 
     DateTime selectedDate = existing != null
-        ? (DateTime.tryParse(existing.examDate) ?? DateTime.now().add(const Duration(days: 60)))
+        ? (DateTime.tryParse(existing.examDate) ??
+            DateTime.now().add(const Duration(days: 60)))
         : DateTime.now().add(const Duration(days: 60));
 
     showDialog(
@@ -98,17 +106,21 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
         return StatefulBuilder(
           builder: (dialogCtx, setDialogState) {
             return AlertDialog(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16)),
               title: Row(
                 children: [
                   CircleAvatar(
-                    backgroundColor: settings.activeAccentColor.withOpacity(0.15),
-                    child: Icon(Icons.timer_outlined, color: settings.activeAccentColor),
+                    backgroundColor:
+                        settings.activeAccentColor.withOpacity(0.15),
+                    child: Icon(Icons.timer_outlined,
+                        color: settings.activeAccentColor),
                   ),
                   const SizedBox(width: 10),
                   Text(
                     isEditing ? 'Edit Target Exam' : 'Add Target Exam',
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                        fontSize: 17, fontWeight: FontWeight.bold),
                   ),
                 ],
               ),
@@ -135,7 +147,9 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    const Text('Target Exam Date:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                    const Text('Target Exam Date:',
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 13)),
                     const SizedBox(height: 6),
                     InkWell(
                       borderRadius: BorderRadius.circular(8),
@@ -143,27 +157,34 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                         final picked = await showDatePicker(
                           context: context,
                           initialDate: selectedDate,
-                          firstDate: DateTime.now().subtract(const Duration(days: 30)),
-                          lastDate: DateTime.now().add(const Duration(days: 365 * 4)),
+                          firstDate:
+                              DateTime.now().subtract(const Duration(days: 30)),
+                          lastDate:
+                              DateTime.now().add(const Duration(days: 365 * 4)),
                         );
                         if (picked != null) {
                           setDialogState(() => selectedDate = picked);
                         }
                       },
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 12),
                         decoration: BoxDecoration(
-                          border: Border.all(color: Colors.grey.withOpacity(0.4)),
+                          border:
+                              Border.all(color: Colors.grey.withOpacity(0.4)),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              DateFormat('EEEE, dd MMMM yyyy').format(selectedDate),
-                              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                              DateFormat('EEEE, dd MMMM yyyy')
+                                  .format(selectedDate),
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.w600, fontSize: 13),
                             ),
-                            const Icon(Icons.calendar_today, size: 18, color: AppDesign.primary),
+                            const Icon(Icons.calendar_today,
+                                size: 18, color: AppDesign.primary),
                           ],
                         ),
                       ),
@@ -173,26 +194,42 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                       spacing: 6,
                       children: [
                         ActionChip(
-                          label: const Text('+30 Days', style: TextStyle(fontSize: 11)),
-                          onPressed: () => setDialogState(() => selectedDate = DateTime.now().add(const Duration(days: 30))),
+                          label: const Text('+30 Days',
+                              style: TextStyle(fontSize: 11)),
+                          onPressed: () => setDialogState(() => selectedDate =
+                              DateTime.now().add(const Duration(days: 30))),
                         ),
                         ActionChip(
-                          label: const Text('+60 Days', style: TextStyle(fontSize: 11)),
-                          onPressed: () => setDialogState(() => selectedDate = DateTime.now().add(const Duration(days: 60))),
+                          label: const Text('+60 Days',
+                              style: TextStyle(fontSize: 11)),
+                          onPressed: () => setDialogState(() => selectedDate =
+                              DateTime.now().add(const Duration(days: 60))),
                         ),
                         ActionChip(
-                          label: const Text('+90 Days', style: TextStyle(fontSize: 11)),
-                          onPressed: () => setDialogState(() => selectedDate = DateTime.now().add(const Duration(days: 90))),
+                          label: const Text('+90 Days',
+                              style: TextStyle(fontSize: 11)),
+                          onPressed: () => setDialogState(() => selectedDate =
+                              DateTime.now().add(const Duration(days: 90))),
                         ),
                         ActionChip(
-                          label: const Text('+180 Days', style: TextStyle(fontSize: 11)),
-                          onPressed: () => setDialogState(() => selectedDate = DateTime.now().add(const Duration(days: 180))),
+                          label: const Text('+180 Days',
+                              style: TextStyle(fontSize: 11)),
+                          onPressed: () => setDialogState(() => selectedDate =
+                              DateTime.now().add(const Duration(days: 180))),
                         ),
                       ],
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
-                      value: ['General', 'UPSC', 'SSC', 'Banking', 'State PCS', 'University', 'Other'].contains(category)
+                      value: [
+                        'General',
+                        'UPSC',
+                        'SSC',
+                        'Banking',
+                        'State PCS',
+                        'University',
+                        'Other'
+                      ].contains(category)
                           ? category
                           : 'General',
                       decoration: const InputDecoration(
@@ -200,8 +237,17 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                         border: OutlineInputBorder(),
                         isDense: true,
                       ),
-                      items: ['General', 'UPSC', 'SSC', 'Banking', 'State PCS', 'University', 'Other']
-                          .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                      items: [
+                        'General',
+                        'UPSC',
+                        'SSC',
+                        'Banking',
+                        'State PCS',
+                        'University',
+                        'Other'
+                      ]
+                          .map(
+                              (c) => DropdownMenuItem(value: c, child: Text(c)))
                           .toList(),
                       onChanged: (v) {
                         if (v != null) setDialogState(() => category = v);
@@ -210,7 +256,9 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                     const SizedBox(height: 12),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Daily Morning Reminder Alert', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                      title: const Text('Daily Morning Reminder Alert',
+                          style: TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.w600)),
                       subtitle: Text(
                         isNotification
                             ? 'Daily countdown alert at ${selectedReminderTime.format(dialogCtx)}'
@@ -218,21 +266,24 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                         style: const TextStyle(fontSize: 11),
                       ),
                       value: isNotification,
-                      onChanged: (val) => setDialogState(() => isNotification = val),
+                      onChanged: (val) =>
+                          setDialogState(() => isNotification = val),
                     ),
                     if (isNotification)
                       Align(
                         alignment: Alignment.centerLeft,
                         child: OutlinedButton.icon(
                           icon: const Icon(Icons.access_time_rounded, size: 16),
-                          label: Text('Alert Time: ${selectedReminderTime.format(dialogCtx)}'),
+                          label: Text(
+                              'Alert Time: ${selectedReminderTime.format(dialogCtx)}'),
                           onPressed: () async {
                             final picked = await showTimePicker(
                               context: dialogCtx,
                               initialTime: selectedReminderTime,
                             );
                             if (picked != null) {
-                              setDialogState(() => selectedReminderTime = picked);
+                              setDialogState(
+                                  () => selectedReminderTime = picked);
                             }
                           },
                         ),
@@ -248,10 +299,12 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                     onPressed: () async {
                       if (existing.id != null) {
                         await _repo.deleteReminder(existing.id!);
-                        await NotificationService.instance.cancelExamReminder(existing.id!);
+                        await NotificationService.instance
+                            .cancelExamReminder(existing.id!);
                       }
                       final remaining = await _repo.getAllReminders();
-                      if (remaining.isEmpty || settings.targetExamName == existing.title) {
+                      if (remaining.isEmpty ||
+                          settings.targetExamName == existing.title) {
                         await settings.clearTargetExam();
                       }
                       if (dialogCtx.mounted) Navigator.pop(dialogCtx);
@@ -272,7 +325,8 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                     final name = nameController.text.trim().isNotEmpty
                         ? nameController.text.trim()
                         : 'Target Exam';
-                    final dateStr = DateFormat('yyyy-MM-dd').format(selectedDate);
+                    final dateStr =
+                        DateFormat('yyyy-MM-dd').format(selectedDate);
 
                     final formattedTime =
                         '${selectedReminderTime.hour.toString().padLeft(2, '0')}:${selectedReminderTime.minute.toString().padLeft(2, '0')}';
@@ -299,9 +353,11 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                     }
 
                     if (isNotification) {
-                      await NotificationService.instance.scheduleExamReminder(scheduledItem);
+                      await NotificationService.instance
+                          .scheduleExamReminder(scheduledItem);
                     } else if (scheduledItem.id != null) {
-                      await NotificationService.instance.cancelExamReminder(scheduledItem.id!);
+                      await NotificationService.instance
+                          .cancelExamReminder(scheduledItem.id!);
                     }
 
                     if (dialogCtx.mounted) Navigator.pop(dialogCtx);
@@ -319,7 +375,8 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
   void _showAllRemindersSheet() {
     showModalBottomSheet(
       context: context,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (sheetCtx) {
         return Container(
           padding: const EdgeInsets.all(16),
@@ -330,10 +387,14 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('All Target Exam Reminders', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
-                  if (Provider.of<SettingsProvider>(context, listen: false).canEdit)
+                  const Text('All Target Exam Reminders',
+                      style:
+                          TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+                  if (Provider.of<SettingsProvider>(context, listen: false)
+                      .canEdit)
                     IconButton(
-                      icon: const Icon(Icons.add_circle, color: AppDesign.primary, size: 28),
+                      icon: const Icon(Icons.add_circle,
+                          color: AppDesign.primary, size: 28),
                       tooltip: 'Add Target Exam',
                       onPressed: () {
                         Navigator.pop(sheetCtx);
@@ -358,18 +419,26 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                       final item = _reminders[idx];
                       final days = item.daysRemaining;
                       return ListTile(
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
                         tileColor: Colors.grey.withOpacity(0.08),
                         leading: CircleAvatar(
                           backgroundColor: AppDesign.primary.withOpacity(0.15),
                           child: Text(
                             days >= 0 ? '$days' : '✓',
-                            style: const TextStyle(fontWeight: FontWeight.bold, color: AppDesign.primary),
+                            style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: AppDesign.primary),
                           ),
                         ),
-                        title: Text(item.title, style: const TextStyle(fontWeight: FontWeight.bold)),
-                        subtitle: Text('${item.examDate} • ${days >= 0 ? "$days days left" : "Concluded"}'),
-                        trailing: Provider.of<SettingsProvider>(context, listen: false).canEdit
+                        title: Text(item.title,
+                            style:
+                                const TextStyle(fontWeight: FontWeight.bold)),
+                        subtitle: Text(
+                            '${item.examDate} • ${days >= 0 ? "$days days left" : "Concluded"}'),
+                        trailing: Provider.of<SettingsProvider>(context,
+                                    listen: false)
+                                .canEdit
                             ? IconButton(
                                 icon: const Icon(Icons.edit, size: 20),
                                 onPressed: () {
@@ -406,7 +475,8 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
         onTap: settings.canEdit ? () => _showAddEditExamDialog() : null,
         borderRadius: BorderRadius.circular(AppDesign.innerRadius),
         child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 10, vertical: isCompact ? 6.5 : 10),
+          padding: EdgeInsets.symmetric(
+              horizontal: 10, vertical: isCompact ? 6.5 : 10),
           decoration: AppDesign.innerBoxDecoration(isDark),
           child: Row(
             children: [
@@ -417,7 +487,8 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                   color: AppDesign.primarySoft,
                   borderRadius: BorderRadius.circular(AppDesign.badgeRadius),
                 ),
-                child: Icon(Icons.flag_rounded, color: AppDesign.primary, size: isCompact ? 19 : 22),
+                child: Icon(Icons.flag_rounded,
+                    color: AppDesign.primary, size: isCompact ? 19 : 22),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -426,14 +497,16 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                   children: [
                     Text(
                       'Set Target Exam',
-                      style: AppDesign.cardTitle(isDark).copyWith(fontSize: isCompact ? 12.2 : 13),
+                      style: AppDesign.cardTitle(isDark)
+                          .copyWith(fontSize: isCompact ? 12.2 : 13),
                     ),
                     SizedBox(height: isCompact ? 1 : 2),
                     Text(
                       'Tap to add your exam date & countdown',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppDesign.cardSubtitle.copyWith(fontSize: isCompact ? 9.8 : 10.5),
+                      style: AppDesign.cardSubtitle
+                          .copyWith(fontSize: isCompact ? 9.8 : 10.5),
                     ),
                   ],
                 ),
@@ -442,11 +515,14 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                 Icon(
                   Icons.chevron_right_rounded,
                   size: 18,
-                  color: settings.canEdit ? AppDesign.primary : AppDesign.textSecondary,
+                  color: settings.canEdit
+                      ? AppDesign.primary
+                      : AppDesign.textSecondary,
                 )
               else if (settings.canEdit)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
                     color: AppDesign.primary,
                     borderRadius: BorderRadius.circular(18),
@@ -456,7 +532,11 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                     children: [
                       Icon(Icons.add, size: 14, color: Colors.white),
                       SizedBox(width: 3),
-                      Text('Add', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white)),
+                      Text('Add',
+                          style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white)),
                     ],
                   ),
                 ),
@@ -501,9 +581,8 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                     horizontal: isCompact ? 2 : 10,
                     vertical: isCompact ? 3 : 8,
                   ),
-                  decoration: isCompact
-                      ? null
-                      : AppDesign.innerBoxDecoration(isDark),
+                  decoration:
+                      isCompact ? null : AppDesign.innerBoxDecoration(isDark),
                   child: Row(
                     children: [
                       // Soft Lavender Days Box matching Screenshot
@@ -513,10 +592,15 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                         decoration: BoxDecoration(
                           color: isDark
                               ? urgentAccent.withOpacity(0.22)
-                              : (days >= 0 && days <= 14 ? urgentAccent.withOpacity(0.12) : const Color(0xFFE0D4FF)),
-                          borderRadius: BorderRadius.circular(isCompact ? 14 : AppDesign.badgeRadius),
+                              : (days >= 0 && days <= 14
+                                  ? urgentAccent.withOpacity(0.12)
+                                  : const Color(0xFFE0D4FF)),
+                          borderRadius: BorderRadius.circular(
+                              isCompact ? 14 : AppDesign.badgeRadius),
                           border: (days >= 0 && days <= 14)
-                              ? Border.all(color: urgentAccent.withOpacity(0.35), width: 1)
+                              ? Border.all(
+                                  color: urgentAccent.withOpacity(0.35),
+                                  width: 1)
                               : null,
                         ),
                         child: Column(
@@ -527,7 +611,9 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                               style: TextStyle(
                                 color: isDark
                                     ? Colors.white
-                                    : (days >= 0 && days <= 14 ? urgentAccent : const Color(0xFF171636)),
+                                    : (days >= 0 && days <= 14
+                                        ? urgentAccent
+                                        : const Color(0xFF171636)),
                                 fontSize: isCompact ? 17 : 16,
                                 fontWeight: FontWeight.w800,
                                 height: 1.05,
@@ -538,7 +624,9 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                               style: TextStyle(
                                 color: isDark
                                     ? Colors.white70
-                                    : (days >= 0 && days <= 14 ? urgentAccent : const Color(0xFF312E81)),
+                                    : (days >= 0 && days <= 14
+                                        ? urgentAccent
+                                        : const Color(0xFF312E81)),
                                 fontSize: isCompact ? 9.5 : 8.5,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -559,7 +647,9 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                               style: AppDesign.cardTitle(isDark).copyWith(
                                 fontSize: isCompact ? 13.2 : 13.5,
                                 fontWeight: FontWeight.w800,
-                                color: isDark ? Colors.white : const Color(0xFF171636),
+                                color: isDark
+                                    ? Colors.white
+                                    : const Color(0xFF171636),
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -568,14 +658,18 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                             if (dateObj != null)
                               Row(
                                 children: [
-                                  const Icon(Icons.calendar_month_rounded, size: 12.5, color: Color(0xFF6D3DF5)),
+                                  const Icon(Icons.calendar_month_rounded,
+                                      size: 12.5, color: Color(0xFF6D3DF5)),
                                   const SizedBox(width: 4),
                                   Expanded(
                                     child: Text(
-                                      DateFormat('EEE, dd MMM yyyy').format(dateObj),
+                                      DateFormat('EEE, dd MMM yyyy')
+                                          .format(dateObj),
                                       style: AppDesign.cardSubtitle.copyWith(
                                         fontSize: isCompact ? 10.2 : 10.5,
-                                        color: isDark ? Colors.white70 : const Color(0xFF475569),
+                                        color: isDark
+                                            ? Colors.white70
+                                            : const Color(0xFF475569),
                                       ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -606,10 +700,14 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                               vertical: isCompact ? 6.5 : 6,
                             ),
                             decoration: BoxDecoration(
-                              color: isDark ? Colors.white.withOpacity(0.08) : const Color(0xFFE6DCFF),
+                              color: isDark
+                                  ? Colors.white.withOpacity(0.08)
+                                  : const Color(0xFFE6DCFF),
                               borderRadius: BorderRadius.circular(22),
                               border: Border.all(
-                                color: isDark ? Colors.white12 : const Color(0xFFD8CCFE),
+                                color: isDark
+                                    ? Colors.white12
+                                    : const Color(0xFFD8CCFE),
                               ),
                             ),
                             child: Row(
@@ -626,14 +724,18 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                                   style: TextStyle(
                                     fontSize: isCompact ? 11.2 : 10.5,
                                     fontWeight: FontWeight.w800,
-                                    color: isDark ? Colors.white : const Color(0xFF171636),
+                                    color: isDark
+                                        ? Colors.white
+                                        : const Color(0xFF171636),
                                   ),
                                 ),
                                 const SizedBox(width: 3),
                                 Icon(
                                   Icons.chevron_right_rounded,
                                   size: 15,
-                                  color: isDark ? Colors.white70 : const Color(0xFF334155),
+                                  color: isDark
+                                      ? Colors.white70
+                                      : const Color(0xFF334155),
                                 ),
                               ],
                             ),
@@ -644,7 +746,8 @@ class _ExamCountdownWidgetState extends State<ExamCountdownWidget> {
                         Icon(
                           Icons.chevron_right_rounded,
                           size: 18,
-                          color: isDark ? Colors.white60 : const Color(0xFF475569),
+                          color:
+                              isDark ? Colors.white60 : const Color(0xFF475569),
                         ),
                       ],
                     ],

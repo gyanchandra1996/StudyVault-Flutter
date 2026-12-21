@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_design.dart';
 
 class MemoryMatchGame extends StatefulWidget {
-  const MemoryMatchGame({Key? key}) : super(key: key);
+  const MemoryMatchGame({super.key});
 
   @override
   State<MemoryMatchGame> createState() => _MemoryMatchGameState();
@@ -13,15 +13,13 @@ class _CardItem {
   final int id;
   final String symbol;
   final String label;
-  bool isFlipped;
-  bool isMatched;
+  bool isFlipped = false;
+  bool isMatched = false;
 
   _CardItem({
     required this.id,
     required this.symbol,
     required this.label,
-    this.isFlipped = false,
-    this.isMatched = false,
   });
 }
 
@@ -55,8 +53,10 @@ class _MemoryMatchGameState extends State<MemoryMatchGame> {
     int idCounter = 0;
 
     for (final s in _symbols) {
-      deck.add(_CardItem(id: idCounter++, symbol: s['symbol']!, label: s['label']!));
-      deck.add(_CardItem(id: idCounter++, symbol: s['symbol']!, label: s['label']!));
+      deck.add(
+          _CardItem(id: idCounter++, symbol: s['symbol']!, label: s['label']!));
+      deck.add(
+          _CardItem(id: idCounter++, symbol: s['symbol']!, label: s['label']!));
     }
 
     deck.shuffle();
@@ -119,7 +119,8 @@ class _MemoryMatchGameState extends State<MemoryMatchGame> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Memory Match', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text('Memory Match',
+            style: TextStyle(fontWeight: FontWeight.bold)),
       ),
       body: SafeArea(
         child: Padding(
@@ -128,19 +129,26 @@ class _MemoryMatchGameState extends State<MemoryMatchGame> {
             children: [
               // Moves & Score Header
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(
                   color: AppDesign.primaryLight.withOpacity(0.08),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppDesign.primaryLight.withOpacity(0.2)),
+                  border: Border.all(
+                      color: AppDesign.primaryLight.withOpacity(0.2)),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Moves: $_moves', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                    Text('Moves: $_moves',
+                        style: const TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 16)),
                     Text(
                       'Matches: $_matchesFound / ${_symbols.length}',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppDesign.primaryLight),
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                          color: AppDesign.primaryLight),
                     ),
                   ],
                 ),
@@ -154,7 +162,8 @@ class _MemoryMatchGameState extends State<MemoryMatchGame> {
                     aspectRatio: 1.0,
                     child: GridView.builder(
                       physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 4,
                         crossAxisSpacing: 10,
                         mainAxisSpacing: 10,
@@ -171,16 +180,23 @@ class _MemoryMatchGameState extends State<MemoryMatchGame> {
                             decoration: BoxDecoration(
                               color: card.isMatched
                                   ? AppDesign.greenAccent.withOpacity(0.15)
-                                  : (showFront ? Theme.of(context).cardColor : AppDesign.primary),
+                                  : (showFront
+                                      ? Theme.of(context).cardColor
+                                      : AppDesign.primary),
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
                                 color: card.isMatched
                                     ? AppDesign.greenAccent
-                                    : (showFront ? AppDesign.primary.withOpacity(0.3) : Colors.transparent),
+                                    : (showFront
+                                        ? AppDesign.primary.withOpacity(0.3)
+                                        : Colors.transparent),
                                 width: 1.5,
                               ),
                               boxShadow: [
-                                BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 4, offset: const Offset(0, 2))
+                                BoxShadow(
+                                    color: Colors.black.withOpacity(0.06),
+                                    blurRadius: 4,
+                                    offset: const Offset(0, 2))
                               ],
                             ),
                             alignment: Alignment.center,
@@ -188,19 +204,23 @@ class _MemoryMatchGameState extends State<MemoryMatchGame> {
                                 ? Column(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Text(card.symbol, style: const TextStyle(fontSize: 28)),
+                                      Text(card.symbol,
+                                          style: const TextStyle(fontSize: 28)),
                                       const SizedBox(height: 2),
                                       Text(
                                         card.label,
                                         style: TextStyle(
                                           fontSize: 9,
                                           fontWeight: FontWeight.bold,
-                                          color: card.isMatched ? AppDesign.greenAccent : AppDesign.primary,
+                                          color: card.isMatched
+                                              ? AppDesign.greenAccent
+                                              : AppDesign.primary,
                                         ),
                                       ),
                                     ],
                                   )
-                                : const Icon(Icons.psychology, color: Colors.white, size: 28),
+                                : const Icon(Icons.psychology,
+                                    color: Colors.white, size: 28),
                           ),
                         );
                       },
@@ -223,7 +243,10 @@ class _MemoryMatchGameState extends State<MemoryMatchGame> {
                     children: [
                       const Text(
                         '🎉 Great Memory Recall!',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.green),
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 18,
+                            color: Colors.green),
                       ),
                       const SizedBox(height: 4),
                       Text(
@@ -241,10 +264,12 @@ class _MemoryMatchGameState extends State<MemoryMatchGame> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppDesign.primary,
                     foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
                   ),
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Restart Memory Match', style: TextStyle(fontWeight: FontWeight.bold)),
+                  label: const Text('Restart Memory Match',
+                      style: TextStyle(fontWeight: FontWeight.bold)),
                   onPressed: _startNewGame,
                 ),
               ),

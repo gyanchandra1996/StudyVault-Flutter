@@ -35,9 +35,11 @@ class StopwatchPanel extends StatefulWidget {
   State<StopwatchPanel> createState() => _StopwatchPanelState();
 }
 
-class _StopwatchPanelState extends State<StopwatchPanel> with WidgetsBindingObserver {
+class _StopwatchPanelState extends State<StopwatchPanel>
+    with WidgetsBindingObserver {
   final StopwatchService _sw = StopwatchService.instance;
-  final TextEditingController _labelCtrl = TextEditingController(text: 'Mock Test Section');
+  final TextEditingController _labelCtrl =
+      TextEditingController(text: 'Mock Test Section');
   Timer? _ticker;
 
   @override
@@ -123,8 +125,12 @@ class _StopwatchPanelState extends State<StopwatchPanel> with WidgetsBindingObse
               const SizedBox(height: 6),
               Text(
                 _sw.isRunning
-                    ? (isHi ? 'चालू है (बैकग्राउंड सुरक्षित)' : 'Running (Background Accurate)')
-                    : (elapsed > 0 ? l10n.stopwatchPause : (isHi ? 'शुरू करने के लिए तैयार' : 'Ready')),
+                    ? (isHi
+                        ? 'चालू है (बैकग्राउंड सुरक्षित)'
+                        : 'Running (Background Accurate)')
+                    : (elapsed > 0
+                        ? l10n.stopwatchPause
+                        : (isHi ? 'शुरू करने के लिए तैयार' : 'Ready')),
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -158,7 +164,8 @@ class _StopwatchPanelState extends State<StopwatchPanel> with WidgetsBindingObse
           children: [
             Expanded(
               child: OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 12)),
+                style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 12)),
                 onPressed: elapsed > 0 ? _sw.addLap : null,
                 icon: const Icon(Icons.flag_outlined, size: 17),
                 label: Text(l10n.stopwatchLap),
@@ -168,22 +175,32 @@ class _StopwatchPanelState extends State<StopwatchPanel> with WidgetsBindingObse
             Expanded(
               child: ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: _sw.isRunning ? AppDesign.orangeAccent : AppDesign.primary,
+                  backgroundColor: _sw.isRunning
+                      ? AppDesign.orangeAccent
+                      : AppDesign.primary,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
                 onPressed: _sw.toggleRun,
-                icon: Icon(_sw.isRunning ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 19),
+                icon: Icon(
+                    _sw.isRunning
+                        ? Icons.pause_rounded
+                        : Icons.play_arrow_rounded,
+                    size: 19),
                 label: Text(
                   _sw.isRunning
                       ? l10n.stopwatchPause
-                      : (elapsed > 0 ? l10n.stopwatchResume : l10n.stopwatchStart),
+                      : (elapsed > 0
+                          ? l10n.stopwatchResume
+                          : l10n.stopwatchStart),
                 ),
               ),
             ),
             const SizedBox(width: 8),
             OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12)),
+              style: OutlinedButton.styleFrom(
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 12, horizontal: 12)),
               onPressed: elapsed > 0 || laps.isNotEmpty ? _sw.reset : null,
               icon: const Icon(Icons.refresh_rounded, size: 17),
               label: Text(l10n.stopwatchReset),
@@ -198,7 +215,8 @@ class _StopwatchPanelState extends State<StopwatchPanel> with WidgetsBindingObse
                 controller: _labelCtrl,
                 decoration: InputDecoration(
                   labelText: isHi ? 'सत्र नाम' : 'Session Label',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12)),
                   isDense: true,
                 ),
               ),
@@ -206,14 +224,17 @@ class _StopwatchPanelState extends State<StopwatchPanel> with WidgetsBindingObse
             const SizedBox(width: 8),
             IconButton.filled(
               tooltip: l10n.commonSave,
-              style: IconButton.styleFrom(backgroundColor: AppDesign.greenAccent),
+              style:
+                  IconButton.styleFrom(backgroundColor: AppDesign.greenAccent),
               onPressed: elapsed < 100
                   ? null
                   : () async {
                       await _sw.saveSession(_labelCtrl.text);
                       if (mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('${l10n.commonSave}: ${StopwatchService.formatMs(elapsed)}')),
+                          SnackBar(
+                              content: Text(
+                                  '${l10n.commonSave}: ${StopwatchService.formatMs(elapsed)}')),
                         );
                       }
                     },
@@ -238,15 +259,18 @@ class _StopwatchPanelState extends State<StopwatchPanel> with WidgetsBindingObse
               separatorBuilder: (_, __) => const Divider(height: 1),
               itemBuilder: (_, idx) {
                 final lap = laps[idx];
-                final isFast = laps.length >= 2 && fastest?.lapNumber == lap.lapNumber;
-                final isSlow = laps.length >= 2 && slowest?.lapNumber == lap.lapNumber;
+                final isFast =
+                    laps.length >= 2 && fastest?.lapNumber == lap.lapNumber;
+                final isSlow =
+                    laps.length >= 2 && slowest?.lapNumber == lap.lapNumber;
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Row(
                     children: [
                       Text(
                         'Lap ${lap.lapNumber}',
-                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w700, fontSize: 12),
                       ),
                       const SizedBox(width: 8),
                       if (isFast)
@@ -293,20 +317,25 @@ class _StopwatchPanelState extends State<StopwatchPanel> with WidgetsBindingObse
           ..._sw.savedSessions.take(8).toList().asMap().entries.map((entry) {
             final idx = entry.key;
             final s = entry.value;
-            final ms = (s['durationMs'] as num?)?.toInt() ?? (((s['seconds'] as num?)?.toInt() ?? 0) * 1000);
+            final ms = (s['durationMs'] as num?)?.toInt() ??
+                (((s['seconds'] as num?)?.toInt() ?? 0) * 1000);
             final lapCount = (s['laps'] as num?)?.toInt() ?? 0;
             return Card(
               margin: const EdgeInsets.only(bottom: 6),
               child: ListTile(
                 dense: true,
-                leading: const Icon(Icons.history_rounded, color: AppDesign.primary),
-                title: Text((s['label']?.toString()) ?? 'Study Session', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                leading:
+                    const Icon(Icons.history_rounded, color: AppDesign.primary),
+                title: Text((s['label']?.toString()) ?? 'Study Session',
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w700, fontSize: 13)),
                 subtitle: Text(
                   '${StopwatchService.formatMs(ms)} • $lapCount laps',
                   style: const TextStyle(fontSize: 11),
                 ),
                 trailing: IconButton(
-                  icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
+                  icon: const Icon(Icons.delete_outline,
+                      size: 18, color: Colors.redAccent),
                   onPressed: () => _sw.deleteSavedSession(idx),
                 ),
               ),
@@ -321,12 +350,14 @@ class _StopwatchPanelState extends State<StopwatchPanel> with WidgetsBindingObse
     return Flexible(
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
+        decoration:
+            BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
         child: Text(
           text,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: fg),
+          style:
+              TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: fg),
         ),
       ),
     );
@@ -339,7 +370,9 @@ class _StopwatchPanelState extends State<StopwatchPanel> with WidgetsBindingObse
         color: color.withOpacity(0.14),
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Text(text, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: color)),
+      child: Text(text,
+          style: TextStyle(
+              fontSize: 9.5, fontWeight: FontWeight.bold, color: color)),
     );
   }
 }

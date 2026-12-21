@@ -21,7 +21,7 @@ Future<void> showVoiceSettingsSheet(BuildContext context) async {
           final settings = Provider.of<SettingsProvider>(ctx);
           final accent = settings.activeAccentColor;
 
-          final locales = const [
+          const locales = [
             {'id': 'auto', 'label': 'Auto (English + Hindi)'},
             {'id': 'en-IN', 'label': 'English (India)'},
             {'id': 'en-US', 'label': 'English (US)'},
@@ -29,20 +29,24 @@ Future<void> showVoiceSettingsSheet(BuildContext context) async {
             {'id': 'hi-IN', 'label': 'Hindi (भारत)'},
           ];
 
-          final speeds = const [
+          const speeds = [
             {'label': 'Slow', 'rate': 0.42},
             {'label': 'Natural', 'rate': 0.50},
             {'label': 'Brisk', 'rate': 0.56},
             {'label': 'Fast', 'rate': 0.62},
           ];
 
-          final filteredVoices = voices.where((v) {
-            final l = (v['locale'] ?? '').toLowerCase();
-            if (settings.ttsPreferredLocale == 'auto') {
-              return l.startsWith('en') || l.startsWith('hi');
-            }
-            return l.startsWith(settings.ttsPreferredLocale.substring(0, 2).toLowerCase());
-          }).take(18).toList();
+          final filteredVoices = voices
+              .where((v) {
+                final l = (v['locale'] ?? '').toLowerCase();
+                if (settings.ttsPreferredLocale == 'auto') {
+                  return l.startsWith('en') || l.startsWith('hi');
+                }
+                return l.startsWith(
+                    settings.ttsPreferredLocale.substring(0, 2).toLowerCase());
+              })
+              .take(18)
+              .toList();
 
           return SafeArea(
             top: false,
@@ -68,7 +72,8 @@ Future<void> showVoiceSettingsSheet(BuildContext context) async {
                       children: [
                         CircleAvatar(
                           backgroundColor: accent.withOpacity(0.14),
-                          child: Icon(Icons.record_voice_over_rounded, color: accent),
+                          child: Icon(Icons.record_voice_over_rounded,
+                              color: accent),
                         ),
                         const SizedBox(width: 10),
                         const Expanded(
@@ -77,11 +82,13 @@ Future<void> showVoiceSettingsSheet(BuildContext context) async {
                             children: [
                               Text(
                                 'Aarna Voice & Speech Settings',
-                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                                style: TextStyle(
+                                    fontWeight: FontWeight.bold, fontSize: 16),
                               ),
                               Text(
                                 'Adjust clarity, reading speed & natural voice',
-                                style: TextStyle(fontSize: 11.5, color: Colors.grey),
+                                style: TextStyle(
+                                    fontSize: 11.5, color: Colors.grey),
                               ),
                             ],
                           ),
@@ -93,28 +100,34 @@ Future<void> showVoiceSettingsSheet(BuildContext context) async {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    const Text('Reading Speed', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                    const Text('Reading Speed',
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 13)),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
                       children: speeds.map((s) {
                         final rate = s['rate'] as double;
-                        final selected = (settings.ttsSpeechRate - rate).abs() < 0.03;
+                        final selected =
+                            (settings.ttsSpeechRate - rate).abs() < 0.03;
                         return ChoiceChip(
                           label: Text(s['label'] as String),
                           selected: selected,
                           selectedColor: accent.withOpacity(0.2),
                           onSelected: (_) async {
                             await settings.setTtsSpeechRate(rate);
-                            VoiceService.instance.updatePreferences(speechRate: rate);
+                            VoiceService.instance
+                                .updatePreferences(speechRate: rate);
                             setSheetState(() {});
                           },
                         );
                       }).toList(),
                     ),
                     const SizedBox(height: 16),
-                    const Text('Voice Accent & Language', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                    const Text('Voice Accent & Language',
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 13)),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
@@ -123,12 +136,14 @@ Future<void> showVoiceSettingsSheet(BuildContext context) async {
                         final id = loc['id']!;
                         final selected = settings.ttsPreferredLocale == id;
                         return ChoiceChip(
-                          label: Text(loc['label']!, style: const TextStyle(fontSize: 12)),
+                          label: Text(loc['label']!,
+                              style: const TextStyle(fontSize: 12)),
                           selected: selected,
                           selectedColor: accent.withOpacity(0.2),
                           onSelected: (_) async {
                             await settings.setTtsPreferredLocale(id);
-                            VoiceService.instance.updatePreferences(preferredLocale: id);
+                            VoiceService.instance
+                                .updatePreferences(preferredLocale: id);
                             setSheetState(() {});
                           },
                         );
@@ -136,10 +151,13 @@ Future<void> showVoiceSettingsSheet(BuildContext context) async {
                     ),
                     if (filteredVoices.isNotEmpty) ...[
                       const SizedBox(height: 16),
-                      const Text('Installed Natural Voices', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                      const Text('Installed Natural Voices',
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold, fontSize: 13)),
                       const SizedBox(height: 8),
                       DropdownButtonFormField<String>(
-                        value: filteredVoices.any((v) => v['name'] == settings.ttsPreferredVoiceName)
+                        value: filteredVoices.any((v) =>
+                                v['name'] == settings.ttsPreferredVoiceName)
                             ? settings.ttsPreferredVoiceName
                             : '',
                         isExpanded: true,
@@ -164,7 +182,8 @@ Future<void> showVoiceSettingsSheet(BuildContext context) async {
                         onChanged: (val) async {
                           final v = val ?? '';
                           await settings.setTtsPreferredVoiceName(v);
-                          VoiceService.instance.updatePreferences(preferredVoiceName: v);
+                          VoiceService.instance
+                              .updatePreferences(preferredVoiceName: v);
                           setSheetState(() {});
                         },
                       ),
@@ -177,10 +196,12 @@ Future<void> showVoiceSettingsSheet(BuildContext context) async {
                           backgroundColor: accent,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12)),
                         ),
                         icon: const Icon(Icons.volume_up_rounded),
-                        label: const Text('Test Aarna Voice', style: TextStyle(fontWeight: FontWeight.bold)),
+                        label: const Text('Test Aarna Voice',
+                            style: TextStyle(fontWeight: FontWeight.bold)),
                         onPressed: () {
                           VoiceService.instance.speak(
                             'Namaste! I am Aarna, your SmartDesk study companion. Let us revise together clearly and calmly.',

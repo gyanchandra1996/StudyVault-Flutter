@@ -4,7 +4,7 @@ import '../services/gamification_service.dart';
 import 'gamification_badges_dialog.dart';
 
 class StreakBannerWidget extends StatefulWidget {
-  const StreakBannerWidget({Key? key}) : super(key: key);
+  const StreakBannerWidget({super.key});
 
   @override
   State<StreakBannerWidget> createState() => _StreakBannerWidgetState();
@@ -73,7 +73,8 @@ class _StreakBannerWidgetState extends State<StreakBannerWidget> {
                     color: Colors.white.withOpacity(0.2),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.local_fire_department, color: Colors.white, size: 22),
+                  child: const Icon(Icons.local_fire_department,
+                      color: Colors.white, size: 22),
                 ),
                 const SizedBox(width: 12),
 
@@ -95,7 +96,8 @@ class _StreakBannerWidgetState extends State<StreakBannerWidget> {
                           ),
                           const SizedBox(width: 6),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
                               color: Colors.white.withOpacity(0.25),
                               borderRadius: BorderRadius.circular(10),
@@ -114,7 +116,8 @@ class _StreakBannerWidgetState extends State<StreakBannerWidget> {
                       const SizedBox(height: 3),
                       Text(
                         '${d.totalXp} XP • ${d.levelTitle}',
-                        style: const TextStyle(color: Colors.white70, fontSize: 11),
+                        style: const TextStyle(
+                            color: Colors.white70, fontSize: 11),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -124,7 +127,8 @@ class _StreakBannerWidgetState extends State<StreakBannerWidget> {
 
                 // View Badges Pill
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(20),
@@ -132,7 +136,8 @@ class _StreakBannerWidgetState extends State<StreakBannerWidget> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.emoji_events, size: 14, color: Colors.orange.shade900),
+                      Icon(Icons.emoji_events,
+                          size: 14, color: Colors.orange.shade900),
                       const SizedBox(width: 4),
                       Text(
                         'Badges',

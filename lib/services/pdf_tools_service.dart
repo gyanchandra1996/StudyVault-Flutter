@@ -43,13 +43,15 @@ class PdfToolsService {
       // Fit image proportionally inside the page
       double imgWidth = bitmap.width.toDouble();
       double imgHeight = bitmap.height.toDouble();
-      final scale = (pageSize.width / imgWidth).clamp(0.01, pageSize.height / imgHeight);
+      final scale =
+          (pageSize.width / imgWidth).clamp(0.01, pageSize.height / imgHeight);
       final drawWidth = imgWidth * scale;
       final drawHeight = imgHeight * scale;
       final x = (pageSize.width - drawWidth) / 2;
       final y = (pageSize.height - drawHeight) / 2;
 
-      page.graphics.drawImage(bitmap, Rect.fromLTWH(x, y, drawWidth, drawHeight));
+      page.graphics
+          .drawImage(bitmap, Rect.fromLTWH(x, y, drawWidth, drawHeight));
     }
 
     final pdfBytes = await document.save();
@@ -303,14 +305,16 @@ class PdfToolsService {
     // Section 3: Deep Dive
     final deepDive = notesData['deepDive']?.toString() ?? '';
     if (deepDive.isNotEmpty) {
-      drawSectionHeader('3. IN-DEPTH ANALYSIS & MECHANISMS', PdfColor(139, 92, 246));
+      drawSectionHeader(
+          '3. IN-DEPTH ANALYSIS & MECHANISMS', PdfColor(139, 92, 246));
       drawTextBlock(deepDive);
     }
 
     // Section 4: Exam Takeaways
     final takeaways = notesData['examTakeaways']?.toString() ?? '';
     if (takeaways.isNotEmpty) {
-      drawSectionHeader('4. EXAM TAKEAWAYS & REVISION CHECKLIST', PdfColor(245, 158, 11));
+      drawSectionHeader(
+          '4. EXAM TAKEAWAYS & REVISION CHECKLIST', PdfColor(245, 158, 11));
       drawTextBlock(takeaways);
     }
 
@@ -321,7 +325,8 @@ class PdfToolsService {
 
     final dir = await _getPdfDirectory();
     final safeTitle = title.trim().replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
-    final filename = 'AI_Notes_${DateTime.now().millisecondsSinceEpoch}_$safeTitle.pdf';
+    final filename =
+        'AI_Notes_${DateTime.now().millisecondsSinceEpoch}_$safeTitle.pdf';
     final targetPath = p.join(dir.path, filename);
 
     final targetFile = File(targetPath);
@@ -354,7 +359,8 @@ class PdfToolsService {
     final bytes = await file.readAsBytes();
     final document = PdfDocument(inputBytes: bytes);
     document.compressionLevel = PdfCompressionLevel.best;
-    document.fileStructure.crossReferenceType = PdfCrossReferenceType.crossReferenceStream;
+    document.fileStructure.crossReferenceType =
+        PdfCrossReferenceType.crossReferenceStream;
 
     final compressedBytes = await document.save();
     final totalPages = document.pages.count;
@@ -362,7 +368,8 @@ class PdfToolsService {
 
     final dir = await _getPdfDirectory();
     final safeTitle = title.trim().replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
-    final filename = '${DateTime.now().millisecondsSinceEpoch}_compressed_$safeTitle.pdf';
+    final filename =
+        '${DateTime.now().millisecondsSinceEpoch}_compressed_$safeTitle.pdf';
     final targetPath = p.join(dir.path, filename);
 
     final targetFile = File(targetPath);

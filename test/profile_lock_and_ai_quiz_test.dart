@@ -23,13 +23,17 @@ void main() {
   });
 
   group('Multi-profile lock, biometric & data isolation', () {
-    test('AppDatabase isolates db files and prefs keys per profile while keeping default legacy', () async {
+    test(
+        'AppDatabase isolates db files and prefs keys per profile while keeping default legacy',
+        () async {
       await AppDatabase.instance.switchForProfile('default');
       expect(AppDatabase.dbFileNameForProfile('default'), 'study_vault_v2.db');
-      expect(AppDatabase.profileScopedKey('category_quizzes_v1'), 'category_quizzes_v1');
+      expect(AppDatabase.profileScopedKey('category_quizzes_v1'),
+          'category_quizzes_v1');
 
       await AppDatabase.instance.switchForProfile('profile_12345');
-      expect(AppDatabase.dbFileNameForProfile('profile_12345'), 'study_vault_profile_profile_12345.db');
+      expect(AppDatabase.dbFileNameForProfile('profile_12345'),
+          'study_vault_profile_profile_12345.db');
       expect(
         AppDatabase.profileScopedKey('category_quizzes_v1'),
         'category_quizzes_v1__profile_profile_12345',
@@ -37,7 +41,9 @@ void main() {
       await AppDatabase.instance.switchForProfile('default');
     });
 
-    test('Per-profile PIN/biometric flags stay independent and switching while logged out never auto-logs-in', () async {
+    test(
+        'Per-profile PIN/biometric flags stay independent and switching while logged out never auto-logs-in',
+        () async {
       final settings = SettingsProvider();
       await Future<void>.delayed(const Duration(milliseconds: 80));
 
@@ -108,7 +114,9 @@ void main() {
       await AppDatabase.instance.switchForProfile('default');
     });
 
-    test('Editing existing profile keeps same id and does not duplicate profiles', () async {
+    test(
+        'Editing existing profile keeps same id and does not duplicate profiles',
+        () async {
       final settings = SettingsProvider();
       await Future<void>.delayed(const Duration(milliseconds: 80));
 
@@ -131,7 +139,9 @@ void main() {
   });
 
   group('AiService quiz JSON parsing', () {
-    test('Parses markdown-fenced array, wrapper object, alternate keys, and letter answers', () {
+    test(
+        'Parses markdown-fenced array, wrapper object, alternate keys, and letter answers',
+        () {
       const fenced = '''
 Here are your questions:
 ```json
@@ -148,7 +158,8 @@ Here are your questions:
 ]
 ```
 ''';
-      final q1 = AiService.parseQuizQuestionsFromResponse(fenced, fallbackSubject: 'DSA', count: 5);
+      final q1 = AiService.parseQuizQuestionsFromResponse(fenced,
+          fallbackSubject: 'DSA', count: 5);
       expect(q1.length, 1);
       expect(q1.first.questionText, 'What is FIFO?');
       expect(q1.first.correctOptionIndex, 1);
@@ -166,13 +177,16 @@ Here are your questions:
   ]
 }
 ''';
-      final q2 = AiService.parseQuizQuestionsFromResponse(wrapped, fallbackSubject: 'Math', count: 5);
+      final q2 = AiService.parseQuizQuestionsFromResponse(wrapped,
+          fallbackSubject: 'Math', count: 5);
       expect(q2.length, 1);
       expect(q2.first.optionC, '4');
       expect(q2.first.correctOptionIndex, 2);
     });
 
-    test('Recovers complete objects from truncated JSON array with nested braces', () {
+    test(
+        'Recovers complete objects from truncated JSON array with nested braces',
+        () {
       const truncated = '''
 [
   {
@@ -187,7 +201,8 @@ Here are your questions:
   {
     "question": "Incomplete question...
 ''';
-      final parsed = AiService.parseQuizQuestionsFromResponse(truncated, fallbackSubject: 'C', count: 5);
+      final parsed = AiService.parseQuizQuestionsFromResponse(truncated,
+          fallbackSubject: 'C', count: 5);
       expect(parsed.length, 1);
       expect(parsed.first.questionText, contains('{0}'));
       expect(parsed.first.correctOptionIndex, 0);

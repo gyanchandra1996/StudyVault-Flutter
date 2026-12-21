@@ -38,7 +38,8 @@ class _AudioRecorderSheet extends StatefulWidget {
   State<_AudioRecorderSheet> createState() => _AudioRecorderSheetState();
 }
 
-class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBindingObserver {
+class _AudioRecorderSheetState extends State<_AudioRecorderSheet>
+    with WidgetsBindingObserver {
   final AudioRecorderService _audio = AudioRecorderService.instance;
   late bool _showLibrary;
   Timer? _clockTimer;
@@ -123,7 +124,8 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
 
       // Separate amplitude polling timer with timeout so a slow native call
       // can never freeze the timer display.
-      _ampTimer ??= Timer.periodic(const Duration(milliseconds: 140), (_) async {
+      _ampTimer ??=
+          Timer.periodic(const Duration(milliseconds: 140), (_) async {
         if (!mounted || _audio.state != AudioRecordingState.recording) {
           _stopRecordingTimers();
           return;
@@ -165,7 +167,9 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
     if (!_isRecordingSupported) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Audio recording is currently supported on Android devices.')),
+          const SnackBar(
+              content: Text(
+                  'Audio recording is currently supported on Android devices.')),
         );
       }
       return;
@@ -175,7 +179,8 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
     if (!ok && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(_audio.lastError ?? 'Microphone permission required to record audio.'),
+          content: Text(_audio.lastError ??
+              'Microphone permission required to record audio.'),
         ),
       );
       return;
@@ -188,14 +193,17 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
       final ok = await _audio.pauseSession();
       if (!ok && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_audio.lastError ?? 'Pause unavailable on this device.')),
+          SnackBar(
+              content: Text(
+                  _audio.lastError ?? 'Pause unavailable on this device.')),
         );
       }
     } else if (_audio.state == AudioRecordingState.paused) {
       final ok = await _audio.resumeSession();
       if (!ok && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_audio.lastError ?? 'Could not resume recording.')),
+          SnackBar(
+              content: Text(_audio.lastError ?? 'Could not resume recording.')),
         );
       }
     }
@@ -237,7 +245,9 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
     if (!mounted) return;
     setState(() => _showLibrary = true);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Saved "${memo.title}" (${AudioRecorderService.formatDuration(memo.durationMs)})')),
+      SnackBar(
+          content: Text(
+              'Saved "${memo.title}" (${AudioRecorderService.formatDuration(memo.durationMs)})')),
     );
     if (popAfter) Navigator.pop(context, memo);
   }
@@ -268,7 +278,9 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
     if (!ok) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Unable to play this audio file on this platform.')),
+          const SnackBar(
+              content:
+                  Text('Unable to play this audio file on this platform.')),
         );
       }
       return;
@@ -285,13 +297,17 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
 
   void _startPlaybackPolling() {
     _playbackTimer?.cancel();
-    _playbackTimer = Timer.periodic(const Duration(milliseconds: 200), (_) async {
+    _playbackTimer =
+        Timer.periodic(const Duration(milliseconds: 200), (_) async {
       final st = await _audio.getPlaybackState();
       if (!mounted) {
         _playbackTimer?.cancel();
         return;
       }
-      if (st.completed || (!st.isPlaying && st.durationMs > 0 && st.positionMs >= st.durationMs - 150)) {
+      if (st.completed ||
+          (!st.isPlaying &&
+              st.durationMs > 0 &&
+              st.positionMs >= st.durationMs - 150)) {
         _playbackTimer?.cancel();
         setState(() {
           _isPlaying = false;
@@ -339,7 +355,8 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
     final isHi = context.isHindi;
 
     return PopScope(
-      canPop: _audio.state != AudioRecordingState.recording && _audio.state != AudioRecordingState.paused,
+      canPop: _audio.state != AudioRecordingState.recording &&
+          _audio.state != AudioRecordingState.paused,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
         final choice = await showDialog<String>(
@@ -354,12 +371,16 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dlgCtx, 'discard'),
-                child: Text(isHi ? 'हटाएं' : 'Discard', style: const TextStyle(color: Colors.red)),
+                child: Text(isHi ? 'हटाएं' : 'Discard',
+                    style: const TextStyle(color: Colors.red)),
               ),
               ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: AppDesign.primary, foregroundColor: Colors.white),
+                style: ElevatedButton.styleFrom(
+                    backgroundColor: AppDesign.primary,
+                    foregroundColor: Colors.white),
                 onPressed: () => Navigator.pop(dlgCtx, 'background'),
-                child: Text(isHi ? 'बैकग्राउंड में जारी रखें' : 'Keep in Background'),
+                child: Text(
+                    isHi ? 'बैकग्राउंड में जारी रखें' : 'Keep in Background'),
               ),
             ],
           ),
@@ -373,8 +394,10 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
         }
       },
       child: Container(
-        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.88),
-        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+        constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.88),
+        padding:
+            EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
         decoration: BoxDecoration(
           color: bg,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
@@ -388,7 +411,9 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
               Container(
                 width: 42,
                 height: 4,
-                decoration: BoxDecoration(color: Colors.grey.shade400, borderRadius: BorderRadius.circular(2)),
+                decoration: BoxDecoration(
+                    color: Colors.grey.shade400,
+                    borderRadius: BorderRadius.circular(2)),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 12, 12, 8),
@@ -400,7 +425,8 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
                         color: AppDesign.primary.withOpacity(0.14),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(Icons.mic_rounded, color: AppDesign.primary, size: 20),
+                      child: const Icon(Icons.mic_rounded,
+                          color: AppDesign.primary, size: 20),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -409,30 +435,44 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
                         children: [
                           Text(
                             context.l10n.menuAudioRecorder,
-                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                            style: const TextStyle(
+                                fontSize: 16, fontWeight: FontWeight.w800),
                           ),
                           Text(
-                            isHi ? 'व्याख्यान, नोट्स और त्वरित रिवीज़न रिकॉर्ड करें' : 'Record lectures, oral revision & voice notes',
-                            style: const TextStyle(fontSize: 11, color: Colors.grey),
+                            isHi
+                                ? 'व्याख्यान, नोट्स और त्वरित रिवीज़न रिकॉर्ड करें'
+                                : 'Record lectures, oral revision & voice notes',
+                            style: const TextStyle(
+                                fontSize: 11, color: Colors.grey),
                           ),
                         ],
                       ),
                     ),
                     SegmentedButton<bool>(
                       segments: [
-                        ButtonSegment(value: false, label: Text(isHi ? 'रिकॉर्ड' : 'Record', style: const TextStyle(fontSize: 11))),
-                        ButtonSegment(value: true, label: Text('${isHi ? 'फ़ाइलें' : 'Saved'} (${_savedMemos.length})', style: const TextStyle(fontSize: 11))),
+                        ButtonSegment(
+                            value: false,
+                            label: Text(isHi ? 'रिकॉर्ड' : 'Record',
+                                style: const TextStyle(fontSize: 11))),
+                        ButtonSegment(
+                            value: true,
+                            label: Text(
+                                '${isHi ? 'फ़ाइलें' : 'Saved'} (${_savedMemos.length})',
+                                style: const TextStyle(fontSize: 11))),
                       ],
                       selected: {_showLibrary},
                       showSelectedIcon: false,
-                      onSelectionChanged: (s) => setState(() => _showLibrary = s.first),
+                      onSelectionChanged: (s) =>
+                          setState(() => _showLibrary = s.first),
                     ),
                   ],
                 ),
               ),
               const Divider(height: 1),
               Flexible(
-                child: _showLibrary ? _buildLibraryView(isDark, cardBg, isHi) : _buildRecorderView(isDark, cardBg, isHi),
+                child: _showLibrary
+                    ? _buildLibraryView(isDark, cardBg, isHi)
+                    : _buildRecorderView(isDark, cardBg, isHi),
               ),
             ],
           ),
@@ -454,15 +494,24 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               ChoiceChip(
-                label: Text(isHi ? 'स्टैंडर्ड (64 kbps)' : 'Standard (64 kbps)', style: const TextStyle(fontSize: 11.5)),
+                label: Text(isHi ? 'स्टैंडर्ड (64 kbps)' : 'Standard (64 kbps)',
+                    style: const TextStyle(fontSize: 11.5)),
                 selected: !_audio.highQuality,
-                onSelected: recState == AudioRecordingState.idle ? (_) => _audio.setQuality(false) : null,
+                onSelected: recState == AudioRecordingState.idle
+                    ? (_) => _audio.setQuality(false)
+                    : null,
               ),
               const SizedBox(width: 8),
               ChoiceChip(
-                label: Text(isHi ? 'उच्च गुणवत्ता (128 kbps)' : 'High Quality (128 kbps)', style: const TextStyle(fontSize: 11.5)),
+                label: Text(
+                    isHi
+                        ? 'उच्च गुणवत्ता (128 kbps)'
+                        : 'High Quality (128 kbps)',
+                    style: const TextStyle(fontSize: 11.5)),
                 selected: _audio.highQuality,
-                onSelected: recState == AudioRecordingState.idle ? (_) => _audio.setQuality(true) : null,
+                onSelected: recState == AudioRecordingState.idle
+                    ? (_) => _audio.setQuality(true)
+                    : null,
               ),
             ],
           ),
@@ -490,16 +539,24 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
                 const SizedBox(height: 4),
                 Text(
                   recState == AudioRecordingState.recording
-                      ? (isHi ? 'रिकॉर्डिंग जारी है (बैकग्राउंड सुरक्षित)...' : 'Recording (Background Safe)...')
+                      ? (isHi
+                          ? 'रिकॉर्डिंग जारी है (बैकग्राउंड सुरक्षित)...'
+                          : 'Recording (Background Safe)...')
                       : recState == AudioRecordingState.paused
                           ? (isHi ? 'रुका हुआ' : 'Paused')
                           : recState == AudioRecordingState.preview
-                              ? (isHi ? 'रिकॉर्डिंग तैयार • नीचे सुनें' : 'Recording Ready • Preview Below')
-                              : (isHi ? 'शुरू करने के लिए माइक दबाएं' : 'Tap Mic to Start Recording'),
+                              ? (isHi
+                                  ? 'रिकॉर्डिंग तैयार • नीचे सुनें'
+                                  : 'Recording Ready • Preview Below')
+                              : (isHi
+                                  ? 'शुरू करने के लिए माइक दबाएं'
+                                  : 'Tap Mic to Start Recording'),
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: recState == AudioRecordingState.recording ? Colors.redAccent : Colors.grey,
+                    color: recState == AudioRecordingState.recording
+                        ? Colors.redAccent
+                        : Colors.grey,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -539,7 +596,8 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
                 height: 72,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: const LinearGradient(colors: [Color(0xFFEF4444), Color(0xFFDC2626)]),
+                  gradient: const LinearGradient(
+                      colors: [Color(0xFFEF4444), Color(0xFFDC2626)]),
                   boxShadow: [
                     BoxShadow(
                       color: const Color(0xFFEF4444).withOpacity(0.35),
@@ -548,10 +606,12 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
                     ),
                   ],
                 ),
-                child: const Icon(Icons.mic_rounded, color: Colors.white, size: 34),
+                child: const Icon(Icons.mic_rounded,
+                    color: Colors.white, size: 34),
               ),
             ),
-          ] else if (recState == AudioRecordingState.recording || recState == AudioRecordingState.paused) ...[
+          ] else if (recState == AudioRecordingState.recording ||
+              recState == AudioRecordingState.paused) ...[
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -565,17 +625,24 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppDesign.primary,
                     foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 18, vertical: 12),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(24)),
                   ),
                   onPressed: _pauseOrResumeRecording,
                   icon: Icon(
-                    recState == AudioRecordingState.recording ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                    recState == AudioRecordingState.recording
+                        ? Icons.pause_rounded
+                        : Icons.play_arrow_rounded,
                     color: Colors.white,
                   ),
                   label: Text(
-                    recState == AudioRecordingState.recording ? context.l10n.stopwatchPause : context.l10n.stopwatchResume,
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                    recState == AudioRecordingState.recording
+                        ? context.l10n.stopwatchPause
+                        : context.l10n.stopwatchResume,
+                    style: const TextStyle(
+                        color: Colors.white, fontWeight: FontWeight.w700),
                   ),
                 ),
                 const SizedBox(width: 18),
@@ -583,24 +650,29 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppDesign.greenVivid,
                     foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 18, vertical: 12),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(24)),
                   ),
                   onPressed: _stopAndPreview,
                   icon: const Icon(Icons.stop_rounded, color: Colors.white),
                   label: Text(
                     isHi ? 'समाप्त' : 'Finish',
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                    style: const TextStyle(
+                        color: Colors.white, fontWeight: FontWeight.w700),
                   ),
                 ),
               ],
             ),
-          ] else if (recState == AudioRecordingState.preview && draftPath != null) ...[
+          ] else if (recState == AudioRecordingState.preview &&
+              draftPath != null) ...[
             TextField(
               controller: _titleCtrl,
               decoration: InputDecoration(
                 labelText: isHi ? 'रिकॉर्डिंग शीर्षक' : 'Recording Title',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                 isDense: true,
               ),
             ),
@@ -608,10 +680,13 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
             Row(
               children: [
                 IconButton.filled(
-                  style: IconButton.styleFrom(backgroundColor: AppDesign.primary),
+                  style:
+                      IconButton.styleFrom(backgroundColor: AppDesign.primary),
                   onPressed: () => _togglePlayback(draftPath),
                   icon: Icon(
-                    (_playingPath == draftPath && _isPlaying) ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                    (_playingPath == draftPath && _isPlaying)
+                        ? Icons.pause_rounded
+                        : Icons.play_arrow_rounded,
                     color: Colors.white,
                   ),
                 ),
@@ -623,17 +698,23 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
                     max: (_playingPath == draftPath && _playDurationMs > 0)
                         ? _playDurationMs.toDouble()
                         : math.max(1, elapsedMs).toDouble(),
-                    onChanged: _playingPath == draftPath ? (v) => _audio.seekPlayback(v.round()) : null,
+                    onChanged: _playingPath == draftPath
+                        ? (v) => _audio.seekPlayback(v.round())
+                        : null,
                   ),
                 ),
                 ActionChip(
-                  label: Text('${_playbackSpeed}x', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                  label: Text('${_playbackSpeed}x',
+                      style: const TextStyle(
+                          fontSize: 11, fontWeight: FontWeight.bold)),
                   onPressed: _cycleSpeed,
                 ),
                 const SizedBox(width: 6),
                 Text(
-                  AudioRecorderService.formatDuration(_playingPath == draftPath ? _playPositionMs : elapsedMs),
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                  AudioRecorderService.formatDuration(
+                      _playingPath == draftPath ? _playPositionMs : elapsedMs),
+                  style: const TextStyle(
+                      fontSize: 11, fontWeight: FontWeight.w600),
                 ),
               ],
             ),
@@ -651,10 +732,12 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () async {
-                      final ok = await ShareService.shareDocument(draftPath, title: _titleCtrl.text);
+                      final ok = await ShareService.shareDocument(draftPath,
+                          title: _titleCtrl.text);
                       if (!ok && mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Could not share audio file.')),
+                          const SnackBar(
+                              content: Text('Could not share audio file.')),
                         );
                       }
                     },
@@ -665,8 +748,11 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
                 const SizedBox(width: 8),
                 Expanded(
                   child: ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(backgroundColor: AppDesign.primary, foregroundColor: Colors.white),
-                    onPressed: () => _saveDraft(popAfter: widget.linkedNoteTitle != null),
+                    style: ElevatedButton.styleFrom(
+                        backgroundColor: AppDesign.primary,
+                        foregroundColor: Colors.white),
+                    onPressed: () =>
+                        _saveDraft(popAfter: widget.linkedNoteTitle != null),
                     icon: const Icon(Icons.save_rounded, size: 18),
                     label: Text(context.l10n.commonSave),
                   ),
@@ -695,14 +781,18 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
             const Icon(Icons.graphic_eq_rounded, size: 48, color: Colors.grey),
             const SizedBox(height: 10),
             Text(
-              isHi ? 'अभी तक कोई वॉयस नोट सहेजा नहीं गया है' : 'No saved voice notes yet',
+              isHi
+                  ? 'अभी तक कोई वॉयस नोट सहेजा नहीं गया है'
+                  : 'No saved voice notes yet',
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 6),
             TextButton.icon(
               onPressed: () => setState(() => _showLibrary = false),
               icon: const Icon(Icons.mic_rounded),
-              label: Text(isHi ? 'अपना पहला वॉयस नोट रिकॉर्ड करें' : 'Record your first voice memo'),
+              label: Text(isHi
+                  ? 'अपना पहला वॉयस नोट रिकॉर्ड करें'
+                  : 'Record your first voice memo'),
             ),
           ],
         ),
@@ -712,7 +802,9 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
     final query = _searchCtrl.text.trim().toLowerCase();
     final filtered = query.isEmpty
         ? _savedMemos
-        : _savedMemos.where((m) => m.title.toLowerCase().contains(query)).toList();
+        : _savedMemos
+            .where((m) => m.title.toLowerCase().contains(query))
+            .toList();
 
     return Column(
       children: [
@@ -727,15 +819,19 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
                   decoration: InputDecoration(
                     hintText: context.l10n.commonSearch,
                     prefixIcon: const Icon(Icons.search, size: 18),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12)),
                     isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+                    contentPadding:
+                        const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
                   ),
                 ),
               ),
               const SizedBox(width: 8),
               ActionChip(
-                label: Text('${_playbackSpeed}x', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                label: Text('${_playbackSpeed}x',
+                    style: const TextStyle(
+                        fontSize: 11, fontWeight: FontWeight.bold)),
                 onPressed: _cycleSpeed,
               ),
             ],
@@ -750,24 +846,35 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
               final m = filtered[i];
               final isThisLoaded = _playingPath == m.filePath;
               final isThisPlaying = isThisLoaded && _isPlaying;
-              final totalMs = isThisLoaded && _playDurationMs > 0 ? _playDurationMs : m.durationMs;
-              final sizeKb = File(m.filePath).existsSync() ? (File(m.filePath).lengthSync() / 1024).round() : 0;
+              final totalMs = isThisLoaded && _playDurationMs > 0
+                  ? _playDurationMs
+                  : m.durationMs;
+              final sizeKb = File(m.filePath).existsSync()
+                  ? (File(m.filePath).lengthSync() / 1024).round()
+                  : 0;
 
               return Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
                   color: cardBg,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppDesign.primary.withOpacity(0.15)),
+                  border:
+                      Border.all(color: AppDesign.primary.withOpacity(0.15)),
                 ),
                 child: Column(
                   children: [
                     Row(
                       children: [
                         IconButton.filled(
-                          style: IconButton.styleFrom(backgroundColor: AppDesign.primary),
+                          style: IconButton.styleFrom(
+                              backgroundColor: AppDesign.primary),
                           onPressed: () => _togglePlayback(m.filePath),
-                          icon: Icon(isThisPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded, color: Colors.white),
+                          icon: Icon(
+                              isThisPlaying
+                                  ? Icons.pause_rounded
+                                  : Icons.play_arrow_rounded,
+                              color: Colors.white),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -778,33 +885,43 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
                                 m.title,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13.5),
                               ),
                               Text(
                                 '${AudioRecorderService.formatDuration(m.durationMs)} • ${sizeKb}KB • ${DateFormat('dd MMM', 'en_US').format(DateTime.fromMillisecondsSinceEpoch(m.createdAtMs))}',
-                                style: const TextStyle(fontSize: 11, color: Colors.grey),
+                                style: const TextStyle(
+                                    fontSize: 11, color: Colors.grey),
                               ),
                             ],
                           ),
                         ),
                         IconButton(
                           tooltip: context.l10n.commonEdit,
-                          icon: const Icon(Icons.edit_outlined, size: 19, color: AppDesign.textSecondary),
+                          icon: const Icon(Icons.edit_outlined,
+                              size: 19, color: AppDesign.textSecondary),
                           onPressed: () async {
-                            final renameCtrl = TextEditingController(text: m.title);
+                            final renameCtrl =
+                                TextEditingController(text: m.title);
                             final newName = await showDialog<String>(
                               context: context,
                               builder: (dCtx) => AlertDialog(
-                                title: Text(isHi ? 'नाम बदलें' : 'Rename Voice Memo'),
+                                title: Text(
+                                    isHi ? 'नाम बदलें' : 'Rename Voice Memo'),
                                 content: TextField(
                                   controller: renameCtrl,
                                   autofocus: true,
-                                  decoration: const InputDecoration(border: OutlineInputBorder()),
+                                  decoration: const InputDecoration(
+                                      border: OutlineInputBorder()),
                                 ),
                                 actions: [
-                                  TextButton(onPressed: () => Navigator.pop(dCtx), child: Text(context.l10n.commonCancel)),
+                                  TextButton(
+                                      onPressed: () => Navigator.pop(dCtx),
+                                      child: Text(context.l10n.commonCancel)),
                                   ElevatedButton(
-                                    onPressed: () => Navigator.pop(dCtx, renameCtrl.text.trim()),
+                                    onPressed: () => Navigator.pop(
+                                        dCtx, renameCtrl.text.trim()),
                                     child: Text(context.l10n.commonSave),
                                   ),
                                 ],
@@ -819,29 +936,42 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
                         ),
                         IconButton(
                           tooltip: context.l10n.commonShare,
-                          icon: const Icon(Icons.share_outlined, size: 20, color: AppDesign.primary),
+                          icon: const Icon(Icons.share_outlined,
+                              size: 20, color: AppDesign.primary),
                           onPressed: () async {
-                            final ok = await ShareService.shareDocument(m.filePath, title: m.title);
+                            final ok = await ShareService.shareDocument(
+                                m.filePath,
+                                title: m.title);
                             if (!ok && mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Could not share audio memo.')),
+                                const SnackBar(
+                                    content:
+                                        Text('Could not share audio memo.')),
                               );
                             }
                           },
                         ),
                         IconButton(
                           tooltip: context.l10n.commonDelete,
-                          icon: const Icon(Icons.delete_outline_rounded, size: 20, color: Colors.redAccent),
+                          icon: const Icon(Icons.delete_outline_rounded,
+                              size: 20, color: Colors.redAccent),
                           onPressed: () async {
                             final ok = await showDialog<bool>(
                               context: context,
                               builder: (dCtx) => AlertDialog(
-                                title: Text(isHi ? 'रिकॉर्डिंग हटाएं?' : 'Delete Recording?'),
-                                content: Text('${m.title}'),
+                                title: Text(isHi
+                                    ? 'रिकॉर्डिंग हटाएं?'
+                                    : 'Delete Recording?'),
+                                content: Text(m.title),
                                 actions: [
-                                  TextButton(onPressed: () => Navigator.pop(dCtx, false), child: Text(context.l10n.commonCancel)),
+                                  TextButton(
+                                      onPressed: () =>
+                                          Navigator.pop(dCtx, false),
+                                      child: Text(context.l10n.commonCancel)),
                                   ElevatedButton(
-                                    style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+                                    style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.red,
+                                        foregroundColor: Colors.white),
                                     onPressed: () => Navigator.pop(dCtx, true),
                                     child: Text(context.l10n.commonDelete),
                                   ),
@@ -849,7 +979,9 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
                               ),
                             );
                             if (ok == true) {
-                              if (_playingPath == m.filePath) await _stopPlayback();
+                              if (_playingPath == m.filePath) {
+                                await _stopPlayback();
+                              }
                               await _audio.deleteMemo(m.id);
                               await _loadMemos();
                             }
@@ -861,19 +993,23 @@ class _AudioRecorderSheetState extends State<_AudioRecorderSheet> with WidgetsBi
                       Row(
                         children: [
                           Text(
-                            AudioRecorderService.formatDuration(_playPositionMs),
-                            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600),
+                            AudioRecorderService.formatDuration(
+                                _playPositionMs),
+                            style: const TextStyle(
+                                fontSize: 10.5, fontWeight: FontWeight.w600),
                           ),
                           Expanded(
                             child: Slider(
-                              value: _playPositionMs.clamp(0, totalMs).toDouble(),
+                              value:
+                                  _playPositionMs.clamp(0, totalMs).toDouble(),
                               max: totalMs.toDouble(),
                               onChanged: (v) => _audio.seekPlayback(v.round()),
                             ),
                           ),
                           Text(
                             AudioRecorderService.formatDuration(totalMs),
-                            style: const TextStyle(fontSize: 10.5, color: Colors.grey),
+                            style: const TextStyle(
+                                fontSize: 10.5, color: Colors.grey),
                           ),
                         ],
                       ),

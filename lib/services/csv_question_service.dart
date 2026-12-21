@@ -111,7 +111,8 @@ class CsvQuestionService {
 
     // Rows
     for (final row in sampleQuestionsData) {
-      final escaped = row.map((cell) => '"${cell.replaceAll('"', '""')}"').join(',');
+      final escaped =
+          row.map((cell) => '"${cell.replaceAll('"', '""')}"').join(',');
       buffer.writeln(escaped);
     }
     return buffer.toString();
@@ -165,7 +166,8 @@ class CsvQuestionService {
 
     for (int i = 0; i < rawRows.length && i < 15; i++) {
       final row = rawRows[i].map((c) => c.toLowerCase().trim()).toList();
-      int qIdx = row.indexWhere((c) => c.contains('question') || c == 'q' || c.contains('stem'));
+      int qIdx = row.indexWhere(
+          (c) => c.contains('question') || c == 'q' || c.contains('stem'));
       int aIdx = row.indexWhere((c) =>
           c.contains('option a') ||
           c.contains('opt a') ||
@@ -204,15 +206,33 @@ class CsvQuestionService {
             c == 'd' ||
             c == 'opt4' ||
             c == 'option 4');
-        correctCol = row.indexWhere((c) => c.contains('correct') || c.contains('answer') || c == 'ans' || c == 'key');
-        expCol = row.indexWhere((c) => c.contains('explanation') || c.contains('solution') || c == 'exp' || c == 'reason');
-        subCol = row.indexWhere((c) => c.contains('subcategory') || c.contains('sub_category') || c.contains('sub category'));
+        correctCol = row.indexWhere((c) =>
+            c.contains('correct') ||
+            c.contains('answer') ||
+            c == 'ans' ||
+            c == 'key');
+        expCol = row.indexWhere((c) =>
+            c.contains('explanation') ||
+            c.contains('solution') ||
+            c == 'exp' ||
+            c == 'reason');
+        subCol = row.indexWhere((c) =>
+            c.contains('subcategory') ||
+            c.contains('sub_category') ||
+            c.contains('sub category'));
         // Prefer exact match for Category/Subject before substring, and avoid matching Subcategory
-        catCol = row.indexWhere((c) => c == 'category' || c == 'subject' || c == 'section' || c == 'topic');
+        catCol = row.indexWhere((c) =>
+            c == 'category' ||
+            c == 'subject' ||
+            c == 'section' ||
+            c == 'topic');
         if (catCol == -1) {
           catCol = row.indexWhere((c) =>
               !c.contains('sub') &&
-              (c.contains('category') || c.contains('subject') || c.contains('topic') || c == 'section'));
+              (c.contains('category') ||
+                  c.contains('subject') ||
+                  c.contains('topic') ||
+                  c == 'section'));
         }
         break;
       }
@@ -250,13 +270,21 @@ class CsvQuestionService {
         if (optBCol != -1 && optBCol < row.length) optB = row[optBCol].trim();
         if (optCCol != -1 && optCCol < row.length) optC = row[optCCol].trim();
         if (optDCol != -1 && optDCol < row.length) optD = row[optDCol].trim();
-        if (correctCol != -1 && correctCol < row.length) correctStr = row[correctCol].trim();
-        if (expCol != -1 && expCol < row.length) explanation = row[expCol].trim();
+        if (correctCol != -1 && correctCol < row.length) {
+          correctStr = row[correctCol].trim();
+        }
+        if (expCol != -1 && expCol < row.length) {
+          explanation = row[expCol].trim();
+        }
         if (!forceDefaultCategory) {
-          if (catCol != -1 && catCol < row.length && row[catCol].trim().isNotEmpty) {
+          if (catCol != -1 &&
+              catCol < row.length &&
+              row[catCol].trim().isNotEmpty) {
             category = row[catCol].trim();
           }
-          if (subCol != -1 && subCol < row.length && row[subCol].trim().isNotEmpty) {
+          if (subCol != -1 &&
+              subCol < row.length &&
+              row[subCol].trim().isNotEmpty) {
             subcategory = row[subCol].trim();
           }
           if (category.isEmpty && subcategory.isNotEmpty) {
@@ -274,8 +302,12 @@ class CsvQuestionService {
         if (row.length > 5) correctStr = row[5].trim();
         if (row.length > 6) explanation = row[6].trim();
         if (!forceDefaultCategory) {
-          if (row.length > 7 && row[7].trim().isNotEmpty) category = row[7].trim();
-          if (row.length > 8 && row[8].trim().isNotEmpty) subcategory = row[8].trim();
+          if (row.length > 7 && row[7].trim().isNotEmpty) {
+            category = row[7].trim();
+          }
+          if (row.length > 8 && row[8].trim().isNotEmpty) {
+            subcategory = row[8].trim();
+          }
           if (category.isEmpty && subcategory.isNotEmpty) {
             category = subcategory;
             subcategory = '';
@@ -285,14 +317,16 @@ class CsvQuestionService {
 
       if (qText.isEmpty || optA.isEmpty || optB.isEmpty) {
         skippedCount++;
-        errors.add('Row ${i + 1}: Missing question text or required Option A/B.');
+        errors
+            .add('Row ${i + 1}: Missing question text or required Option A/B.');
         continue;
       }
 
       if (category.trim().isEmpty && subcategory.trim().isEmpty) {
         missingCategoryCount++;
       } else {
-        final displayCat = subcategory.isNotEmpty ? '$category › $subcategory' : category;
+        final displayCat =
+            subcategory.isNotEmpty ? '$category › $subcategory' : category;
         detectedCats.add(displayCat);
       }
 
@@ -332,14 +366,37 @@ class CsvQuestionService {
   }
 
   /// Converts 'A'..'D', 'OPT A'..'OPT D', '1'..'4', '0', or matching option text into 0-indexed int.
-  static int _parseCorrectOptionIndex(String val, {List<String> options = const []}) {
+  static int _parseCorrectOptionIndex(String val,
+      {List<String> options = const []}) {
     final clean = val.trim().toUpperCase();
-    if (clean == 'A' || clean == '1' || clean == 'OPT A' || clean == 'OPTION A' || clean == '0') return 0;
-    if (clean == 'B' || clean == '2' || clean == 'OPT B' || clean == 'OPTION B') return 1;
-    if (clean == 'C' || clean == '3' || clean == 'OPT C' || clean == 'OPTION C') return 2;
-    if (clean == 'D' || clean == '4' || clean == 'OPT D' || clean == 'OPTION D') return 3;
+    if (clean == 'A' ||
+        clean == '1' ||
+        clean == 'OPT A' ||
+        clean == 'OPTION A' ||
+        clean == '0') {
+      return 0;
+    }
+    if (clean == 'B' ||
+        clean == '2' ||
+        clean == 'OPT B' ||
+        clean == 'OPTION B') {
+      return 1;
+    }
+    if (clean == 'C' ||
+        clean == '3' ||
+        clean == 'OPT C' ||
+        clean == 'OPTION C') {
+      return 2;
+    }
+    if (clean == 'D' ||
+        clean == '4' ||
+        clean == 'OPT D' ||
+        clean == 'OPTION D') {
+      return 3;
+    }
     for (int i = 0; i < options.length && i < 4; i++) {
-      if (options[i].trim().isNotEmpty && options[i].trim().toUpperCase() == clean) {
+      if (options[i].trim().isNotEmpty &&
+          options[i].trim().toUpperCase() == clean) {
         return i;
       }
     }
@@ -419,7 +476,8 @@ class CsvQuestionService {
 
     int startIdx = 0;
     final header = rows.first.map((h) => h.trim().toLowerCase()).toList();
-    final hasHeader = header.any((h) => h.contains('question') || h.contains('option'));
+    final hasHeader =
+        header.any((h) => h.contains('question') || h.contains('option'));
     if (hasHeader) startIdx = 1;
 
     int colIdx(List<String> keys, int def) {

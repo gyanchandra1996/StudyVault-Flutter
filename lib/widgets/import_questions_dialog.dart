@@ -22,12 +22,12 @@ class ImportQuestionsDialog extends StatefulWidget {
   final int? initialCategoryId;
 
   const ImportQuestionsDialog({
-    Key? key,
+    super.key,
     required this.onImported,
     this.examId,
     this.initialCategory,
     this.initialCategoryId,
-  }) : super(key: key);
+  });
 
   @override
   State<ImportQuestionsDialog> createState() => _ImportQuestionsDialogState();
@@ -54,7 +54,8 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
   void initState() {
     super.initState();
     if (widget.initialCategoryId != null ||
-        (widget.initialCategory != null && widget.initialCategory!.isNotEmpty)) {
+        (widget.initialCategory != null &&
+            widget.initialCategory!.isNotEmpty)) {
       _selectedCategory = widget.initialCategory;
       _selectedCategoryId = widget.initialCategoryId;
       _autoDetectCategory = false;
@@ -73,7 +74,10 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
           _selectedCategory = match.first.title;
         }
       } else if (_selectedCategory != null && _selectedCategory != 'Custom') {
-        final match = cats.where((c) => c.title.toLowerCase() == _selectedCategory!.toLowerCase()).toList();
+        final match = cats
+            .where((c) =>
+                c.title.toLowerCase() == _selectedCategory!.toLowerCase())
+            .toList();
         if (match.isNotEmpty) {
           _selectedCategoryId = match.first.id;
         }
@@ -91,7 +95,9 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
     final defaultCat = _autoDetectCategory
         ? null
         : (_selectedCategory == 'Custom'
-            ? (_customCatController.text.trim().isNotEmpty ? _customCatController.text.trim() : null)
+            ? (_customCatController.text.trim().isNotEmpty
+                ? _customCatController.text.trim()
+                : null)
             : _selectedCategory);
 
     if (file.path.toLowerCase().endsWith('.xlsx')) {
@@ -101,7 +107,9 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
       int missingCategoryCount = 0;
 
       final questions = parsed.quizItems.map((e) {
-        if (!_autoDetectCategory && defaultCat != null && defaultCat.isNotEmpty) {
+        if (!_autoDetectCategory &&
+            defaultCat != null &&
+            defaultCat.isNotEmpty) {
           detectedCats.add(defaultCat);
           categoryPaths.add((category: defaultCat, subcategory: ''));
           return QuizQuestion(
@@ -125,7 +133,9 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
         if (effectiveCat.isEmpty) {
           missingCategoryCount++;
         } else {
-          detectedCats.add(effectiveSub.isNotEmpty ? '$effectiveCat › $effectiveSub' : effectiveCat);
+          detectedCats.add(effectiveSub.isNotEmpty
+              ? '$effectiveCat › $effectiveSub'
+              : effectiveCat);
         }
         categoryPaths.add((category: effectiveCat, subcategory: effectiveSub));
         return QuizQuestion(
@@ -222,12 +232,14 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
         if (targetCatName.isEmpty) {
           setState(() {
             _isSaving = false;
-            _errorMessage = 'Please select or enter a target category before importing.';
+            _errorMessage =
+                'Please select or enter a target category before importing.';
           });
           return;
         }
 
-        int? resolvedCatId = (_selectedCategory != 'Custom') ? _selectedCategoryId : null;
+        int? resolvedCatId =
+            (_selectedCategory != 'Custom') ? _selectedCategoryId : null;
         int? resolvedExamId = widget.examId;
         if (resolvedCatId == null) {
           final cat = await _categoryRepo.resolveCategoryForImport(
@@ -240,7 +252,8 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
         if (resolvedCatId == null) {
           setState(() {
             _isSaving = false;
-            _errorMessage = 'Could not resolve target category "$targetCatName". Please try again.';
+            _errorMessage =
+                'Could not resolve target category "$targetCatName". Please try again.';
           });
           return;
         }
@@ -271,12 +284,14 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
         final paths = _importResult!.categoryPaths;
         for (int i = 0; i < questions.length; i++) {
           final q = questions[i];
-          final rawCat = i < paths.length ? paths[i].category.trim() : q.subject.trim();
+          final rawCat =
+              i < paths.length ? paths[i].category.trim() : q.subject.trim();
           final rawSub = i < paths.length ? paths[i].subcategory.trim() : '';
           if (rawCat.isEmpty && rawSub.isEmpty) {
             setState(() {
               _isSaving = false;
-              _errorMessage = 'One or more questions are missing a category mapping.';
+              _errorMessage =
+                  'One or more questions are missing a category mapping.';
             });
             return;
           }
@@ -284,11 +299,13 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
           final cacheKey = '${rawCat.toLowerCase()}::${rawSub.toLowerCase()}';
           Category? resolved = resolvedCache[cacheKey];
           if (resolved == null) {
-            final segments = MasterExcelService.splitCategorySegments(rawCat, rawSub);
+            final segments =
+                MasterExcelService.splitCategorySegments(rawCat, rawSub);
             if (segments.isEmpty) {
               setState(() {
                 _isSaving = false;
-                _errorMessage = 'One or more questions are missing a category mapping.';
+                _errorMessage =
+                    'One or more questions are missing a category mapping.';
               });
               return;
             }
@@ -309,7 +326,8 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
           if (resolved.id == null) {
             setState(() {
               _isSaving = false;
-              _errorMessage = 'Failed to resolve category "${rawSub.isNotEmpty ? rawSub : rawCat}".';
+              _errorMessage =
+                  'Failed to resolve category "${rawSub.isNotEmpty ? rawSub : rawCat}".';
             });
             return;
           }
@@ -330,7 +348,8 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
       );
 
       if (mounted) {
-        await Provider.of<StudyProvider>(context, listen: false).loadCategoriesForSelectedExam();
+        await Provider.of<StudyProvider>(context, listen: false)
+            .loadCategoriesForSelectedExam();
       }
       widget.onImported();
 
@@ -343,7 +362,8 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
           : '';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('🎉 Imported $addedCount questions into Question Bank$dupMsg!'),
+          content: Text(
+              '🎉 Imported $addedCount questions into Question Bank$dupMsg!'),
           backgroundColor: Colors.green.shade800,
           duration: const Duration(seconds: 4),
         ),
@@ -362,7 +382,8 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
     Clipboard.setData(ClipboardData(text: csv));
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('📋 Sample Excel/CSV template copied to clipboard! Paste into Excel or Notepad.'),
+        content: Text(
+            '📋 Sample Excel/CSV template copied to clipboard! Paste into Excel or Notepad.'),
         backgroundColor: AppDesign.primary,
       ),
     );
@@ -397,7 +418,8 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
           children: [
             Icon(Icons.table_chart_outlined, color: Colors.teal),
             SizedBox(width: 8),
-            Text('Sample Excel Template Format', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            Text('Sample Excel Template Format',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           ],
         ),
         content: SizedBox(
@@ -409,7 +431,8 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
               const Text(
                 'Columns in Excel/CSV:\n'
                 '1. Question | 2. Option A | 3. Option B | 4. Option C | 5. Option D | 6. Correct Option (A/B/C/D) | 7. Explanation | 8. Category',
-                style: TextStyle(fontSize: 12, color: AppDesign.textSecondary, height: 1.4),
+                style: TextStyle(
+                    fontSize: 12, color: AppDesign.textSecondary, height: 1.4),
               ),
               const SizedBox(height: 12),
               Flexible(
@@ -417,14 +440,24 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
                   scrollDirection: Axis.horizontal,
                   child: SingleChildScrollView(
                     child: DataTable(
-                      headingRowColor: MaterialStateProperty.all(Colors.teal.shade50),
-                      headingTextStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Colors.teal),
+                      headingRowColor:
+                          WidgetStateProperty.all(Colors.teal.shade50),
+                      headingTextStyle: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 11,
+                          color: Colors.teal),
                       dataTextStyle: const TextStyle(fontSize: 11),
                       columnSpacing: 14,
-                      columns: CsvQuestionService.templateHeaders.map((h) => DataColumn(label: Text(h))).toList(),
+                      columns: CsvQuestionService.templateHeaders
+                          .map((h) => DataColumn(label: Text(h)))
+                          .toList(),
                       rows: CsvQuestionService.sampleQuestionsData.map((row) {
                         return DataRow(
-                          cells: row.map((cell) => DataCell(Text(cell.length > 25 ? '${cell.substring(0, 22)}...' : cell))).toList(),
+                          cells: row
+                              .map((cell) => DataCell(Text(cell.length > 25
+                                  ? '${cell.substring(0, 22)}...'
+                                  : cell)))
+                              .toList(),
                         );
                       }).toList(),
                     ),
@@ -476,11 +509,13 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
                 gradient: LinearGradient(
                   colors: [themeColor, themeColor.withOpacity(0.85)],
                 ),
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(20)),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.upload_file_rounded, color: Colors.white, size: 26),
+                  const Icon(Icons.upload_file_rounded,
+                      color: Colors.white, size: 26),
                   const SizedBox(width: 12),
                   const Expanded(
                     child: Column(
@@ -488,7 +523,10 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
                       children: [
                         Text(
                           'Import Questions from Excel / CSV',
-                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16),
                         ),
                         Text(
                           'Bulk add MCQs into Question Bank category-wise',
@@ -528,13 +566,20 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
                               CircleAvatar(
                                 radius: 14,
                                 backgroundColor: Colors.teal.shade100,
-                                child: const Text('1', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.teal)),
+                                child: const Text('1',
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12,
+                                        color: Colors.teal)),
                               ),
                               const SizedBox(width: 8),
                               const Expanded(
                                 child: Text(
                                   'Excel / CSV Template Format',
-                                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.teal),
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                      color: Colors.teal),
                                 ),
                               ),
                             ],
@@ -544,7 +589,10 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
                             'Need the format? Download or copy the official sample template with Question, 4 Options, Answer & Category columns.',
                             style: TextStyle(
                               fontSize: 12,
-                              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.85),
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withOpacity(0.85),
                               height: 1.3,
                             ),
                           ),
@@ -554,8 +602,10 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
                             runSpacing: 6,
                             children: [
                               OutlinedButton.icon(
-                                icon: const Icon(Icons.visibility_outlined, size: 15),
-                                label: const Text('Preview Table', style: TextStyle(fontSize: 11)),
+                                icon: const Icon(Icons.visibility_outlined,
+                                    size: 15),
+                                label: const Text('Preview Table',
+                                    style: TextStyle(fontSize: 11)),
                                 style: OutlinedButton.styleFrom(
                                   foregroundColor: Colors.teal.shade800,
                                   visualDensity: VisualDensity.compact,
@@ -564,7 +614,8 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
                               ),
                               OutlinedButton.icon(
                                 icon: const Icon(Icons.copy, size: 15),
-                                label: const Text('Copy CSV', style: TextStyle(fontSize: 11)),
+                                label: const Text('Copy CSV',
+                                    style: TextStyle(fontSize: 11)),
                                 style: OutlinedButton.styleFrom(
                                   foregroundColor: Colors.teal.shade800,
                                   visualDensity: VisualDensity.compact,
@@ -573,7 +624,8 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
                               ),
                               ElevatedButton.icon(
                                 icon: const Icon(Icons.download, size: 15),
-                                label: const Text('Download .csv', style: TextStyle(fontSize: 11)),
+                                label: const Text('Download .csv',
+                                    style: TextStyle(fontSize: 11)),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: Colors.teal.shade700,
                                   foregroundColor: Colors.white,
@@ -604,12 +656,17 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
                               CircleAvatar(
                                 radius: 14,
                                 backgroundColor: themeColor.withOpacity(0.15),
-                                child: Text('2', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: themeColor)),
+                                child: Text('2',
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12,
+                                        color: themeColor)),
                               ),
                               const SizedBox(width: 8),
                               const Text(
                                 'Category Assignment',
-                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                style: TextStyle(
+                                    fontWeight: FontWeight.bold, fontSize: 14),
                               ),
                             ],
                           ),
@@ -617,8 +674,13 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
                           RadioListTile<bool>(
                             dense: true,
                             contentPadding: EdgeInsets.zero,
-                            title: const Text('✨ Auto-detect from CSV "Category" column (Recommended)', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                            subtitle: const Text('Questions are grouped automatically by the Category column in Excel.', style: TextStyle(fontSize: 11)),
+                            title: const Text(
+                                '✨ Auto-detect from CSV "Category" column (Recommended)',
+                                style: TextStyle(
+                                    fontSize: 13, fontWeight: FontWeight.w600)),
+                            subtitle: const Text(
+                                'Questions are grouped automatically by the Category column in Excel.',
+                                style: TextStyle(fontSize: 11)),
                             value: true,
                             groupValue: _autoDetectCategory,
                             onChanged: (val) {
@@ -631,7 +693,10 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
                           RadioListTile<bool>(
                             dense: true,
                             contentPadding: EdgeInsets.zero,
-                            title: const Text('📁 Assign all questions to a specific category', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                            title: const Text(
+                                '📁 Assign all questions to a specific category',
+                                style: TextStyle(
+                                    fontSize: 13, fontWeight: FontWeight.w600)),
                             value: false,
                             groupValue: _autoDetectCategory,
                             onChanged: (val) {
@@ -645,31 +710,39 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
                             const SizedBox(height: 6),
                             Builder(
                               builder: (context) {
-                                final categorySource = _availableCategories.isNotEmpty
-                                    ? _availableCategories
-                                    : study.categories;
+                                final categorySource =
+                                    _availableCategories.isNotEmpty
+                                        ? _availableCategories
+                                        : study.categories;
                                 final byId = {
                                   for (final c in categorySource)
                                     if (c.id != null) c.id!: c,
                                 };
                                 String labelFor(Category c) {
-                                  if (c.parentId != null && byId.containsKey(c.parentId)) {
+                                  if (c.parentId != null &&
+                                      byId.containsKey(c.parentId)) {
                                     return '${byId[c.parentId]!.title} › ${c.title}';
                                   }
-                                  return c.parentId != null ? '↳ ${c.title}' : c.title;
+                                  return c.parentId != null
+                                      ? '↳ ${c.title}'
+                                      : c.title;
                                 }
 
                                 String? dropdownVal;
                                 if (_selectedCategory == 'Custom') {
                                   dropdownVal = '__custom__';
                                 } else if (_selectedCategoryId != null &&
-                                    categorySource.any((c) => c.id == _selectedCategoryId)) {
+                                    categorySource.any(
+                                        (c) => c.id == _selectedCategoryId)) {
                                   dropdownVal = 'id_$_selectedCategoryId';
                                 } else if (_selectedCategory != null) {
                                   final byTitle = categorySource
-                                      .where((c) => c.title.toLowerCase() == _selectedCategory!.toLowerCase())
+                                      .where((c) =>
+                                          c.title.toLowerCase() ==
+                                          _selectedCategory!.toLowerCase())
                                       .toList();
-                                  if (byTitle.isNotEmpty && byTitle.first.id != null) {
+                                  if (byTitle.isNotEmpty &&
+                                      byTitle.first.id != null) {
                                     dropdownVal = 'id_${byTitle.first.id}';
                                   } else {
                                     dropdownVal = 'title_$_selectedCategory';
@@ -681,8 +754,11 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
                                   isDense: true,
                                   decoration: InputDecoration(
                                     labelText: 'Target Category / Subject',
-                                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                    border: OutlineInputBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(10)),
+                                    contentPadding: const EdgeInsets.symmetric(
+                                        horizontal: 12, vertical: 8),
                                   ),
                                   items: [
                                     if (dropdownVal != null &&
@@ -690,19 +766,27 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
                                         _selectedCategory != null)
                                       DropdownMenuItem(
                                         value: dropdownVal,
-                                        child: Text(_selectedCategory!, style: const TextStyle(fontSize: 13)),
+                                        child: Text(_selectedCategory!,
+                                            style:
+                                                const TextStyle(fontSize: 13)),
                                       ),
-                                    ...categorySource.where((c) => c.id != null).map((c) => DropdownMenuItem(
-                                      value: 'id_${c.id}',
-                                      child: Text(
-                                        labelFor(c),
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(fontSize: 13),
-                                      ),
-                                    )),
+                                    ...categorySource
+                                        .where((c) => c.id != null)
+                                        .map((c) => DropdownMenuItem(
+                                              value: 'id_${c.id}',
+                                              child: Text(
+                                                labelFor(c),
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                    fontSize: 13),
+                                              ),
+                                            )),
                                     const DropdownMenuItem(
                                       value: '__custom__',
-                                      child: Text('+ Other Custom Category', style: TextStyle(fontSize: 13, color: AppDesign.primary)),
+                                      child: Text('+ Other Custom Category',
+                                          style: TextStyle(
+                                              fontSize: 13,
+                                              color: AppDesign.primary)),
                                     ),
                                   ],
                                   onChanged: (val) {
@@ -710,14 +794,19 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
                                       if (val == '__custom__') {
                                         _selectedCategory = 'Custom';
                                         _selectedCategoryId = null;
-                                      } else if (val != null && val.startsWith('id_')) {
-                                        final id = int.tryParse(val.substring(3));
-                                        final match = categorySource.where((c) => c.id == id).toList();
+                                      } else if (val != null &&
+                                          val.startsWith('id_')) {
+                                        final id =
+                                            int.tryParse(val.substring(3));
+                                        final match = categorySource
+                                            .where((c) => c.id == id)
+                                            .toList();
                                         if (match.isNotEmpty) {
                                           _selectedCategory = match.first.title;
                                           _selectedCategoryId = match.first.id;
                                         }
-                                      } else if (val != null && val.startsWith('title_')) {
+                                      } else if (val != null &&
+                                          val.startsWith('title_')) {
                                         _selectedCategory = val.substring(6);
                                         _selectedCategoryId = null;
                                       }
@@ -734,7 +823,8 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
                                 decoration: InputDecoration(
                                   labelText: 'Enter Category Name',
                                   hintText: 'e.g. Indian Economy',
-                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                                  border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(10)),
                                   isDense: true,
                                 ),
                                 onChanged: (_) {
@@ -754,7 +844,8 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
                       decoration: BoxDecoration(
                         color: AppDesign.purpleBg.withOpacity(0.6),
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppDesign.primary.withOpacity(0.22)),
+                        border: Border.all(
+                            color: AppDesign.primary.withOpacity(0.22)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -764,12 +855,19 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
                               CircleAvatar(
                                 radius: 14,
                                 backgroundColor: AppDesign.purpleBgEnd,
-                                child: const Text('3', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppDesign.primary)),
+                                child: const Text('3',
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12,
+                                        color: AppDesign.primary)),
                               ),
                               const SizedBox(width: 8),
                               const Text(
                                 'Select Excel (.xlsx / .csv / .tsv) File',
-                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppDesign.primary),
+                                style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 14,
+                                    color: AppDesign.primary),
                               ),
                             ],
                           ),
@@ -777,12 +875,16 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
                           Center(
                             child: ElevatedButton.icon(
                               icon: const Icon(Icons.attach_file),
-                              label: Text(_pickedFileName != null ? 'Change File ($_pickedFileName)' : 'Choose CSV / Excel File'),
+                              label: Text(_pickedFileName != null
+                                  ? 'Change File ($_pickedFileName)'
+                                  : 'Choose CSV / Excel File'),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AppDesign.primary,
                                 foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 20, vertical: 12),
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10)),
                               ),
                               onPressed: _pickFile,
                             ),
@@ -800,7 +902,10 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
                                 borderRadius: BorderRadius.circular(8),
                                 border: Border.all(color: Colors.red.shade200),
                               ),
-                              child: Text(_errorMessage!, style: TextStyle(fontSize: 12, color: Colors.red.shade800)),
+                              child: Text(_errorMessage!,
+                                  style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.red.shade800)),
                             ),
                           ],
                           if (_importResult != null) ...[
@@ -810,18 +915,23 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
                               decoration: BoxDecoration(
                                 color: Colors.green.shade50,
                                 borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: Colors.green.shade300),
+                                border:
+                                    Border.all(color: Colors.green.shade300),
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Row(
                                     children: [
-                                      const Icon(Icons.check_circle, color: Colors.green, size: 20),
+                                      const Icon(Icons.check_circle,
+                                          color: Colors.green, size: 20),
                                       const SizedBox(width: 6),
                                       Text(
                                         'Ready to Import: ${_importResult!.validCount} Questions',
-                                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.green.shade900),
+                                        style: TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 13,
+                                            color: Colors.green.shade900),
                                       ),
                                     ],
                                   ),
@@ -832,18 +942,27 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
                                         : 'Target categories: ${_importResult!.detectedCategories.join(", ")}',
                                     style: TextStyle(
                                       fontSize: 11,
-                                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.85),
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface
+                                          .withOpacity(0.85),
                                     ),
                                   ),
-                                  if (_autoDetectCategory && _importResult!.missingCategoryCount > 0)
+                                  if (_autoDetectCategory &&
+                                      _importResult!.missingCategoryCount > 0)
                                     Text(
                                       '⚠️ ${_importResult!.missingCategoryCount} rows have no Category column/value (select a category above or add Category in file)',
-                                      style: TextStyle(fontSize: 11, color: Colors.red.shade800, fontWeight: FontWeight.w600),
+                                      style: TextStyle(
+                                          fontSize: 11,
+                                          color: Colors.red.shade800,
+                                          fontWeight: FontWeight.w600),
                                     ),
                                   if (_importResult!.skippedCount > 0)
                                     Text(
                                       '⚠️ ${_importResult!.skippedCount} rows skipped (blank or incomplete)',
-                                      style: TextStyle(fontSize: 11, color: Colors.orange.shade900),
+                                      style: TextStyle(
+                                          fontSize: 11,
+                                          color: Colors.orange.shade900),
                                     ),
                                 ],
                               ),
@@ -872,16 +991,26 @@ class _ImportQuestionsDialogState extends State<ImportQuestionsDialog> {
                   const Spacer(),
                   ElevatedButton.icon(
                     icon: _isSaving
-                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: Colors.white))
                         : const Icon(Icons.save_alt),
-                    label: Text(_isSaving ? 'Importing...' : 'Import to Bank (${_importResult?.validCount ?? 0})'),
+                    label: Text(_isSaving
+                        ? 'Importing...'
+                        : 'Import to Bank (${_importResult?.validCount ?? 0})'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: themeColor,
                       foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 18, vertical: 12),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10)),
                     ),
-                    onPressed: (_importResult != null && _importResult!.validCount > 0 && !_isSaving)
+                    onPressed: (_importResult != null &&
+                            _importResult!.validCount > 0 &&
+                            !_isSaving)
                         ? _saveImportedQuestions
                         : null,
                   ),

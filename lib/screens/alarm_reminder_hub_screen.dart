@@ -10,7 +10,8 @@ import '../services/task_reminder_service.dart';
 import '../theme/app_design.dart';
 
 class AlarmReminderHubScreen extends StatelessWidget {
-  final int initialTab; // 0: Upcoming Reminders, 1: Alarms, 2: Completed/Missed, 3: History
+  final int
+      initialTab; // 0: Upcoming Reminders, 1: Alarms, 2: Completed/Missed, 3: History
   final DateTime? initialDate;
   final bool openAddImmediately;
 
@@ -63,7 +64,8 @@ class AlarmReminderManagerPanel extends StatefulWidget {
   });
 
   @override
-  State<AlarmReminderManagerPanel> createState() => _AlarmReminderManagerPanelState();
+  State<AlarmReminderManagerPanel> createState() =>
+      _AlarmReminderManagerPanelState();
 }
 
 class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
@@ -127,12 +129,14 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
     if (mounted) setState(() {});
   }
 
-  Future<void> showAddEditReminderDialog({TaskReminder? existing, DateTime? initialDate}) async {
+  Future<void> showAddEditReminderDialog(
+      {TaskReminder? existing, DateTime? initialDate}) async {
     final isHi = context.isHindi;
     final isEditing = existing != null;
     final titleCtrl = TextEditingController(text: existing?.title ?? '');
     final noteCtrl = TextEditingController(text: existing?.note ?? '');
-    final customCatCtrl = TextEditingController(text: existing?.customCategory ?? '');
+    final customCatCtrl =
+        TextEditingController(text: existing?.customCategory ?? '');
 
     final baseNow = DateTime.now();
     DateTime selectedDateTime = existing?.scheduledAt ??
@@ -147,8 +151,10 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
             : baseNow.add(const Duration(minutes: 15)));
 
     bool isAlarmEnabled = existing?.isAlarmEnabled ?? true;
-    ReminderRecurrence recurrence = existing?.recurrenceType ?? ReminderRecurrence.none;
-    List<int> recurrenceDays = List<int>.from(existing?.recurrenceDays ?? const <int>[]);
+    ReminderRecurrence recurrence =
+        existing?.recurrenceType ?? ReminderRecurrence.none;
+    List<int> recurrenceDays =
+        List<int>.from(existing?.recurrenceDays ?? const <int>[]);
     String category = existing?.category ?? 'Study';
     String soundKey = existing?.soundKey ?? 'default';
     int snoozeMins = existing?.snoozeMinutes ?? 5;
@@ -159,7 +165,8 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
       builder: (dialogCtx) => StatefulBuilder(
         builder: (dialogCtx, setDialogState) {
           return AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
             title: Row(
               children: [
                 Container(
@@ -169,7 +176,9 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
-                    isEditing ? Icons.edit_calendar_rounded : Icons.alarm_add_rounded,
+                    isEditing
+                        ? Icons.edit_calendar_rounded
+                        : Icons.alarm_add_rounded,
                     color: AppDesign.primary,
                   ),
                 ),
@@ -179,7 +188,8 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                     isEditing
                         ? (isHi ? 'रिमाइंडर संपादित करें' : 'Edit Reminder')
                         : (isHi ? 'नया रिमाइंडर' : 'New Task Reminder'),
-                    style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                        fontSize: 16.5, fontWeight: FontWeight.bold),
                   ),
                 ),
               ],
@@ -192,13 +202,18 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                   TextField(
                     controller: titleCtrl,
                     onChanged: (_) {
-                      if (titleError != null) setDialogState(() => titleError = null);
+                      if (titleError != null) {
+                        setDialogState(() => titleError = null);
+                      }
                     },
                     decoration: InputDecoration(
                       labelText: isHi ? 'शीर्षक *' : 'Reminder Title *',
-                      hintText: isHi ? 'जैसे: संविधान के अनुच्छेद दोहराएं' : 'e.g. Revise Polity Notes',
+                      hintText: isHi
+                          ? 'जैसे: संविधान के अनुच्छेद दोहराएं'
+                          : 'e.g. Revise Polity Notes',
                       errorText: titleError,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12)),
                       isDense: true,
                     ),
                   ),
@@ -207,16 +222,21 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                     controller: noteCtrl,
                     maxLines: 2,
                     decoration: InputDecoration(
-                      labelText: isHi ? 'विवरण (वैकल्पिक)' : 'Description (Optional)',
-                      hintText: isHi ? 'अध्याय या लक्ष्य विवरण...' : 'Chapter details or target...',
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      labelText:
+                          isHi ? 'विवरण (वैकल्पिक)' : 'Description (Optional)',
+                      hintText: isHi
+                          ? 'अध्याय या लक्ष्य विवरण...'
+                          : 'Chapter details or target...',
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12)),
                       isDense: true,
                     ),
                   ),
                   const SizedBox(height: 12),
                   Text(
                     isHi ? 'श्रेणी (Category)' : 'Category',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                    style: const TextStyle(
+                        fontSize: 12, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 6),
                   Wrap(
@@ -243,8 +263,10 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                     TextField(
                       controller: customCatCtrl,
                       decoration: InputDecoration(
-                        labelText: isHi ? 'कस्टम श्रेणी नाम' : 'Custom Category Name',
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        labelText:
+                            isHi ? 'कस्टम श्रेणी नाम' : 'Custom Category Name',
+                        border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12)),
                         isDense: true,
                       ),
                     ),
@@ -256,23 +278,27 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                     children: [
                       _presetChip(isHi ? '5 मि. में' : 'In 5 min', () {
                         setDialogState(() {
-                          selectedDateTime = DateTime.now().add(const Duration(minutes: 5));
+                          selectedDateTime =
+                              DateTime.now().add(const Duration(minutes: 5));
                         });
                       }),
                       _presetChip(isHi ? '15 मि. में' : 'In 15 min', () {
                         setDialogState(() {
-                          selectedDateTime = DateTime.now().add(const Duration(minutes: 15));
+                          selectedDateTime =
+                              DateTime.now().add(const Duration(minutes: 15));
                         });
                       }),
                       _presetChip(isHi ? '1 घंटे में' : 'In 1 hr', () {
                         setDialogState(() {
-                          selectedDateTime = DateTime.now().add(const Duration(hours: 1));
+                          selectedDateTime =
+                              DateTime.now().add(const Duration(hours: 1));
                         });
                       }),
                       _presetChip(isHi ? 'कल 7 AM' : 'Tomorrow 7 AM', () {
                         final tmr = DateTime.now().add(const Duration(days: 1));
                         setDialogState(() {
-                          selectedDateTime = DateTime(tmr.year, tmr.month, tmr.day, 7, 0);
+                          selectedDateTime =
+                              DateTime(tmr.year, tmr.month, tmr.day, 7, 0);
                         });
                       }),
                     ],
@@ -284,17 +310,21 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                         child: OutlinedButton.icon(
                           icon: const Icon(Icons.calendar_today, size: 15),
                           label: Text(
-                            DateFormat('dd MMM yyyy', 'en_US').format(selectedDateTime),
+                            DateFormat('dd MMM yyyy', 'en_US')
+                                .format(selectedDateTime),
                             style: const TextStyle(fontSize: 12),
                           ),
                           onPressed: () async {
                             final picked = await showDatePicker(
                               context: dialogCtx,
-                              initialDate: selectedDateTime.isBefore(DateTime.now())
-                                  ? DateTime.now()
-                                  : selectedDateTime,
-                              firstDate: DateTime.now().subtract(const Duration(days: 1)),
-                              lastDate: DateTime.now().add(const Duration(days: 365 * 3)),
+                              initialDate:
+                                  selectedDateTime.isBefore(DateTime.now())
+                                      ? DateTime.now()
+                                      : selectedDateTime,
+                              firstDate: DateTime.now()
+                                  .subtract(const Duration(days: 1)),
+                              lastDate: DateTime.now()
+                                  .add(const Duration(days: 365 * 3)),
                             );
                             if (picked != null) {
                               setDialogState(() {
@@ -315,13 +345,15 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                         child: OutlinedButton.icon(
                           icon: const Icon(Icons.access_time, size: 15),
                           label: Text(
-                            DateFormat('hh:mm a', 'en_US').format(selectedDateTime),
+                            DateFormat('hh:mm a', 'en_US')
+                                .format(selectedDateTime),
                             style: const TextStyle(fontSize: 12),
                           ),
                           onPressed: () async {
                             final picked = await showTimePicker(
                               context: dialogCtx,
-                              initialTime: TimeOfDay.fromDateTime(selectedDateTime),
+                              initialTime:
+                                  TimeOfDay.fromDateTime(selectedDateTime),
                             );
                             if (picked != null) {
                               setDialogState(() {
@@ -343,8 +375,10 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                   DropdownButtonFormField<ReminderRecurrence>(
                     value: recurrence,
                     decoration: InputDecoration(
-                      labelText: isHi ? 'दोहराव (Recurrence)' : 'Repeat Schedule',
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      labelText:
+                          isHi ? 'दोहराव (Recurrence)' : 'Repeat Schedule',
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12)),
                       isDense: true,
                     ),
                     items: ReminderRecurrence.values.map((r) {
@@ -357,7 +391,8 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                       if (v == null) return;
                       setDialogState(() {
                         recurrence = v;
-                        if (v == ReminderRecurrence.customDays && recurrenceDays.isEmpty) {
+                        if (v == ReminderRecurrence.customDays &&
+                            recurrenceDays.isEmpty) {
                           recurrenceDays = [selectedDateTime.weekday];
                         }
                       });
@@ -368,7 +403,8 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                     _weekdayPickerRow(
                       selectedDays: recurrenceDays,
                       isHi: isHi,
-                      onChanged: (next) => setDialogState(() => recurrenceDays = next),
+                      onChanged: (next) =>
+                          setDialogState(() => recurrenceDays = next),
                     ),
                   ],
                   const SizedBox(height: 10),
@@ -376,11 +412,15 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                     children: [
                       Expanded(
                         child: DropdownButtonFormField<String>(
-                          value: _ringtones.any((t) => t.uri == soundKey) ? soundKey : 'default',
+                          value: _ringtones.any((t) => t.uri == soundKey)
+                              ? soundKey
+                              : 'default',
                           isExpanded: true,
                           decoration: InputDecoration(
-                            labelText: isHi ? 'सूचना ध्वनि' : 'Notification Sound',
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                            labelText:
+                                isHi ? 'सूचना ध्वनि' : 'Notification Sound',
+                            border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12)),
                             isDense: true,
                           ),
                           items: (_ringtones.isEmpty
@@ -395,7 +435,9 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                               .map(
                                 (t) => DropdownMenuItem(
                                   value: t.uri,
-                                  child: Text(t.title, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+                                  child: Text(t.title,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 12)),
                                 ),
                               )
                               .toList(),
@@ -407,8 +449,10 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                       const SizedBox(width: 6),
                       IconButton(
                         tooltip: isHi ? 'सुनें' : 'Preview',
-                        icon: const Icon(Icons.volume_up_rounded, color: AppDesign.primary),
-                        onPressed: () => AlarmSoundService.instance.previewRingtone(ringtoneUri: soundKey),
+                        icon: const Icon(Icons.volume_up_rounded,
+                            color: AppDesign.primary),
+                        onPressed: () => AlarmSoundService.instance
+                            .previewRingtone(ringtoneUri: soundKey),
                       ),
                     ],
                   ),
@@ -417,7 +461,8 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                     value: snoozeMins,
                     decoration: InputDecoration(
                       labelText: isHi ? 'स्नूज़ समय' : 'Snooze Duration',
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12)),
                       isDense: true,
                     ),
                     items: [5, 10, 15, 20, 30].map((m) {
@@ -434,7 +479,8 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                     contentPadding: EdgeInsets.zero,
                     title: Text(
                       isHi ? 'अलार्म ध्वनि और कंपन' : 'Alarm Sound & Vibration',
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                      style: const TextStyle(
+                          fontSize: 13, fontWeight: FontWeight.w600),
                     ),
                     activeColor: AppDesign.primary,
                     value: isAlarmEnabled,
@@ -455,19 +501,24 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppDesign.primary,
                   foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
                 ),
                 icon: const Icon(Icons.notifications_active_rounded, size: 17),
-                label: Text(isEditing ? context.l10n.commonSave : (isHi ? 'रिमाइंडर सेट करें' : 'Set Reminder')),
+                label: Text(isEditing
+                    ? context.l10n.commonSave
+                    : (isHi ? 'रिमाइंडर सेट करें' : 'Set Reminder')),
                 onPressed: () async {
                   AlarmSoundService.instance.stopAlarm();
                   final title = titleCtrl.text.trim();
                   if (title.isEmpty) {
-                    setDialogState(() => titleError = isHi ? 'शीर्षक दर्ज करें' : 'Please enter a title');
+                    setDialogState(() => titleError =
+                        isHi ? 'शीर्षक दर्ज करें' : 'Please enter a title');
                     return;
                   }
                   final item = TaskReminder(
-                    id: existing?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
+                    id: existing?.id ??
+                        DateTime.now().microsecondsSinceEpoch.toString(),
                     title: title,
                     note: noteCtrl.text.trim(),
                     scheduledAt: selectedDateTime,
@@ -476,7 +527,9 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                     isMissed: false,
                     repeatDaily: recurrence == ReminderRecurrence.daily,
                     recurrenceType: recurrence,
-                    recurrenceDays: recurrence == ReminderRecurrence.customDays ? recurrenceDays : const [],
+                    recurrenceDays: recurrence == ReminderRecurrence.customDays
+                        ? recurrenceDays
+                        : const [],
                     category: category,
                     customCategory: customCatCtrl.text.trim(),
                     soundKey: soundKey,
@@ -515,8 +568,10 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
     );
     TimeOfDay time = existing != null
         ? TimeOfDay(hour: existing.hour, minute: existing.minute)
-        : TimeOfDay.fromDateTime(DateTime.now().add(const Duration(minutes: 10)));
-    List<int> repeatDays = List<int>.from(existing?.repeatDays ?? const <int>[]);
+        : TimeOfDay.fromDateTime(
+            DateTime.now().add(const Duration(minutes: 10)));
+    List<int> repeatDays =
+        List<int>.from(existing?.repeatDays ?? const <int>[]);
     String ringtoneUri = existing?.ringtoneUri ?? 'default';
     String ringtoneTitle = existing?.ringtoneTitle ?? 'Default System Alarm';
     double volume = existing?.volume ?? 0.85;
@@ -528,7 +583,8 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
       builder: (dialogCtx) => StatefulBuilder(
         builder: (dialogCtx, setDialogState) {
           return AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
             title: Row(
               children: [
                 Container(
@@ -537,14 +593,16 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                     color: AppDesign.greenBg,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.alarm_rounded, color: AppDesign.greenAccent),
+                  child: const Icon(Icons.alarm_rounded,
+                      color: AppDesign.greenAccent),
                 ),
                 const SizedBox(width: 10),
                 Text(
                   isEditing
                       ? (isHi ? 'अलार्म संपादित करें' : 'Edit Alarm')
                       : (isHi ? 'नया अलार्म सेट करें' : 'New Study Alarm'),
-                  style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                      fontSize: 16.5, fontWeight: FontWeight.bold),
                 ),
               ],
             ),
@@ -557,20 +615,24 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                     child: InkWell(
                       borderRadius: BorderRadius.circular(16),
                       onTap: () async {
-                        final picked = await showTimePicker(context: dialogCtx, initialTime: time);
+                        final picked = await showTimePicker(
+                            context: dialogCtx, initialTime: time);
                         if (picked != null) setDialogState(() => time = picked);
                       },
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 22, vertical: 12),
                         decoration: BoxDecoration(
                           color: AppDesign.purpleBg,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: AppDesign.primary.withOpacity(0.25)),
+                          border: Border.all(
+                              color: AppDesign.primary.withOpacity(0.25)),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.access_time_filled_rounded, color: AppDesign.primary),
+                            const Icon(Icons.access_time_filled_rounded,
+                                color: AppDesign.primary),
                             const SizedBox(width: 10),
                             Text(
                               time.format(dialogCtx),
@@ -590,31 +652,39 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                     controller: labelCtrl,
                     decoration: InputDecoration(
                       labelText: isHi ? 'अलार्म लेबल' : 'Alarm Label',
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12)),
                       isDense: true,
                     ),
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    isHi ? 'दोहराव दिन (खाली = एक बार)' : 'Repeat Days (Empty = Once)',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                    isHi
+                        ? 'दोहराव दिन (खाली = एक बार)'
+                        : 'Repeat Days (Empty = Once)',
+                    style: const TextStyle(
+                        fontSize: 12, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 6),
                   _weekdayPickerRow(
                     selectedDays: repeatDays,
                     isHi: isHi,
-                    onChanged: (next) => setDialogState(() => repeatDays = next),
+                    onChanged: (next) =>
+                        setDialogState(() => repeatDays = next),
                   ),
                   const SizedBox(height: 12),
                   Row(
                     children: [
                       Expanded(
                         child: DropdownButtonFormField<String>(
-                          value: _ringtones.any((r) => r.uri == ringtoneUri) ? ringtoneUri : 'default',
+                          value: _ringtones.any((r) => r.uri == ringtoneUri)
+                              ? ringtoneUri
+                              : 'default',
                           isExpanded: true,
                           decoration: InputDecoration(
                             labelText: isHi ? 'रिंगटोन' : 'Alarm Ringtone',
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                            border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12)),
                             isDense: true,
                           ),
                           items: (_ringtones.isEmpty
@@ -629,16 +699,21 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                               .map(
                                 (t) => DropdownMenuItem(
                                   value: t.uri,
-                                  child: Text(t.title, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+                                  child: Text(t.title,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 12)),
                                 ),
                               )
                               .toList(),
                           onChanged: (v) {
                             if (v == null) return;
-                            final match = _ringtones.where((t) => t.uri == v).toList();
+                            final match =
+                                _ringtones.where((t) => t.uri == v).toList();
                             setDialogState(() {
                               ringtoneUri = v;
-                              ringtoneTitle = match.isNotEmpty ? match.first.title : 'Default Alarm';
+                              ringtoneTitle = match.isNotEmpty
+                                  ? match.first.title
+                                  : 'Default Alarm';
                             });
                           },
                         ),
@@ -646,8 +721,10 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                       const SizedBox(width: 6),
                       IconButton(
                         tooltip: isHi ? 'रिंगटोन सुनें' : 'Preview',
-                        icon: const Icon(Icons.play_circle_fill_rounded, color: AppDesign.primary),
-                        onPressed: () => AlarmSoundService.instance.previewRingtone(
+                        icon: const Icon(Icons.play_circle_fill_rounded,
+                            color: AppDesign.primary),
+                        onPressed: () =>
+                            AlarmSoundService.instance.previewRingtone(
                           ringtoneUri: ringtoneUri,
                           volume: volume,
                         ),
@@ -657,11 +734,13 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      const Icon(Icons.volume_up_rounded, size: 18, color: AppDesign.primary),
+                      const Icon(Icons.volume_up_rounded,
+                          size: 18, color: AppDesign.primary),
                       const SizedBox(width: 6),
                       Text(
                         '${isHi ? 'वॉल्यूम' : 'Volume'}: ${(volume * 100).round()}%',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                        style: const TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.w600),
                       ),
                     ],
                   ),
@@ -677,11 +756,14 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                     value: snoozeMins,
                     decoration: InputDecoration(
                       labelText: isHi ? 'स्नूज़ अंतराल' : 'Snooze Duration',
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12)),
                       isDense: true,
                     ),
                     items: [5, 10, 15, 20, 30].map((m) {
-                      return DropdownMenuItem(value: m, child: Text(isHi ? '$m मिनट' : '$m minutes'));
+                      return DropdownMenuItem(
+                          value: m,
+                          child: Text(isHi ? '$m मिनट' : '$m minutes'));
                     }).toList(),
                     onChanged: (v) {
                       if (v != null) setDialogState(() => snoozeMins = v);
@@ -689,7 +771,8 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                   ),
                   SwitchListTile.adaptive(
                     contentPadding: EdgeInsets.zero,
-                    title: Text(isHi ? 'कंपन (Vibrate)' : 'Vibrate', style: const TextStyle(fontSize: 13)),
+                    title: Text(isHi ? 'कंपन (Vibrate)' : 'Vibrate',
+                        style: const TextStyle(fontSize: 13)),
                     activeColor: AppDesign.primary,
                     value: vibrate,
                     onChanged: (v) => setDialogState(() => vibrate = v),
@@ -709,14 +792,18 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppDesign.greenAccent,
                   foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
                 ),
                 icon: const Icon(Icons.alarm_on_rounded, size: 17),
-                label: Text(isEditing ? context.l10n.commonSave : (isHi ? 'अलार्म सहेजें' : 'Save Alarm')),
+                label: Text(isEditing
+                    ? context.l10n.commonSave
+                    : (isHi ? 'अलार्म सहेजें' : 'Save Alarm')),
                 onPressed: () async {
                   AlarmSoundService.instance.stopAlarm();
                   final item = AlarmItem(
-                    id: existing?.id ?? 'alm_${DateTime.now().microsecondsSinceEpoch}',
+                    id: existing?.id ??
+                        'alm_${DateTime.now().microsecondsSinceEpoch}',
                     label: labelCtrl.text.trim().isNotEmpty
                         ? labelCtrl.text.trim()
                         : (isHi ? 'पढ़ाई अलार्म' : 'Study Alarm'),
@@ -768,7 +855,8 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
           borderRadius: BorderRadius.circular(18),
           child: CircleAvatar(
             radius: 16,
-            backgroundColor: sel ? AppDesign.primary : Colors.grey.withOpacity(0.15),
+            backgroundColor:
+                sel ? AppDesign.primary : Colors.grey.withOpacity(0.15),
             child: Text(
               labels[i],
               style: TextStyle(
@@ -785,7 +873,8 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
 
   Widget _presetChip(String label, VoidCallback onTap) {
     return ActionChip(
-      label: Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+      label: Text(label,
+          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
       backgroundColor: AppDesign.primary.withOpacity(0.08),
       side: BorderSide(color: AppDesign.primary.withOpacity(0.25)),
       onPressed: onTap,
@@ -835,7 +924,8 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
       mainAxisSize: widget.isSheet ? MainAxisSize.min : MainAxisSize.max,
       children: [
         Padding(
-          padding: EdgeInsets.fromLTRB(widget.isSheet ? 16 : 16, widget.isSheet ? 10 : 12, 16, 6),
+          padding: EdgeInsets.fromLTRB(
+              widget.isSheet ? 16 : 16, widget.isSheet ? 10 : 12, 16, 6),
           child: Row(
             children: [
               Container(
@@ -844,7 +934,8 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                   color: AppDesign.primary.withOpacity(0.12),
                   borderRadius: BorderRadius.circular(13),
                 ),
-                child: const Icon(Icons.notifications_active_rounded, color: AppDesign.primary, size: 22),
+                child: const Icon(Icons.notifications_active_rounded,
+                    color: AppDesign.primary, size: 22),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -853,7 +944,8 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                   children: [
                     Text(
                       isHi ? 'रिमाइंडर और अलार्म' : 'Task Reminders & Alarms',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold, fontSize: 16),
                     ),
                     Text(
                       isHi
@@ -866,7 +958,8 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
               ),
               IconButton(
                 tooltip: isHi ? 'ध्वनि टेस्ट करें' : 'Test Ring',
-                icon: const Icon(Icons.volume_up_rounded, color: AppDesign.primary),
+                icon: const Icon(Icons.volume_up_rounded,
+                    color: AppDesign.primary),
                 onPressed: () {
                   _reminderService.startAlarmRing(repeatCount: 2);
                   NotificationService.instance.showTaskAlarmNotification(
@@ -878,15 +971,22 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
               ),
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: _tabController.index == 1 ? AppDesign.greenAccent : AppDesign.primary,
+                  backgroundColor: _tabController.index == 1
+                      ? AppDesign.greenAccent
+                      : AppDesign.primary,
                   foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
                 ),
                 icon: const Icon(Icons.add, size: 17),
                 label: Text(
-                  _tabController.index == 1 ? (isHi ? 'अलार्म' : 'Alarm') : (isHi ? 'जोड़ें' : 'Add'),
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                  _tabController.index == 1
+                      ? (isHi ? 'अलार्म' : 'Alarm')
+                      : (isHi ? 'जोड़ें' : 'Add'),
+                  style: const TextStyle(
+                      fontSize: 12, fontWeight: FontWeight.bold),
                 ),
                 onPressed: () {
                   if (_tabController.index == 1) {
@@ -910,27 +1010,31 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
             ),
             child: Row(
               children: [
-                const Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 18),
+                const Icon(Icons.warning_amber_rounded,
+                    color: Colors.orange, size: 18),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     isHi
                         ? 'सटीक अलार्म और सूचना अनुमति आवश्यक है'
                         : 'Grant Notifications & Exact Alarm permissions for reliable alarms.',
-                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                    style: const TextStyle(
+                        fontSize: 11.5, fontWeight: FontWeight.w600),
                   ),
                 ),
                 TextButton(
                   onPressed: () async {
                     if (!_permStatus.notificationsGranted) {
-                      await NotificationService.instance.requestPermission(force: true);
+                      await NotificationService.instance
+                          .requestPermission(force: true);
                     }
                     if (!_permStatus.exactAlarmsGranted) {
                       await AlarmSoundService.instance.openExactAlarmSettings();
                     }
                     await _loadPermissionsAndRingtones();
                   },
-                  child: Text(isHi ? 'अनुमति दें' : 'Allow', style: const TextStyle(fontWeight: FontWeight.bold)),
+                  child: Text(isHi ? 'अनुमति दें' : 'Allow',
+                      style: const TextStyle(fontWeight: FontWeight.bold)),
                 ),
               ],
             ),
@@ -941,14 +1045,21 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
           labelColor: AppDesign.primary,
           unselectedLabelColor: Colors.grey,
           indicatorColor: AppDesign.primary,
-          labelStyle: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+          labelStyle:
+              const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
           isScrollable: true,
           tabAlignment: TabAlignment.start,
           tabs: [
-            Tab(text: '${l10n.remindersUpcoming} (${_reminderService.upcomingReminders.length})'),
-            Tab(text: '${l10n.menuAlarms} (${_alarmService.enabledAlarms.length}/${_alarmService.alarms.length})'),
+            Tab(
+                text:
+                    '${l10n.remindersUpcoming} (${_reminderService.upcomingReminders.length})'),
+            Tab(
+                text:
+                    '${l10n.menuAlarms} (${_alarmService.enabledAlarms.length}/${_alarmService.alarms.length})'),
             Tab(text: '${l10n.remindersCompleted}/${l10n.remindersMissed}'),
-            Tab(text: '${l10n.remindersHistory} (${_reminderService.history.length})'),
+            Tab(
+                text:
+                    '${l10n.remindersHistory} (${_reminderService.history.length})'),
           ],
         ),
         const SizedBox(height: 6),
@@ -988,8 +1099,11 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
               final sel = _selectedCategoryFilter == c;
               return ChoiceChip(
                 label: Text(
-                  c == 'All' ? (isHi ? 'सभी' : 'All') : _localizedCategory(c, isHi),
-                  style: TextStyle(fontSize: 11, color: sel ? Colors.white : null),
+                  c == 'All'
+                      ? (isHi ? 'सभी' : 'All')
+                      : _localizedCategory(c, isHi),
+                  style:
+                      TextStyle(fontSize: 11, color: sel ? Colors.white : null),
                 ),
                 selected: sel,
                 selectedColor: AppDesign.primary,
@@ -1003,7 +1117,9 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
           child: filtered.isEmpty
               ? Center(
                   child: Text(
-                    isHi ? 'कोई आगामी रिमाइंडर नहीं है' : 'No upcoming reminders',
+                    isHi
+                        ? 'कोई आगामी रिमाइंडर नहीं है'
+                        : 'No upcoming reminders',
                     style: const TextStyle(color: Colors.grey),
                   ),
                 )
@@ -1011,7 +1127,8 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
                   itemCount: filtered.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 8),
-                  itemBuilder: (_, idx) => _buildReminderCard(filtered[idx], isDark, isHi),
+                  itemBuilder: (_, idx) =>
+                      _buildReminderCard(filtered[idx], isDark, isHi),
                 ),
         ),
       ],
@@ -1019,14 +1136,17 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
   }
 
   Widget _buildReminderCard(TaskReminder r, bool isDark, bool isHi) {
-    final isPast = !r.effectiveTriggerAt.isAfter(DateTime.now()) && !r.isCompleted;
+    final isPast =
+        !r.effectiveTriggerAt.isAfter(DateTime.now()) && !r.isCompleted;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: isDark ? AppDesign.scaffoldDark : AppDesign.innerTintLight,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isPast ? Colors.orange.withOpacity(0.55) : AppDesign.primary.withOpacity(0.16),
+          color: isPast
+              ? Colors.orange.withOpacity(0.55)
+              : AppDesign.primary.withOpacity(0.16),
         ),
       ),
       child: Column(
@@ -1048,22 +1168,27 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 14,
-                        decoration: r.isCompleted ? TextDecoration.lineThrough : null,
+                        decoration:
+                            r.isCompleted ? TextDecoration.lineThrough : null,
                       ),
                     ),
                     if (r.note.isNotEmpty)
-                      Text(r.note, style: const TextStyle(fontSize: 11.5, color: Colors.grey)),
+                      Text(r.note,
+                          style: const TextStyle(
+                              fontSize: 11.5, color: Colors.grey)),
                   ],
                 ),
               ),
               IconButton(
                 tooltip: context.l10n.commonEdit,
-                icon: const Icon(Icons.edit_outlined, size: 18, color: AppDesign.primary),
+                icon: const Icon(Icons.edit_outlined,
+                    size: 18, color: AppDesign.primary),
                 onPressed: () => showAddEditReminderDialog(existing: r),
               ),
               IconButton(
                 tooltip: context.l10n.commonDelete,
-                icon: const Icon(Icons.delete_outline_rounded, size: 19, color: Colors.redAccent),
+                icon: const Icon(Icons.delete_outline_rounded,
+                    size: 19, color: Colors.redAccent),
                 onPressed: () => _reminderService.deleteReminder(r.id),
               ),
             ],
@@ -1080,7 +1205,8 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                 visualDensity: VisualDensity.compact,
                 label: Text(
                   _localizedCategory(r.displayCategory, isHi),
-                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                      fontSize: 10, fontWeight: FontWeight.bold),
                 ),
                 backgroundColor: AppDesign.purpleBg,
               ),
@@ -1088,13 +1214,16 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    r.isAlarmEnabled ? Icons.alarm_on_rounded : Icons.notifications_off_outlined,
+                    r.isAlarmEnabled
+                        ? Icons.alarm_on_rounded
+                        : Icons.notifications_off_outlined,
                     size: 13,
                     color: isPast ? Colors.orange : AppDesign.primary,
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    DateFormat('dd MMM, hh:mm a', 'en_US').format(r.effectiveTriggerAt),
+                    DateFormat('dd MMM, hh:mm a', 'en_US')
+                        .format(r.effectiveTriggerAt),
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
@@ -1105,14 +1234,18 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
               ),
               if (r.isRecurring)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                   decoration: BoxDecoration(
                     color: AppDesign.greenBg,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
                     _localizedRecurrence(r.recurrenceType, isHi),
-                    style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppDesign.greenAccent),
+                    style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        color: AppDesign.greenAccent),
                   ),
                 ),
               if (!r.isCompleted)
@@ -1122,7 +1255,8 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                   ),
                   icon: const Icon(Icons.snooze_rounded, size: 14),
-                  label: Text('${r.snoozeMinutes}m', style: const TextStyle(fontSize: 11)),
+                  label: Text('${r.snoozeMinutes}m',
+                      style: const TextStyle(fontSize: 11)),
                   onPressed: () => _reminderService.snoozeReminder(r),
                 ),
               if (!r.isCompleted && r.isAlarmEnabled)
@@ -1131,8 +1265,10 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                     visualDensity: VisualDensity.compact,
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                   ),
-                  icon: const Icon(Icons.notifications_paused_outlined, size: 14),
-                  label: Text(isHi ? 'बंद करें' : 'Turn Off', style: const TextStyle(fontSize: 11)),
+                  icon:
+                      const Icon(Icons.notifications_paused_outlined, size: 14),
+                  label: Text(isHi ? 'बंद करें' : 'Turn Off',
+                      style: const TextStyle(fontSize: 11)),
                   onPressed: () => _reminderService.turnOffReminder(r.id),
                 ),
             ],
@@ -1145,7 +1281,8 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
   Widget _buildAlarmsTab(bool isDark, bool isHi) {
     final alarms = _alarmService.alarms;
     final nextAlarm = _alarmService.nextUpcomingAlarm;
-    final nextAt = nextAlarm != null ? _alarmService.nextTriggerFor(nextAlarm) : null;
+    final nextAt =
+        nextAlarm != null ? _alarmService.nextTriggerFor(nextAlarm) : null;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
@@ -1160,7 +1297,8 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
             ),
             child: Row(
               children: [
-                const Icon(Icons.alarm_on_rounded, color: Colors.white, size: 28),
+                const Icon(Icons.alarm_on_rounded,
+                    color: Colors.white, size: 28),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -1168,15 +1306,21 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                     children: [
                       Text(
                         isHi ? 'अगला सक्रिय अलार्म' : 'Next Upcoming Alarm',
-                        style: const TextStyle(color: Colors.white70, fontSize: 11),
+                        style: const TextStyle(
+                            color: Colors.white70, fontSize: 11),
                       ),
                       Text(
                         '${nextAlarm.formattedTime12h} • ${nextAlarm.label}',
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15),
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15),
                       ),
                       Text(
-                        DateFormat('EEE, dd MMM hh:mm a', 'en_US').format(nextAt),
-                        style: const TextStyle(color: Colors.white70, fontSize: 11.5),
+                        DateFormat('EEE, dd MMM hh:mm a', 'en_US')
+                            .format(nextAt),
+                        style: const TextStyle(
+                            color: Colors.white70, fontSize: 11.5),
                       ),
                     ],
                   ),
@@ -1197,10 +1341,13 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
             padding: const EdgeInsets.symmetric(vertical: 40),
             child: Column(
               children: [
-                const Icon(Icons.alarm_add_rounded, size: 48, color: Colors.grey),
+                const Icon(Icons.alarm_add_rounded,
+                    size: 48, color: Colors.grey),
                 const SizedBox(height: 10),
                 Text(
-                  isHi ? 'अभी कोई अलार्म सेट नहीं है' : 'No study alarms created yet',
+                  isHi
+                      ? 'अभी कोई अलार्म सेट नहीं है'
+                      : 'No study alarms created yet',
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 10),
@@ -1225,7 +1372,9 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                 color: isDark ? AppDesign.cardDark : Colors.white,
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
-                  color: a.isEnabled ? AppDesign.primary.withOpacity(0.28) : Colors.grey.withOpacity(0.2),
+                  color: a.isEnabled
+                      ? AppDesign.primary.withOpacity(0.28)
+                      : Colors.grey.withOpacity(0.2),
                 ),
               ),
               child: Row(
@@ -1241,17 +1390,20 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                             style: TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.w800,
-                              color: a.isEnabled ? AppDesign.primary : Colors.grey,
+                              color:
+                                  a.isEnabled ? AppDesign.primary : Colors.grey,
                             ),
                           ),
                           Text(
                             '${a.label} • ${a.repeatSummary(hindi: isHi)}',
-                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                            style: const TextStyle(
+                                fontSize: 12.5, fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             '🔔 ${a.ringtoneTitle} • ${(a.volume * 100).round()}% • Snooze ${a.snoozeMinutes}m',
-                            style: const TextStyle(fontSize: 10.5, color: Colors.grey),
+                            style: const TextStyle(
+                                fontSize: 10.5, color: Colors.grey),
                           ),
                         ],
                       ),
@@ -1263,7 +1415,8 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                     onChanged: (val) => _alarmService.toggleAlarm(a.id, val),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 20),
+                    icon: const Icon(Icons.delete_outline,
+                        color: Colors.redAccent, size: 20),
                     onPressed: () => _alarmService.deleteAlarm(a.id),
                   ),
                 ],
@@ -1280,7 +1433,9 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
     if (missed.isEmpty && completed.isEmpty) {
       return Center(
         child: Text(
-          isHi ? 'कोई पूर्ण या छूटा हुआ रिमाइंडर नहीं' : 'No completed or missed reminders',
+          isHi
+              ? 'कोई पूर्ण या छूटा हुआ रिमाइंडर नहीं'
+              : 'No completed or missed reminders',
           style: const TextStyle(color: Colors.grey),
         ),
       );
@@ -1291,7 +1446,10 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
         if (missed.isNotEmpty) ...[
           Text(
             '${isHi ? 'छूटे हुए रिमाइंडर' : 'Missed Reminders'} (${missed.length})',
-            style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.orange, fontSize: 13),
+            style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                color: Colors.orange,
+                fontSize: 13),
           ),
           const SizedBox(height: 8),
           ...missed.map((r) => Padding(
@@ -1303,7 +1461,10 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
         if (completed.isNotEmpty) ...[
           Text(
             '${isHi ? 'पूर्ण रिमाइंडर' : 'Completed Reminders'} (${completed.length})',
-            style: const TextStyle(fontWeight: FontWeight.bold, color: AppDesign.greenAccent, fontSize: 13),
+            style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                color: AppDesign.greenAccent,
+                fontSize: 13),
           ),
           const SizedBox(height: 8),
           ...completed.map((r) => Padding(
@@ -1320,7 +1481,9 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
     if (hist.isEmpty) {
       return Center(
         child: Text(
-          isHi ? 'अभी तक कोई इतिहास नहीं है' : 'No reminder history recorded yet',
+          isHi
+              ? 'अभी तक कोई इतिहास नहीं है'
+              : 'No reminder history recorded yet',
           style: const TextStyle(color: Colors.grey),
         ),
       );
@@ -1332,7 +1495,8 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
           child: TextButton.icon(
             onPressed: _reminderService.clearHistory,
             icon: const Icon(Icons.clear_all_rounded, size: 16),
-            label: Text(isHi ? 'इतिहास साफ करें' : 'Clear History', style: const TextStyle(fontSize: 12)),
+            label: Text(isHi ? 'इतिहास साफ करें' : 'Clear History',
+                style: const TextStyle(fontSize: 12)),
           ),
         ),
         Expanded(
@@ -1349,10 +1513,15 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                   backgroundColor: AppDesign.purpleBg,
                   child: Text(
                     h.action.isNotEmpty ? h.action[0].toUpperCase() : 'R',
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppDesign.primary),
+                    style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: AppDesign.primary),
                   ),
                 ),
-                title: Text(h.title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                title: Text(h.title,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w600, fontSize: 13)),
                 subtitle: Text(
                   '${h.action.toUpperCase()} • ${h.category} • ${DateFormat('dd MMM, hh:mm a', 'en_US').format(h.occurredAt)}',
                   style: const TextStyle(fontSize: 11),

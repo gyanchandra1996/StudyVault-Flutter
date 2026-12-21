@@ -33,18 +33,24 @@ class TaskReminderService extends ChangeNotifier {
   List<TaskReminder> get upcomingReminders {
     final now = DateTime.now();
     return _reminders
-        .where((r) => !r.isCompleted && (r.effectiveTriggerAt.isAfter(now) || r.isRecurring))
+        .where((r) =>
+            !r.isCompleted &&
+            (r.effectiveTriggerAt.isAfter(now) || r.isRecurring))
         .toList();
   }
 
   List<TaskReminder> get completedReminders =>
       _reminders.where((r) => r.isCompleted).toList()
-        ..sort((a, b) => (b.completedAt ?? b.scheduledAt).compareTo(a.completedAt ?? a.scheduledAt));
+        ..sort((a, b) => (b.completedAt ?? b.scheduledAt)
+            .compareTo(a.completedAt ?? a.scheduledAt));
 
   List<TaskReminder> get missedReminders {
     final now = DateTime.now();
     return _reminders
-        .where((r) => !r.isCompleted && !r.isRecurring && !r.effectiveTriggerAt.isAfter(now))
+        .where((r) =>
+            !r.isCompleted &&
+            !r.isRecurring &&
+            !r.effectiveTriggerAt.isAfter(now))
         .toList()
       ..sort((a, b) => b.scheduledAt.compareTo(a.scheduledAt));
   }
@@ -97,7 +103,8 @@ class TaskReminderService extends ChangeNotifier {
   Future<void> _loadFromDb() async {
     try {
       final db = await AppDatabase.instance.database;
-      final rows = await db.query('task_reminders', orderBy: 'scheduled_at ASC');
+      final rows =
+          await db.query('task_reminders', orderBy: 'scheduled_at ASC');
       _reminders = rows.map((m) => TaskReminder.fromMap(m)).toList();
 
       final histRows = await db.query(
@@ -139,15 +146,17 @@ class TaskReminderService extends ChangeNotifier {
         details: details,
       );
       final id = await db.insert('reminder_history', entry.toMap());
-      _history.insert(0, ReminderHistoryEntry(
-        id: id,
-        reminderId: entry.reminderId,
-        title: entry.title,
-        category: entry.category,
-        action: entry.action,
-        occurredAt: entry.occurredAt,
-        details: entry.details,
-      ));
+      _history.insert(
+          0,
+          ReminderHistoryEntry(
+            id: id,
+            reminderId: entry.reminderId,
+            title: entry.title,
+            category: entry.category,
+            action: entry.action,
+            occurredAt: entry.occurredAt,
+            details: entry.details,
+          ));
       if (_history.length > 120) _history = _history.sublist(0, 120);
     } catch (_) {}
   }
@@ -157,7 +166,8 @@ class TaskReminderService extends ChangeNotifier {
     bool dbDirty = false;
     final db = await AppDatabase.instance.database;
     final prefs = await SharedPreferences.getInstance();
-    final shownIds = (prefs.getStringList(_missedShownPrefsKey) ?? const <String>[]).toSet();
+    final shownIds =
+        (prefs.getStringList(_missedShownPrefsKey) ?? const <String>[]).toSet();
 
     for (int i = 0; i < _reminders.length; i++) {
       final r = _reminders[i];
@@ -174,14 +184,16 @@ class TaskReminderService extends ChangeNotifier {
               isMissed: false,
             );
             _reminders[i] = updated;
-            await db.update('task_reminders', updated.toMap(), where: 'id = ?', whereArgs: [r.id]);
+            await db.update('task_reminders', updated.toMap(),
+                where: 'id = ?', whereArgs: [r.id]);
             dbDirty = true;
           }
         } else {
           if (!r.isMissed) {
             final markedMissed = r.copyWith(isMissed: true);
             _reminders[i] = markedMissed;
-            await db.update('task_reminders', markedMissed.toMap(), where: 'id = ?', whereArgs: [r.id]);
+            await db.update('task_reminders', markedMissed.toMap(),
+                where: 'id = ?', whereArgs: [r.id]);
             await _logHistory(r.id, r.title, r.displayCategory, 'missed');
             dbDirty = true;
           }
@@ -227,7 +239,8 @@ class TaskReminderService extends ChangeNotifier {
     _reminders.add(prepared);
     _reminders.sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
 
-    await _logHistory(prepared.id, prepared.title, prepared.displayCategory, 'created');
+    await _logHistory(
+        prepared.id, prepared.title, prepared.displayCategory, 'created');
     await _mirrorToPrefs();
     _scheduleTimerFor(prepared);
     await NotificationService.instance.scheduleTaskReminder(prepared);
@@ -238,7 +251,9 @@ class TaskReminderService extends ChangeNotifier {
     await initialize();
     var prepared = reminder;
     final now = DateTime.now();
-    if (!prepared.isCompleted && !prepared.effectiveTriggerAt.isAfter(now) && prepared.isRecurring) {
+    if (!prepared.isCompleted &&
+        !prepared.effectiveTriggerAt.isAfter(now) &&
+        prepared.isRecurring) {
       final nextAt = prepared.nextOccurrenceAfter(now);
       if (nextAt != null) {
         prepared = prepared.copyWith(scheduledAt: nextAt, isMissed: false);
@@ -253,7 +268,8 @@ class TaskReminderService extends ChangeNotifier {
       _reminders.add(prepared);
     }
     _reminders.sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
-    await db.insert('task_reminders', prepared.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+    await db.insert('task_reminders', prepared.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace);
     await _mirrorToPrefs();
 
     _timers[prepared.id]?.cancel();
@@ -262,9 +278,11 @@ class TaskReminderService extends ChangeNotifier {
       _scheduleTimerFor(prepared);
       await NotificationService.instance.scheduleTaskReminder(prepared);
     } else {
-      await NotificationService.instance.cancelTaskReminder(prepared.id, notifId: prepared.notifId);
+      await NotificationService.instance
+          .cancelTaskReminder(prepared.id, notifId: prepared.notifId);
     }
-    await _logHistory(prepared.id, prepared.title, prepared.displayCategory, 'edited');
+    await _logHistory(
+        prepared.id, prepared.title, prepared.displayCategory, 'edited');
     notifyListeners();
   }
 
@@ -297,14 +315,18 @@ class TaskReminderService extends ChangeNotifier {
     final idx = _reminders.indexWhere((r) => r.id == id);
     if (idx == -1) return;
     final current = _reminders[idx];
-    final updated = current.copyWith(isAlarmEnabled: false, clearSnoozedUntil: true);
+    final updated =
+        current.copyWith(isAlarmEnabled: false, clearSnoozedUntil: true);
     _reminders[idx] = updated;
     final db = await AppDatabase.instance.database;
-    await db.update('task_reminders', updated.toMap(), where: 'id = ?', whereArgs: [id]);
+    await db.update('task_reminders', updated.toMap(),
+        where: 'id = ?', whereArgs: [id]);
     _timers[id]?.cancel();
     _timers.remove(id);
-    await NotificationService.instance.cancelTaskReminder(id, notifId: updated.notifId);
-    await _logHistory(updated.id, updated.title, updated.displayCategory, 'turned_off');
+    await NotificationService.instance
+        .cancelTaskReminder(id, notifId: updated.notifId);
+    await _logHistory(
+        updated.id, updated.title, updated.displayCategory, 'turned_off');
     await _mirrorToPrefs();
     notifyListeners();
   }
@@ -398,7 +420,8 @@ class TaskReminderService extends ChangeNotifier {
     final liveReminder = _reminders[idx];
 
     _pendingTriggeredReminder = liveReminder;
-    await _logHistory(liveReminder.id, liveReminder.title, liveReminder.displayCategory, 'triggered');
+    await _logHistory(liveReminder.id, liveReminder.title,
+        liveReminder.displayCategory, 'triggered');
 
     await NotificationService.instance.showTaskAlarmNotification(
       id: liveReminder.notifId,
@@ -422,7 +445,8 @@ class TaskReminderService extends ChangeNotifier {
     }
 
     if (liveReminder.isRecurring) {
-      final nextAt = liveReminder.nextOccurrenceAfter(DateTime.now().add(const Duration(seconds: 2)));
+      final nextAt = liveReminder
+          .nextOccurrenceAfter(DateTime.now().add(const Duration(seconds: 2)));
       if (nextAt != null) {
         final nextItem = liveReminder.copyWith(
           scheduledAt: nextAt,
@@ -436,7 +460,10 @@ class TaskReminderService extends ChangeNotifier {
     notifyListeners();
   }
 
-  void startAlarmRing({int repeatCount = 4, String ringtoneUri = 'default', double volume = 0.85}) {
+  void startAlarmRing(
+      {int repeatCount = 4,
+      String ringtoneUri = 'default',
+      double volume = 0.85}) {
     stopAlarmRing();
     AlarmSoundService.instance.startAlarm(
       vibrate: true,

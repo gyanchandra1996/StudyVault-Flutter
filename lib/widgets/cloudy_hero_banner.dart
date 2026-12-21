@@ -25,7 +25,8 @@ class SmartDeskBooksCapIcon extends StatelessWidget {
         color: isDark ? const Color(0xFF1E293B) : Colors.white,
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
-          color: isDark ? Colors.white.withOpacity(0.12) : const Color(0xFFECEAF8),
+          color:
+              isDark ? Colors.white.withOpacity(0.12) : const Color(0xFFECEAF8),
           width: 0.9,
         ),
         boxShadow: [
@@ -78,7 +79,8 @@ class _BooksAndCapPainter extends CustomPainter {
             colors: [coverTop, coverFront],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-          ).createShader(Rect.fromLTRB(left, top - h * 0.05, right, top + h * 0.14)),
+          ).createShader(
+              Rect.fromLTRB(left, top - h * 0.05, right, top + h * 0.14)),
       );
 
       // Front face (spine or pages)
@@ -133,7 +135,10 @@ class _BooksAndCapPainter extends CustomPainter {
 
     // Subtle soft shadow under stack of books
     canvas.drawOval(
-      Rect.fromCenter(center: Offset(w * 0.50, h * 0.90), width: w * 0.78, height: h * 0.14),
+      Rect.fromCenter(
+          center: Offset(w * 0.50, h * 0.90),
+          width: w * 0.78,
+          height: h * 0.14),
       Paint()
         ..color = const Color(0xFF334155).withOpacity(0.16)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.2),
@@ -245,7 +250,8 @@ class _BooksAndCapPainter extends CustomPainter {
         ..strokeWidth = w * 0.042
         ..strokeCap = StrokeCap.round,
     );
-    canvas.drawCircle(buttonCenter, w * 0.042, Paint()..color = const Color(0xFFFACC15));
+    canvas.drawCircle(
+        buttonCenter, w * 0.042, Paint()..color = const Color(0xFFFACC15));
     // Tassel brush tip
     final tasselTip = Path()
       ..moveTo(w * 0.81, h * 0.46)
@@ -417,7 +423,8 @@ class _WeatherArtPainter extends CustomPainter {
 
     final isClear = weatherCode == 0;
     final isFog = weatherCode == 45 || weatherCode == 48;
-    final isRain = (weatherCode >= 51 && weatherCode <= 67) || (weatherCode >= 80 && weatherCode <= 82);
+    final isRain = (weatherCode >= 51 && weatherCode <= 67) ||
+        (weatherCode >= 80 && weatherCode <= 82);
     final isSnow = weatherCode >= 71 && weatherCode <= 77;
     final isStorm = weatherCode >= 95;
 
@@ -473,9 +480,12 @@ class _WeatherArtPainter extends CustomPainter {
         ..color = const Color(0xFF7DD3FC)
         ..strokeWidth = w * 0.068
         ..strokeCap = StrokeCap.round;
-      canvas.drawLine(Offset(w * 0.34, h * 0.68), Offset(w * 0.29, h * 0.85), dropPaint);
-      canvas.drawLine(Offset(w * 0.52, h * 0.72), Offset(w * 0.47, h * 0.90), dropPaint);
-      canvas.drawLine(Offset(w * 0.70, h * 0.68), Offset(w * 0.65, h * 0.85), dropPaint);
+      canvas.drawLine(
+          Offset(w * 0.34, h * 0.68), Offset(w * 0.29, h * 0.85), dropPaint);
+      canvas.drawLine(
+          Offset(w * 0.52, h * 0.72), Offset(w * 0.47, h * 0.90), dropPaint);
+      canvas.drawLine(
+          Offset(w * 0.70, h * 0.68), Offset(w * 0.65, h * 0.85), dropPaint);
       return;
     }
 
@@ -504,8 +514,10 @@ class _WeatherArtPainter extends CustomPainter {
         ..color = Colors.white.withOpacity(0.80)
         ..strokeWidth = h * 0.075
         ..strokeCap = StrokeCap.round;
-      canvas.drawLine(Offset(w * 0.16, h * 0.68), Offset(w * 0.84, h * 0.68), mistPaint);
-      canvas.drawLine(Offset(w * 0.24, h * 0.84), Offset(w * 0.76, h * 0.84), mistPaint);
+      canvas.drawLine(
+          Offset(w * 0.16, h * 0.68), Offset(w * 0.84, h * 0.68), mistPaint);
+      canvas.drawLine(
+          Offset(w * 0.24, h * 0.84), Offset(w * 0.76, h * 0.84), mistPaint);
       return;
     }
 
@@ -558,13 +570,18 @@ class _WeatherArtPainter extends CustomPainter {
         ..shader = RadialGradient(
           center: const Alignment(-0.25, -0.25),
           radius: 0.9,
-          colors: const [Color(0xFFFEF08A), Color(0xFFFACC15), Color(0xFFF59E0B)],
+          colors: const [
+            Color(0xFFFEF08A),
+            Color(0xFFFACC15),
+            Color(0xFFF59E0B)
+          ],
         ).createShader(Rect.fromCircle(center: center, radius: radius)),
     );
   }
 
   void _drawMoon(Canvas canvas, Offset center, double radius) {
-    canvas.saveLayer(Rect.fromCircle(center: center, radius: radius * 1.5), Paint());
+    canvas.saveLayer(
+        Rect.fromCircle(center: center, radius: radius * 1.5), Paint());
     canvas.drawCircle(
       center,
       radius,
@@ -729,7 +746,9 @@ class SmartDeskCloudyHeroBanner extends StatelessWidget {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Text(
-                                      w != null ? '${w.temperatureC.round()}°C' : '--°C',
+                                      w != null
+                                          ? '${w.temperatureC.round()}°C'
+                                          : '--°C',
                                       style: const TextStyle(
                                         color: Colors.white,
                                         fontSize: 18.5,
@@ -740,7 +759,8 @@ class SmartDeskCloudyHeroBanner extends StatelessWidget {
                                     ),
                                     const SizedBox(height: 2.5),
                                     ConstrainedBox(
-                                      constraints: const BoxConstraints(maxWidth: 68),
+                                      constraints:
+                                          const BoxConstraints(maxWidth: 68),
                                       child: Text(
                                         w?.city ?? 'Delhi',
                                         maxLines: 1,
@@ -864,7 +884,9 @@ class SmartDeskCloudyHeroBanner extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 1),
                                 Text(
-                                  w != null && w.aqi != null ? '${w.aqi}' : '--',
+                                  w != null && w.aqi != null
+                                      ? '${w.aqi}'
+                                      : '--',
                                   style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 17.0,
@@ -874,9 +896,11 @@ class SmartDeskCloudyHeroBanner extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 3),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 7, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: w?.aqiColor ?? const Color(0xFF22C55E),
+                                    color:
+                                        w?.aqiColor ?? const Color(0xFF22C55E),
                                     borderRadius: BorderRadius.circular(10),
                                     boxShadow: [
                                       BoxShadow(
@@ -887,7 +911,9 @@ class SmartDeskCloudyHeroBanner extends StatelessWidget {
                                     ],
                                   ),
                                   child: Text(
-                                    w != null && w.aqi != null ? w.aqiLabel : '...',
+                                    w != null && w.aqi != null
+                                        ? w.aqiLabel
+                                        : '...',
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 8.2,
@@ -949,7 +975,8 @@ class SmartDeskCloudyHeroBanner extends StatelessWidget {
                                   const SizedBox(width: 3),
                                   const Text(
                                     '👋',
-                                    style: TextStyle(fontSize: 14.5, height: 1.05),
+                                    style:
+                                        TextStyle(fontSize: 14.5, height: 1.05),
                                   ),
                                 ],
                               ),
@@ -1175,7 +1202,8 @@ class _CloudyHeroPainter extends CustomPainter {
             Colors.transparent,
           ],
           stops: const [0.0, 0.45, 1.0],
-        ).createShader(Rect.fromCircle(center: Offset(w * 0.14, h * 0.46), radius: w * 0.19)),
+        ).createShader(Rect.fromCircle(
+            center: Offset(w * 0.14, h * 0.46), radius: w * 0.19)),
     );
 
     // Upper-left bright silky violet crest swoosh

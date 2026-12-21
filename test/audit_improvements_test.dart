@@ -28,7 +28,8 @@ void main() {
   });
 
   group('Phase 1: Study Calendar Event Highlighting & Reminders', () {
-    testWidgets('StudyCalendarSheet highlights exams and task reminders and shows selected date schedule',
+    testWidgets(
+        'StudyCalendarSheet highlights exams and task reminders and shows selected date schedule',
         (tester) async {
       final now = DateTime.now();
       final examDay = DateTime(now.year, now.month, now.day == 15 ? 16 : 15);
@@ -38,7 +39,8 @@ void main() {
       final reminder = TaskReminder(
         id: 'rem_cal_1',
         title: 'Revise Constitutional Articles',
-        scheduledAt: DateTime(now.year, now.month, now.day == 18 ? 19 : 18, 9, 30),
+        scheduledAt:
+            DateTime(now.year, now.month, now.day == 18 ? 19 : 18, 9, 30),
       );
       await tester.runAsync(() async {
         await TaskReminderService.instance.addReminder(reminder);
@@ -81,7 +83,8 @@ void main() {
   });
 
   group('Phase 2: Utility Hub New Row', () {
-    testWidgets('UtilityHubScreen displays Voice & Exam Utilities row with Voice Recorder and 3 tools',
+    testWidgets(
+        'UtilityHubScreen displays Voice & Exam Utilities row with Voice Recorder and 3 tools',
         (tester) async {
       await tester.pumpWidget(
         MultiProvider(
@@ -105,7 +108,9 @@ void main() {
   });
 
   group('Phase 4: CSV & Master Excel Import Hardening', () {
-    test('CsvQuestionService parses unquoted inch marks, Opt A/B headers, and banner rows', () {
+    test(
+        'CsvQuestionService parses unquoted inch marks, Opt A/B headers, and banner rows',
+        () {
       const csv = 'Practice Question Bank Export\n'
           'Stem,Opt A,Opt B,Opt C,Opt D,Answer,Category\n'
           'What is size of 5" display?,5 inch,6 inch,7 inch,8 inch,OPT A,Computer Science\n'
@@ -117,10 +122,13 @@ void main() {
       expect(res.skippedCount, 1);
       expect(res.questions[0].optionA, '5 inch');
       expect(res.questions[0].correctOptionIndex, 0);
-      expect(res.questions[1].correctOptionIndex, 1); // matched option text 'Stack'
+      expect(res.questions[1].correctOptionIndex,
+          1); // matched option text 'Stack'
     });
 
-    test('MasterExcelService preserves empty C/D options and avoids Study Note prefix duplication', () {
+    test(
+        'MasterExcelService preserves empty C/D options and avoids Study Note prefix duplication',
+        () {
       const csv = '--- Quiz ---\n'
           'Banner Title Row\n'
           'Question,Option A,Option B,Option C,Option D,Correct Option,Category\n'
@@ -139,7 +147,9 @@ void main() {
   });
 
   group('Phase 5: AI Reliability & Offline Subject Purity', () {
-    test('OfflineQuizGenerator does not bleed Computer/DSA into Polity or Geography into Geometry', () {
+    test(
+        'OfflineQuizGenerator does not bleed Computer/DSA into Polity or Geography into Geometry',
+        () {
       final polityQs = OfflineQuizGenerator.generateOfflineQuestions(
         topic: 'Polity Practice',
         category: 'Indian Polity',
@@ -166,7 +176,9 @@ void main() {
       }
     });
 
-    test('AarnaLocalService prioritizes subject match over generic exam keyword', () {
+    test(
+        'AarnaLocalService prioritizes subject match over generic exam keyword',
+        () {
       final profile = UserProfile(
         name: 'Gyan',
         targetExams: const ['UPSC CSE'],
@@ -187,7 +199,9 @@ void main() {
       expect(geoResp, contains('Indian Geography'));
     });
 
-    test('AiService fails explicitly when API key is missing or DeepSeek Vision is requested', () async {
+    test(
+        'AiService fails explicitly when API key is missing or DeepSeek Vision is requested',
+        () async {
       expect(
         () => AiService.generateQuestions(
           provider: AiService.providerGemini,
@@ -212,7 +226,9 @@ void main() {
       expect(models.any((m) => m['id'] == 'gemini-2.5-flash'), isTrue);
     });
 
-    test('SettingsProvider respects intentionally cleared API keys across reloads', () async {
+    test(
+        'SettingsProvider respects intentionally cleared API keys across reloads',
+        () async {
       SharedPreferences.setMockInitialValues({'geminiApiKey': ''});
       final provider = SettingsProvider();
       await Future<void>.delayed(const Duration(milliseconds: 50));

@@ -16,7 +16,9 @@ void main() {
     expect(VoiceService.instance, isNotNull);
   });
 
-  testWidgets('FormattedNoteContent renders inline formulas and long bullets cleanly', (tester) async {
+  testWidgets(
+      'FormattedNoteContent renders inline formulas and long bullets cleanly',
+      (tester) async {
     const sample = '• 1/2 = 50% | 1/3 = 33.33% | 1/4 = 25%\n'
         '• Profit = SP - CP\n'
         '• First long descriptive item about constitution | Second long descriptive item about fundamental rights';
@@ -34,13 +36,15 @@ void main() {
       ),
     );
 
-    expect(find.textContaining('1/2 = 50% | 1/3 = 33.33% | 1/4 = 25%'), findsOneWidget);
+    expect(find.textContaining('1/2 = 50% | 1/3 = 33.33% | 1/4 = 25%'),
+        findsOneWidget);
     expect(find.textContaining('Profit = SP - CP'), findsOneWidget);
     expect(find.textContaining('First long descriptive item'), findsOneWidget);
     expect(find.textContaining('Second long descriptive item'), findsOneWidget);
   });
 
-  testWidgets('CategoryVisualBadge renders preset icon cleanly', (tester) async {
+  testWidgets('CategoryVisualBadge renders preset icon cleanly',
+      (tester) async {
     final cat = Category(
       id: 1,
       title: 'Computer Science',

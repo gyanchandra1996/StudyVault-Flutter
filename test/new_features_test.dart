@@ -47,7 +47,8 @@ void main() {
     expect(decoded.aqi, 188);
   });
 
-  test('DailyBriefingService manages topics, custom items, and daily goals', () async {
+  test('DailyBriefingService manages topics, custom items, and daily goals',
+      () async {
     final service = DailyBriefingService.instance;
     await service.initialize();
     await service.setSelectedTopics(['Indian Polity']);
@@ -57,13 +58,16 @@ void main() {
       topic: 'Indian Polity',
       text: 'Article 44 relates to Uniform Civil Code.',
     );
-    expect(service.getFilteredFeed().any((e) => e.text.contains('Article 44')), isTrue);
+    expect(service.getFilteredFeed().any((e) => e.text.contains('Article 44')),
+        isTrue);
 
     await service.addGoal('Complete 50 Polity MCQs');
-    final added = service.goals.firstWhere((g) => g.title == 'Complete 50 Polity MCQs');
+    final added =
+        service.goals.firstWhere((g) => g.title == 'Complete 50 Polity MCQs');
     expect(added.isCompleted, isFalse);
     await service.toggleGoal(added.id);
-    expect(service.goals.firstWhere((g) => g.id == added.id).isCompleted, isTrue);
+    expect(
+        service.goals.firstWhere((g) => g.id == added.id).isCompleted, isTrue);
 
     await service.setNotifyContentMode('quote');
     expect(service.notifyContentMode, 'quote');
@@ -79,7 +83,9 @@ void main() {
     expect(AudioRecorderService.formatDuration(65000), '00:01:05');
   });
 
-  testWidgets('RegistrationScreen renders dark onboarding showcase and transitions to form', (tester) async {
+  testWidgets(
+      'RegistrationScreen renders dark onboarding showcase and transitions to form',
+      (tester) async {
     await tester.pumpWidget(
       ChangeNotifierProvider(
         create: (_) => SettingsProvider(),

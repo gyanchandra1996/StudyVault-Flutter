@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class StroopReflexGame extends StatefulWidget {
-  const StroopReflexGame({Key? key}) : super(key: key);
+  const StroopReflexGame({super.key});
 
   @override
   State<StroopReflexGame> createState() => _StroopReflexGameState();
@@ -123,7 +123,8 @@ class _StroopReflexGameState extends State<StroopReflexGame> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Stroop Color Reflex', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text('Stroop Color Reflex',
+            style: TextStyle(fontWeight: FontWeight.bold)),
       ),
       body: SafeArea(
         child: Padding(
@@ -147,7 +148,8 @@ class _StroopReflexGameState extends State<StroopReflexGame> {
               color: Colors.teal.withOpacity(0.15),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.palette_rounded, size: 72, color: Colors.teal),
+            child:
+                const Icon(Icons.palette_rounded, size: 72, color: Colors.teal),
           ),
           const SizedBox(height: 20),
           const Text(
@@ -174,7 +176,8 @@ class _StroopReflexGameState extends State<StroopReflexGame> {
                 const SizedBox(width: 8),
                 Text(
                   'Best Record: $_highScore pts',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  style: const TextStyle(
+                      fontWeight: FontWeight.bold, fontSize: 14),
                 ),
               ],
             ),
@@ -187,10 +190,12 @@ class _StroopReflexGameState extends State<StroopReflexGame> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.teal,
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
               ),
               icon: const Icon(Icons.play_arrow),
-              label: const Text('Start 30s Reflex', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+              label: const Text('Start 30s Reflex',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
               onPressed: _startGame,
             ),
           ),
@@ -206,7 +211,9 @@ class _StroopReflexGameState extends State<StroopReflexGame> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Score: $_score', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+            Text('Score: $_score',
+                style:
+                    const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
               decoration: BoxDecoration(
@@ -219,7 +226,10 @@ class _StroopReflexGameState extends State<StroopReflexGame> {
                   const SizedBox(width: 6),
                   Text(
                     '${_secondsRemaining}s',
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16),
                   ),
                 ],
               ),
@@ -240,7 +250,8 @@ class _StroopReflexGameState extends State<StroopReflexGame> {
 
         const Text(
           'Does the Word match the Ink Color?',
-          style: TextStyle(fontSize: 14, color: Colors.grey, fontWeight: FontWeight.w500),
+          style: TextStyle(
+              fontSize: 14, color: Colors.grey, fontWeight: FontWeight.w500),
         ),
         const SizedBox(height: 16),
 
@@ -253,7 +264,10 @@ class _StroopReflexGameState extends State<StroopReflexGame> {
             borderRadius: BorderRadius.circular(24),
             border: Border.all(color: Colors.grey.withOpacity(0.2)),
             boxShadow: [
-              BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 4))
+              BoxShadow(
+                  color: Colors.black.withOpacity(0.05),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4))
             ],
           ),
           alignment: Alignment.center,
@@ -279,10 +293,13 @@ class _StroopReflexGameState extends State<StroopReflexGame> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.red.shade600,
                     foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16)),
                   ),
                   icon: const Icon(Icons.close, size: 24),
-                  label: const Text('NO / DIFF', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  label: const Text('NO / DIFF',
+                      style:
+                          TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                   onPressed: () => _respond(false),
                 ),
               ),
@@ -295,10 +312,13 @@ class _StroopReflexGameState extends State<StroopReflexGame> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.green.shade600,
                     foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16)),
                   ),
                   icon: const Icon(Icons.check, size: 24),
-                  label: const Text('YES / MATCH', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  label: const Text('YES / MATCH',
+                      style:
+                          TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                   onPressed: () => _respond(true),
                 ),
               ),
@@ -329,20 +349,24 @@ class _StroopReflexGameState extends State<StroopReflexGame> {
           const SizedBox(height: 8),
           Text(
             'Your Score: $_score points',
-            style: const TextStyle(fontSize: 18, color: Colors.teal, fontWeight: FontWeight.bold),
+            style: const TextStyle(
+                fontSize: 18, color: Colors.teal, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 4),
-          Text('High Score: $_highScore pts', style: const TextStyle(color: Colors.grey, fontSize: 13)),
+          Text('High Score: $_highScore pts',
+              style: const TextStyle(color: Colors.grey, fontSize: 13)),
           const SizedBox(height: 28),
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.teal,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
             ),
             icon: const Icon(Icons.replay),
-            label: const Text('Play Again', style: TextStyle(fontWeight: FontWeight.bold)),
+            label: const Text('Play Again',
+                style: TextStyle(fontWeight: FontWeight.bold)),
             onPressed: _startGame,
           ),
         ],

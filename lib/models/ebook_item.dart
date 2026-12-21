@@ -7,7 +7,8 @@ class EbookItem {
   final String subject;
   final String mediaType; // 'pdf', 'image', 'image_book'
   final String filePath;
-  final String extraPathsJson; // JSON array of image paths for multi-page image e-books
+  final String
+      extraPathsJson; // JSON array of image paths for multi-page image e-books
   final String coverPath;
   final int totalPages;
   final int lastPage;
@@ -44,7 +45,10 @@ class EbookItem {
     try {
       final decoded = jsonDecode(extraPathsJson);
       if (decoded is List) {
-        final paths = decoded.map((e) => e.toString()).where((s) => s.isNotEmpty).toList();
+        final paths = decoded
+            .map((e) => e.toString())
+            .where((s) => s.isNotEmpty)
+            .toList();
         if (paths.isNotEmpty) return paths;
       }
     } catch (_) {}

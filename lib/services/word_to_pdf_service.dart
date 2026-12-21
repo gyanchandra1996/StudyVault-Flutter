@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -35,7 +34,8 @@ class WordToPdfService {
   }) async {
     final file = File(wordFilePath);
     if (!await file.exists()) {
-      return const WordToPdfResult(success: false, error: 'Selected Word file does not exist.');
+      return const WordToPdfResult(
+          success: false, error: 'Selected Word file does not exist.');
     }
 
     final ext = p.extension(wordFilePath).toLowerCase();
@@ -65,11 +65,14 @@ class WordToPdfService {
       doc.pageSettings.margins.all = 36;
 
       // Extract header & footer blocks if present
-      final headerBlocks = blocks.where((b) => b.type == DocxBlockType.header).toList();
-      final footerBlocks = blocks.where((b) => b.type == DocxBlockType.footer).toList();
+      final headerBlocks =
+          blocks.where((b) => b.type == DocxBlockType.header).toList();
+      final footerBlocks =
+          blocks.where((b) => b.type == DocxBlockType.footer).toList();
 
       if (headerBlocks.isNotEmpty) {
-        final headerTpl = PdfPageTemplateElement(const ui.Rect.fromLTWH(0, 0, 523, 24));
+        final headerTpl =
+            PdfPageTemplateElement(const ui.Rect.fromLTWH(0, 0, 523, 24));
         headerTpl.graphics.drawString(
           _safePdfText(headerBlocks.first.plainText),
           _loadFont(9),
@@ -79,7 +82,8 @@ class WordToPdfService {
       }
 
       if (footerBlocks.isNotEmpty) {
-        final footerTpl = PdfPageTemplateElement(const ui.Rect.fromLTWH(0, 0, 523, 24));
+        final footerTpl =
+            PdfPageTemplateElement(const ui.Rect.fromLTWH(0, 0, 523, 24));
         footerTpl.graphics.drawString(
           _safePdfText(footerBlocks.first.plainText),
           _loadFont(9),
@@ -89,7 +93,8 @@ class WordToPdfService {
       }
 
       final bodyBlocks = blocks
-          .where((b) => b.type != DocxBlockType.header && b.type != DocxBlockType.footer)
+          .where((b) =>
+              b.type != DocxBlockType.header && b.type != DocxBlockType.footer)
           .toList();
 
       PdfPage page = doc.pages.add();
@@ -100,7 +105,8 @@ class WordToPdfService {
       bool hasUnsupportedMedia = false;
 
       for (int i = 0; i < bodyBlocks.length; i++) {
-        onProgress?.call(0.55 + (0.35 * ((i + 1) / bodyBlocks.length)), 'Rendering block ${i + 1}/${bodyBlocks.length}...');
+        onProgress?.call(0.55 + (0.35 * ((i + 1) / bodyBlocks.length)),
+            'Rendering block ${i + 1}/${bodyBlocks.length}...');
         final block = bodyBlocks[i];
         if (block.warningNotice != null) hasUnsupportedMedia = true;
 
@@ -113,7 +119,8 @@ class WordToPdfService {
         if (block.type == DocxBlockType.image && block.imageBytes != null) {
           try {
             final bitmap = PdfBitmap(block.imageBytes!);
-            final aspect = bitmap.width > 0 ? (bitmap.height / bitmap.width) : 0.6;
+            final aspect =
+                bitmap.width > 0 ? (bitmap.height / bitmap.width) : 0.6;
             final drawW = pageWidth * 0.86;
             final drawH = (drawW * aspect).clamp(40.0, pageHeight * 0.65);
             if (y + drawH > pageHeight) {
@@ -131,7 +138,9 @@ class WordToPdfService {
           continue;
         }
 
-        if (block.type == DocxBlockType.table && block.tableRows != null && block.tableRows!.isNotEmpty) {
+        if (block.type == DocxBlockType.table &&
+            block.tableRows != null &&
+            block.tableRows!.isNotEmpty) {
           final rows = block.tableRows!;
           final grid = PdfGrid();
           final colCount = rows.first.length;
@@ -141,13 +150,17 @@ class WordToPdfService {
             for (int c = 0; c < colCount && c < rows[r].length; c++) {
               final cell = rows[r][c];
               gridRow.cells[c].value = _safePdfText(cell.text);
-              gridRow.cells[c].style.font = _loadFont(10, bold: r == 0 || cell.isBold);
-              gridRow.cells[c].style.cellPadding = PdfPaddings(left: 5, right: 5, top: 4, bottom: 4);
+              gridRow.cells[c].style.font =
+                  _loadFont(10, bold: r == 0 || cell.isBold);
+              gridRow.cells[c].style.cellPadding =
+                  PdfPaddings(left: 5, right: 5, top: 4, bottom: 4);
               if (r == 0) {
-                gridRow.cells[c].style.backgroundBrush = PdfSolidBrush(PdfColor(237, 233, 254));
+                gridRow.cells[c].style.backgroundBrush =
+                    PdfSolidBrush(PdfColor(237, 233, 254));
               } else if (cell.shadingColor != null) {
                 final sc = cell.shadingColor!;
-                gridRow.cells[c].style.backgroundBrush = PdfSolidBrush(PdfColor(sc.red, sc.green, sc.blue));
+                gridRow.cells[c].style.backgroundBrush =
+                    PdfSolidBrush(PdfColor(sc.red, sc.green, sc.blue));
               }
             }
           }
@@ -181,7 +194,8 @@ class WordToPdfService {
                     : (block.runs.firstOrNull?.fontSizePt ?? 11.5);
 
         final font = _loadFont(fontSize, bold: isBold, italic: isItalic);
-        final leftIndent = block.isBullet ? (14.0 + block.listIndentLevel * 14.0) : 0.0;
+        final leftIndent =
+            block.isBullet ? (14.0 + block.listIndentLevel * 14.0) : 0.0;
         final textEl = PdfTextElement(
           text: _safePdfText(textContent),
           font: font,
@@ -198,7 +212,8 @@ class WordToPdfService {
 
         final layoutRes = textEl.draw(
           page: page,
-          bounds: ui.Rect.fromLTWH(leftIndent, y, pageWidth - leftIndent, pageHeight - y),
+          bounds: ui.Rect.fromLTWH(
+              leftIndent, y, pageWidth - leftIndent, pageHeight - y),
           format: PdfLayoutFormat(layoutType: PdfLayoutType.paginate),
         );
         if (layoutRes != null) {
@@ -212,10 +227,12 @@ class WordToPdfService {
       final outDir = Directory(p.join(appDir.path, 'Converted_PDFs'));
       if (!await outDir.exists()) await outDir.create(recursive: true);
 
-      final baseName = (customOutputName != null && customOutputName.trim().isNotEmpty)
+      final baseName = (customOutputName != null &&
+              customOutputName.trim().isNotEmpty)
           ? customOutputName.trim().replaceAll(RegExp(r'[^a-zA-Z0-9_\- ]'), '_')
           : p.basenameWithoutExtension(wordFilePath);
-      final outPath = p.join(outDir.path, '${baseName}_${DateTime.now().millisecondsSinceEpoch}.pdf');
+      final outPath = p.join(outDir.path,
+          '${baseName}_${DateTime.now().millisecondsSinceEpoch}.pdf');
 
       final savedBytes = await doc.save();
       final pageCount = doc.pages.count;
@@ -237,7 +254,8 @@ class WordToPdfService {
     }
   }
 
-  static PdfFont _loadFont(double size, {bool bold = false, bool italic = false}) {
+  static PdfFont _loadFont(double size,
+      {bool bold = false, bool italic = false}) {
     final style = (bold && italic)
         ? <PdfFontStyle>[PdfFontStyle.bold, PdfFontStyle.italic]
         : bold

@@ -26,9 +26,11 @@ class _UserManualScreenState extends State<UserManualScreen> {
   @override
   void initState() {
     super.initState();
-    final appLocale = Provider.of<SettingsProvider>(context, listen: false).appLocaleCode;
+    final appLocale =
+        Provider.of<SettingsProvider>(context, listen: false).appLocaleCode;
     _isHindi = (widget.initialLanguageCode ?? appLocale) == 'hi';
-    if (widget.initialTopicIndex > 0 && widget.initialTopicIndex < kUserManualTopics.length) {
+    if (widget.initialTopicIndex > 0 &&
+        widget.initialTopicIndex < kUserManualTopics.length) {
       _selectedTopicIndex = widget.initialTopicIndex;
     }
   }
@@ -63,7 +65,8 @@ class _UserManualScreenState extends State<UserManualScreen> {
         }
       },
       child: Scaffold(
-        backgroundColor: isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
+        backgroundColor:
+            isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
         appBar: AppBar(
           leading: _selectedTopicIndex != null
               ? IconButton(
@@ -85,13 +88,15 @@ class _UserManualScreenState extends State<UserManualScreen> {
                 style: TextButton.styleFrom(
                   backgroundColor: Colors.white.withOpacity(0.18),
                   foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18)),
                 ),
                 onPressed: () => setState(() => _isHindi = !_isHindi),
                 icon: const Icon(Icons.translate_rounded, size: 17),
                 label: Text(
                   hi ? 'English देखें' : 'हिन्दी पढ़ें',
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w800, fontSize: 12),
                 ),
               ),
             ),
@@ -100,7 +105,8 @@ class _UserManualScreenState extends State<UserManualScreen> {
         body: SmartDeskBackdrop(
           forceDark: isDark,
           child: _selectedTopicIndex != null
-              ? _buildTopicDetailView(kUserManualTopics[_selectedTopicIndex!], isDark, hi)
+              ? _buildTopicDetailView(
+                  kUserManualTopics[_selectedTopicIndex!], isDark, hi)
               : _buildTopicIndexView(filtered, isDark, hi),
         ),
       ),
@@ -116,29 +122,38 @@ class _UserManualScreenState extends State<UserManualScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(colors: AppDesign.heroGradient),
+                  gradient:
+                      const LinearGradient(colors: AppDesign.heroGradient),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.menu_book_rounded, color: Colors.white, size: 28),
+                    const Icon(Icons.menu_book_rounded,
+                        color: Colors.white, size: 28),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            hi ? '27 पूर्ण ऑफ़लाइन गाइड (हिन्दी व English)' : '27 Complete Offline Guides',
-                            style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800),
+                            hi
+                                ? '27 पूर्ण ऑफ़लाइन गाइड (हिन्दी व English)'
+                                : '27 Complete Offline Guides',
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             hi
                                 ? 'किसी भी विषय पर टैप करें और चरण-दर-चरण निर्देश पढ़ें।'
                                 : 'Tap any topic below for step-by-step illustrated instructions.',
-                            style: const TextStyle(color: Colors.white70, fontSize: 11.5),
+                            style: const TextStyle(
+                                color: Colors.white70, fontSize: 11.5),
                           ),
                         ],
                       ),
@@ -151,7 +166,9 @@ class _UserManualScreenState extends State<UserManualScreen> {
                 controller: _searchCtrl,
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
-                  hintText: hi ? 'मैनुअल विषय या सुविधा खोजें...' : 'Search manual topics or features...',
+                  hintText: hi
+                      ? 'मैनुअल विषय या सुविधा खोजें...'
+                      : 'Search manual topics or features...',
                   prefixIcon: const Icon(Icons.search_rounded),
                   suffixIcon: qIsEmpty
                       ? null
@@ -164,7 +181,8 @@ class _UserManualScreenState extends State<UserManualScreen> {
                         ),
                   filled: true,
                   fillColor: isDark ? AppDesign.cardDark : Colors.white,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14)),
                   isDense: true,
                 ),
               ),
@@ -175,7 +193,9 @@ class _UserManualScreenState extends State<UserManualScreen> {
           child: items.isEmpty
               ? Center(
                   child: Text(
-                    hi ? 'कोई मिलता-जुलता विषय नहीं मिला।' : 'No matching manual topics found.',
+                    hi
+                        ? 'कोई मिलता-जुलता विषय नहीं मिला।'
+                        : 'No matching manual topics found.',
                     style: const TextStyle(color: Colors.grey),
                   ),
                 )
@@ -190,20 +210,25 @@ class _UserManualScreenState extends State<UserManualScreen> {
                       color: Colors.transparent,
                       child: InkWell(
                         borderRadius: BorderRadius.circular(16),
-                        onTap: () => setState(() => _selectedTopicIndex = realIdx),
+                        onTap: () =>
+                            setState(() => _selectedTopicIndex = realIdx),
                         child: Container(
                           padding: const EdgeInsets.all(12),
-                          decoration: AppDesign.cardDecoration(isDark, radius: 16),
+                          decoration:
+                              AppDesign.cardDecoration(isDark, radius: 16),
                           child: Row(
                             children: [
                               Container(
                                 width: 42,
                                 height: 42,
                                 decoration: BoxDecoration(
-                                  color: isDark ? topic.color.withOpacity(0.2) : topic.bgColor,
+                                  color: isDark
+                                      ? topic.color.withOpacity(0.2)
+                                      : topic.bgColor,
                                   borderRadius: BorderRadius.circular(12),
                                 ),
-                                child: Icon(topic.icon, color: topic.color, size: 22),
+                                child: Icon(topic.icon,
+                                    color: topic.color, size: 22),
                               ),
                               const SizedBox(width: 12),
                               Expanded(
@@ -212,19 +237,22 @@ class _UserManualScreenState extends State<UserManualScreen> {
                                   children: [
                                     Text(
                                       '${topic.number}. ${topic.title(hi)}',
-                                      style: AppDesign.cardTitle(isDark).copyWith(fontSize: 13.5),
+                                      style: AppDesign.cardTitle(isDark)
+                                          .copyWith(fontSize: 13.5),
                                     ),
                                     const SizedBox(height: 3),
                                     Text(
                                       topic.summary(hi),
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 11.5, color: Colors.grey),
+                                      style: const TextStyle(
+                                          fontSize: 11.5, color: Colors.grey),
                                     ),
                                   ],
                                 ),
                               ),
-                              const Icon(Icons.chevron_right_rounded, color: Colors.grey),
+                              const Icon(Icons.chevron_right_rounded,
+                                  color: Colors.grey),
                             ],
                           ),
                         ),
@@ -275,7 +303,8 @@ class _UserManualScreenState extends State<UserManualScreen> {
                           CircleAvatar(
                             radius: 26,
                             backgroundColor: topic.color,
-                            child: Icon(topic.icon, color: Colors.white, size: 28),
+                            child:
+                                Icon(topic.icon, color: Colors.white, size: 28),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -283,13 +312,19 @@ class _UserManualScreenState extends State<UserManualScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  hi ? 'अनुभाग ${topic.number} / 27' : 'Section ${topic.number} of 27',
-                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: topic.color),
+                                  hi
+                                      ? 'अनुभाग ${topic.number} / 27'
+                                      : 'Section ${topic.number} of 27',
+                                  style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                      color: topic.color),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
                                   topic.title(hi),
-                                  style: AppDesign.sectionTitle(isDark).copyWith(fontSize: 16),
+                                  style: AppDesign.sectionTitle(isDark)
+                                      .copyWith(fontSize: 16),
                                 ),
                               ],
                             ),
@@ -302,7 +337,9 @@ class _UserManualScreenState extends State<UserManualScreen> {
                         style: TextStyle(
                           fontSize: 13,
                           height: 1.4,
-                          color: isDark ? Colors.white70 : AppDesign.textPrimaryLight,
+                          color: isDark
+                              ? Colors.white70
+                              : AppDesign.textPrimaryLight,
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -311,18 +348,25 @@ class _UserManualScreenState extends State<UserManualScreen> {
                         runSpacing: 6,
                         children: chips.map((c) {
                           return Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 5),
                             decoration: BoxDecoration(
                               color: isDark ? Colors.white10 : Colors.white,
                               borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: topic.color.withOpacity(0.3)),
+                              border: Border.all(
+                                  color: topic.color.withOpacity(0.3)),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.check_circle_rounded, size: 13, color: topic.color),
+                                Icon(Icons.check_circle_rounded,
+                                    size: 13, color: topic.color),
                                 const SizedBox(width: 5),
-                                Text(c, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: topic.color)),
+                                Text(c,
+                                    style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: topic.color)),
                               ],
                             ),
                           );
@@ -352,7 +396,10 @@ class _UserManualScreenState extends State<UserManualScreen> {
                           backgroundColor: topic.color.withOpacity(0.16),
                           child: Text(
                             '${i + 1}',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: topic.color),
+                            style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                color: topic.color),
                           ),
                         ),
                         const SizedBox(width: 11),
@@ -362,7 +409,9 @@ class _UserManualScreenState extends State<UserManualScreen> {
                             style: TextStyle(
                               fontSize: 13.5,
                               height: 1.45,
-                              color: isDark ? Colors.white : AppDesign.textPrimaryLight,
+                              color: isDark
+                                  ? Colors.white
+                                  : AppDesign.textPrimaryLight,
                             ),
                           ),
                         ),
@@ -377,12 +426,14 @@ class _UserManualScreenState extends State<UserManualScreen> {
                   decoration: BoxDecoration(
                     color: AppDesign.orangeBg.withOpacity(isDark ? 0.16 : 0.8),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppDesign.orangeAccent.withOpacity(0.35)),
+                    border: Border.all(
+                        color: AppDesign.orangeAccent.withOpacity(0.35)),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.lightbulb_rounded, color: AppDesign.orangeAccent, size: 19),
+                      const Icon(Icons.lightbulb_rounded,
+                          color: AppDesign.orangeAccent, size: 19),
                       const SizedBox(width: 9),
                       Expanded(
                         child: Text(
@@ -390,7 +441,9 @@ class _UserManualScreenState extends State<UserManualScreen> {
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
-                            color: isDark ? Colors.amber.shade200 : const Color(0xFF9A3412),
+                            color: isDark
+                                ? Colors.amber.shade200
+                                : const Color(0xFF9A3412),
                           ),
                         ),
                       ),
@@ -407,14 +460,16 @@ class _UserManualScreenState extends State<UserManualScreen> {
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
           decoration: BoxDecoration(
             color: isDark ? AppDesign.cardDark : Colors.white,
-            border: Border(top: BorderSide(color: Colors.grey.withOpacity(0.2))),
+            border:
+                Border(top: BorderSide(color: Colors.grey.withOpacity(0.2))),
           ),
           child: Row(
             children: [
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: topic.number > 1
-                      ? () => setState(() => _selectedTopicIndex = topic.number - 2)
+                      ? () =>
+                          setState(() => _selectedTopicIndex = topic.number - 2)
                       : null,
                   icon: const Icon(Icons.chevron_left_rounded),
                   label: Text(hi ? 'पिछला' : 'Previous'),
@@ -428,7 +483,9 @@ class _UserManualScreenState extends State<UserManualScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(backgroundColor: AppDesign.primary, foregroundColor: Colors.white),
+                  style: ElevatedButton.styleFrom(
+                      backgroundColor: AppDesign.primary,
+                      foregroundColor: Colors.white),
                   onPressed: topic.number < kUserManualTopics.length
                       ? () => setState(() => _selectedTopicIndex = topic.number)
                       : null,

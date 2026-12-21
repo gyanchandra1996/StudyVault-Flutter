@@ -12,7 +12,8 @@ class ReadingRepo {
     return DateFormat('yyyy-MM-dd').format(DateTime.now());
   }
 
-  Future<void> logReadingTime(int pdfId, int seconds, {int pagesRead = 0}) async {
+  Future<void> logReadingTime(int pdfId, int seconds,
+      {int pagesRead = 0}) async {
     if (seconds <= 0) return;
     final db = await _db.database;
     final today = _today();
@@ -76,7 +77,8 @@ class ReadingRepo {
     final dates = res.map((r) => r['session_date'] as String).toList();
     final todayStr = _today();
     final now = DateTime.now();
-    final yesterdayStr = DateFormat('yyyy-MM-dd').format(now.subtract(const Duration(days: 1)));
+    final yesterdayStr =
+        DateFormat('yyyy-MM-dd').format(now.subtract(const Duration(days: 1)));
 
     // Streak is active if user read today or yesterday
     if (!dates.contains(todayStr) && !dates.contains(yesterdayStr)) {
@@ -84,7 +86,8 @@ class ReadingRepo {
     }
 
     int streak = 0;
-    DateTime checkDate = dates.contains(todayStr) ? now : now.subtract(const Duration(days: 1));
+    DateTime checkDate =
+        dates.contains(todayStr) ? now : now.subtract(const Duration(days: 1));
 
     while (true) {
       final checkStr = DateFormat('yyyy-MM-dd').format(checkDate);

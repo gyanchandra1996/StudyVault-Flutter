@@ -60,7 +60,8 @@ class PdfRepo {
       args.add('%${search.trim()}%');
     }
 
-    final maps = await db.query('pdfs', where: where, whereArgs: args, orderBy: 'last_opened_at DESC');
+    final maps = await db.query('pdfs',
+        where: where, whereArgs: args, orderBy: 'last_opened_at DESC');
     return maps.map((m) => PdfDocument.fromMap(m)).toList();
   }
 
@@ -97,7 +98,8 @@ class PdfRepo {
 
   Future<int> toggleFavorite(int id, bool isFav) async {
     final db = await _db.database;
-    return await db.update('pdfs', {'is_favorite': isFav ? 1 : 0}, where: 'id = ?', whereArgs: [id]);
+    return await db.update('pdfs', {'is_favorite': isFav ? 1 : 0},
+        where: 'id = ?', whereArgs: [id]);
   }
 
   Future<int> moveToBin(int id) async {

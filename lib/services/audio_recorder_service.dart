@@ -65,7 +65,8 @@ class AudioRecorderService extends ChangeNotifier {
   }
   static final AudioRecorderService instance = AudioRecorderService._();
 
-  static const MethodChannel _channel = MethodChannel('com.studyvault.app/audio');
+  static const MethodChannel _channel =
+      MethodChannel('com.studyvault.app/audio');
   static const String _memosPrefsKey = 'gyansetu_voice_memos_v1';
 
   AudioRecordingState _state = AudioRecordingState.idle;
@@ -84,8 +85,11 @@ class AudioRecorderService extends ChangeNotifier {
   List<VoiceMemoItem> get memos => List.unmodifiable(_memos);
 
   int get elapsedMs {
-    if (_state == AudioRecordingState.recording && _segmentStartEpochMs != null) {
-      final delta = (DateTime.now().millisecondsSinceEpoch - _segmentStartEpochMs!).clamp(0, 86400000);
+    if (_state == AudioRecordingState.recording &&
+        _segmentStartEpochMs != null) {
+      final delta =
+          (DateTime.now().millisecondsSinceEpoch - _segmentStartEpochMs!)
+              .clamp(0, 86400000);
       return _accumulatedMs + delta;
     }
     return _accumulatedMs;
@@ -132,10 +136,14 @@ class AudioRecorderService extends ChangeNotifier {
         if (rec) {
           _draftPath = path;
           _accumulatedMs = nativeMs;
-          _segmentStartEpochMs = paused ? null : DateTime.now().millisecondsSinceEpoch;
-          _state = paused ? AudioRecordingState.paused : AudioRecordingState.recording;
+          _segmentStartEpochMs =
+              paused ? null : DateTime.now().millisecondsSinceEpoch;
+          _state = paused
+              ? AudioRecordingState.paused
+              : AudioRecordingState.recording;
           notifyListeners();
-        } else if (_state == AudioRecordingState.recording || _state == AudioRecordingState.paused) {
+        } else if (_state == AudioRecordingState.recording ||
+            _state == AudioRecordingState.paused) {
           _segmentStartEpochMs = null;
           if (_draftPath != null && File(_draftPath!).existsSync()) {
             final measured = await getMediaDurationMs(_draftPath!);
@@ -175,7 +183,9 @@ class AudioRecorderService extends ChangeNotifier {
   }
 
   Future<bool> startSession({int? bitRate}) async {
-    if (_isStartingLock || _state == AudioRecordingState.recording || _state == AudioRecordingState.paused) {
+    if (_isStartingLock ||
+        _state == AudioRecordingState.recording ||
+        _state == AudioRecordingState.paused) {
       return false;
     }
     _isStartingLock = true;
@@ -211,7 +221,9 @@ class AudioRecorderService extends ChangeNotifier {
       return false;
     }
     if (_segmentStartEpochMs != null) {
-      _accumulatedMs += (DateTime.now().millisecondsSinceEpoch - _segmentStartEpochMs!).clamp(0, 86400000);
+      _accumulatedMs +=
+          (DateTime.now().millisecondsSinceEpoch - _segmentStartEpochMs!)
+              .clamp(0, 86400000);
       _segmentStartEpochMs = null;
     }
     _state = AudioRecordingState.paused;
@@ -233,11 +245,15 @@ class AudioRecorderService extends ChangeNotifier {
   }
 
   Future<bool> stopSession() async {
-    if (_state != AudioRecordingState.recording && _state != AudioRecordingState.paused) {
+    if (_state != AudioRecordingState.recording &&
+        _state != AudioRecordingState.paused) {
       return false;
     }
-    if (_state == AudioRecordingState.recording && _segmentStartEpochMs != null) {
-      _accumulatedMs += (DateTime.now().millisecondsSinceEpoch - _segmentStartEpochMs!).clamp(0, 86400000);
+    if (_state == AudioRecordingState.recording &&
+        _segmentStartEpochMs != null) {
+      _accumulatedMs +=
+          (DateTime.now().millisecondsSinceEpoch - _segmentStartEpochMs!)
+              .clamp(0, 86400000);
     }
     _segmentStartEpochMs = null;
     final savedPath = await stopRecording();
@@ -260,7 +276,8 @@ class AudioRecorderService extends ChangeNotifier {
 
   Future<void> discardSession() async {
     await stopPlayback();
-    if (_state == AudioRecordingState.recording || _state == AudioRecordingState.paused) {
+    if (_state == AudioRecordingState.recording ||
+        _state == AudioRecordingState.paused) {
       await cancelRecording();
     } else if (_draftPath != null) {
       try {
@@ -362,7 +379,9 @@ class AudioRecorderService extends ChangeNotifier {
   Future<int> getMediaDurationMs(String path) async {
     if (kIsWeb || !Platform.isAndroid) return 0;
     try {
-      return await _channel.invokeMethod<int>('getMediaDuration', {'path': path}) ?? 0;
+      return await _channel
+              .invokeMethod<int>('getMediaDuration', {'path': path}) ??
+          0;
     } catch (_) {
       return 0;
     }
@@ -371,7 +390,9 @@ class AudioRecorderService extends ChangeNotifier {
   Future<bool> startPlayback(String path) async {
     if (kIsWeb || !Platform.isAndroid) return false;
     try {
-      return await _channel.invokeMethod<bool>('startPlayback', {'path': path}) ?? false;
+      return await _channel
+              .invokeMethod<bool>('startPlayback', {'path': path}) ??
+          false;
     } catch (_) {
       return false;
     }
@@ -412,10 +433,22 @@ class AudioRecorderService extends ChangeNotifier {
     } catch (_) {}
   }
 
-  Future<({bool isPlaying, int positionMs, int durationMs, bool completed, double speed})>
-      getPlaybackState() async {
+  Future<
+      ({
+        bool isPlaying,
+        int positionMs,
+        int durationMs,
+        bool completed,
+        double speed
+      })> getPlaybackState() async {
     if (kIsWeb || !Platform.isAndroid) {
-      return (isPlaying: false, positionMs: 0, durationMs: 0, completed: false, speed: 1.0);
+      return (
+        isPlaying: false,
+        positionMs: 0,
+        durationMs: 0,
+        completed: false,
+        speed: 1.0
+      );
     }
     try {
       final res = await _channel.invokeMethod<dynamic>('getPlaybackState');
@@ -429,7 +462,13 @@ class AudioRecorderService extends ChangeNotifier {
         );
       }
     } catch (_) {}
-    return (isPlaying: false, positionMs: 0, durationMs: 0, completed: false, speed: 1.0);
+    return (
+      isPlaying: false,
+      positionMs: 0,
+      durationMs: 0,
+      completed: false,
+      speed: 1.0
+    );
   }
 
   Future<List<VoiceMemoItem>> loadMemos({bool includeMissing = false}) async {
@@ -442,8 +481,11 @@ class AudioRecorderService extends ChangeNotifier {
       }
       final decoded = jsonDecode(raw) as List<dynamic>;
       final list = decoded
-          .map((e) => VoiceMemoItem.fromJson(Map<String, dynamic>.from(e as Map)))
-          .where((item) => includeMissing || (item.filePath.isNotEmpty && File(item.filePath).existsSync()))
+          .map((e) =>
+              VoiceMemoItem.fromJson(Map<String, dynamic>.from(e as Map)))
+          .where((item) =>
+              includeMissing ||
+              (item.filePath.isNotEmpty && File(item.filePath).existsSync()))
           .toList();
       list.sort((a, b) => b.createdAtMs.compareTo(a.createdAtMs));
       _memos = list;
@@ -464,7 +506,8 @@ class AudioRecorderService extends ChangeNotifier {
     final clean = newTitle.trim();
     if (clean.isEmpty) return;
     final memos = await loadMemos(includeMissing: true);
-    final updated = memos.map((m) => m.id == id ? m.copyWith(title: clean) : m).toList();
+    final updated =
+        memos.map((m) => m.id == id ? m.copyWith(title: clean) : m).toList();
     await _persistMemos(updated);
   }
 
@@ -484,7 +527,8 @@ class AudioRecorderService extends ChangeNotifier {
   Future<void> _persistMemos(List<VoiceMemoItem> memos) async {
     _memos = memos;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_memosPrefsKey, jsonEncode(memos.map((m) => m.toJson()).toList()));
+    await prefs.setString(
+        _memosPrefsKey, jsonEncode(memos.map((m) => m.toJson()).toList()));
     notifyListeners();
   }
 

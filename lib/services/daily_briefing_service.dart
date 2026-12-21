@@ -30,7 +30,8 @@ class DailyBriefingEntry {
         'isCustom': isCustom,
       };
 
-  factory DailyBriefingEntry.fromJson(Map<String, dynamic> json) => DailyBriefingEntry(
+  factory DailyBriefingEntry.fromJson(Map<String, dynamic> json) =>
+      DailyBriefingEntry(
         id: (json['id'] as String?) ?? '',
         type: (json['type'] as String?) ?? 'gk',
         topic: (json['topic'] as String?) ?? 'General',
@@ -53,7 +54,8 @@ class DailyGoalItem {
     required this.dateKey,
   });
 
-  DailyGoalItem copyWith({String? title, bool? isCompleted, String? dateKey}) => DailyGoalItem(
+  DailyGoalItem copyWith({String? title, bool? isCompleted, String? dateKey}) =>
+      DailyGoalItem(
         id: id,
         title: title ?? this.title,
         isCompleted: isCompleted ?? this.isCompleted,
@@ -80,15 +82,18 @@ class DailyBriefingService extends ChangeNotifier {
   static final DailyBriefingService instance = DailyBriefingService._();
 
   static const String _enabledKey = 'daily_briefing_enabled_v1';
-  static const String _freqKey = 'daily_briefing_freq_v1'; // 'every_open' | 'once_per_day'
+  static const String _freqKey =
+      'daily_briefing_freq_v1'; // 'every_open' | 'once_per_day'
   static const String _lastShownDateKey = 'daily_briefing_last_date_v1';
   static const String _topicsKey = 'daily_briefing_topics_v1';
   static const String _customItemsKey = 'daily_briefing_custom_items_v1';
   static const String _goalsKey = 'daily_briefing_goals_v1';
   static const String _bookmarksKey = 'daily_briefing_bookmarks_v1';
   static const String _notifyEnabledKey = 'daily_quote_notify_enabled_v1';
-  static const String _notifyContentModeKey = 'daily_quote_notify_content_v1'; // 'quote' | 'gk' | 'both'
-  static const String _notifyScheduleModeKey = 'daily_quote_notify_schedule_v1'; // 'on_open' | 'daily' | 'both'
+  static const String _notifyContentModeKey =
+      'daily_quote_notify_content_v1'; // 'quote' | 'gk' | 'both'
+  static const String _notifyScheduleModeKey =
+      'daily_quote_notify_schedule_v1'; // 'on_open' | 'daily' | 'both'
   static const String _notifyHourKey = 'daily_quote_notify_hour_v1';
   static const String _notifyMinuteKey = 'daily_quote_notify_minute_v1';
   static const String _lastNotifyDateKey = 'daily_quote_last_notify_date_v1';
@@ -107,112 +112,129 @@ class DailyBriefingService extends ChangeNotifier {
       id: 'q1',
       type: 'quote',
       topic: 'Motivation',
-      text: 'Discipline is choosing between what you want now and what you want most.',
+      text:
+          'Discipline is choosing between what you want now and what you want most.',
       subtitle: 'Daily Study Mindset',
     ),
     DailyBriefingEntry(
       id: 'q2',
       type: 'quote',
       topic: 'Motivation',
-      text: 'Small daily improvements over time lead to extraordinary exam results.',
+      text:
+          'Small daily improvements over time lead to extraordinary exam results.',
       subtitle: 'Consistency Rule',
     ),
     DailyBriefingEntry(
       id: 'q3',
       type: 'quote',
       topic: 'Motivation',
-      text: 'उत्तिष्ठत जाग्रत प्राप्य वरान्निबोधत — Arise, awake, and stop not till the goal is reached.',
+      text:
+          'उत्तिष्ठत जाग्रत प्राप्य वरान्निबोधत — Arise, awake, and stop not till the goal is reached.',
       subtitle: 'Swami Vivekananda',
     ),
     DailyBriefingEntry(
       id: 'q4',
       type: 'quote',
       topic: 'Motivation',
-      text: 'Revision turns short-term reading into unshakeable exam-hall confidence.',
+      text:
+          'Revision turns short-term reading into unshakeable exam-hall confidence.',
       subtitle: 'Smart Revision Principle',
     ),
     DailyBriefingEntry(
       id: 'gk_pol1',
       type: 'gk',
       topic: 'Indian Polity',
-      text: 'Article 21A (86th Constitutional Amendment, 2002) guarantees free and compulsory education for children aged 6–14 years.',
+      text:
+          'Article 21A (86th Constitutional Amendment, 2002) guarantees free and compulsory education for children aged 6–14 years.',
       subtitle: 'Fundamental Rights • Constitution of India',
     ),
     DailyBriefingEntry(
       id: 'gk_pol2',
       type: 'gk',
       topic: 'Indian Polity',
-      text: 'Article 32 is called the "Heart and Soul of the Constitution" by Dr. B.R. Ambedkar (Right to Constitutional Remedies).',
-      subtitle: '5 Writs: Habeas Corpus, Mandamus, Prohibition, Certiorari, Quo Warranto',
+      text:
+          'Article 32 is called the "Heart and Soul of the Constitution" by Dr. B.R. Ambedkar (Right to Constitutional Remedies).',
+      subtitle:
+          '5 Writs: Habeas Corpus, Mandamus, Prohibition, Certiorari, Quo Warranto',
     ),
     DailyBriefingEntry(
       id: 'gk_pol3',
       type: 'gk',
       topic: 'Indian Polity',
-      text: 'The 73rd Amendment Act (1992) added Part IX and the 11th Schedule (29 subjects) for Panchayati Raj Institutions.',
+      text:
+          'The 73rd Amendment Act (1992) added Part IX and the 11th Schedule (29 subjects) for Panchayati Raj Institutions.',
       subtitle: 'Local Self-Government',
     ),
     DailyBriefingEntry(
       id: 'gk_sci1',
       type: 'gk',
       topic: 'Science & Tech',
-      text: 'Vitamin C (Ascorbic Acid) and Vitamin B-Complex are water-soluble, while Vitamins A, D, E, and K are fat-soluble.',
+      text:
+          'Vitamin C (Ascorbic Acid) and Vitamin B-Complex are water-soluble, while Vitamins A, D, E, and K are fat-soluble.',
       subtitle: 'Biology • Nutrition',
     ),
     DailyBriefingEntry(
       id: 'gk_sci2',
       type: 'gk',
       topic: 'Science & Tech',
-      text: 'ISRO’s Aditya-L1 is India’s first solar observatory placed at Lagrange Point L1 (~1.5 million km from Earth).',
+      text:
+          'ISRO’s Aditya-L1 is India’s first solar observatory placed at Lagrange Point L1 (~1.5 million km from Earth).',
       subtitle: 'Space Technology',
     ),
     DailyBriefingEntry(
       id: 'gk_sci3',
       type: 'gk',
       topic: 'Science & Tech',
-      text: 'SI Unit of Electric Capacitance is Farad (F), Magnetic Flux is Weber (Wb), and Inductance is Henry (H).',
+      text:
+          'SI Unit of Electric Capacitance is Farad (F), Magnetic Flux is Weber (Wb), and Inductance is Henry (H).',
       subtitle: 'Physics • SI Units',
     ),
     DailyBriefingEntry(
       id: 'gk_his1',
       type: 'gk',
       topic: 'History & Culture',
-      text: 'The Champaran Satyagraha (1917) in Bihar was Mahatma Gandhi’s first active Civil Disobedience movement in India.',
+      text:
+          'The Champaran Satyagraha (1917) in Bihar was Mahatma Gandhi’s first active Civil Disobedience movement in India.',
       subtitle: 'Modern Indian History',
     ),
     DailyBriefingEntry(
       id: 'gk_his2',
       type: 'gk',
       topic: 'History & Culture',
-      text: 'Dholavira (Gujarat) is a UNESCO World Heritage Indus Valley site famous for its sophisticated water conservation system.',
+      text:
+          'Dholavira (Gujarat) is a UNESCO World Heritage Indus Valley site famous for its sophisticated water conservation system.',
       subtitle: 'Ancient History • Harappan Civilization',
     ),
     DailyBriefingEntry(
       id: 'gk_geo1',
       type: 'gk',
       topic: 'Geography & Economy',
-      text: 'The Tropic of Cancer (23.5° N) passes through 8 Indian states: GJ, RJ, MP, CG, JH, WB, TR, and MZ.',
+      text:
+          'The Tropic of Cancer (23.5° N) passes through 8 Indian states: GJ, RJ, MP, CG, JH, WB, TR, and MZ.',
       subtitle: 'Indian Geography',
     ),
     DailyBriefingEntry(
       id: 'gk_geo2',
       type: 'gk',
       topic: 'Geography & Economy',
-      text: 'Repo Rate is the rate at which RBI lends short-term funds to commercial banks; Reverse Repo is where RBI absorbs liquidity.',
+      text:
+          'Repo Rate is the rate at which RBI lends short-term funds to commercial banks; Reverse Repo is where RBI absorbs liquidity.',
       subtitle: 'Monetary Policy • Economics',
     ),
     DailyBriefingEntry(
       id: 'gk_cs1',
       type: 'gk',
       topic: 'Computer & IT',
-      text: 'OSI Model has 7 layers: Physical, Data Link, Network, Transport, Session, Presentation, Application (Please Do Not Throw Sausage Pizza Away).',
+      text:
+          'OSI Model has 7 layers: Physical, Data Link, Network, Transport, Session, Presentation, Application (Please Do Not Throw Sausage Pizza Away).',
       subtitle: 'Computer Networks',
     ),
     DailyBriefingEntry(
       id: 'gk_cs2',
       type: 'gk',
       topic: 'Computer & IT',
-      text: 'Time complexity of Binary Search is O(log n), QuickSort average case is O(n log n), and Hash Table lookup is O(1) average.',
+      text:
+          'Time complexity of Binary Search is O(log n), QuickSort average case is O(n log n), and Hash Table lookup is O(1) average.',
       subtitle: 'Data Structures & Algorithms',
     ),
   ];
@@ -221,7 +243,11 @@ class DailyBriefingService extends ChangeNotifier {
   bool _enabled = true;
   String _frequency = 'every_open';
   String _lastShownDate = '';
-  List<String> _selectedTopics = ['Motivation', 'Indian Polity', 'Science & Tech'];
+  List<String> _selectedTopics = [
+    'Motivation',
+    'Indian Polity',
+    'Science & Tech'
+  ];
   List<DailyBriefingEntry> _customItems = [];
   List<DailyGoalItem> _goals = [];
   Set<String> _bookmarkedIds = {};
@@ -252,7 +278,8 @@ class DailyBriefingService extends ChangeNotifier {
     _enabled = prefs.getBool(_enabledKey) ?? true;
     _frequency = prefs.getString(_freqKey) ?? 'every_open';
     _lastShownDate = prefs.getString(_lastShownDateKey) ?? '';
-    _selectedTopics = prefs.getStringList(_topicsKey) ?? ['Motivation', 'Indian Polity', 'Science & Tech'];
+    _selectedTopics = prefs.getStringList(_topicsKey) ??
+        ['Motivation', 'Indian Polity', 'Science & Tech'];
     if (_selectedTopics.isEmpty) {
       _selectedTopics = ['Motivation', 'Indian Polity'];
     }
@@ -268,7 +295,9 @@ class DailyBriefingService extends ChangeNotifier {
       final rawCustom = prefs.getString(_customItemsKey);
       if (rawCustom != null && rawCustom.isNotEmpty) {
         final decoded = jsonDecode(rawCustom) as List<dynamic>;
-        _customItems = decoded.map((e) => DailyBriefingEntry.fromJson(e as Map<String, dynamic>)).toList();
+        _customItems = decoded
+            .map((e) => DailyBriefingEntry.fromJson(e as Map<String, dynamic>))
+            .toList();
       }
     } catch (_) {}
 
@@ -276,7 +305,9 @@ class DailyBriefingService extends ChangeNotifier {
       final rawGoals = prefs.getString(_goalsKey);
       if (rawGoals != null && rawGoals.isNotEmpty) {
         final decoded = jsonDecode(rawGoals) as List<dynamic>;
-        _goals = decoded.map((e) => DailyGoalItem.fromJson(e as Map<String, dynamic>)).toList();
+        _goals = decoded
+            .map((e) => DailyGoalItem.fromJson(e as Map<String, dynamic>))
+            .toList();
         // Reset completed status for recurring daily goals from previous days, keeping pending ones
         final today = todayKey;
         bool changed = false;
@@ -292,14 +323,22 @@ class DailyBriefingService extends ChangeNotifier {
           return g;
         }).toList();
         if (changed) {
-          await prefs.setString(_goalsKey, jsonEncode(_goals.map((g) => g.toJson()).toList()));
+          await prefs.setString(
+              _goalsKey, jsonEncode(_goals.map((g) => g.toJson()).toList()));
         }
       } else {
         _goals = [
-          DailyGoalItem(id: 'g_default_1', title: 'Revise 1 Topic / PDF Notes', dateKey: todayKey),
-          DailyGoalItem(id: 'g_default_2', title: 'Complete 1 Practice Quiz', dateKey: todayKey),
+          DailyGoalItem(
+              id: 'g_default_1',
+              title: 'Revise 1 Topic / PDF Notes',
+              dateKey: todayKey),
+          DailyGoalItem(
+              id: 'g_default_2',
+              title: 'Complete 1 Practice Quiz',
+              dateKey: todayKey),
         ];
-        await prefs.setString(_goalsKey, jsonEncode(_goals.map((g) => g.toJson()).toList()));
+        await prefs.setString(
+            _goalsKey, jsonEncode(_goals.map((g) => g.toJson()).toList()));
       }
     } catch (_) {}
 
@@ -381,7 +420,8 @@ class DailyBriefingService extends ChangeNotifier {
     );
     _customItems.insert(0, entry);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_customItemsKey, jsonEncode(_customItems.map((e) => e.toJson()).toList()));
+    await prefs.setString(_customItemsKey,
+        jsonEncode(_customItems.map((e) => e.toJson()).toList()));
     notifyListeners();
   }
 
@@ -401,11 +441,13 @@ class DailyBriefingService extends ChangeNotifier {
       type: type,
       topic: topic,
       text: clean,
-      subtitle: subtitle.trim().isNotEmpty ? subtitle.trim() : 'My Saved Highlight',
+      subtitle:
+          subtitle.trim().isNotEmpty ? subtitle.trim() : 'My Saved Highlight',
       isCustom: true,
     );
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_customItemsKey, jsonEncode(_customItems.map((e) => e.toJson()).toList()));
+    await prefs.setString(_customItemsKey,
+        jsonEncode(_customItems.map((e) => e.toJson()).toList()));
     notifyListeners();
   }
 
@@ -413,7 +455,8 @@ class DailyBriefingService extends ChangeNotifier {
     _customItems.removeWhere((e) => e.id == id);
     _bookmarkedIds.remove(id);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_customItemsKey, jsonEncode(_customItems.map((e) => e.toJson()).toList()));
+    await prefs.setString(_customItemsKey,
+        jsonEncode(_customItems.map((e) => e.toJson()).toList()));
     await prefs.setStringList(_bookmarksKey, _bookmarkedIds.toList());
     notifyListeners();
   }
@@ -425,7 +468,11 @@ class DailyBriefingService extends ChangeNotifier {
     required String type,
     required String topic,
   }) async {
-    final lines = rawText.split(RegExp(r'\r?\n')).map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
+    final lines = rawText
+        .split(RegExp(r'\r?\n'))
+        .map((l) => l.trim())
+        .where((l) => l.isNotEmpty)
+        .toList();
     if (lines.isEmpty) return 0;
     final existingTexts = _customItems.map((e) => e.text.toLowerCase()).toSet();
     final nowMs = DateTime.now().millisecondsSinceEpoch;
@@ -434,8 +481,13 @@ class DailyBriefingService extends ChangeNotifier {
       final line = lines[i];
       final parts = line.split('|');
       final quoteText = parts.first.trim();
-      if (quoteText.isEmpty || existingTexts.contains(quoteText.toLowerCase())) continue;
-      final author = parts.length > 1 ? parts.sublist(1).join('|').trim() : 'My Saved Highlight';
+      if (quoteText.isEmpty ||
+          existingTexts.contains(quoteText.toLowerCase())) {
+        continue;
+      }
+      final author = parts.length > 1
+          ? parts.sublist(1).join('|').trim()
+          : 'My Saved Highlight';
       _customItems.insert(
         0,
         DailyBriefingEntry(
@@ -452,7 +504,8 @@ class DailyBriefingService extends ChangeNotifier {
     }
     if (added > 0) {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_customItemsKey, jsonEncode(_customItems.map((e) => e.toJson()).toList()));
+      await prefs.setString(_customItemsKey,
+          jsonEncode(_customItems.map((e) => e.toJson()).toList()));
       notifyListeners();
     }
     return added;
@@ -504,7 +557,8 @@ class DailyBriefingService extends ChangeNotifier {
 
   Future<void> _persistGoals() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_goalsKey, jsonEncode(_goals.map((g) => g.toJson()).toList()));
+    await prefs.setString(
+        _goalsKey, jsonEncode(_goals.map((g) => g.toJson()).toList()));
   }
 
   DailyBriefingEntry pickEntryForNotification() {
@@ -526,11 +580,13 @@ class DailyBriefingService extends ChangeNotifier {
       }
     }
     if (pool.isEmpty) pool = builtInBank;
-    final daySeed = DateTime.now().difference(DateTime(2025, 1, 1)).inDays.abs();
+    final daySeed =
+        DateTime.now().difference(DateTime(2025, 1, 1)).inDays.abs();
     return pool[daySeed % pool.length];
   }
 
-  ({String title, String body}) formatEntryNotification(DailyBriefingEntry entry) {
+  ({String title, String body}) formatEntryNotification(
+      DailyBriefingEntry entry) {
     final prefix = entry.type == 'quote' ? '✨ Daily Quote' : '📚 Daily GK';
     final title = '$prefix • ${entry.topic}';
     final body = entry.subtitle.isNotEmpty
@@ -572,7 +628,9 @@ class DailyBriefingService extends ChangeNotifier {
     await initialize();
     await syncQuoteNotificationSchedule();
     if (!_notifyQuotesEnabled) return;
-    if (_notifyScheduleMode != 'on_open' && _notifyScheduleMode != 'both') return;
+    if (_notifyScheduleMode != 'on_open' && _notifyScheduleMode != 'both') {
+      return;
+    }
     if (_lastNotifyDate == todayKey && _notifyScheduleMode == 'both') return;
     await sendQuoteNotificationNow();
     _lastNotifyDate = todayKey;

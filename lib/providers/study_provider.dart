@@ -29,11 +29,13 @@ class StudyProvider extends ChangeNotifier {
   List<Exam> get exams => _exams;
   Exam? get selectedExam => _selectedExam;
   List<Category> get categories => _categories;
-  Category? get selectedCategory => _categories.isNotEmpty ? _categories.first : null;
+  Category? get selectedCategory =>
+      _categories.isNotEmpty ? _categories.first : null;
   Map<int, int> get categoryPdfCounts => _categoryPdfCounts;
   Map<int, CategoryStats> get categoryStats => _categoryStats;
-  CategoryStats statsFor(int? categoryId) =>
-      categoryId != null ? (_categoryStats[categoryId] ?? const CategoryStats()) : const CategoryStats();
+  CategoryStats statsFor(int? categoryId) => categoryId != null
+      ? (_categoryStats[categoryId] ?? const CategoryStats())
+      : const CategoryStats();
   List<PdfDocument> get recentPdfs => _recentPdfs;
   bool get isLoading => _isLoading;
   int get dataVersion => _dataVersion;
@@ -68,7 +70,8 @@ class StudyProvider extends ChangeNotifier {
     if (!force && _exams.isNotEmpty && _categories.isNotEmpty) {
       _recentPdfs = await _pdfRepo.getRecentPdfs();
       _categoryStats = await _categoryRepo.getAllCategoryStats();
-      _categoryPdfCounts = _categoryStats.map((k, v) => MapEntry(k, v.pdfCount));
+      _categoryPdfCounts =
+          _categoryStats.map((k, v) => MapEntry(k, v.pdfCount));
       notifyListeners();
       return;
     }
@@ -91,8 +94,8 @@ class StudyProvider extends ChangeNotifier {
         _exams = [defaultExam];
         _selectedExam = defaultExam;
       }
-    } else if (_selectedExam == null) {
-      _selectedExam = _exams.first;
+    } else {
+      _selectedExam ??= _exams.first;
     }
 
     await _categoryRepo.seedDefaultHierarchicalCategories(_selectedExam?.id);
