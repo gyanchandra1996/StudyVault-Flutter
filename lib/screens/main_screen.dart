@@ -1818,7 +1818,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                 ),
                 Switch(
                   value: settings.isDarkMode,
-                  activeColor: primaryBlue,
+                  activeColor: Colors.white,
+                  activeTrackColor: primaryBlue,
                   onChanged: (_) => settings.toggleDarkMode(),
                 ),
               ],

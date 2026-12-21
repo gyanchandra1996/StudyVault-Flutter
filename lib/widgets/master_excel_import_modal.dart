@@ -613,7 +613,8 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
                             'Avoid importing questions, formulas, or cards that already exist',
                             style: TextStyle(fontSize: 11)),
                         value: _skipDuplicates,
-                        activeColor: Colors.teal,
+                        activeColor: Colors.white,
+                        activeTrackColor: Colors.teal,
                         onChanged: (v) => setState(() => _skipDuplicates = v),
                       ),
                       if (_importQuizzes && parsed.quizItems.isNotEmpty) ...[

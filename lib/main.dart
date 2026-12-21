@@ -237,12 +237,14 @@ class StudyVaultApp extends StatelessWidget {
         ),
         switchTheme: SwitchThemeData(
           thumbColor: WidgetStateProperty.resolveWith(
-            (states) =>
-                states.contains(WidgetState.selected) ? Colors.white : null,
+            (states) => Colors.white,
           ),
           trackColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.selected) ? accent : null,
+            (states) => states.contains(WidgetState.selected)
+                ? accent
+                : (isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1)),
           ),
+          trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
         ),
         checkboxTheme: CheckboxThemeData(
           fillColor: WidgetStateProperty.resolveWith(

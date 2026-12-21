@@ -913,205 +913,244 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
       return _buildPptxFullscreenView();
     }
 
-    return Scaffold(
-      backgroundColor:
-          isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F3FF),
-      floatingActionButton: !viewingActive
-          ? FloatingActionButton(
-              onPressed: () => _pickFile(),
-              backgroundColor: const Color(0xFF5B34EF),
-              foregroundColor: Colors.white,
-              elevation: 6,
-              shape: const CircleBorder(),
-              tooltip: isHi ? 'फ़ाइल खोलें / जोड़ें' : 'Open / Add Document',
-              child: const Icon(Icons.add_rounded, size: 30),
-            )
-          : null,
-      appBar: viewingActive
-          ? AppBar(
-              backgroundColor: isDark ? const Color(0xFF1B1E23) : Colors.white,
-              elevation: 0,
-              leading: IconButton(
-                icon: Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: isDark ? Colors.white10 : const Color(0xFFEDE9FE),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.arrow_back_rounded,
-                    size: 19,
-                    color: isDark ? Colors.white : _purple,
-                  ),
-                ),
-                onPressed: () {
-                  setState(() {
-                    _currentPath = null;
-                    _currentName = null;
-                    _error = null;
-                    _isMinimized = false;
-                    _isPptxFullscreen = false;
-                  });
-                },
-              ),
-              title: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _currentName ?? 'Document Viewer',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 16.5,
-                      color: isDark ? Colors.white : const Color(0xFF1E293B),
+    final overlayStyle = viewingActive
+        ? SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness:
+                isDark ? Brightness.light : Brightness.dark,
+            statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+            systemNavigationBarColor:
+                isDark ? const Color(0xFF1B1E23) : Colors.white,
+            systemNavigationBarIconBrightness:
+                isDark ? Brightness.light : Brightness.dark,
+          )
+        : SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness: Brightness.light,
+            statusBarBrightness: Brightness.dark,
+            systemNavigationBarColor:
+                isDark ? const Color(0xFF0F172A) : Colors.white,
+            systemNavigationBarIconBrightness:
+                isDark ? Brightness.light : Brightness.dark,
+          );
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: overlayStyle,
+      child: Scaffold(
+        backgroundColor:
+            isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F3FF),
+        floatingActionButton: !viewingActive
+            ? FloatingActionButton(
+                onPressed: () => _pickFile(),
+                backgroundColor: const Color(0xFF5B34EF),
+                foregroundColor: Colors.white,
+                elevation: 6,
+                shape: const CircleBorder(),
+                tooltip: isHi ? 'फ़ाइल खोलें / जोड़ें' : 'Open / Add Document',
+                child: const Icon(Icons.add_rounded, size: 28),
+              )
+            : null,
+        appBar: viewingActive
+            ? AppBar(
+                backgroundColor:
+                    isDark ? const Color(0xFF1B1E23) : Colors.white,
+                elevation: 0,
+                leading: IconButton(
+                  icon: Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.white10 : const Color(0xFFEDE9FE),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.arrow_back_rounded,
+                      size: 19,
+                      color: isDark ? Colors.white : _purple,
                     ),
                   ),
-                  Text(
-                    '${_currentExt.replaceFirst('.', '').toUpperCase()} • ${_formatBytes(_fileSizeBytes)}',
-                    style: const TextStyle(fontSize: 9.5, color: Colors.grey),
-                  ),
-                ],
-              ),
-              actions: [
-                if (_pptxSlides.isNotEmpty)
-                  IconButton(
-                    icon: Icon(Icons.fullscreen_rounded,
-                        color: isDark ? Colors.white : _purple),
-                    tooltip: 'Presentation Fullscreen',
-                    onPressed: () => setState(() => _isPptxFullscreen = true),
-                  ),
-                IconButton(
-                  icon: Icon(
-                    _favoritePaths.contains(_currentPath)
-                        ? Icons.star_rounded
-                        : Icons.star_outline_rounded,
-                    color: _favoritePaths.contains(_currentPath)
-                        ? const Color(0xFFF59E0B)
-                        : (isDark ? Colors.white70 : _purple),
-                  ),
-                  tooltip: 'Favourite',
                   onPressed: () {
-                    if (_currentPath != null) {
-                      _toggleFavoritePath(_currentPath!);
-                    }
+                    setState(() {
+                      _currentPath = null;
+                      _currentName = null;
+                      _error = null;
+                      _isMinimized = false;
+                      _isPptxFullscreen = false;
+                    });
                   },
                 ),
-                IconButton(
-                  icon: Icon(Icons.share_rounded,
-                      color: isDark ? Colors.white70 : _purple),
-                  tooltip: 'Share File',
-                  onPressed: () => _shareCurrentFile(),
+                title: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _currentName ?? 'Document Viewer',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16.5,
+                        color: isDark ? Colors.white : const Color(0xFF1E293B),
+                      ),
+                    ),
+                    Text(
+                      '${_currentExt.replaceFirst('.', '').toUpperCase()} • ${_formatBytes(_fileSizeBytes)}',
+                      style: const TextStyle(fontSize: 9.5, color: Colors.grey),
+                    ),
+                  ],
                 ),
-                IconButton(
-                  icon: Icon(Icons.minimize_rounded,
-                      color: isDark ? Colors.white70 : _purple),
-                  tooltip: 'Minimize File',
-                  onPressed: () => setState(() => _isMinimized = true),
-                ),
-                IconButton(
-                  icon: Icon(Icons.open_in_new_rounded,
-                      color: isDark ? Colors.white70 : _purple),
-                  tooltip: 'Open in External App',
-                  onPressed: () => _openExternal(),
-                ),
-              ],
-            )
-          : null,
-      body: Stack(
-        children: [
-          if (!viewingActive)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: IgnorePointer(
-                child: DocumentViewerBottomWave(isDark: isDark),
-              ),
-            ),
-          Column(
-            children: [
-              if (!viewingActive)
-                DocumentViewerWavyHeader(
-                  title: isHi ? 'मेरा डॉक्यूमेंट व्यूअर' : 'My Document Viewer',
-                  isDark: isDark,
-                  onBack: () => Navigator.pop(context),
-                  actions: [
+                actions: [
+                  if (_pptxSlides.isNotEmpty)
                     IconButton(
-                      icon: const Icon(Icons.folder_rounded,
-                          color: Colors.white, size: 25),
-                      tooltip:
-                          isHi ? 'डिवाइस से फ़ाइल खोलें' : 'Browse Any File',
-                      onPressed: () => _pickFile(),
+                      icon: Icon(Icons.fullscreen_rounded,
+                          color: isDark ? Colors.white : _purple),
+                      tooltip: 'Presentation Fullscreen',
+                      onPressed: () => setState(() => _isPptxFullscreen = true),
                     ),
-                  ],
-                ),
-              if (viewingActive && !_isLoading && _error == null)
-                _buildViewerControlsBar(isDark),
-              if (viewingActive && _showInDocSearch)
-                _buildInDocSearchBar(isDark),
-              Expanded(
-                child: _isLoading
-                    ? const Center(
-                        child: CircularProgressIndicator(color: _purple))
-                    : _error != null
-                        ? Center(
-                            child: Padding(
-                              padding: const EdgeInsets.all(24),
-                              child: Text(_error!,
-                                  style: const TextStyle(color: Colors.red)),
-                            ),
-                          )
-                        : (!viewingActive
-                            ? _buildDocumentViewerHome(isDark)
-                            : _wrapWithInvertFilter(
-                                _buildFileContentView(isDark))),
-              ),
-              if (viewingActive && !_isLoading && _error == null)
-                _buildViewerBottomActionBar(isDark),
-            ],
-          ),
-          if (viewingActive &&
-              !_isLoading &&
-              _error == null &&
-              _pptxSlides.isNotEmpty &&
-              !_pptxPageMode)
-            Positioned(
-              left: 14,
-              bottom: 74,
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1E293B).withOpacity(0.88),
-                  borderRadius: BorderRadius.circular(18),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.22),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
+                  IconButton(
+                    icon: Icon(
+                      _favoritePaths.contains(_currentPath)
+                          ? Icons.star_rounded
+                          : Icons.star_outline_rounded,
+                      color: _favoritePaths.contains(_currentPath)
+                          ? const Color(0xFFF59E0B)
+                          : (isDark ? Colors.white70 : _purple),
                     ),
-                  ],
-                ),
-                child: Text(
-                  '${_currentSlideIndex + 1} / ${_pptxSlides.length}',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
+                    tooltip: 'Favourite',
+                    onPressed: () {
+                      if (_currentPath != null) {
+                        _toggleFavoritePath(_currentPath!);
+                      }
+                    },
+                  ),
+                  IconButton(
+                    icon: Icon(Icons.share_rounded,
+                        color: isDark ? Colors.white70 : _purple),
+                    tooltip: 'Share File',
+                    onPressed: () => _shareCurrentFile(),
+                  ),
+                  IconButton(
+                    icon: Icon(Icons.minimize_rounded,
+                        color: isDark ? Colors.white70 : _purple),
+                    tooltip: 'Minimize File',
+                    onPressed: () => setState(() => _isMinimized = true),
+                  ),
+                  IconButton(
+                    icon: Icon(Icons.open_in_new_rounded,
+                        color: isDark ? Colors.white70 : _purple),
+                    tooltip: 'Open in External App',
+                    onPressed: () => _openExternal(),
+                  ),
+                ],
+              )
+            : null,
+        body: Stack(
+          children: [
+            if (!viewingActive)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: SafeArea(
+                  top: false,
+                  child: IgnorePointer(
+                    child: DocumentViewerBottomWave(isDark: isDark),
                   ),
                 ),
               ),
+            SafeArea(
+              top: false,
+              bottom: true,
+              child: Column(
+                children: [
+                  if (!viewingActive)
+                    DocumentViewerWavyHeader(
+                      title: isHi
+                          ? 'मेरा डॉक्यूमेंट व्यूअर'
+                          : 'My Document Viewer',
+                      isDark: isDark,
+                      onBack: () => Navigator.pop(context),
+                      actions: [
+                        IconButton(
+                          icon: const Icon(Icons.folder_rounded,
+                              color: Colors.white, size: 25),
+                          tooltip: isHi
+                              ? 'डिवाइस से फ़ाइल खोलें'
+                              : 'Browse Any File',
+                          onPressed: () => _pickFile(),
+                        ),
+                      ],
+                    ),
+                  if (viewingActive && !_isLoading && _error == null)
+                    _buildViewerControlsBar(isDark),
+                  if (viewingActive && _showInDocSearch)
+                    _buildInDocSearchBar(isDark),
+                  Expanded(
+                    child: _isLoading
+                        ? const Center(
+                            child: CircularProgressIndicator(color: _purple))
+                        : _error != null
+                            ? Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(24),
+                                  child: Text(_error!,
+                                      style:
+                                          const TextStyle(color: Colors.red)),
+                                ),
+                              )
+                            : (!viewingActive
+                                ? _buildDocumentViewerHome(isDark)
+                                : _wrapWithInvertFilter(
+                                    _buildFileContentView(isDark))),
+                  ),
+                  if (viewingActive && !_isLoading && _error == null)
+                    _buildViewerBottomActionBar(isDark),
+                ],
+              ),
             ),
-          if (_currentPath != null && _isMinimized)
-            Positioned(
-              left: 16,
-              right: 16,
-              bottom: 16,
-              child: _buildMinimizedFileBar(isDark),
-            ),
-        ],
+            if (viewingActive &&
+                !_isLoading &&
+                _error == null &&
+                _pptxSlides.isNotEmpty &&
+                !_pptxPageMode)
+              Positioned(
+                left: 14,
+                bottom: 74,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1E293B).withOpacity(0.88),
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.22),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Text(
+                    '${_currentSlideIndex + 1} / ${_pptxSlides.length}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
+            if (_currentPath != null && _isMinimized)
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: 16,
+                child: SafeArea(
+                  top: false,
+                  child: _buildMinimizedFileBar(isDark),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -1363,14 +1402,14 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
     }).toList();
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 90),
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 84),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // 1. Hello Welcome Hero Card + Purple "All Files" Counter Badge
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+            padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: isDark
@@ -1394,7 +1433,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
             ),
             child: Row(
               children: [
-                const DocumentViewerFolderMagnifierArt(size: 62),
+                const DocumentViewerFolderMagnifierArt(size: 54),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Column(
@@ -1502,7 +1541,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
             ),
           ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 9),
 
           // 2. Search Bar + Filter Tune Button
           Row(
@@ -1545,7 +1584,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                           : null,
                       border: InputBorder.none,
                       contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 12),
+                          horizontal: 14, vertical: 10),
                     ),
                   ),
                 ),
@@ -1579,7 +1618,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
             ],
           ),
 
-          const SizedBox(height: 11),
+          const SizedBox(height: 9),
 
           // 3. Horizontal Format Pills with Mini Colored Badges
           SingleChildScrollView(
@@ -1688,7 +1727,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
             else
               ...searchMatches.map((path) => _buildFileItemTile(path, isDark)),
           ] else ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: 9),
 
             // 4. "My Documents" Header + 2x2 Soft Pastel Cards
             _buildSectionHeaderRow(
@@ -1701,7 +1740,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                 badgeColor: _purple,
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 7),
             Row(
               children: [
                 Expanded(
@@ -1749,7 +1788,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Row(
               children: [
                 Expanded(
@@ -1798,7 +1837,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
               ],
             ),
 
-            const SizedBox(height: 18),
+            const SizedBox(height: 9),
 
             // 5. "Quick Access" Header + 4 Equal Square Pastel Tiles
             _buildSectionHeaderRow(
@@ -1813,7 +1852,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                     : 'No recently opened files yet.',
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 7),
             Row(
               children: [
                 Expanded(
@@ -1896,7 +1935,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
               ],
             ),
 
-            const SizedBox(height: 16),
+            const SizedBox(height: 9),
 
             // 6. Featured "Images to PDF" Promo Card
             InkWell(
@@ -1907,7 +1946,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
               borderRadius: BorderRadius.circular(22),
               child: Container(
                 width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+                padding: const EdgeInsets.fromLTRB(14, 9, 10, 9),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: isDark
@@ -1962,11 +2001,11 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                               ],
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 6),
                           Text(
                             isHi ? 'इमेज से PDF' : 'Images to PDF',
                             style: TextStyle(
-                              fontSize: 19,
+                              fontSize: 18,
                               fontWeight: FontWeight.w900,
                               color: isDark
                                   ? Colors.white
@@ -1974,23 +2013,23 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                               height: 1.1,
                             ),
                           ),
-                          const SizedBox(height: 3),
+                          const SizedBox(height: 2.5),
                           Text(
                             isHi
                                 ? 'अपनी तस्वीरों को आसानी से PDF में बदलें'
                                 : 'Convert your images to PDF easily',
                             style: TextStyle(
-                              fontSize: 11.2,
+                              fontSize: 10.8,
                               fontWeight: FontWeight.w500,
                               color: isDark
                                   ? Colors.white70
                                   : const Color(0xFF475569),
                             ),
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 7),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 7.5),
+                                horizontal: 13, vertical: 6.5),
                             decoration: BoxDecoration(
                               gradient: const LinearGradient(
                                 colors: [Color(0xFF5D34F5), Color(0xFF7B3FF6)],
@@ -2024,13 +2063,13 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                         ],
                       ),
                     ),
-                    const DocumentViewerImagesToPdfArt(width: 112, height: 78),
+                    const DocumentViewerImagesToPdfArt(width: 102, height: 68),
                   ],
                 ),
               ),
             ),
 
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
 
             // Keep all PDF tools (Merge, Compress, Split/Tools) accessible cleanly
             SingleChildScrollView(
@@ -2084,6 +2123,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                       badgeColor: const Color(0xFF64748B),
                     ),
                   ),
+                  const SizedBox(width: 62),
                 ],
               ),
             ),
@@ -2243,7 +2283,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
       onTap: onTap,
       borderRadius: BorderRadius.circular(18),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: [bgStart, bgEnd],
@@ -2262,7 +2302,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
         ),
         child: Row(
           children: [
-            DocFormatBadge(type: type, size: 42),
+            DocFormatBadge(type: type, size: 38),
             const SizedBox(width: 9),
             Expanded(
               child: Column(
@@ -2314,8 +2354,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
       onTap: onTap,
       borderRadius: BorderRadius.circular(18),
       child: Container(
-        height: 88,
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+        height: 76,
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 7),
         decoration: BoxDecoration(
           color: bgColor,
           borderRadius: BorderRadius.circular(18),
@@ -2336,8 +2376,8 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
           children: [
             if (filledCircleColor != null)
               Container(
-                width: 38,
-                height: 38,
+                width: 34,
+                height: 34,
                 decoration: BoxDecoration(
                   color: filledCircleColor,
                   shape: BoxShape.circle,
@@ -2349,11 +2389,11 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
                     ),
                   ],
                 ),
-                child: Icon(icon, color: iconColor, size: 24),
+                child: Icon(icon, color: iconColor, size: 21),
               )
             else
-              Icon(icon, color: iconColor, size: 36),
-            const SizedBox(height: 6),
+              Icon(icon, color: iconColor, size: 31),
+            const SizedBox(height: 4),
             Text(
               label,
               maxLines: 1,

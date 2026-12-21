@@ -25,7 +25,7 @@ class DocumentViewerWavyHeader extends StatelessWidget {
     final topPad = MediaQuery.of(context).padding.top;
     return SizedBox(
       width: double.infinity,
-      height: topPad + 70,
+      height: topPad + 60,
       child: Stack(
         children: [
           Positioned.fill(
@@ -34,7 +34,7 @@ class DocumentViewerWavyHeader extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: EdgeInsets.fromLTRB(8, topPad + 6, 10, 14),
+            padding: EdgeInsets.fromLTRB(8, topPad + 2, 10, 10),
             child: Row(
               children: [
                 IconButton(
@@ -183,7 +183,7 @@ class DocumentViewerBottomWave extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      height: 52,
+      height: 40,
       child: CustomPaint(painter: _BottomWavePainter(isDark: isDark)),
     );
   }

@@ -105,5 +105,10 @@ void main() {
     await tester.tap(find.text('Skip'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Create Your Study Profile'), findsOneWidget);
+
+    final pinSwitch =
+        tester.widget<SwitchListTile>(find.byType(SwitchListTile));
+    expect(pinSwitch.activeColor, Colors.white);
+    expect(pinSwitch.activeTrackColor, const Color(0xFF5B3DF5));
   });
 }

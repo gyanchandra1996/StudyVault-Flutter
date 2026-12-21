@@ -1435,7 +1435,14 @@ class _RegistrationScreenState extends State<RegistrationScreen>
                                           fontSize: 9.8, color: hintColor),
                                     ),
                                     value: _enablePinLock,
-                                    activeColor: _purple,
+                                    activeColor: Colors.white,
+                                    activeTrackColor: _purple,
+                                    inactiveThumbColor: Colors.white,
+                                    inactiveTrackColor: isDark
+                                        ? const Color(0xFF334155)
+                                        : const Color(0xFFCBD5E1),
+                                    trackOutlineColor: WidgetStateProperty.all(
+                                        Colors.transparent),
                                     onChanged: (v) =>
                                         setState(() => _enablePinLock = v),
                                   ),

@@ -753,7 +753,8 @@ class DigiProfileScreen extends StatelessWidget {
                           const Icon(Icons.dark_mode, color: AppDesign.primary),
                     ),
                     value: settings.isDarkMode,
-                    activeColor: const Color(0xFF5B3DF5),
+                    activeColor: Colors.white,
+                    activeTrackColor: const Color(0xFF5B3DF5),
                     onChanged: (val) => settings.toggleDarkMode(),
                   ),
                 ),
@@ -851,7 +852,8 @@ class DigiProfileScreen extends StatelessWidget {
                         style: const TextStyle(fontSize: 11.5),
                       ),
                       value: settings.isLockEnabled,
-                      activeColor: const Color(0xFF5B3DF5),
+                      activeColor: Colors.white,
+                      activeTrackColor: const Color(0xFF5B3DF5),
                       onChanged: (val) {
                         if (val) {
                           _showSetPinDialog(context, settings);
@@ -889,7 +891,8 @@ class DigiProfileScreen extends StatelessWidget {
                             style: const TextStyle(fontSize: 11.5),
                           ),
                           value: settings.isBiometricEnabled && supported,
-                          activeColor: const Color(0xFF5B3DF5),
+                          activeColor: Colors.white,
+                          activeTrackColor: const Color(0xFF5B3DF5),
                           onChanged: supported
                               ? (val) async {
                                   if (val) {

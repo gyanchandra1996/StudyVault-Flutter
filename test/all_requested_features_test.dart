@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -217,6 +218,24 @@ void main() {
       expect(find.text('My Creation'), findsOneWidget);
       expect(find.text('Images to PDF'), findsOneWidget);
       expect(find.text('Start Now'), findsOneWidget);
+      expect(find.text('PDF Tools'), findsOneWidget);
+      expect(find.text('Merge PDF'), findsOneWidget);
+      expect(find.text('Compress PDF'), findsOneWidget);
+      expect(
+        tester.getBottomLeft(find.text('PDF Tools')).dy,
+        lessThanOrEqualTo(size.height),
+        reason: 'PDF Tools footer row clipped below viewport at $size',
+      );
+      final regions = tester
+          .widgetList<AnnotatedRegion<SystemUiOverlayStyle>>(
+            find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
+          )
+          .toList();
+      expect(
+        regions.any((r) => r.value.statusBarIconBrightness == Brightness.light),
+        isTrue,
+        reason: 'Expected light status bar icons on purple wavy header',
+      );
       expect(tester.takeException(), isNull,
           reason: 'Overflow or error at $size');
     }

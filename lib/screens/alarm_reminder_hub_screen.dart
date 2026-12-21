@@ -1410,7 +1410,8 @@ class _AlarmReminderManagerPanelState extends State<AlarmReminderManagerPanel>
                     ),
                   ),
                   Switch.adaptive(
-                    activeColor: AppDesign.primary,
+                    activeColor: Colors.white,
+                    activeTrackColor: AppDesign.primary,
                     value: a.isEnabled,
                     onChanged: (val) => _alarmService.toggleAlarm(a.id, val),
                   ),
