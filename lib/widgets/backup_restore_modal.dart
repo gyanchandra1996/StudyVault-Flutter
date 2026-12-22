@@ -1,7 +1,9 @@
+import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:open_file/open_file.dart';
+import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/study_provider.dart';
@@ -100,6 +102,42 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
       title: 'SmartDesk StudyVault Backup',
       mimeType: isZip ? 'application/zip' : 'application/json',
     );
+  }
+
+  Future<void> _saveToExternalFolder(String filePath) async {
+    try {
+      final file = File(filePath);
+      if (!await file.exists()) {
+        if (!mounted) return;
+        setState(() {
+          _isSuccess = false;
+          _statusMessage = 'Backup file not found on device.';
+        });
+        return;
+      }
+      final bytes = await file.readAsBytes();
+      final fileName = p.basename(filePath);
+      final savedLocation =
+          await ShareService.saveBackupToPublicDocuments(bytes, fileName);
+      if (!mounted) return;
+      if (savedLocation != null && savedLocation.isNotEmpty) {
+        setState(() {
+          _isSuccess = true;
+          _statusMessage = 'Saved to external folder:\n$savedLocation';
+        });
+      } else {
+        setState(() {
+          _isSuccess = false;
+          _statusMessage = 'Could not save backup to external folder.';
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isSuccess = false;
+        _statusMessage = 'Save failed: $e';
+      });
+    }
   }
 
   Future<void> _deleteBackupFile(BackupFileInfo info) async {
@@ -450,9 +488,24 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
                           ),
                           if (_lastExportedPath != null && _isSuccess) ...[
                             const SizedBox(height: 8),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
+                            Wrap(
+                              alignment: WrapAlignment.end,
+                              spacing: 8,
+                              runSpacing: 6,
                               children: [
+                                ElevatedButton.icon(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF059669),
+                                    foregroundColor: Colors.white,
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                  icon: const Icon(Icons.folder_copy_rounded,
+                                      size: 15),
+                                  label: const Text('Save to Folder',
+                                      style: TextStyle(fontSize: 12)),
+                                  onPressed: () =>
+                                      _saveToExternalFolder(_lastExportedPath!),
+                                ),
                                 ElevatedButton.icon(
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: AppDesign.primary,
@@ -466,7 +519,6 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
                                   onPressed: () =>
                                       _shareBackupFile(_lastExportedPath!),
                                 ),
-                                const SizedBox(width: 8),
                                 TextButton.icon(
                                   icon: const Icon(Icons.open_in_new, size: 14),
                                   label: const Text('Open',
@@ -710,6 +762,13 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
+                                IconButton(
+                                  tooltip: 'Save to Documents/SmartDesk folder',
+                                  icon: const Icon(Icons.folder_copy_rounded,
+                                      size: 18, color: Color(0xFF059669)),
+                                  onPressed: () =>
+                                      _saveToExternalFolder(info.path),
+                                ),
                                 IconButton(
                                   tooltip:
                                       'Share via WhatsApp / Gmail / Drive / Nearby',
