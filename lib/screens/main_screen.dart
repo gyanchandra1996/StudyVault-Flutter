@@ -268,7 +268,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             .reloadFromPrefs();
         if (!mounted) return;
         await Provider.of<StudyProvider>(context, listen: false)
-            .loadInitialData();
+            .loadInitialData(force: true);
         await ContinueReadingService.instance.refresh();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(

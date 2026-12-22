@@ -23,6 +23,7 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
   String? _statusMessage;
   bool _isSuccess = false;
   String? _lastExportedPath;
+  bool _includePdfs = true;
   bool _includeAudio = false;
   bool _useEncryption = false;
   final TextEditingController _passwordCtrl = TextEditingController();
@@ -59,8 +60,8 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
 
     setState(() {
       _isProcessing = true;
-      _statusMessage = _includeAudio
-          ? 'Creating encrypted/zipped SmartDesk backup...'
+      _statusMessage = (_includeAudio || _includePdfs)
+          ? 'Creating zipped SmartDesk backup...'
           : 'Creating SmartDesk backup...';
       _isSuccess = false;
     });
@@ -68,6 +69,7 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
     try {
       final file = await BackupService.exportBackup(
         includeAudio: _includeAudio,
+        includePdfs: _includePdfs,
         password: _useEncryption ? _passwordCtrl.text.trim() : null,
       );
       final sizeKb = (await file.length()) / 1024;
@@ -218,7 +220,9 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
                 Text(
                   'Format v${inspection.version} • ${(inspection.fileSizeBytes / 1024).toStringAsFixed(1)} KB\n'
                   'Exported: ${inspection.exportedAt.split("T").first}\n'
-                  'Records: ${inspection.totalRecords}${inspection.mediaCount > 0 ? " • Audio Files: ${inspection.mediaCount}" : ""}',
+                  'Records: ${inspection.totalRecords}'
+                  '${inspection.pdfCount > 0 ? " • PDF Files: ${inspection.pdfCount}" : ""}'
+                  '${inspection.mediaCount > 0 ? " • Audio Files: ${inspection.mediaCount}" : ""}',
                   style: const TextStyle(fontSize: 12, color: Colors.grey),
                 ),
                 const SizedBox(height: 10),
@@ -237,7 +241,12 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
                 const SizedBox(height: 8),
                 for (final entry in [
                   ('profile_settings', 'User Profile & App Settings'),
-                  ('study_notes', 'Subjects, Notes, PDFs & Flashcards'),
+                  (
+                    'study_notes',
+                    inspection.pdfCount > 0
+                        ? 'Subjects, Notes, PDFs (${inspection.pdfCount} files) & Flashcards'
+                        : 'Subjects, Notes, PDFs & Flashcards'
+                  ),
                   ('quizzes_games', 'Quizzes, GK & Reasoning Banks'),
                   ('reminders_alarms', 'Reminders, Alarms & Exam Targets'),
                   ('reading_ebooks', 'E-Books, History & Reading Progress'),
@@ -522,6 +531,20 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
                             ],
                           ),
                           const SizedBox(height: 10),
+                          SwitchListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            value: _includePdfs,
+                            title: const Text(
+                                'Include PDF Files (.zip bundle)',
+                                style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600)),
+                            subtitle: const Text(
+                                'Packs actual PDFs so they restore on reinstall or another device',
+                                style: TextStyle(fontSize: 10.5)),
+                            onChanged: (v) => setState(() => _includePdfs = v),
+                          ),
                           SwitchListTile(
                             dense: true,
                             contentPadding: EdgeInsets.zero,

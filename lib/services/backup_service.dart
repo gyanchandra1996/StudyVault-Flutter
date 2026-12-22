@@ -71,6 +71,7 @@ class BackupInspection {
   final int fileSizeBytes;
   final Map<String, int> tableCounts;
   final int mediaCount;
+  final int pdfCount;
   final String? error;
 
   const BackupInspection({
@@ -83,6 +84,7 @@ class BackupInspection {
     this.fileSizeBytes = 0,
     this.tableCounts = const {},
     this.mediaCount = 0,
+    this.pdfCount = 0,
     this.error,
   });
 
@@ -206,10 +208,11 @@ class BackupService {
     return backupDir;
   }
 
-  /// Exports all 22 SQLite tables, SharedPreferences, optional audio recordings,
-  /// SHA-256 checksum, and optional password encryption.
+  /// Exports all 22 SQLite tables, SharedPreferences, optional PDF files,
+  /// optional audio recordings, SHA-256 checksum, and optional password encryption.
   static Future<File> exportBackup({
     bool includeAudio = false,
+    bool includePdfs = false,
     String? password,
   }) async {
     final db = await AppDatabase.instance.database;
@@ -286,33 +289,52 @@ class BackupService {
     final timestamp =
         DateFormat('yyyyMMdd_HHmmss', 'en_US').format(DateTime.now());
 
-    if (!includeAudio) {
+    if (!includeAudio && !includePdfs) {
       final file =
           File(p.join(backupDir.path, 'smartdesk_backup_$timestamp.json'));
       await file.writeAsString(jsonString, flush: true);
       return file;
     }
 
-    // Build .zip bundle containing backup.json + audio recordings
+    // Build .zip bundle containing backup.json + optional PDFs & audio recordings
     final archive = Archive();
     final jsonBytes = utf8.encode(jsonString);
     archive.addFile(ArchiveFile('backup.json', jsonBytes.length, jsonBytes));
 
-    final audioPaths = _collectAudioFilePaths(
-        prefsPayload['gyansetu_voice_memos_v1']?.toString());
     final appDir = await getApplicationDocumentsDirectory();
-    final audioDir = Directory(p.join(appDir.path, 'voice_memos'));
-    if (await audioDir.exists()) {
-      for (final entity in audioDir.listSync()) {
-        if (entity is File) audioPaths.add(entity.path);
+
+    if (includeAudio) {
+      final audioPaths = _collectAudioFilePaths(
+          prefsPayload['gyansetu_voice_memos_v1']?.toString());
+      final audioDir = Directory(p.join(appDir.path, 'voice_memos'));
+      if (await audioDir.exists()) {
+        for (final entity in audioDir.listSync()) {
+          if (entity is File) audioPaths.add(entity.path);
+        }
+      }
+      final addedAudioNames = <String>{};
+      for (final path in audioPaths) {
+        final f = File(path);
+        if (await f.exists()) {
+          final baseName = p.basename(path);
+          if (!addedAudioNames.add(baseName)) continue;
+          final bytes = await f.readAsBytes();
+          archive.addFile(ArchiveFile('audio/$baseName', bytes.length, bytes));
+        }
       }
     }
-    for (final path in audioPaths) {
-      final f = File(path);
-      if (await f.exists()) {
-        final bytes = await f.readAsBytes();
-        final name = 'audio/${p.basename(path)}';
-        archive.addFile(ArchiveFile(name, bytes.length, bytes));
+
+    if (includePdfs) {
+      final pdfPaths = _collectPdfFilePaths(tablesData['pdfs'], appDir);
+      final addedPdfNames = <String>{};
+      for (final path in pdfPaths) {
+        final f = File(path);
+        if (await f.exists()) {
+          final baseName = p.basename(path);
+          if (!addedPdfNames.add(baseName)) continue;
+          final bytes = await f.readAsBytes();
+          archive.addFile(ArchiveFile('pdfs/$baseName', bytes.length, bytes));
+        }
       }
     }
 
@@ -321,6 +343,26 @@ class BackupService {
         File(p.join(backupDir.path, 'smartdesk_backup_$timestamp.zip'));
     await outFile.writeAsBytes(zipBytes ?? jsonBytes, flush: true);
     return outFile;
+  }
+
+  static Set<String> _collectPdfFilePaths(
+    List<Map<String, dynamic>>? pdfRows,
+    Directory appDir,
+  ) {
+    final paths = <String>{};
+    if (pdfRows != null) {
+      for (final row in pdfRows) {
+        final rawPath = row['local_path']?.toString().trim() ?? '';
+        if (rawPath.isNotEmpty) paths.add(rawPath);
+      }
+    }
+    final pdfDir = Directory(p.join(appDir.path, 'pdfs'));
+    if (pdfDir.existsSync()) {
+      for (final entity in pdfDir.listSync()) {
+        if (entity is File) paths.add(entity.path);
+      }
+    }
+    return paths;
   }
 
   static Set<String> _collectAudioFilePaths(String? memosJson) {
@@ -394,6 +436,7 @@ class BackupService {
         fileSizeBytes: sizeBytes,
         tableCounts: counts,
         mediaCount: loaded.audioEntries.length,
+        pdfCount: loaded.pdfEntries.length,
       );
     } catch (e) {
       return BackupInspection(
@@ -497,7 +540,23 @@ class BackupService {
       }
     }
 
-    // 2. Determine target SQLite tables
+    // 2. Restore bundled PDF files first so DB rows can remap local_path
+    final appDir = await getApplicationDocumentsDirectory();
+    final pdfDir = Directory(p.join(appDir.path, 'pdfs'));
+    final restoredPdfPathMap = <String, String>{};
+    if ((restoreAll || selectedCategories.contains('study_notes')) &&
+        loaded.pdfEntries.isNotEmpty) {
+      if (!await pdfDir.exists()) await pdfDir.create(recursive: true);
+      for (final entry in loaded.pdfEntries.entries) {
+        final baseName = p.basename(entry.key.replaceAll('\\', '/'));
+        if (baseName.isEmpty) continue;
+        final outFile = File(p.join(pdfDir.path, baseName));
+        await outFile.writeAsBytes(entry.value, flush: true);
+        restoredPdfPathMap[baseName] = outFile.path;
+      }
+    }
+
+    // 3. Determine target SQLite tables
     final targetTables = <String>[];
     if (restoreAll) {
       targetTables.addAll(supportedTables);
@@ -508,61 +567,94 @@ class BackupService {
       }
     }
 
-    // 3. Restore SQLite tables in transaction
+    // 4. Restore SQLite tables in transaction with foreign keys disabled
+    // so INSERT OR REPLACE / DELETE never triggers ON DELETE CASCADE on
+    // exams -> categories -> pdfs or fails on parent_id insertion order.
     final Map<String, dynamic> tables =
         Map<String, dynamic>.from(decoded['tables'] as Map);
     final db = await AppDatabase.instance.database;
     final Map<String, int> restoredCounts = {};
 
-    await db.transaction((txn) async {
-      for (final table in targetTables) {
-        if (!tables.containsKey(table) || tables[table] is! List) continue;
-        final rows = tables[table] as List;
+    await db.execute('PRAGMA foreign_keys = OFF');
+    try {
+      await db.transaction((txn) async {
+        for (final table in targetTables) {
+          if (!tables.containsKey(table) || tables[table] is! List) continue;
+          final rawRows = tables[table] as List;
 
-        if (replaceExisting) {
-          try {
-            await txn.delete(table);
-          } catch (_) {}
-        }
+          if (replaceExisting) {
+            try {
+              await txn.delete(table);
+            } catch (_) {}
+          }
 
-        int count = 0;
-        final batch = txn.batch();
-        for (final row in rows) {
-          if (row is Map) {
+          final rows = <Map<String, dynamic>>[];
+          for (final item in rawRows) {
+            if (item is! Map) continue;
+            final map = Map<String, dynamic>.from(item);
+            if (table == 'pdfs') {
+              final rawPath = map['local_path']?.toString().trim() ?? '';
+              if (rawPath.isNotEmpty) {
+                final baseName = p.basename(rawPath.replaceAll('\\', '/'));
+                final remapped = restoredPdfPathMap[baseName];
+                if (remapped != null) {
+                  map['local_path'] = remapped;
+                } else {
+                  final candidate = File(p.join(pdfDir.path, baseName));
+                  if (candidate.existsSync()) {
+                    map['local_path'] = candidate.path;
+                  }
+                }
+              }
+            }
+            rows.add(map);
+          }
+
+          // Insert root categories before subcategories for clean hierarchy
+          if (table == 'categories') {
+            rows.sort((a, b) {
+              final aIsRoot = a['parent_id'] == null ? 0 : 1;
+              final bIsRoot = b['parent_id'] == null ? 0 : 1;
+              return aIsRoot.compareTo(bIsRoot);
+            });
+          }
+
+          int count = 0;
+          final batch = txn.batch();
+          for (final row in rows) {
             batch.insert(
               table,
-              Map<String, dynamic>.from(row),
+              row,
               conflictAlgorithm: ConflictAlgorithm.replace,
             );
             count++;
           }
-        }
-        try {
-          await batch.commit(noResult: true);
-          restoredCounts[table] = count;
-        } catch (_) {
-          int rowSuccess = 0;
-          for (final row in rows) {
-            if (row is Map) {
+          try {
+            await batch.commit(noResult: true);
+            restoredCounts[table] = count;
+          } catch (_) {
+            int rowSuccess = 0;
+            for (final row in rows) {
               try {
                 await txn.insert(
                   table,
-                  Map<String, dynamic>.from(row),
+                  row,
                   conflictAlgorithm: ConflictAlgorithm.replace,
                 );
                 rowSuccess++;
               } catch (_) {}
             }
+            restoredCounts[table] = rowSuccess;
           }
-          restoredCounts[table] = rowSuccess;
         }
-      }
-    });
+      });
+    } finally {
+      await db.execute('PRAGMA foreign_keys = ON');
+    }
 
-    // 4. Restore bundled audio files if present
+    // 5. Restore bundled audio files if present
     if ((restoreAll || selectedCategories.contains('media_files')) &&
         loaded.audioEntries.isNotEmpty) {
-      final appDir = await getApplicationDocumentsDirectory();
       final audioDir = Directory(p.join(appDir.path, 'voice_memos'));
       if (!await audioDir.exists()) await audioDir.create(recursive: true);
       for (final entry in loaded.audioEntries.entries) {
@@ -571,7 +663,7 @@ class BackupService {
       }
     }
 
-    // 5. Refresh live in-memory singletons so UI & native alarms stay synchronized
+    // 6. Refresh live in-memory singletons so UI & native alarms stay synchronized
     await UserProfileRepo().reloadProfileCache();
     await DailyBriefingService.instance.reloadFromPrefs();
     await TaskReminderService.instance.reloadFromDb();
@@ -677,6 +769,7 @@ class BackupService {
     final ext = p.extension(file.path).toLowerCase();
     String jsonText;
     final audioEntries = <String, Uint8List>{};
+    final pdfEntries = <String, Uint8List>{};
 
     if (ext == '.zip' || ext == '.sbak') {
       final archive = ZipDecoder().decodeBytes(bytes);
@@ -687,6 +780,9 @@ class BackupService {
           backupEntry = entry;
         } else if (lower.startsWith('audio/') && entry.content is List<int>) {
           audioEntries[entry.name] =
+              Uint8List.fromList(entry.content as List<int>);
+        } else if (lower.startsWith('pdfs/') && entry.content is List<int>) {
+          pdfEntries[entry.name] =
               Uint8List.fromList(entry.content as List<int>);
         }
       }
@@ -717,6 +813,7 @@ class BackupService {
           version: version,
           exportedAt: exportedAt,
           audioEntries: audioEntries,
+          pdfEntries: pdfEntries,
         );
       }
       final saltB64 = decoded['salt']?.toString() ?? '';
@@ -754,6 +851,7 @@ class BackupService {
         exportedAt: exportedAt,
         payload: inner,
         audioEntries: audioEntries,
+        pdfEntries: pdfEntries,
       );
     }
 
@@ -784,6 +882,7 @@ class BackupService {
       exportedAt: exportedAt,
       payload: decoded,
       audioEntries: audioEntries,
+      pdfEntries: pdfEntries,
     );
   }
 
@@ -823,6 +922,7 @@ class _EnvelopeReadResult {
   final String exportedAt;
   final Map<String, dynamic>? payload;
   final Map<String, Uint8List> audioEntries;
+  final Map<String, Uint8List> pdfEntries;
   final String? error;
 
   const _EnvelopeReadResult({
@@ -833,6 +933,7 @@ class _EnvelopeReadResult {
     this.exportedAt = '',
     this.payload,
     this.audioEntries = const {},
+    this.pdfEntries = const {},
     this.error,
   });
 }
