@@ -1558,21 +1558,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      children: const [
-                        Icon(Icons.build_circle_outlined,
+                      children: [
+                        const Icon(Icons.build_circle_outlined,
                             color: Colors.deepOrange),
-                        SizedBox(width: 8),
+                        const SizedBox(width: 8),
                         Text(
-                          'PDF Utilities & Study Tools',
-                          style: TextStyle(
+                          isHi
+                              ? 'PDF यूटिलिटी और स्टडी टूल्स'
+                              : 'PDF Utilities & Study Tools',
+                          style: const TextStyle(
                               fontSize: 13.2, fontWeight: FontWeight.bold),
                         ),
                       ],
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Convert images to PDF, merge documents, trim or delete pages, and ask AI academic questions.',
-                      style: TextStyle(fontSize: 11.0, color: Colors.grey),
+                    Text(
+                      isHi
+                          ? 'इमेज से PDF बनाएं, दस्तावेज़ मर्ज करें, पेज एडिट करें और AI से सवाल पूछें।'
+                          : 'Convert images to PDF, merge documents, trim or delete pages, and ask AI academic questions.',
+                      style:
+                          const TextStyle(fontSize: 11.0, color: Colors.grey),
                     ),
                     const SizedBox(height: 12),
                     ListTile(
@@ -1582,12 +1587,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         child: Icon(Icons.build,
                             color: Colors.deepOrange, size: 20),
                       ),
-                      title: const Text('Open Utility Tools',
-                          style: TextStyle(
+                      title: Text(
+                          isHi ? 'यूटिलिटी टूल्स खोलें' : 'Open Utility Tools',
+                          style: const TextStyle(
                               fontWeight: FontWeight.bold, fontSize: 12.2)),
-                      subtitle: const Text(
-                          'Image to PDF • Merge • Edit • PDF to Image',
-                          style: TextStyle(fontSize: 10.0)),
+                      subtitle: Text(
+                          isHi
+                              ? 'इमेज से PDF • मर्ज • एडिट • PDF से इमेज'
+                              : 'Image to PDF • Merge • Edit • PDF to Image',
+                          style: const TextStyle(fontSize: 10.0)),
                       trailing: const Icon(Icons.arrow_forward_ios, size: 14),
                       onTap: () {
                         showDialog(
@@ -1605,12 +1613,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           child: Icon(Icons.picture_as_pdf,
                               color: Colors.teal, size: 20),
                         ),
-                        title: const Text('AI PDF Notes Generator',
-                            style: TextStyle(
+                        title: Text(
+                            isHi
+                                ? 'AI PDF नोट्स जनरेटर'
+                                : 'AI PDF Notes Generator',
+                            style: const TextStyle(
                                 fontWeight: FontWeight.bold, fontSize: 12.2)),
-                        subtitle: const Text(
-                            'Draft and compile real PDF study notes',
-                            style: TextStyle(fontSize: 10.0)),
+                        subtitle: Text(
+                            isHi
+                                ? 'असली PDF स्टडी नोट्स तैयार करें'
+                                : 'Draft and compile real PDF study notes',
+                            style: const TextStyle(fontSize: 10.0)),
                         trailing: const Icon(Icons.arrow_forward_ios, size: 14),
                         onTap: () {
                           showDialog(

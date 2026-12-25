@@ -476,7 +476,9 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                               color: AppDesign.primary, size: 18),
                           const SizedBox(width: 6),
                           Text(
-                            'Subtopics / Folders (${_subcategories.length})',
+                            Localizations.localeOf(context).languageCode == 'hi'
+                                ? 'उप-विषय / फ़ोल्डर (${_subcategories.length})'
+                                : 'Subtopics / Folders (${_subcategories.length})',
                             style: const TextStyle(
                                 fontSize: 13.2, fontWeight: FontWeight.bold),
                           ),
@@ -485,8 +487,12 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                       if (settings.canManageFolders)
                         TextButton.icon(
                           icon: const Icon(Icons.create_new_folder, size: 16),
-                          label: const Text('New Topic',
-                              style: TextStyle(fontSize: 12)),
+                          label: Text(
+                              Localizations.localeOf(context).languageCode ==
+                                      'hi'
+                                  ? 'नया विषय'
+                                  : 'New Topic',
+                              style: const TextStyle(fontSize: 12)),
                           onPressed: _showAddSubcategoryDialog,
                         ),
                     ],
@@ -499,15 +505,18 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                       decoration: AppDesign.innerBoxDecoration(
                           Theme.of(context).brightness == Brightness.dark),
                       child: Row(
-                        children: const [
-                          Icon(Icons.info_outline,
+                        children: [
+                          const Icon(Icons.info_outline,
                               size: 18, color: Colors.grey),
-                          SizedBox(width: 8),
+                          const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'No subfolders here. Tap "+ New Topic" to organize by topic (e.g. Data Structures).',
-                              style:
-                                  TextStyle(fontSize: 12, color: Colors.grey),
+                              Localizations.localeOf(context).languageCode ==
+                                      'hi'
+                                  ? 'यहाँ कोई सब-फ़ोल्डर नहीं है। विषय के अनुसार व्यवस्थित करने के लिए "+ नया विषय" दबाएं।'
+                                  : 'No subfolders here. Tap "+ New Topic" to organize by topic (e.g. Data Structures).',
+                              style: const TextStyle(
+                                  fontSize: 12, color: Colors.grey),
                             ),
                           ),
                         ],

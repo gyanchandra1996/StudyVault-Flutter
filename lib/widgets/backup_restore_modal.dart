@@ -97,6 +97,7 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
       });
       await _loadExistingBackups();
     } catch (e) {
+      ShareService.resetBackupProgress();
       if (!mounted) return;
       setState(() {
         _isProcessing = false;
@@ -158,6 +159,7 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
         });
       }
     } catch (e) {
+      ShareService.resetBackupProgress();
       if (!mounted) return;
       setState(() {
         _isProcessing = false;
@@ -376,6 +378,7 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
 
     if (confirmed != true) return;
 
+    ShareService.resetBackupProgress();
     setState(() {
       _isProcessing = true;
       _statusMessage = 'Restoring selected study data...';
@@ -389,6 +392,7 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
         selectedCategories: selectedCategories,
         replaceExisting: replaceExisting,
       );
+      ShareService.resetBackupProgress();
       final totalItems = counts.values.fold(0, (sum, count) => sum + count);
 
       if (mounted) {
@@ -407,6 +411,7 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
         });
       }
     } catch (e) {
+      ShareService.resetBackupProgress();
       if (!mounted) return;
       setState(() {
         _isProcessing = false;

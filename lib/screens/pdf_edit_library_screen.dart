@@ -514,7 +514,10 @@ class _PdfEditLibraryScreenState extends State<PdfEditLibraryScreen>
       backgroundColor:
           isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
       appBar: AppBar(
-        title: const Text('PDF Edit Library',
+        title: Text(
+            Localizations.localeOf(context).languageCode == 'hi'
+                ? 'PDF एडिट लाइब्रेरी'
+                : 'PDF Edit Library',
             style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16.5)),
         backgroundColor: AppDesign.primary,
         foregroundColor: Colors.white,
@@ -1046,10 +1049,14 @@ class _PdfEditLibraryScreenState extends State<PdfEditLibraryScreen>
               backgroundColor: AppDesign.purpleBg,
               child: Icon(Icons.merge_type_rounded, color: AppDesign.primary),
             ),
-            title: const Text('Merge Multiple PDFs',
-                style: TextStyle(fontWeight: FontWeight.bold)),
-            subtitle:
-                const Text('Combine 2 or more PDF files into one document'),
+            title: Text(
+                Localizations.localeOf(context).languageCode == 'hi'
+                    ? 'कई PDF मर्ज करें'
+                    : 'Merge Multiple PDFs',
+                style: const TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: Text(Localizations.localeOf(context).languageCode == 'hi'
+                ? '2 या अधिक PDF फ़ाइलों को एक दस्तावेज़ में जोड़ें'
+                : 'Combine 2 or more PDF files into one document'),
             trailing: const Icon(Icons.chevron_right),
             onTap: _mergePdfs,
           ),
@@ -1064,10 +1071,14 @@ class _PdfEditLibraryScreenState extends State<PdfEditLibraryScreen>
               child:
                   Icon(Icons.content_cut_rounded, color: AppDesign.greenAccent),
             ),
-            title: const Text('Split PDF Range',
-                style: TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: const Text(
-                'Split a page range from the active PDF into a new PDF'),
+            title: Text(
+                Localizations.localeOf(context).languageCode == 'hi'
+                    ? 'PDF रेंज स्प्लिट करें'
+                    : 'Split PDF Range',
+                style: const TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: Text(Localizations.localeOf(context).languageCode == 'hi'
+                ? 'सक्रिय PDF से पेज रेंज को नए PDF में अलग करें'
+                : 'Split a page range from the active PDF into a new PDF'),
             trailing: const Icon(Icons.chevron_right),
             onTap: _pdfPath == null
                 ? _pickPdf
@@ -1084,10 +1095,14 @@ class _PdfEditLibraryScreenState extends State<PdfEditLibraryScreen>
               child:
                   Icon(Icons.filter_none_rounded, color: AppDesign.blueAccent),
             ),
-            title: const Text('Extract Selected Pages',
-                style: TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: const Text(
-                'Pick specific pages (e.g. 1-3, 5) to export as a new PDF'),
+            title: Text(
+                Localizations.localeOf(context).languageCode == 'hi'
+                    ? 'चुने गए पेज निकालें'
+                    : 'Extract Selected Pages',
+                style: const TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: Text(Localizations.localeOf(context).languageCode == 'hi'
+                ? 'नए PDF के लिए खास पेज चुनें (जैसे 1-3, 5)'
+                : 'Pick specific pages (e.g. 1-3, 5) to export as a new PDF'),
             trailing: const Icon(Icons.chevron_right),
             onTap: _pdfPath == null
                 ? _pickPdf

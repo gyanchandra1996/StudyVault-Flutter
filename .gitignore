@@ -42,3 +42,6 @@ migrate_working_dir/
 !**/android/gradlew.bat
 !**/android/**/gradle-wrapper.jar
 !**/android/**/gradle-wrapper.properties
+
+# Local sample workbook (keep out of git status)
+UP_TGT_Home_Science_Master_Workbook.xlsx
