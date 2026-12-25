@@ -758,8 +758,17 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                                     final docColor = _getDocColor(doc.docType);
                                     final docIcon = _getDocIcon(doc.docType);
 
+                                    final fgDoc = AppDesign.brightenForDark(
+                                        docColor, isDark, 0.36);
+                                    final bgStart = Color.lerp(
+                                            Colors.white, docColor, 0.09) ??
+                                        Colors.white;
+                                    final bgEnd = Color.lerp(
+                                            Colors.white, docColor, 0.16) ??
+                                        Colors.white;
                                     return InkWell(
-                                      borderRadius: BorderRadius.circular(16),
+                                      borderRadius: BorderRadius.circular(
+                                          AppDesign.innerRadius),
                                       onTap: () => _openDocument(doc),
                                       onLongPress: settings.canDelete
                                           ? () => _confirmAndDelete(doc)
@@ -768,42 +777,66 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                                         padding: const EdgeInsets.symmetric(
                                             horizontal: 6, vertical: 10),
                                         decoration: BoxDecoration(
-                                          color: isDark
-                                              ? AppDesign.cardDark
-                                              : Colors.white,
-                                          borderRadius:
-                                              BorderRadius.circular(16),
+                                          gradient: isDark
+                                              ? LinearGradient(
+                                                  begin: Alignment.topLeft,
+                                                  end: Alignment.bottomRight,
+                                                  colors: [
+                                                    Color.lerp(
+                                                            const Color(
+                                                                0xFF141D33),
+                                                            docColor,
+                                                            0.22) ??
+                                                        const Color(0xFF141D33),
+                                                    const Color(0xFF111A30),
+                                                  ],
+                                                )
+                                              : LinearGradient(
+                                                  begin: Alignment.topLeft,
+                                                  end: Alignment.bottomRight,
+                                                  colors: [bgStart, bgEnd],
+                                                ),
+                                          borderRadius: BorderRadius.circular(
+                                              AppDesign.innerRadius),
                                           border: Border.all(
                                             color: isDark
-                                                ? AppDesign.borderDark
-                                                : AppDesign.borderLight,
-                                            width: 1.0,
+                                                ? fgDoc.withOpacity(0.38)
+                                                : docColor.withOpacity(0.16),
+                                            width: isDark ? 1.0 : 0.85,
                                           ),
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: Colors.black
-                                                  .withOpacity(0.04),
-                                              blurRadius: 8,
-                                              offset: const Offset(0, 2),
-                                            ),
-                                          ],
+                                          boxShadow: isDark
+                                              ? null
+                                              : [
+                                                  BoxShadow(
+                                                    color: docColor
+                                                        .withOpacity(0.06),
+                                                    blurRadius: 6,
+                                                    offset: const Offset(0, 2),
+                                                  ),
+                                                ],
                                         ),
                                         child: Column(
                                           mainAxisAlignment:
                                               MainAxisAlignment.center,
                                           children: [
                                             Container(
-                                              width: 44,
-                                              height: 44,
+                                              width: 38,
+                                              height: 38,
                                               alignment: Alignment.center,
                                               decoration: BoxDecoration(
-                                                color:
-                                                    docColor.withOpacity(0.12),
-                                                borderRadius:
-                                                    BorderRadius.circular(12),
+                                                color: docColor.withOpacity(
+                                                    isDark ? 0.24 : 0.16),
+                                                shape: BoxShape.circle,
+                                                border: Border.all(
+                                                  color: isDark
+                                                      ? fgDoc.withOpacity(0.24)
+                                                      : Colors.white
+                                                          .withOpacity(0.75),
+                                                  width: 1.0,
+                                                ),
                                               ),
                                               child: Icon(docIcon,
-                                                  color: docColor, size: 24),
+                                                  color: fgDoc, size: 20),
                                             ),
                                             const SizedBox(height: 8),
                                             Text(

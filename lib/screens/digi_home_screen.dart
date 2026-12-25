@@ -1092,16 +1092,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
 
                               const SizedBox(height: 8),
 
-                              // ==================== 4. WEEKLY READING REPORT ====================
-                              ReadingTrackerCard(
-                                refreshSignal: _readingRefreshSignal,
-                                showCurrentlyReading: false,
-                                compact: true,
-                              ),
-
-                              const SizedBox(height: 8),
-
-                              // ==================== 5. INSTANT STUDY ACTIONS (3 Independently Scrollable Rows, 3x3 Visible) ====================
+                              // ==================== 4. INSTANT STUDY ACTIONS (3 Independently Scrollable Rows, 3x3 Visible) ====================
                               Container(
                                 padding:
                                     const EdgeInsets.fromLTRB(12, 10, 12, 11),
@@ -1568,6 +1559,15 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                     ),
                                   ],
                                 ),
+                              ),
+
+                              const SizedBox(height: 8),
+
+                              // ==================== 5. WEEKLY READING REPORT ====================
+                              ReadingTrackerCard(
+                                refreshSignal: _readingRefreshSignal,
+                                showCurrentlyReading: false,
+                                compact: true,
                               ),
 
                               const SizedBox(height: 8),

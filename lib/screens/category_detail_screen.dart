@@ -528,10 +528,10 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                       physics: const NeverScrollableScrollPhysics(),
                       gridDelegate:
                           const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        crossAxisSpacing: 10,
-                        mainAxisSpacing: 10,
-                        childAspectRatio: 1.32,
+                        crossAxisCount: 3,
+                        crossAxisSpacing: 8,
+                        mainAxisSpacing: 8,
+                        childAspectRatio: 0.96,
                       ),
                       itemCount: _subcategories.length,
                       itemBuilder: (ctx, idx) {

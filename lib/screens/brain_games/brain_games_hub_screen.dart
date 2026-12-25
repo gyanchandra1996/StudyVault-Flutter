@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/smart_action_card.dart';
 import 'speed_math_game.dart';
 import 'schulte_grid_game.dart';
 import 'memory_match_game.dart';
@@ -331,78 +332,37 @@ class BrainGamesHubScreen extends StatelessWidget {
           ),
           const SizedBox(height: 12),
 
-          ...games.map((g) {
-            final Color color = g['color'] as Color;
-            return Card(
-              margin: const EdgeInsets.only(bottom: 14),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16)),
-              elevation: 2,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(16),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3,
+              crossAxisSpacing: 8,
+              mainAxisSpacing: 8,
+              childAspectRatio: 0.90,
+            ),
+            itemCount: games.length,
+            itemBuilder: (ctx, idx) {
+              final g = games[idx];
+              final Color color = g['color'] as Color;
+              return SmartActionCard(
+                icon: g['icon'] as IconData,
+                bgColor: pastelTintFor(color),
+                iconColor: color,
+                title: g['title'] as String,
+                subtitle: g['benefit'] as String,
+                isDark: isDark,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
                 onTap: () {
                   Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => g['screen'] as Widget),
                   );
                 },
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: color.withOpacity(0.12),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child:
-                            Icon(g['icon'] as IconData, color: color, size: 28),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              g['title'] as String,
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.bold, fontSize: 16),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              g['subtitle'] as String,
-                              style: TextStyle(
-                                  fontSize: 12, color: Colors.grey.shade600),
-                            ),
-                            const SizedBox(height: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: color.withOpacity(0.08),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                '💡 ${g['benefit']}',
-                                style: TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: color),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Icon(Icons.arrow_forward_ios,
-                          size: 14, color: Colors.grey),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          }),
+              );
+            },
+          ),
         ],
       ),
     );

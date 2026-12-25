@@ -358,61 +358,48 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildToolSquareTile(
-                          title: 'Calculator',
-                          subtitle: 'Sci, Age & BMI',
-                          icon: Icons.calculate_rounded,
-                          bgColor: const Color(0xFFFCE7F3),
-                          iconColor: const Color(0xFFE11D48),
-                          isDark: isDark,
-                          onTap: () => showScientificCalculatorDialog(context),
-                        ),
+                  _buildScrollableToolRow([
+                    _buildToolSquareTile(
+                      title: 'Calculator',
+                      subtitle: 'Sci, Age & BMI',
+                      icon: Icons.calculate_rounded,
+                      bgColor: const Color(0xFFFCE7F3),
+                      iconColor: const Color(0xFFE11D48),
+                      isDark: isDark,
+                      onTap: () => showScientificCalculatorDialog(context),
+                    ),
+                    _buildToolSquareTile(
+                      title: 'Notes Maker',
+                      subtitle: 'Create Notes',
+                      icon: Icons.edit_note_rounded,
+                      bgColor: const Color(0xFFEAF2FF),
+                      iconColor: const Color(0xFF2563EB),
+                      isDark: isDark,
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const NotesScreen()),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _buildToolSquareTile(
-                          title: 'Notes Maker',
-                          subtitle: 'Create Notes',
-                          icon: Icons.edit_note_rounded,
-                          bgColor: const Color(0xFFEAF2FF),
-                          iconColor: const Color(0xFF2563EB),
-                          isDark: isDark,
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) => const NotesScreen()),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _buildToolSquareTile(
-                          title: 'Time Converter',
-                          subtitle: 'Date & Time',
-                          icon: Icons.schedule_rounded,
-                          bgColor: const Color(0xFFE8FBF0),
-                          iconColor: const Color(0xFF059669),
-                          isDark: isDark,
-                          onTap: () => showTimeConverterDialog(context),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _buildToolSquareTile(
-                          title: 'QR Code',
-                          subtitle: 'Scan & Generate',
-                          icon: Icons.qr_code_2_rounded,
-                          bgColor: const Color(0xFFFFF2E6),
-                          iconColor: const Color(0xFFEA580C),
-                          isDark: isDark,
-                          onTap: () => showQrCodeToolDialog(context),
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                    _buildToolSquareTile(
+                      title: 'Time Converter',
+                      subtitle: 'Date & Time',
+                      icon: Icons.schedule_rounded,
+                      bgColor: const Color(0xFFE8FBF0),
+                      iconColor: const Color(0xFF059669),
+                      isDark: isDark,
+                      onTap: () => showTimeConverterDialog(context),
+                    ),
+                    _buildToolSquareTile(
+                      title: 'QR Code',
+                      subtitle: 'Scan & Generate',
+                      icon: Icons.qr_code_2_rounded,
+                      bgColor: const Color(0xFFFFF2E6),
+                      iconColor: const Color(0xFFEA580C),
+                      isDark: isDark,
+                      onTap: () => showQrCodeToolDialog(context),
+                    ),
+                  ]),
                   const SizedBox(height: 12),
 
                   // ==================== 4. CONVERTERS (Image 2 Row 2) ====================
@@ -426,61 +413,48 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                         showUnitConverterDialog(context, initialTab: 0),
                   ),
                   const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildToolSquareTile(
-                          title: 'Length',
-                          subtitle: 'Converter',
-                          icon: Icons.straighten_rounded,
-                          bgColor: const Color(0xFFF3EFFF),
-                          iconColor: _purple,
-                          isDark: isDark,
-                          onTap: () =>
-                              showUnitConverterDialog(context, initialTab: 0),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _buildToolSquareTile(
-                          title: 'Weight',
-                          subtitle: 'Converter',
-                          icon: Icons.monitor_weight_rounded,
-                          bgColor: const Color(0xFFE8FBF0),
-                          iconColor: const Color(0xFF059669),
-                          isDark: isDark,
-                          onTap: () =>
-                              showUnitConverterDialog(context, initialTab: 1),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _buildToolSquareTile(
-                          title: 'Temperature',
-                          subtitle: 'Converter',
-                          icon: Icons.thermostat_rounded,
-                          bgColor: const Color(0xFFEAF2FF),
-                          iconColor: const Color(0xFF2563EB),
-                          isDark: isDark,
-                          onTap: () =>
-                              showUnitConverterDialog(context, initialTab: 2),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _buildToolSquareTile(
-                          title: 'Currency',
-                          subtitle: 'Converter',
-                          icon: Icons.currency_exchange_rounded,
-                          bgColor: const Color(0xFFFFF2E6),
-                          iconColor: AppDesign.orangeAccent,
-                          isDark: isDark,
-                          onTap: () =>
-                              showUnitConverterDialog(context, initialTab: 3),
-                        ),
-                      ),
-                    ],
-                  ),
+                  _buildScrollableToolRow([
+                    _buildToolSquareTile(
+                      title: 'Length',
+                      subtitle: 'Converter',
+                      icon: Icons.straighten_rounded,
+                      bgColor: const Color(0xFFF3EFFF),
+                      iconColor: _purple,
+                      isDark: isDark,
+                      onTap: () =>
+                          showUnitConverterDialog(context, initialTab: 0),
+                    ),
+                    _buildToolSquareTile(
+                      title: 'Weight',
+                      subtitle: 'Converter',
+                      icon: Icons.monitor_weight_rounded,
+                      bgColor: const Color(0xFFE8FBF0),
+                      iconColor: const Color(0xFF059669),
+                      isDark: isDark,
+                      onTap: () =>
+                          showUnitConverterDialog(context, initialTab: 1),
+                    ),
+                    _buildToolSquareTile(
+                      title: 'Temperature',
+                      subtitle: 'Converter',
+                      icon: Icons.thermostat_rounded,
+                      bgColor: const Color(0xFFEAF2FF),
+                      iconColor: const Color(0xFF2563EB),
+                      isDark: isDark,
+                      onTap: () =>
+                          showUnitConverterDialog(context, initialTab: 2),
+                    ),
+                    _buildToolSquareTile(
+                      title: 'Currency',
+                      subtitle: 'Converter',
+                      icon: Icons.currency_exchange_rounded,
+                      bgColor: const Color(0xFFFFF2E6),
+                      iconColor: AppDesign.orangeAccent,
+                      isDark: isDark,
+                      onTap: () =>
+                          showUnitConverterDialog(context, initialTab: 3),
+                    ),
+                  ]),
                   const SizedBox(height: 12),
 
                   // ==================== 5. MORE UTILITIES (Image 2 Row 3) ====================
@@ -493,66 +467,53 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                     onSeeAll: () => _showMoreUtilitiesSheet(),
                   ),
                   const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildToolSquareTile(
-                          title: 'PDF Tools',
-                          subtitle: 'Compress, Merge',
-                          icon: Icons.picture_as_pdf_rounded,
-                          bgColor: const Color(0xFFE8FBF0),
-                          iconColor: AppDesign.greenAccent,
-                          isDark: isDark,
-                          onTap: () => showDialog(
-                            context: context,
+                  _buildScrollableToolRow([
+                    _buildToolSquareTile(
+                      title: 'PDF Tools',
+                      subtitle: 'Compress, Merge',
+                      icon: Icons.picture_as_pdf_rounded,
+                      bgColor: const Color(0xFFE8FBF0),
+                      iconColor: AppDesign.greenAccent,
+                      isDark: isDark,
+                      onTap: () => showDialog(
+                        context: context,
+                        builder: (_) =>
+                            PdfToolsModal(onUpdated: _loadEbookStats),
+                      ),
+                    ),
+                    _buildToolSquareTile(
+                      title: 'File Viewer',
+                      subtitle: 'PDF, PPT, XLS',
+                      icon: Icons.file_present_rounded,
+                      bgColor: const Color(0xFFFFF2E6),
+                      iconColor: const Color(0xFFEA580C),
+                      isDark: isDark,
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
                             builder: (_) =>
-                                PdfToolsModal(onUpdated: _loadEbookStats),
-                          ),
-                        ),
+                                const AllInOneFileViewerScreen()),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _buildToolSquareTile(
-                          title: 'File Viewer',
-                          subtitle: 'PDF, PPT, XLS',
-                          icon: Icons.file_present_rounded,
-                          bgColor: const Color(0xFFFFF2E6),
-                          iconColor: const Color(0xFFEA580C),
-                          isDark: isDark,
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) =>
-                                    const AllInOneFileViewerScreen()),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _buildToolSquareTile(
-                          title: 'Text Tools',
-                          subtitle: 'Case, Count',
-                          icon: Icons.text_fields_rounded,
-                          bgColor: const Color(0xFFF3EFFF),
-                          iconColor: _purple,
-                          isDark: isDark,
-                          onTap: () => showTextToolsDialog(context),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _buildToolSquareTile(
-                          title: 'Other Tools',
-                          subtitle: 'More Tools',
-                          icon: Icons.grid_view_rounded,
-                          bgColor: const Color(0xFFEAF2FF),
-                          iconColor: const Color(0xFF2563EB),
-                          isDark: isDark,
-                          onTap: () => _showMoreUtilitiesSheet(),
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                    _buildToolSquareTile(
+                      title: 'Text Tools',
+                      subtitle: 'Case, Count',
+                      icon: Icons.text_fields_rounded,
+                      bgColor: const Color(0xFFF3EFFF),
+                      iconColor: _purple,
+                      isDark: isDark,
+                      onTap: () => showTextToolsDialog(context),
+                    ),
+                    _buildToolSquareTile(
+                      title: 'Other Tools',
+                      subtitle: 'More Tools',
+                      icon: Icons.grid_view_rounded,
+                      bgColor: const Color(0xFFEAF2FF),
+                      iconColor: const Color(0xFF2563EB),
+                      isDark: isDark,
+                      onTap: () => _showMoreUtilitiesSheet(),
+                    ),
+                  ]),
                   const SizedBox(height: 12),
 
                   // ==================== 5B. VOICE & EXAM UTILITIES (NEW ROW) ====================
@@ -568,61 +529,48 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildToolSquareTile(
-                          title: context.l10n.menuAudioRecorder,
-                          subtitle: 'Record & Memos',
-                          icon: Icons.mic_rounded,
-                          bgColor: const Color(0xFFF3EFFF),
-                          iconColor: _purple,
-                          isDark: isDark,
-                          onTap: () => showAudioRecorderSheet(context),
-                        ),
+                  _buildScrollableToolRow([
+                    _buildToolSquareTile(
+                      title: context.l10n.menuAudioRecorder,
+                      subtitle: 'Record & Memos',
+                      icon: Icons.mic_rounded,
+                      bgColor: const Color(0xFFF3EFFF),
+                      iconColor: _purple,
+                      isDark: isDark,
+                      onTap: () => showAudioRecorderSheet(context),
+                    ),
+                    _buildToolSquareTile(
+                      title: 'Cam Scanner',
+                      subtitle: 'Photo to PDF',
+                      icon: Icons.document_scanner_rounded,
+                      bgColor: const Color(0xFFFFF2E6),
+                      iconColor: const Color(0xFFEA580C),
+                      isDark: isDark,
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const CameraToPdfScreen()),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _buildToolSquareTile(
-                          title: 'Cam Scanner',
-                          subtitle: 'Photo to PDF',
-                          icon: Icons.document_scanner_rounded,
-                          bgColor: const Color(0xFFFFF2E6),
-                          iconColor: const Color(0xFFEA580C),
-                          isDark: isDark,
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) => const CameraToPdfScreen()),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _buildToolSquareTile(
-                          title: 'Photo & Resize',
-                          subtitle: 'Passport & KB',
-                          icon: Icons.portrait_rounded,
-                          bgColor: const Color(0xFFE8FBF0),
-                          iconColor: const Color(0xFF059669),
-                          isDark: isDark,
-                          onTap: () => _showPhotoToolsPicker(),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _buildToolSquareTile(
-                          title: context.l10n.menuStopwatch,
-                          subtitle: 'Laps & Log',
-                          icon: Icons.timer_rounded,
-                          bgColor: const Color(0xFFEAF2FF),
-                          iconColor: const Color(0xFF2563EB),
-                          isDark: isDark,
-                          onTap: () => showStopwatchStudyLogDialog(context),
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                    _buildToolSquareTile(
+                      title: 'Photo & Resize',
+                      subtitle: 'Passport & KB',
+                      icon: Icons.portrait_rounded,
+                      bgColor: const Color(0xFFE8FBF0),
+                      iconColor: const Color(0xFF059669),
+                      isDark: isDark,
+                      onTap: () => _showPhotoToolsPicker(),
+                    ),
+                    _buildToolSquareTile(
+                      title: context.l10n.menuStopwatch,
+                      subtitle: 'Laps & Log',
+                      icon: Icons.timer_rounded,
+                      bgColor: const Color(0xFFEAF2FF),
+                      iconColor: const Color(0xFF2563EB),
+                      isDark: isDark,
+                      onTap: () => showStopwatchStudyLogDialog(context),
+                    ),
+                  ]),
                   const SizedBox(height: 12),
 
                   // ==================== 6. FOCUS TIMER BAR (Image 2 Bottom Strip) ====================
@@ -1095,6 +1043,27 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
     );
   }
 
+  Widget _buildScrollableToolRow(List<Widget> tiles) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const gap = 8.0;
+        final tileW = (constraints.maxWidth - gap * 2) / 3;
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          child: Row(
+            children: [
+              for (int i = 0; i < tiles.length; i++) ...[
+                SizedBox(width: tileW, child: tiles[i]),
+                if (i < tiles.length - 1) const SizedBox(width: gap),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildToolSquareTile({
     required String title,
     required String subtitle,
@@ -1105,73 +1074,80 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
     required VoidCallback onTap,
   }) {
     final brightIcon = AppDesign.brightenForDark(iconColor, isDark, 0.36);
+    final lightEnd = Color.lerp(bgColor, iconColor, 0.08) ?? bgColor;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(AppDesign.tileRadius),
+      borderRadius: BorderRadius.circular(AppDesign.innerRadius),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 9),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: isDark
                 ? [
-                    Color.lerp(AppDesign.cardDark, iconColor, 0.18) ??
-                        AppDesign.cardDark,
-                    AppDesign.cardDark,
+                    Color.lerp(const Color(0xFF141D33), iconColor, 0.22) ??
+                        const Color(0xFF141D33),
+                    const Color(0xFF111A30),
                   ]
-                : [bgColor, Color.lerp(bgColor, iconColor, 0.08) ?? bgColor],
+                : [bgColor, lightEnd],
           ),
-          borderRadius: BorderRadius.circular(AppDesign.tileRadius),
+          borderRadius: BorderRadius.circular(AppDesign.innerRadius),
           border: Border.all(
             color: isDark
-                ? brightIcon.withOpacity(0.42)
-                : iconColor.withOpacity(0.14),
-            width: isDark ? 1.0 : 0.9,
+                ? brightIcon.withOpacity(0.38)
+                : iconColor.withOpacity(0.15),
+            width: isDark ? 1.0 : 0.85,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: isDark
-                  ? Colors.black.withOpacity(0.28)
-                  : iconColor.withOpacity(0.06),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
-            ),
-          ],
+          boxShadow: isDark
+              ? null
+              : [
+                  BoxShadow(
+                    color: iconColor.withOpacity(0.06),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: brightIcon, size: 24),
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: iconColor.withOpacity(isDark ? 0.24 : 0.16),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: isDark
+                      ? brightIcon.withOpacity(0.24)
+                      : Colors.white.withOpacity(0.75),
+                  width: 1.0,
+                ),
+              ),
+              child: Icon(icon, color: brightIcon, size: 18),
+            ),
             const SizedBox(height: 6),
-            Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: AppDesign.cardTitle(isDark).copyWith(fontSize: 10.5),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                title,
+                maxLines: 1,
+                textAlign: TextAlign.center,
+                style: AppDesign.cardTitle(isDark).copyWith(fontSize: 11.2),
+              ),
             ),
             const SizedBox(height: 1.5),
-            Text(
-              subtitle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style:
-                  AppDesign.cardSubtitleStyle(isDark).copyWith(fontSize: 8.6),
-            ),
-            const SizedBox(height: 6),
-            Container(
-              width: 22,
-              height: 22,
-              decoration: BoxDecoration(
-                color: isDark
-                    ? brightIcon.withOpacity(0.20)
-                    : Colors.white.withOpacity(0.92),
-                shape: BoxShape.circle,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                subtitle,
+                maxLines: 1,
+                textAlign: TextAlign.center,
+                style:
+                    AppDesign.cardSubtitleStyle(isDark).copyWith(fontSize: 9.0),
               ),
-              child: Icon(Icons.chevron_right_rounded,
-                  size: 14, color: brightIcon),
             ),
           ],
         ),

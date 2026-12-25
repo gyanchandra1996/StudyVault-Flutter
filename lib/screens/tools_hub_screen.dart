@@ -642,31 +642,51 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
                 final color = tool['color'] as Color;
                 final isDark = Theme.of(context).brightness == Brightness.dark;
 
-                final fgColor = AppDesign.brightenForDark(color, isDark, 0.34);
+                final fgColor = AppDesign.brightenForDark(color, isDark, 0.36);
+                final bgStart =
+                    Color.lerp(Colors.white, color, 0.09) ?? Colors.white;
+                final bgEnd =
+                    Color.lerp(Colors.white, color, 0.16) ?? Colors.white;
                 return Material(
                   color: Colors.transparent,
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(AppDesign.innerRadius),
                     onTap: () => _openTool(tool),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 6, vertical: 10),
                       decoration: BoxDecoration(
-                        color: isDark ? AppDesign.cardDark : Colors.white,
-                        borderRadius: BorderRadius.circular(16),
+                        gradient: isDark
+                            ? LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [
+                                  Color.lerp(const Color(0xFF141D33), color,
+                                          0.22) ??
+                                      const Color(0xFF141D33),
+                                  const Color(0xFF111A30),
+                                ],
+                              )
+                            : LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [bgStart, bgEnd],
+                              ),
+                        borderRadius:
+                            BorderRadius.circular(AppDesign.innerRadius),
                         border: Border.all(
                           color: isDark
-                              ? AppDesign.borderDark
-                              : AppDesign.borderLight,
-                          width: 1.0,
+                              ? fgColor.withOpacity(0.38)
+                              : color.withOpacity(0.16),
+                          width: isDark ? 1.0 : 0.85,
                         ),
                         boxShadow: isDark
                             ? null
                             : [
                                 BoxShadow(
-                                  color: AppDesign.primary.withOpacity(0.05),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 3),
+                                  color: color.withOpacity(0.06),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 2),
                                 ),
                               ],
                       ),
@@ -674,33 +694,32 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          // Centered Pastel Icon Container (DigiLocker Style)
                           Container(
-                            width: 44,
-                            height: 44,
+                            width: 38,
+                            height: 38,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: color.withOpacity(isDark ? 0.22 : 0.12),
-                              borderRadius: BorderRadius.circular(12),
+                              color: color.withOpacity(isDark ? 0.24 : 0.16),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: isDark
+                                    ? fgColor.withOpacity(0.24)
+                                    : Colors.white.withOpacity(0.75),
+                                width: 1.0,
+                              ),
                             ),
                             child: Icon(tool['icon'] as IconData,
-                                color: fgColor, size: 23),
+                                color: fgColor, size: 20),
                           ),
                           const SizedBox(height: 8),
-
-                          // Centered 2-Line Title
                           Text(
                             tool['title'] as String,
                             maxLines: 2,
                             textAlign: TextAlign.center,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 11,
-                              height: 1.2,
-                              color: isDark
-                                  ? Colors.white
-                                  : AppDesign.textPrimaryLight,
+                            style: AppDesign.cardTitle(isDark).copyWith(
+                              fontSize: 10.8,
+                              height: 1.18,
                             ),
                           ),
                         ],

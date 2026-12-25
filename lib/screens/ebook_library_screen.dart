@@ -1027,10 +1027,10 @@ class _EbookLibraryScreenState extends State<EbookLibraryScreen> {
                                     const EdgeInsets.fromLTRB(16, 4, 16, 90),
                                 gridDelegate:
                                     const SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: 2,
-                                  crossAxisSpacing: 12,
-                                  mainAxisSpacing: 12,
-                                  childAspectRatio: 0.78,
+                                  crossAxisCount: 3,
+                                  crossAxisSpacing: 9,
+                                  mainAxisSpacing: 10,
+                                  childAspectRatio: 0.70,
                                 ),
                                 itemCount: filtered.length,
                                 itemBuilder: (ctx, i) => _buildEbookGridCard(

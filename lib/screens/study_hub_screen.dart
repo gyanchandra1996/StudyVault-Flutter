@@ -1177,10 +1177,10 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                                                       horizontal: 14),
                                               gridDelegate:
                                                   const SliverGridDelegateWithFixedCrossAxisCount(
-                                                crossAxisCount: 4,
+                                                crossAxisCount: 3,
                                                 crossAxisSpacing: 8,
                                                 mainAxisSpacing: 8,
-                                                childAspectRatio: 0.78,
+                                                childAspectRatio: 0.96,
                                               ),
                                               itemCount: totalGridItems,
                                               itemBuilder: (ctx, idx) {
