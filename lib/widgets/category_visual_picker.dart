@@ -102,19 +102,107 @@ const List<CategoryIconPreset> kCategoryIconPresets = [
       label: 'Folder',
       icon: Icons.folder_rounded,
       colorHex: '#6366F1'),
+  CategoryIconPreset(
+      id: 'biology',
+      label: 'Biology',
+      icon: Icons.biotech_rounded,
+      colorHex: '#16A34A'),
+  CategoryIconPreset(
+      id: 'economy',
+      label: 'Economics',
+      icon: Icons.trending_up_rounded,
+      colorHex: '#0284C7'),
+  CategoryIconPreset(
+      id: 'hindi',
+      label: 'Hindi',
+      icon: Icons.auto_stories_rounded,
+      colorHex: '#EA580C'),
+  CategoryIconPreset(
+      id: 'english',
+      label: 'English',
+      icon: Icons.spellcheck_rounded,
+      colorHex: '#4F46E5'),
+  CategoryIconPreset(
+      id: 'home_science',
+      label: 'Home Science',
+      icon: Icons.home_work_rounded,
+      colorHex: '#DB2777'),
+  CategoryIconPreset(
+      id: 'art',
+      label: 'Art / Design',
+      icon: Icons.palette_rounded,
+      colorHex: '#EC4899'),
+  CategoryIconPreset(
+      id: 'music',
+      label: 'Music',
+      icon: Icons.music_note_rounded,
+      colorHex: '#9333EA'),
+  CategoryIconPreset(
+      id: 'sports',
+      label: 'Sports / PE',
+      icon: Icons.sports_soccer_rounded,
+      colorHex: '#059669'),
+  CategoryIconPreset(
+      id: 'environment',
+      label: 'Environment',
+      icon: Icons.eco_rounded,
+      colorHex: '#15803D'),
+  CategoryIconPreset(
+      id: 'agriculture',
+      label: 'Agriculture',
+      icon: Icons.agriculture_rounded,
+      colorHex: '#65A30D'),
+  CategoryIconPreset(
+      id: 'medicine',
+      label: 'Medical',
+      icon: Icons.medical_services_rounded,
+      colorHex: '#DC2626'),
+  CategoryIconPreset(
+      id: 'engineering',
+      label: 'Engineering',
+      icon: Icons.engineering_rounded,
+      colorHex: '#475569'),
+  CategoryIconPreset(
+      id: 'business',
+      label: 'Commerce',
+      icon: Icons.business_center_rounded,
+      colorHex: '#0F766E'),
+  CategoryIconPreset(
+      id: 'pedagogy',
+      label: 'Teaching / CDP',
+      icon: Icons.school_rounded,
+      colorHex: '#7C3AED'),
+  CategoryIconPreset(
+      id: 'quiz',
+      label: 'Mock / PYQ',
+      icon: Icons.quiz_rounded,
+      colorHex: '#5B3DF5'),
+  CategoryIconPreset(
+      id: 'formula',
+      label: 'Formulas',
+      icon: Icons.functions_rounded,
+      colorHex: '#0891B2'),
 ];
 
 const List<String> kCategoryColorHexes = [
   '#2563EB',
   '#4F46E5',
+  '#5B3DF5',
   '#7C3AED',
-  '#0284C7',
-  '#0D9488',
-  '#10B981',
-  '#D97706',
-  '#EA580C',
+  '#9333EA',
+  '#DB2777',
   '#E11D48',
+  '#DC2626',
+  '#EA580C',
+  '#D97706',
+  '#65A30D',
+  '#16A34A',
+  '#10B981',
+  '#0D9488',
+  '#0891B2',
+  '#0284C7',
   '#1E3A8A',
+  '#475569',
 ];
 
 Color parseCategoryColor(String hex,

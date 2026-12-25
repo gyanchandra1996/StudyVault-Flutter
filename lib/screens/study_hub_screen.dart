@@ -1145,64 +1145,237 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                                         final subs =
                                             _subcategoriesMap[selectedCat.id] ??
                                                 [];
-                                        final List<Category> visibleCats;
-                                        if (filteredCategories.length > 7) {
-                                          final firstSeven = filteredCategories
-                                              .take(7)
-                                              .toList();
-                                          if (firstSeven.any(
-                                              (c) => c.id == selectedCat.id)) {
-                                            visibleCats = firstSeven;
+
+                                        // Keep ALL categories (zero deleted/hidden) across 2 independently
+                                        // horizontally scrollable rows, 3 cards visible per row (Instant Study style)
+                                        final allTiles = <Widget>[
+                                          for (int idx = 0;
+                                              idx < filteredCategories.length;
+                                              idx++)
+                                            _buildGridCategoryTile(
+                                              cat: filteredCategories[idx],
+                                              subs: _subcategoriesMap[
+                                                      filteredCategories[idx]
+                                                          .id] ??
+                                                  [],
+                                              colorIndex: idx,
+                                              isSelected:
+                                                  filteredCategories[idx].id ==
+                                                      selectedCat.id,
+                                              settings: settings,
+                                              isDark: isDark,
+                                            ),
+                                          _buildMoreCategoriesTile(isDark),
+                                        ];
+
+                                        final row1 = <Widget>[];
+                                        final row2 = <Widget>[];
+                                        for (int i = 0;
+                                            i < allTiles.length;
+                                            i++) {
+                                          if (i.isEven) {
+                                            row1.add(allTiles[i]);
                                           } else {
-                                            visibleCats = [
-                                              ...filteredCategories.take(6),
-                                              selectedCat
-                                            ];
+                                            row2.add(allTiles[i]);
                                           }
-                                        } else {
-                                          visibleCats = filteredCategories;
                                         }
-                                        final totalGridItems =
-                                            visibleCats.length +
-                                                1; // +1 for "More Categories"
+
+                                        Widget buildScrollRow(
+                                            List<Widget> tiles,
+                                            double tileW,
+                                            double gap) {
+                                          return SingleChildScrollView(
+                                            scrollDirection: Axis.horizontal,
+                                            physics:
+                                                const BouncingScrollPhysics(),
+                                            child: Row(
+                                              children: [
+                                                for (int i = 0;
+                                                    i < tiles.length;
+                                                    i++) ...[
+                                                  SizedBox(
+                                                    width: tileW,
+                                                    height: 98,
+                                                    child: tiles[i],
+                                                  ),
+                                                  if (i < tiles.length - 1)
+                                                    SizedBox(width: gap),
+                                                ],
+                                              ],
+                                            ),
+                                          );
+                                        }
 
                                         return Column(
                                           children: [
-                                            GridView.builder(
-                                              shrinkWrap: true,
-                                              physics:
-                                                  const NeverScrollableScrollPhysics(),
-                                              padding:
+                                            // Instant Study Actions–style background card container
+                                            Container(
+                                              margin:
                                                   const EdgeInsets.symmetric(
                                                       horizontal: 14),
-                                              gridDelegate:
-                                                  const SliverGridDelegateWithFixedCrossAxisCount(
-                                                crossAxisCount: 3,
-                                                crossAxisSpacing: 8,
-                                                mainAxisSpacing: 8,
-                                                childAspectRatio: 0.96,
+                                              padding:
+                                                  const EdgeInsets.fromLTRB(
+                                                      12, 10, 12, 11),
+                                              decoration:
+                                                  AppDesign.cardDecoration(
+                                                      isDark),
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Row(
+                                                    children: [
+                                                      Icon(
+                                                        Icons.category_rounded,
+                                                        color:
+                                                            AppDesign.accentFor(
+                                                                isDark),
+                                                        size: 18,
+                                                      ),
+                                                      const SizedBox(width: 6),
+                                                      Expanded(
+                                                        child: Text(
+                                                          isHi
+                                                              ? 'श्रेणियां (${filteredCategories.length})'
+                                                              : 'Categories (${filteredCategories.length})',
+                                                          style: AppDesign
+                                                                  .sectionTitle(
+                                                                      isDark)
+                                                              .copyWith(
+                                                            fontSize: 13.5,
+                                                            fontWeight:
+                                                                FontWeight.w800,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                      Container(
+                                                        padding:
+                                                            const EdgeInsets
+                                                                .symmetric(
+                                                                horizontal: 7.5,
+                                                                vertical: 2.5),
+                                                        decoration:
+                                                            BoxDecoration(
+                                                          color: isDark
+                                                              ? AppDesign
+                                                                  .primary
+                                                                  .withOpacity(
+                                                                      0.24)
+                                                              : AppDesign
+                                                                  .primarySoft,
+                                                          borderRadius:
+                                                              BorderRadius
+                                                                  .circular(10),
+                                                        ),
+                                                        child: Row(
+                                                          mainAxisSize:
+                                                              MainAxisSize.min,
+                                                          children: [
+                                                            Text(
+                                                              isHi
+                                                                  ? 'स्वाइप'
+                                                                  : 'Swipe',
+                                                              style: TextStyle(
+                                                                fontSize: 9.2,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w700,
+                                                                color: AppDesign
+                                                                    .accentFor(
+                                                                        isDark),
+                                                              ),
+                                                            ),
+                                                            const SizedBox(
+                                                                width: 2),
+                                                            Icon(
+                                                              Icons
+                                                                  .arrow_forward_rounded,
+                                                              size: 10,
+                                                              color: AppDesign
+                                                                  .accentFor(
+                                                                      isDark),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                      const SizedBox(width: 8),
+                                                      InkWell(
+                                                        onTap: () {
+                                                          Navigator.push(
+                                                            context,
+                                                            MaterialPageRoute(
+                                                                builder: (_) =>
+                                                                    const CategoriesScreen()),
+                                                          ).then((_) =>
+                                                              _loadAllStudyData());
+                                                        },
+                                                        borderRadius:
+                                                            BorderRadius
+                                                                .circular(8),
+                                                        child: Padding(
+                                                          padding:
+                                                              const EdgeInsets
+                                                                  .symmetric(
+                                                                  horizontal: 2,
+                                                                  vertical: 2),
+                                                          child: Row(
+                                                            mainAxisSize:
+                                                                MainAxisSize
+                                                                    .min,
+                                                            children: [
+                                                              Text(
+                                                                isHi
+                                                                    ? 'सभी देखें'
+                                                                    : 'See All',
+                                                                style: AppDesign
+                                                                    .seeAllStyleFor(
+                                                                        isDark),
+                                                              ),
+                                                              const SizedBox(
+                                                                  width: 2),
+                                                              Icon(
+                                                                Icons
+                                                                    .arrow_forward_rounded,
+                                                                size: 12,
+                                                                color: AppDesign
+                                                                    .accentFor(
+                                                                        isDark),
+                                                              ),
+                                                            ],
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  const SizedBox(height: 9),
+                                                  LayoutBuilder(
+                                                    builder:
+                                                        (context, constraints) {
+                                                      const gap = 8.0;
+                                                      final tileW = (constraints
+                                                                  .maxWidth -
+                                                              gap * 2) /
+                                                          3;
+                                                      return Column(
+                                                        mainAxisSize:
+                                                            MainAxisSize.min,
+                                                        children: [
+                                                          buildScrollRow(
+                                                              row1, tileW, gap),
+                                                          if (row2
+                                                              .isNotEmpty) ...[
+                                                            const SizedBox(
+                                                                height: gap),
+                                                            buildScrollRow(row2,
+                                                                tileW, gap),
+                                                          ],
+                                                        ],
+                                                      );
+                                                    },
+                                                  ),
+                                                ],
                                               ),
-                                              itemCount: totalGridItems,
-                                              itemBuilder: (ctx, idx) {
-                                                if (idx == visibleCats.length) {
-                                                  return _buildMoreCategoriesTile(
-                                                      isDark);
-                                                }
-                                                final cat = visibleCats[idx];
-                                                final catSubs =
-                                                    _subcategoriesMap[cat.id] ??
-                                                        [];
-                                                final isSelected =
-                                                    cat.id == selectedCat.id;
-                                                return _buildGridCategoryTile(
-                                                  cat: cat,
-                                                  subs: catSubs,
-                                                  colorIndex: idx,
-                                                  isSelected: isSelected,
-                                                  settings: settings,
-                                                  isDark: isDark,
-                                                );
-                                              },
                                             ),
                                             const SizedBox(height: 12),
                                             // Selected Category Panel (Subcategories List + Actions + Start Quiz)
@@ -2156,27 +2329,46 @@ class _StudyHubScreenState extends State<StudyHubScreen>
         key: ValueKey(cat.id ?? cat.title),
         padding: const EdgeInsets.fromLTRB(8, 8, 6, 7),
         decoration: BoxDecoration(
-          color: isDark
-              ? (isSelected
-                  ? pastel.accent.withOpacity(0.22)
-                  : AppDesign.cardDark)
-              : pastel.bg,
-          borderRadius: BorderRadius.circular(14),
+          gradient: isDark
+              ? LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color.lerp(const Color(0xFF141D33), pastel.accent,
+                            isSelected ? 0.30 : 0.20) ??
+                        const Color(0xFF141D33),
+                    const Color(0xFF111A30),
+                  ],
+                )
+              : LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    pastel.bg,
+                    Color.lerp(pastel.bg, pastel.accent, 0.08) ?? pastel.bg,
+                  ],
+                ),
+          borderRadius: BorderRadius.circular(AppDesign.innerRadius),
           border: Border.all(
             color: isSelected
                 ? pastel.accent
-                : (isDark ? Colors.white10 : Colors.white),
-            width: isSelected ? 1.5 : 1.0,
+                : (isDark
+                    ? AppDesign.brightenForDark(pastel.accent, true, 0.36)
+                        .withOpacity(0.36)
+                    : pastel.accent.withOpacity(0.16)),
+            width: isSelected ? 1.5 : 0.9,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: isSelected
-                  ? pastel.accent.withOpacity(0.16)
-                  : Colors.black.withOpacity(0.03),
-              blurRadius: isSelected ? 8 : 5,
-              offset: const Offset(0, 2),
-            ),
-          ],
+          boxShadow: isDark
+              ? null
+              : [
+                  BoxShadow(
+                    color: isSelected
+                        ? pastel.accent.withOpacity(0.16)
+                        : pastel.accent.withOpacity(0.06),
+                    blurRadius: isSelected ? 8 : 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
         ),
         child: Stack(
           clipBehavior: Clip.none,
