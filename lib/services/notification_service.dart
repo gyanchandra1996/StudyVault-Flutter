@@ -378,8 +378,6 @@ class NotificationService {
         scheduled,
         notificationDetails,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
         matchDateTimeComponents: DateTimeComponents.time,
         payload: '$examReminderPayloadPrefix${exam.id ?? 0}',
       );
@@ -489,8 +487,6 @@ class NotificationService {
         androidScheduleMode: status.exactAlarmsGranted
             ? AndroidScheduleMode.exactAllowWhileIdle
             : AndroidScheduleMode.inexactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
         payload: '$taskAlarmPayloadPrefix${reminder.id}',
       );
     } catch (_) {}
@@ -628,8 +624,6 @@ class NotificationService {
         scheduled,
         NotificationDetails(android: androidDetails),
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
       );
     } catch (_) {}
   }
@@ -739,8 +733,6 @@ class NotificationService {
         scheduled,
         _buildQuoteNotificationDetails(title: title, body: body),
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
         matchDateTimeComponents: DateTimeComponents.time,
         payload: dailyQuotePayload,
       );

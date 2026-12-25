@@ -179,7 +179,7 @@ class _MasterExcelImportModalState extends State<MasterExcelImportModal> {
     });
 
     try {
-      final res = await FilePicker.platform.pickFiles(
+      final res = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['xlsx', 'csv', 'tsv', 'txt'],
       );

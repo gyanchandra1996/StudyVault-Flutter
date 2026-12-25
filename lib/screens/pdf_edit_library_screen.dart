@@ -94,7 +94,7 @@ class _PdfEditLibraryScreenState extends State<PdfEditLibraryScreen>
   }
 
   Future<void> _pickPdf() async {
-    final res = await FilePicker.platform.pickFiles(
+    final res = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['pdf'],
     );
@@ -390,7 +390,7 @@ class _PdfEditLibraryScreenState extends State<PdfEditLibraryScreen>
   }
 
   Future<void> _mergePdfs() async {
-    final res = await FilePicker.platform.pickFiles(
+    final res = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['pdf'],
       allowMultiple: true,

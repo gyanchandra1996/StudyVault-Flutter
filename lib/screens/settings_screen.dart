@@ -131,7 +131,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           child: InkWell(
                             onTap: () async {
                               try {
-                                final res = await FilePicker.platform.pickFiles(
+                                final res = await FilePicker.pickFiles(
                                   type: FileType.custom,
                                   allowedExtensions: [
                                     'jpg',

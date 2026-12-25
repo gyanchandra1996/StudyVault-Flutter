@@ -286,7 +286,7 @@ Future<void> showCategoryEditorDialog({
 
         Future<void> pickFromFiles() async {
           try {
-            final res = await FilePicker.platform.pickFiles(
+            final res = await FilePicker.pickFiles(
               type: FileType.custom,
               allowedExtensions: ['jpg', 'jpeg', 'png', 'webp'],
             );

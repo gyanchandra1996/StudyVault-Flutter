@@ -21,7 +21,7 @@ class PdfStorageService {
   /// Picks one or more PDF files and saves them inside the app's private PDFs folder.
   static Future<List<PdfDocument>> pickAndSaveMultiplePdfs(
       {int? categoryId, int? examId}) async {
-    final result = await FilePicker.platform.pickFiles(
+    final result = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['pdf'],
       allowMultiple: true,

@@ -428,7 +428,7 @@ class _AllInOneFileViewerScreenState extends State<AllInOneFileViewerScreen> {
 
   Future<void> _pickFile({List<String>? allowedExtensions}) async {
     try {
-      final res = await FilePicker.platform.pickFiles(
+      final res = await FilePicker.pickFiles(
         type: allowedExtensions != null ? FileType.custom : FileType.any,
         allowedExtensions: allowedExtensions,
       );

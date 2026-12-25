@@ -158,14 +158,17 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: github.ref == 'refs/heads/main'
         with:
-          tag_name: v3.2.0
-          name: "SmartDesk v3.2.0 - 3x3 Scrollable Home, Streaming >500 MB Backup, Dark Mode & Hindi/English Polish"
+          tag_name: v3.3.0
+          name: "SmartDesk v3.3.0 - Upgraded Dependencies (archive 4, file_picker 11, notifications 19, flutter_tts 4, timezone 0.10)"
           body: |
-            ### 📱 SmartDesk Flutter v3.2.0 Official Release APK
-            - **1. New Home Page Layout (3×3 Scrollable Actions)**: Reordered Home (`Target Exam → Weekly Reading Report → Instant Study Actions → Reminder → Continue Reading`), with 3 independently horizontally scrollable rows (9 cards visible at once, including **Handbook**), plus polished card chrome & non-truncated greeting banner.
-            - **2. Zero-RAM Streaming Backup (>500 MB Safe)**: End-to-end native Android 64 KB streaming for backup ZIP creation (`ZipOutputStream`), inspection (`ZipFile`), media restore, and saving/restoring in `Documents/SmartDesk/` with real-time `%` progress bar.
-            - **3. Dark Mode & `AppDesign` Polish**: Unified dark/light contrast across Quiz Runner, Quiz Scorecard, Lock Screen, Storage, Recycle Bin, Recent, Favorites, Utility Hub, Tools Hub, Flashcards, E-Book Library, ID Vault, Settings, Notes, Profile, PDF Reader, and Markdown Viewer.
-            - **4. Expanded Hindi / English Localization**: Added bilingual UI across Quiz, Study Hub, Settings, Utility Hub, Tools Hub, Library, Vault, Flashcards, Lock/PIN, Storage, Recycle Bin, Recent, Favorites, Notes, Profile, PDF Reader, Categories, Word-to-PDF, and Markdown Viewer.
-            - **5. Code Cleanup**: Removed unused legacy `home_screen.dart` (3,062 lines) and tightened async `mounted` safety checks.
+            ### 📱 SmartDesk Flutter v3.3.0 Official Release APK
+            - **Package Upgrades (Flutter 3.27.4 compatible)**:
+              - `archive`: `3.6.1` → `4.8.0`
+              - `file_picker`: `8.3.7` → `11.0.3` (migrated to `FilePicker.pickFiles(...)`)
+              - `flutter_local_notifications`: `17.2.4` → `19.5.0` (removed deprecated iOS date interpretation param)
+              - `flutter_tts`: `3.8.5` → `4.2.5`
+              - `timezone`: `0.9.4` → `0.10.1`
+              - `flutter_lints`: `3.0.2` → `5.0.0`
+            - Includes all `v3.2.0` features (3×3 scrollable Home, zero-RAM >500 MB streaming backup/restore with progress bar, dark mode & Hindi/English polish).
           files: build/app/outputs/flutter-apk/app-release.apk
           overwrite: true

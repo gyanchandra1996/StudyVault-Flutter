@@ -377,7 +377,7 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
 
   // ---------------- TOOL 5: PDF TEXT & INFO INSPECTOR ----------------
   Future<void> _showPdfToImageModal() async {
-    final result = await FilePicker.platform.pickFiles(
+    final result = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['pdf'],
     );
@@ -777,7 +777,7 @@ class _PassportPhotoDialogState extends State<_PassportPhotoDialog> {
   int _rotationQuarterTurns = 0;
 
   Future<void> _pickPhoto() async {
-    final result = await FilePicker.platform.pickFiles(type: FileType.image);
+    final result = await FilePicker.pickFiles(type: FileType.image);
     if (result != null &&
         result.files.isNotEmpty &&
         result.files.first.path != null) {
@@ -1515,7 +1515,7 @@ class _CustomImageResizerDialogState extends State<_CustomImageResizerDialog> {
   }
 
   Future<void> _pickImage() async {
-    final result = await FilePicker.platform.pickFiles(type: FileType.image);
+    final result = await FilePicker.pickFiles(type: FileType.image);
     if (result != null &&
         result.files.isNotEmpty &&
         result.files.first.path != null) {

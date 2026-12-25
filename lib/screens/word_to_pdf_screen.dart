@@ -42,7 +42,7 @@ class _WordToPdfScreenState extends State<WordToPdfScreen> {
   }
 
   Future<void> _pickWordFile() async {
-    final res = await FilePicker.platform.pickFiles(
+    final res = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['docx', 'doc'],
     );

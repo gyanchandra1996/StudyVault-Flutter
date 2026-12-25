@@ -71,7 +71,7 @@ Uint8List _buildSyntheticDocxBytes() {
   archive.addFile(ArchiveFile('word/document.xml', docBytes.length, docBytes));
   archive
       .addFile(ArchiveFile('word/styles.xml', styleBytes.length, styleBytes));
-  return Uint8List.fromList(ZipEncoder().encode(archive)!);
+  return Uint8List.fromList(ZipEncoder().encode(archive));
 }
 
 void main() {

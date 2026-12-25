@@ -104,7 +104,7 @@ class _EbookLibraryScreenState extends State<EbookLibraryScreen> {
 
   Future<void> _pickAndAddPdfEbook() async {
     try {
-      final result = await FilePicker.platform.pickFiles(
+      final result = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['pdf'],
         allowMultiple: true,
@@ -251,7 +251,7 @@ class _EbookLibraryScreenState extends State<EbookLibraryScreen> {
 
   Future<void> _pickAndAddImageEbook() async {
     try {
-      final result = await FilePicker.platform.pickFiles(
+      final result = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['jpg', 'jpeg', 'png', 'webp'],
         allowMultiple: true,
@@ -1563,7 +1563,7 @@ class _EbookImageReaderScreenState extends State<EbookImageReaderScreen> {
 
   Future<void> _appendPages() async {
     try {
-      final result = await FilePicker.platform.pickFiles(
+      final result = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['jpg', 'jpeg', 'png', 'webp'],
         allowMultiple: true,

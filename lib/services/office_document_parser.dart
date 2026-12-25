@@ -18,10 +18,7 @@ class OfficeZipReader {
         if (!file.isFile) continue;
         final name = file.name.replaceAll('\\', '/');
         final content = file.content;
-        if (content is List<int>) {
-          result[name] =
-              content is Uint8List ? content : Uint8List.fromList(content);
-        }
+        result[name] = Uint8List.fromList(content);
       }
       if (result.isNotEmpty) return result;
     } catch (_) {}

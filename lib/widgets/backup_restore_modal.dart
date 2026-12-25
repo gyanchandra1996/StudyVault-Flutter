@@ -198,7 +198,7 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
   Future<void> _handleRestore([String? directFilePath]) async {
     String? path = directFilePath;
     if (path == null) {
-      final result = await FilePicker.platform.pickFiles(type: FileType.any);
+      final result = await FilePicker.pickFiles(type: FileType.any);
       if (result == null || result.files.single.path == null) return;
       path = result.files.single.path!;
     }

@@ -74,7 +74,7 @@ class _MarkdownViewerScreenState extends State<MarkdownViewerScreen> {
   }
 
   Future<void> _pickFile() async {
-    final res = await FilePicker.platform.pickFiles(
+    final res = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['md', 'markdown', 'txt'],
     );

@@ -368,7 +368,7 @@ class BackupService {
     }
 
     final zipBytes = ZipEncoder().encode(archive);
-    await outFile.writeAsBytes(zipBytes ?? jsonBytes, flush: true);
+    await outFile.writeAsBytes(zipBytes, flush: true);
     return outFile;
   }
 
@@ -850,20 +850,17 @@ class BackupService {
           final lower = entry.name.replaceAll('\\', '/').toLowerCase();
           if (lower == 'backup.json' || lower.endsWith('/backup.json')) {
             backupEntry = entry;
-          } else if (lower.startsWith('audio/') && entry.content is List<int>) {
-            audioEntries[entry.name] =
-                Uint8List.fromList(entry.content as List<int>);
-          } else if (lower.startsWith('pdfs/') && entry.content is List<int>) {
-            pdfEntries[entry.name] =
-                Uint8List.fromList(entry.content as List<int>);
+          } else if (lower.startsWith('audio/')) {
+            audioEntries[entry.name] = Uint8List.fromList(entry.content);
+          } else if (lower.startsWith('pdfs/')) {
+            pdfEntries[entry.name] = Uint8List.fromList(entry.content);
           }
         }
-        if (backupEntry == null || backupEntry.content is! List<int>) {
+        if (backupEntry == null) {
           return const _EnvelopeReadResult(
               error: 'ZIP bundle does not contain backup.json.');
         }
-        jsonText =
-            utf8.decode(backupEntry.content as List<int>, allowMalformed: true);
+        jsonText = utf8.decode(backupEntry.content, allowMalformed: true);
         audioCount = audioEntries.length;
         pdfCount = pdfEntries.length;
       }

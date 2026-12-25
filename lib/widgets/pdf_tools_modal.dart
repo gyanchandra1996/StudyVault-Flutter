@@ -77,7 +77,7 @@ class _PdfToolsModalState extends State<PdfToolsModal>
 
   // Pick Images
   void _pickImages() async {
-    final res = await FilePicker.platform.pickFiles(
+    final res = await FilePicker.pickFiles(
       type: FileType.image,
       allowMultiple: true,
     );

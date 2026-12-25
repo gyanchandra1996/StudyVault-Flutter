@@ -55,7 +55,7 @@ class _QuestionBankImportSheetState extends State<_QuestionBankImportSheet> {
   Future<void> _pickFile() async {
     setState(() => _loading = true);
     try {
-      final res = await FilePicker.platform.pickFiles(
+      final res = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['csv', 'tsv', 'xlsx', 'json'],
         withData: true,

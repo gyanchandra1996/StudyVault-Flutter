@@ -701,9 +701,8 @@ class QuestionBankImportService {
     // 1. Parse SharedStrings
     final sharedStrings = <String>[];
     final ssFile = files['xl/sharedstrings.xml'];
-    if (ssFile != null && ssFile.content is List<int>) {
-      final ssText =
-          utf8.decode(ssFile.content as List<int>, allowMalformed: true);
+    if (ssFile != null) {
+      final ssText = utf8.decode(ssFile.content, allowMalformed: true);
       final ssDoc = XmlDocument.parse(ssText);
       for (final si in ssDoc.findAllElements('si')) {
         final buf = StringBuffer();
@@ -722,10 +721,9 @@ class QuestionBankImportService {
     if (sheetCandidates.isEmpty) return const [];
 
     final sheetFile = files[sheetCandidates.first];
-    if (sheetFile == null || sheetFile.content is! List<int>) return const [];
+    if (sheetFile == null) return const [];
 
-    final xmlStr =
-        utf8.decode(sheetFile.content as List<int>, allowMalformed: true);
+    final xmlStr = utf8.decode(sheetFile.content, allowMalformed: true);
     final doc = XmlDocument.parse(xmlStr);
 
     final out = <List<String>>[];
