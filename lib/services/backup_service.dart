@@ -719,21 +719,68 @@ class BackupService {
     return restoredCounts;
   }
 
+  static const String _prefLastExternalBackupMs = 'last_external_backup_ms_v1';
+  static const String _prefLastExternalBackupLoc =
+      'last_external_backup_location_v1';
+  static const String _prefLastExternalBackupSize =
+      'last_external_backup_size_v1';
+
+  /// Records metadata of the latest backup saved to external public storage
+  /// so the Exit dialog and Backup screen can warn if backups are outdated.
+  static Future<void> recordExternalBackupSaved({
+    required String location,
+    required int sizeBytes,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(
+          _prefLastExternalBackupMs, DateTime.now().millisecondsSinceEpoch);
+      await prefs.setString(_prefLastExternalBackupLoc, location);
+      await prefs.setInt(_prefLastExternalBackupSize, sizeBytes);
+    } catch (_) {}
+  }
+
+  /// Returns metadata of the latest external backup, or null if none recorded.
+  static Future<({int timestampMs, String location, int sizeBytes})?>
+      getLastExternalBackupInfo() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final ms = prefs.getInt(_prefLastExternalBackupMs);
+      if (ms == null || ms <= 0) return null;
+      return (
+        timestampMs: ms,
+        location: prefs.getString(_prefLastExternalBackupLoc) ??
+            'Documents/SmartDesk/$autoBackupFileName',
+        sizeBytes: prefs.getInt(_prefLastExternalBackupSize) ?? 0,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Writes a rolling full SmartDesk backup into public `Documents/SmartDesk/SmartDesk_AutoBackup.zip`
   /// so user data survives app uninstall and can be restored after reinstalling.
+  /// Throttled to once every 30 minutes (unless [force] is true) to protect battery on >500 MB vaults.
   static Future<String?> saveRollingAutoBackup({bool force = false}) async {
     final now = DateTime.now();
     if (!force &&
         _lastAutoBackupAt != null &&
-        now.difference(_lastAutoBackupAt!).inSeconds < 15) {
+        now.difference(_lastAutoBackupAt!).inMinutes < 30) {
       return null;
     }
     _lastAutoBackupAt = now;
     try {
       final zipFile = await exportBackup(includeAudio: true);
-      if (!await zipFile.exists() || await zipFile.length() == 0) return null;
-      return await ShareService.saveBackupFileToPublicDocuments(
+      if (!await zipFile.exists()) return null;
+      final sizeBytes = await zipFile.length();
+      if (sizeBytes == 0) return null;
+      final location = await ShareService.saveBackupFileToPublicDocuments(
           zipFile.path, autoBackupFileName);
+      if (location != null && location.isNotEmpty) {
+        await recordExternalBackupSaved(
+            location: location, sizeBytes: sizeBytes);
+      }
+      return location;
     } catch (_) {
       return null;
     }

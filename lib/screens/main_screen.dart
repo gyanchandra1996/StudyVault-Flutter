@@ -79,6 +79,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   static const MethodChannel _fileIntentChannel =
       MethodChannel('com.studyvault.app/file_intent');
   String? _pendingIncomingFilePath;
+  bool _pendingOpenBackup = false;
   bool _hasHandledStartupBriefing = false;
   bool _hasCheckedAutoRestore = false;
   final TextEditingController _drawerSearchCtrl = TextEditingController();
@@ -141,6 +142,9 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
           _pendingIncomingFilePath = path;
           _tryOpenPendingIncomingFile();
         }
+      } else if (call.method == 'onOpenBackup') {
+        _pendingOpenBackup = true;
+        _tryOpenPendingIncomingFile();
       }
     });
     if (!kIsWeb && Platform.isAndroid) {
@@ -151,16 +155,36 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
           _pendingIncomingFilePath = initialPath;
           _tryOpenPendingIncomingFile();
         }
+        final openBackup =
+            await _fileIntentChannel.invokeMethod<bool>('getPendingOpenBackup');
+        if (openBackup == true && mounted) {
+          _pendingOpenBackup = true;
+          _tryOpenPendingIncomingFile();
+        }
       } catch (_) {}
     }
   }
 
   void _tryOpenPendingIncomingFile() {
-    final path = _pendingIncomingFilePath;
-    if (path == null || path.isEmpty || !mounted) return;
+    if (!mounted) return;
     final settings = Provider.of<SettingsProvider>(context, listen: false);
     if (!settings.isInitialized || !settings.isRegistered) return;
     if (settings.hasAnyLock && !settings.isAppUnlocked) return;
+
+    if (_pendingOpenBackup) {
+      _pendingOpenBackup = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        showDialog(
+          context: context,
+          builder: (_) => const BackupRestoreModal(),
+        );
+      });
+      return;
+    }
+
+    final path = _pendingIncomingFilePath;
+    if (path == null || path.isEmpty) return;
     _pendingIncomingFilePath = null;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -470,7 +494,36 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   Future<void> _showExitConfirmation(BuildContext context) async {
     if (_isExitDialogShowing) return;
     _isExitDialogShowing = true;
-    final shouldExit = await showDialog<bool>(
+    final lastBackup = await BackupService.getLastExternalBackupInfo();
+    if (!context.mounted) {
+      _isExitDialogShowing = false;
+      return;
+    }
+    final isHi = Localizations.localeOf(context).languageCode == 'hi';
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    String backupHint;
+    bool needsBackup = false;
+    if (lastBackup == null) {
+      needsBackup = true;
+      backupHint = isHi
+          ? '⚠️ अभी तक बाहरी फ़ोल्डर (Documents/SmartDesk/) में कोई बैकअप सेव नहीं है।'
+          : '⚠️ No external backup saved yet in Documents/SmartDesk/.';
+    } else {
+      final dt = DateTime.fromMillisecondsSinceEpoch(lastBackup.timestampMs);
+      final ageDays = DateTime.now().difference(dt).inDays;
+      needsBackup = ageDays >= 3;
+      final dateLabel =
+          '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}/${dt.year}';
+      backupHint = needsBackup
+          ? (isHi
+              ? '⚠️ आखिरी बैकअप $ageDays दिन पुराना है ($dateLabel)। अनइंस्टॉल से पहले एक्सपोर्ट कर लें।'
+              : '⚠️ Last external backup is $ageDays day(s) old ($dateLabel). Export before uninstalling.')
+          : (isHi
+              ? '✓ आखिरी बाहरी बैकअप सुरक्षित है ($dateLabel)'
+              : '✓ Last external backup saved ($dateLabel)');
+    }
+
+    final action = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -485,19 +538,70 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
               child: const Icon(Icons.exit_to_app, color: Colors.red, size: 22),
             ),
             const SizedBox(width: 12),
-            const Text('Exit SmartDesk?',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            Text(
+              isHi ? 'SmartDesk बंद करें?' : 'Exit SmartDesk?',
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
           ],
         ),
-        content: const Text(
-          'Are you sure you want to exit the app?\nYour study sessions, test results, and vault data are safely preserved.',
-          style: TextStyle(fontSize: 13, height: 1.4),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              isHi
+                  ? 'क्या आप ऐप बंद करना चाहते हैं?\nआपके अध्ययन सत्र, टेस्ट परिणाम और वॉल्ट डेटा सुरक्षित हैं।'
+                  : 'Are you sure you want to exit the app?\nYour study sessions, test results, and vault data are safely preserved.',
+              style: const TextStyle(fontSize: 13, height: 1.4),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: (needsBackup
+                        ? const Color(0xFFD97706)
+                        : const Color(0xFF059669))
+                    .withOpacity(isDark ? 0.18 : 0.10),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: (needsBackup
+                          ? const Color(0xFFD97706)
+                          : const Color(0xFF059669))
+                      .withOpacity(0.35),
+                ),
+              ),
+              child: Text(
+                backupHint,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: isDark
+                      ? Colors.white
+                      : (needsBackup
+                          ? const Color(0xFF92400E)
+                          : const Color(0xFF065F46)),
+                  height: 1.3,
+                ),
+              ),
+            ),
+          ],
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Stay / Cancel',
-                style: TextStyle(fontWeight: FontWeight.w600)),
+            onPressed: () => Navigator.pop(ctx, 'stay'),
+            child: Text(
+              isHi ? 'रुकें' : 'Stay',
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.cloud_upload_outlined, size: 16),
+            label: Text(
+              isHi ? 'बैकअप' : 'Backup',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            onPressed: () => Navigator.pop(ctx, 'backup'),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -506,16 +610,23 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10)),
             ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Exit App',
-                style: TextStyle(fontWeight: FontWeight.bold)),
+            onPressed: () => Navigator.pop(ctx, 'exit'),
+            child: Text(
+              isHi ? 'बंद करें' : 'Exit App',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
           ),
         ],
       ),
     );
     _isExitDialogShowing = false;
 
-    if (shouldExit == true) {
+    if (action == 'backup' && context.mounted) {
+      await showDialog(
+        context: context,
+        builder: (_) => const BackupRestoreModal(),
+      );
+    } else if (action == 'exit') {
       SystemNavigator.pop();
     }
   }

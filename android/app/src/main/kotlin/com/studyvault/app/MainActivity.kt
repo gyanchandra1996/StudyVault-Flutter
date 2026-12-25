@@ -70,6 +70,7 @@ class MainActivity: FlutterFragmentActivity() {
     private var alarmStateReceiver: BroadcastReceiver? = null
     private var fileIntentChannel: MethodChannel? = null
     private var pendingIncomingFilePath: String? = null
+    private var pendingOpenBackup: Boolean = false
     private val geoExecutor = Executors.newSingleThreadExecutor()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -85,6 +86,15 @@ class MainActivity: FlutterFragmentActivity() {
 
     private fun handleIncomingIntent(intent: Intent?, notifyFlutter: Boolean) {
         if (intent == null) return
+        if (intent.action == "com.studyvault.app.ACTION_OPEN_BACKUP") {
+            pendingOpenBackup = true
+            if (notifyFlutter) {
+                runOnUiThread {
+                    fileIntentChannel?.invokeMethod("onOpenBackup", true)
+                }
+            }
+            return
+        }
         val uri: Uri? = when (intent.action) {
             Intent.ACTION_VIEW -> intent.data
             Intent.ACTION_SEND -> {
@@ -553,6 +563,11 @@ class MainActivity: FlutterFragmentActivity() {
                         val path = pendingIncomingFilePath
                         pendingIncomingFilePath = null
                         result.success(path)
+                    }
+                    "getPendingOpenBackup" -> {
+                        val flag = pendingOpenBackup
+                        pendingOpenBackup = false
+                        result.success(flag)
                     }
                     else -> result.notImplemented()
                 }

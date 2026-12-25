@@ -30,12 +30,21 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
   bool _useEncryption = false;
   final TextEditingController _passwordCtrl = TextEditingController();
   List<BackupFileInfo> _existingBackups = [];
+  ({int timestampMs, String location, int sizeBytes})? _lastExternalBackup;
 
   @override
   void initState() {
     super.initState();
     ShareService.ensureProgressListener();
     _loadExistingBackups();
+    _loadLastExternalBackup();
+  }
+
+  Future<void> _loadLastExternalBackup() async {
+    final info = await BackupService.getLastExternalBackupInfo();
+    if (mounted) {
+      setState(() => _lastExternalBackup = info);
+    }
   }
 
   @override
@@ -145,6 +154,12 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
       ShareService.resetBackupProgress();
       if (!mounted) return;
       if (savedLocation != null && savedLocation.isNotEmpty) {
+        await BackupService.recordExternalBackupSaved(
+          location: savedLocation,
+          sizeBytes: await file.length(),
+        );
+        await _loadLastExternalBackup();
+        if (!mounted) return;
         setState(() {
           _isProcessing = false;
           _isSuccess = true;
@@ -477,6 +492,82 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
+                  // Uninstall Safety / Last External Backup Status Banner
+                  Builder(
+                    builder: (ctx) {
+                      final info = _lastExternalBackup;
+                      final isDark =
+                          Theme.of(ctx).brightness == Brightness.dark;
+                      final ageDays = info != null
+                          ? DateTime.now()
+                              .difference(DateTime.fromMillisecondsSinceEpoch(
+                                  info.timestampMs))
+                              .inDays
+                          : 999;
+                      final isFresh = info != null && ageDays <= 3;
+                      final tone = isFresh
+                          ? const Color(0xFF059669)
+                          : const Color(0xFFD97706);
+                      final whenText = info != null
+                          ? DateFormat('dd MMM yyyy, hh:mm a').format(
+                              DateTime.fromMillisecondsSinceEpoch(
+                                  info.timestampMs))
+                          : 'No external backup saved yet';
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.all(11),
+                        decoration: BoxDecoration(
+                          color: tone.withOpacity(isDark ? 0.16 : 0.08),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                              color: tone.withOpacity(isDark ? 0.40 : 0.28)),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              isFresh
+                                  ? Icons.verified_user_rounded
+                                  : Icons.warning_amber_rounded,
+                              size: 19,
+                              color: tone,
+                            ),
+                            const SizedBox(width: 9),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    isFresh
+                                        ? 'Uninstall Protection Active'
+                                        : 'Export Backup Before Uninstalling',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                      color: isDark ? Colors.white : tone,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    info != null
+                                        ? 'Last saved: $whenText (${_formatBytes(info.sizeBytes)})\nLocation: ${info.location}'
+                                        : 'Save a backup to Documents/SmartDesk/ so your data survives uninstall.',
+                                    style: TextStyle(
+                                      fontSize: 10.8,
+                                      color: isDark
+                                          ? Colors.white70
+                                          : const Color(0xFF475569),
+                                      height: 1.3,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
                   if (_statusMessage != null) ...[
                     Container(
                       padding: const EdgeInsets.all(12),
