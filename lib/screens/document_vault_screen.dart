@@ -429,15 +429,19 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                                   ),
                                 ),
                                 const SizedBox(width: 12),
-                                const Expanded(
+                                Expanded(
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        'DigiLocker',
-                                        style: TextStyle(
+                                        Localizations.localeOf(context)
+                                                    .languageCode ==
+                                                'hi'
+                                            ? 'डिजीलॉकर'
+                                            : 'DigiLocker',
+                                        style: const TextStyle(
                                           color: Colors.white,
                                           fontSize: 22,
                                           fontWeight: FontWeight.w800,
@@ -445,8 +449,12 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                                         ),
                                       ),
                                       Text(
-                                        'ID Vault',
-                                        style: TextStyle(
+                                        Localizations.localeOf(context)
+                                                    .languageCode ==
+                                                'hi'
+                                            ? 'ID वॉल्ट'
+                                            : 'ID Vault',
+                                        style: const TextStyle(
                                           color: Colors.white70,
                                           fontSize: 13.5,
                                           fontWeight: FontWeight.w600,
@@ -464,15 +472,27 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                                     size: 22,
                                   ),
                                   tooltip: _isGridView
-                                      ? 'Switch to Card View'
-                                      : 'Switch to Grid View',
+                                      ? (Localizations.localeOf(context)
+                                                  .languageCode ==
+                                              'hi'
+                                          ? 'कार्ड व्यू'
+                                          : 'Switch to Card View')
+                                      : (Localizations.localeOf(context)
+                                                  .languageCode ==
+                                              'hi'
+                                          ? 'ग्रिड व्यू'
+                                          : 'Switch to Grid View'),
                                   onPressed: () => setState(
                                       () => _isGridView = !_isGridView),
                                 ),
                                 IconButton(
                                   icon: const Icon(Icons.refresh_rounded,
                                       color: Colors.white, size: 22),
-                                  tooltip: 'Refresh',
+                                  tooltip: Localizations.localeOf(context)
+                                              .languageCode ==
+                                          'hi'
+                                      ? 'रिफ्रेश'
+                                      : 'Refresh',
                                   onPressed: _loadDocuments,
                                 ),
                               ],
@@ -523,8 +543,16 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                               Flexible(
                                 child: Text(
                                   settings.isLockEnabled
-                                      ? 'Protected by App PIN • 100% Offline Encrypted Vault'
-                                      : 'DigiLocker Secure ID Vault • 100% Offline Encrypted',
+                                      ? (Localizations.localeOf(context)
+                                                  .languageCode ==
+                                              'hi'
+                                          ? 'ऐप पिन से सुरक्षित • 100% ऑफ़लाइन एन्क्रिप्टेड वॉल्ट'
+                                          : 'Protected by App PIN • 100% Offline Encrypted Vault')
+                                      : (Localizations.localeOf(context)
+                                                  .languageCode ==
+                                              'hi'
+                                          ? 'सुरक्षित ID वॉल्ट • 100% ऑफ़लाइन एन्क्रिप्टेड'
+                                          : 'DigiLocker Secure ID Vault • 100% Offline Encrypted'),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
@@ -654,7 +682,11 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                                   ),
                                   const SizedBox(height: 14),
                                   Text(
-                                    'ID Vault is Empty',
+                                    Localizations.localeOf(context)
+                                                .languageCode ==
+                                            'hi'
+                                        ? 'ID वॉल्ट खाली है'
+                                        : 'ID Vault is Empty',
                                     style: TextStyle(
                                       fontSize: 17,
                                       fontWeight: FontWeight.bold,
@@ -668,7 +700,11 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 36),
                                     child: Text(
-                                      'Scan or save your Aadhaar card, PAN card, exam admit cards, and certificates offline safely.',
+                                      Localizations.localeOf(context)
+                                                  .languageCode ==
+                                              'hi'
+                                          ? 'अपने आधार, पैन, एडमिट कार्ड और सर्टिफिकेट को ऑफ़लाइन सुरक्षित रूप से सेव करें।'
+                                          : 'Scan or save your Aadhaar card, PAN card, exam admit cards, and certificates offline safely.',
                                       textAlign: TextAlign.center,
                                       style: TextStyle(
                                           color: AppDesign.subtitleColor(isDark),
@@ -690,8 +726,13 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                                       icon: const Icon(
                                           Icons.add_circle_outline_rounded,
                                           color: Colors.white),
-                                      label: const Text('Add First Document',
-                                          style: TextStyle(
+                                      label: Text(
+                                          Localizations.localeOf(context)
+                                                      .languageCode ==
+                                                  'hi'
+                                              ? 'पहला दस्तावेज़ जोड़ें'
+                                              : 'Add First Document',
+                                          style: const TextStyle(
                                               color: Colors.white,
                                               fontWeight: FontWeight.w700)),
                                       onPressed: _pickAndAddDocument,

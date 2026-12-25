@@ -46,6 +46,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isHi = Localizations.localeOf(context).languageCode == 'hi';
     return Scaffold(
       backgroundColor:
           isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
@@ -54,7 +55,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         foregroundColor: isDark ? Colors.white : AppDesign.textPrimaryLight,
         elevation: 0,
         scrolledUnderElevation: 0.5,
-        title: const Text('Favorite Documents'),
+        title: Text(isHi ? 'पसंदीदा दस्तावेज़' : 'Favorite Documents'),
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -72,7 +73,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          'No Favorites Yet',
+                          isHi ? 'अभी कोई पसंदीदा नहीं' : 'No Favorites Yet',
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
@@ -83,7 +84,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Star any PDF note to access it quickly here.',
+                          isHi
+                              ? 'किसी भी PDF नोट को यहाँ तेज़ी से खोलने के लिए स्टार करें।'
+                              : 'Star any PDF note to access it quickly here.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                               color: AppDesign.subtitleColor(isDark)),
@@ -123,7 +126,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                           ),
                         ),
                         subtitle: Text(
-                          'Page ${pdf.lastPage} of ${pdf.totalPages}',
+                          isHi
+                              ? 'पृष्ठ ${pdf.lastPage} / ${pdf.totalPages}'
+                              : 'Page ${pdf.lastPage} of ${pdf.totalPages}',
                           style:
                               TextStyle(color: AppDesign.subtitleColor(isDark)),
                         ),

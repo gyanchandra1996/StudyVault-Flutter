@@ -38,25 +38,32 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
   }
 
   void _restorePdf(PdfDocument pdf) async {
+    final isHi = Localizations.localeOf(context).languageCode == 'hi';
     if (pdf.id != null) {
       await _pdfRepo.restoreFromBin(pdf.id!);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Restored "${pdf.title}"')),
+        SnackBar(
+            content: Text(isHi
+                ? '"${pdf.title}" पुनर्स्थापित किया गया'
+                : 'Restored "${pdf.title}"')),
       );
       _loadBin();
     }
   }
 
   void _permanentDelete(PdfDocument pdf) {
+    final isHi = Localizations.localeOf(context).languageCode == 'hi';
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Permanently Delete?'),
-        content: Text(
-            'Are you sure you want to permanently delete "${pdf.title}"? This cannot be undone.'),
+        title: Text(isHi ? 'स्थायी रूप से हटाएं?' : 'Permanently Delete?'),
+        content: Text(isHi
+            ? 'क्या आप "${pdf.title}" को स्थायी रूप से हटाना चाहते हैं? इसे वापस नहीं लाया जा सकता।'
+            : 'Are you sure you want to permanently delete "${pdf.title}"? This cannot be undone.'),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(isHi ? 'रद्द करें' : 'Cancel')),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.red, foregroundColor: Colors.white),
@@ -67,7 +74,7 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
                 _loadBin();
               }
             },
-            child: const Text('Delete Forever'),
+            child: Text(isHi ? 'हमेशा के लिए हटाएं' : 'Delete Forever'),
           ),
         ],
       ),
@@ -75,15 +82,18 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
   }
 
   void _emptyBin() {
+    final isHi = Localizations.localeOf(context).languageCode == 'hi';
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Empty Recycle Bin?'),
-        content: const Text(
-            'All recycled documents will be permanently removed from device storage.'),
+        title: Text(isHi ? 'रीसायकल बिन खाली करें?' : 'Empty Recycle Bin?'),
+        content: Text(isHi
+            ? 'रीसायकल बिन के सभी दस्तावेज़ डिवाइस स्टोरेज से स्थायी रूप से हट जाएंगे।'
+            : 'All recycled documents will be permanently removed from device storage.'),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(isHi ? 'रद्द करें' : 'Cancel')),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.red, foregroundColor: Colors.white),
@@ -92,7 +102,7 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
               Navigator.pop(ctx);
               _loadBin();
             },
-            child: const Text('Empty All'),
+            child: Text(isHi ? 'सभी खाली करें' : 'Empty All'),
           ),
         ],
       ),
@@ -102,6 +112,7 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isHi = Localizations.localeOf(context).languageCode == 'hi';
     final settings = Provider.of<SettingsProvider>(context);
     return Scaffold(
       backgroundColor:
@@ -111,7 +122,7 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
         foregroundColor: isDark ? Colors.white : AppDesign.textPrimaryLight,
         elevation: 0,
         scrolledUnderElevation: 0.5,
-        title: const Text('Recycle Bin'),
+        title: Text(isHi ? 'रीसायकल बिन' : 'Recycle Bin'),
         actions: [
           if (_binList.isNotEmpty && settings.canDelete)
             TextButton.icon(
@@ -121,7 +132,7 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
                 color: AppDesign.brightenForDark(Colors.red, isDark, 0.3),
               ),
               label: Text(
-                'Empty Bin',
+                isHi ? 'बिन खाली करें' : 'Empty Bin',
                 style: TextStyle(
                   color: AppDesign.brightenForDark(Colors.red, isDark, 0.3),
                 ),
@@ -145,7 +156,7 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          'Recycle Bin is Empty',
+                          isHi ? 'रीसायकल बिन खाली है' : 'Recycle Bin is Empty',
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
@@ -156,7 +167,9 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Soft-deleted study notes will stay here safely until you restore or permanently delete them.',
+                          isHi
+                              ? 'हटाए गए स्टडी नोट्स यहाँ सुरक्षित रहते हैं जब तक आप उन्हें पुनर्स्थापित या स्थायी रूप से हटा न दें।'
+                              : 'Soft-deleted study notes will stay here safely until you restore or permanently delete them.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                               color: AppDesign.subtitleColor(isDark)),
@@ -208,7 +221,7 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
                                   color: AppDesign.brightenForDark(
                                       AppDesign.greenVivid, isDark, 0.25),
                                 ),
-                                tooltip: 'Restore',
+                                tooltip: isHi ? 'पुनर्स्थापित करें' : 'Restore',
                                 onPressed: () => _restorePdf(pdf),
                               ),
                             if (settings.canDelete)
@@ -218,7 +231,9 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
                                   color: AppDesign.brightenForDark(
                                       Colors.red, isDark, 0.3),
                                 ),
-                                tooltip: 'Delete Forever',
+                                tooltip: isHi
+                                    ? 'हमेशा के लिए हटाएं'
+                                    : 'Delete Forever',
                                 onPressed: () => _permanentDelete(pdf),
                               ),
                           ],

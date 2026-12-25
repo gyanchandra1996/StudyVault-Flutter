@@ -37,6 +37,7 @@ class QuizScorecardScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isHi = Localizations.localeOf(context).languageCode == 'hi';
     final total = questions.length;
     final answeredCount = selectedAnswers.length;
     final skippedCount = total - answeredCount;
@@ -127,10 +128,16 @@ class QuizScorecardScreen extends StatelessWidget {
                 ),
                 Text(
                   isMastery
-                      ? '🎉 Outstanding! Excellent Score!'
+                      ? (isHi
+                          ? '🎉 शानदार! बेहतरीन स्कोर!'
+                          : '🎉 Outstanding! Excellent Score!')
                       : isPassed
-                          ? '👍 Good Job! Passed with Merit'
-                          : '📚 Needs Revision • Practice Makes Perfect!',
+                          ? (isHi
+                              ? '👍 बहुत बढ़िया! आप पास हो गए'
+                              : '👍 Good Job! Passed with Merit')
+                          : (isHi
+                              ? '📚 रिवीज़न ज़रूरी • अभ्यास से निखार आएगा!'
+                              : '📚 Needs Revision • Practice Makes Perfect!'),
                   style: const TextStyle(
                       fontSize: 16, fontWeight: FontWeight.bold),
                   textAlign: TextAlign.center,
@@ -150,7 +157,7 @@ class QuizScorecardScreen extends StatelessWidget {
                 Row(
                   children: [
                     _buildMetricCard(
-                      label: 'Score',
+                      label: isHi ? 'स्कोर' : 'Score',
                       value: '$correctCount/$total',
                       icon: Icons.check_circle_outline,
                       color: AppDesign.brightenForDark(Colors.green, isDark, 0.3),
@@ -158,7 +165,7 @@ class QuizScorecardScreen extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     _buildMetricCard(
-                      label: 'Time Taken',
+                      label: isHi ? 'समय' : 'Time Taken',
                       value: _formatDuration(durationSeconds),
                       icon: Icons.timer_outlined,
                       color: AppDesign.accentFor(isDark),
@@ -166,7 +173,7 @@ class QuizScorecardScreen extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     _buildMetricCard(
-                      label: 'Accuracy',
+                      label: isHi ? 'सटीकता' : 'Accuracy',
                       value: '$percentage%',
                       icon: Icons.track_changes,
                       color: themeColor,
@@ -181,13 +188,23 @@ class QuizScorecardScreen extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     _buildTag(
-                        text: '$correctCount Correct', color: Colors.green),
+                        text: isHi
+                            ? '$correctCount सही'
+                            : '$correctCount Correct',
+                        color: Colors.green),
                     const SizedBox(width: 8),
-                    _buildTag(text: '$incorrectCount Wrong', color: Colors.red),
+                    _buildTag(
+                        text: isHi
+                            ? '$incorrectCount गलत'
+                            : '$incorrectCount Wrong',
+                        color: Colors.red),
                     if (skippedCount > 0) ...[
                       const SizedBox(width: 8),
                       _buildTag(
-                          text: '$skippedCount Skipped', color: Colors.grey),
+                          text: isHi
+                              ? '$skippedCount छोड़े'
+                              : '$skippedCount Skipped',
+                          color: Colors.grey),
                     ],
                   ],
                 ),
@@ -214,7 +231,7 @@ class QuizScorecardScreen extends StatelessWidget {
                 children: [
                   Column(
                     children: [
-                      Text('Gross Marks',
+                      Text(isHi ? 'कुल अंक' : 'Gross Marks',
                           style: TextStyle(
                               fontSize: 11,
                               color: AppDesign.subtitleColor(isDark))),
@@ -235,7 +252,10 @@ class QuizScorecardScreen extends StatelessWidget {
                           : Colors.amber.shade300),
                   Column(
                     children: [
-                      Text('Negative (${(negativeRate * 100).round()}%)',
+                      Text(
+                          isHi
+                              ? 'नेगेटिव (${(negativeRate * 100).round()}%)'
+                              : 'Negative (${(negativeRate * 100).round()}%)',
                           style: TextStyle(
                               fontSize: 11,
                               color: AppDesign.subtitleColor(isDark))),
@@ -256,7 +276,7 @@ class QuizScorecardScreen extends StatelessWidget {
                           : Colors.amber.shade300),
                   Column(
                     children: [
-                      Text('Net Score',
+                      Text(isHi ? 'शुद्ध स्कोर' : 'Net Score',
                           style: TextStyle(
                               fontSize: 11,
                               color: AppDesign.subtitleColor(isDark))),
@@ -288,9 +308,9 @@ class QuizScorecardScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(10)),
                   ),
                   icon: const Icon(Icons.replay),
-                  label: const Text(
-                    'Re-attempt Quiz',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                  label: Text(
+                    isHi ? 'पुनः प्रयास करें' : 'Re-attempt Quiz',
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                   ),
                   onPressed: () {
                     Navigator.pushReplacement(
@@ -318,7 +338,7 @@ class QuizScorecardScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(10)),
                 ),
                 icon: const Icon(Icons.home_outlined),
-                label: const Text('Home'),
+                label: Text(isHi ? 'होम' : 'Home'),
                 onPressed: () => Navigator.pop(context),
               ),
             ],
@@ -350,7 +370,9 @@ class QuizScorecardScreen extends StatelessWidget {
                     ),
                     icon: const Icon(Icons.fitness_center),
                     label: Text(
-                      '🎯 Revise Mistakes Only (${mistakeQuestions.length} Questions)',
+                      isHi
+                          ? '🎯 केवल गलतियाँ दोहराएं (${mistakeQuestions.length} प्रश्न)'
+                          : '🎯 Revise Mistakes Only (${mistakeQuestions.length} Questions)',
                       style: const TextStyle(
                           fontWeight: FontWeight.bold, fontSize: 14),
                     ),
@@ -382,9 +404,10 @@ class QuizScorecardScreen extends StatelessWidget {
               const Icon(Icons.analytics_outlined,
                   color: AppDesign.primary, size: 20),
               const SizedBox(width: 8),
-              const Text(
-                'Question by Question Review',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+              Text(
+                isHi ? 'प्रश्नवार समीक्षा' : 'Question by Question Review',
+                style:
+                    const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
               ),
             ],
           ),
@@ -405,10 +428,10 @@ class QuizScorecardScreen extends StatelessWidget {
                     : Colors.red;
 
             String statusLabel = !hasAnswered
-                ? 'Skipped'
+                ? (isHi ? 'छोड़ा गया' : 'Skipped')
                 : isCorrect
-                    ? 'Correct (+1)'
-                    : 'Incorrect (0)';
+                    ? (isHi ? 'सही (+1)' : 'Correct (+1)')
+                    : (isHi ? 'गलत (0)' : 'Incorrect (0)');
 
             return Card(
               margin: const EdgeInsets.only(bottom: 14),
@@ -429,7 +452,7 @@ class QuizScorecardScreen extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Question ${idx + 1}',
+                          isHi ? 'प्रश्न ${idx + 1}' : 'Question ${idx + 1}',
                           style: const TextStyle(
                               fontWeight: FontWeight.bold, fontSize: 14),
                         ),
@@ -571,7 +594,9 @@ class QuizScorecardScreen extends StatelessWidget {
                             const Text('💡 ', style: TextStyle(fontSize: 14)),
                             Expanded(
                               child: Text(
-                                'Explanation: ${q.explanation}',
+                                isHi
+                                    ? 'व्याख्या: ${q.explanation}'
+                                    : 'Explanation: ${q.explanation}',
                                 style: TextStyle(
                                     fontSize: 12,
                                     color: isDark
@@ -603,9 +628,10 @@ class QuizScorecardScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(10)),
               ),
               icon: const Icon(Icons.replay),
-              label: const Text(
-                'Re-attempt This Quiz',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+              label: Text(
+                isHi ? 'इस क्विज़ को फिर से दें' : 'Re-attempt This Quiz',
+                style:
+                    const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
               ),
               onPressed: () {
                 Navigator.pushReplacement(

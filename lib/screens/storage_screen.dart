@@ -42,6 +42,7 @@ class _StorageScreenState extends State<StorageScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isHi = Localizations.localeOf(context).languageCode == 'hi';
     final activeBytes = (_stats['activeBytes'] as int?) ?? 0;
     final binBytes = (_stats['binBytes'] as int?) ?? 0;
     final totalBytes = (_stats['totalBytes'] as int?) ?? 0;
@@ -56,7 +57,7 @@ class _StorageScreenState extends State<StorageScreen> {
         foregroundColor: isDark ? Colors.white : AppDesign.textPrimaryLight,
         elevation: 0,
         scrolledUnderElevation: 0.5,
-        title: const Text('Device Storage Breakdown'),
+        title: Text(isHi ? 'डिवाइस स्टोरेज विवरण' : 'Device Storage Breakdown'),
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -85,9 +86,9 @@ class _StorageScreenState extends State<StorageScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'TOTAL STUDY STORAGE',
-                          style: TextStyle(
+                        Text(
+                          isHi ? 'कुल स्टडी स्टोरेज' : 'TOTAL STUDY STORAGE',
+                          style: const TextStyle(
                               color: Colors.white70,
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
@@ -103,7 +104,9 @@ class _StorageScreenState extends State<StorageScreen> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          '${activeCount + binCount} documents saved offline on this device',
+                          isHi
+                              ? '${activeCount + binCount} दस्तावेज़ इस डिवाइस पर ऑफ़लाइन सहेजे गए'
+                              : '${activeCount + binCount} documents saved offline on this device',
                           style: const TextStyle(
                               color: Colors.white70, fontSize: 13),
                         ),
@@ -128,7 +131,7 @@ class _StorageScreenState extends State<StorageScreen> {
                       ),
                     ),
                     title: Text(
-                      'Active Study Notes',
+                      isHi ? 'सक्रिय स्टडी नोट्स' : 'Active Study Notes',
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         color: isDark
@@ -137,7 +140,9 @@ class _StorageScreenState extends State<StorageScreen> {
                       ),
                     ),
                     subtitle: Text(
-                      '$activeCount documents in categories',
+                      isHi
+                          ? 'श्रेणियों में $activeCount दस्तावेज़'
+                          : '$activeCount documents in categories',
                       style: TextStyle(color: AppDesign.subtitleColor(isDark)),
                     ),
                     trailing: Text(
@@ -171,7 +176,7 @@ class _StorageScreenState extends State<StorageScreen> {
                       ),
                     ),
                     title: Text(
-                      'Recycle Bin Waste',
+                      isHi ? 'रीसायकल बिन स्टोरेज' : 'Recycle Bin Waste',
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         color: isDark
@@ -180,7 +185,9 @@ class _StorageScreenState extends State<StorageScreen> {
                       ),
                     ),
                     subtitle: Text(
-                      '$binCount soft-deleted documents',
+                      isHi
+                          ? '$binCount हटाए गए दस्तावेज़'
+                          : '$binCount soft-deleted documents',
                       style: TextStyle(color: AppDesign.subtitleColor(isDark)),
                     ),
                     trailing: Text(
@@ -233,7 +240,9 @@ class _StorageScreenState extends State<StorageScreen> {
                               ),
                               const SizedBox(width: 8),
                               Text(
-                                'Quick Storage Cleanup',
+                                isHi
+                                    ? 'त्वरित स्टोरेज क्लीनअप'
+                                    : 'Quick Storage Cleanup',
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   color: isDark
@@ -245,7 +254,9 @@ class _StorageScreenState extends State<StorageScreen> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            'You can instantly free up ${_formatMB(binBytes)} MB by emptying your recycle bin.',
+                            isHi
+                                ? 'रीसायकल बिन खाली करके आप तुरंत ${_formatMB(binBytes)} MB मुक्त कर सकते हैं।'
+                                : 'You can instantly free up ${_formatMB(binBytes)} MB by emptying your recycle bin.',
                             style: TextStyle(
                               color: isDark
                                   ? const Color(0xFFFEF3C7)
@@ -267,7 +278,9 @@ class _StorageScreenState extends State<StorageScreen> {
                               ).then((_) => _loadStats());
                             },
                             icon: const Icon(Icons.delete_forever),
-                            label: const Text('Manage Recycle Bin'),
+                            label: Text(isHi
+                                ? 'रीसायकल बिन प्रबंधित करें'
+                                : 'Manage Recycle Bin'),
                           ),
                         ],
                       ),

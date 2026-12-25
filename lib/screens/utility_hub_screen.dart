@@ -295,11 +295,15 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
-                                  'Useful Tools at One Place',
+                                Text(
+                                  Localizations.localeOf(context)
+                                              .languageCode ==
+                                          'hi'
+                                      ? 'सभी उपयोगी टूल्स एक जगह'
+                                      : 'Useful Tools at One Place',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
+                                  style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 13.5,
                                     fontWeight: FontWeight.w800,
@@ -307,7 +311,11 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  'Enhance your study experience',
+                                  Localizations.localeOf(context)
+                                              .languageCode ==
+                                          'hi'
+                                      ? 'अपनी पढ़ाई को और स्मार्ट बनाएं'
+                                      : 'Enhance your study experience',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
@@ -340,7 +348,9 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                   // ==================== 3. STUDY TOOLS (Image 2 Row 1) ====================
                   _buildSectionHeader(
                     icon: Icons.apps_rounded,
-                    title: 'Study Tools',
+                    title: Localizations.localeOf(context).languageCode == 'hi'
+                        ? 'स्टडी टूल्स'
+                        : 'Study Tools',
                     isDark: isDark,
                     onSeeAll: () => Navigator.push(
                       context,
@@ -408,7 +418,9 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                   // ==================== 4. CONVERTERS (Image 2 Row 2) ====================
                   _buildSectionHeader(
                     icon: Icons.swap_horiz_rounded,
-                    title: 'Converters',
+                    title: Localizations.localeOf(context).languageCode == 'hi'
+                        ? 'कन्वर्टर'
+                        : 'Converters',
                     isDark: isDark,
                     onSeeAll: () =>
                         showUnitConverterDialog(context, initialTab: 0),
@@ -474,7 +486,9 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                   // ==================== 5. MORE UTILITIES (Image 2 Row 3) ====================
                   _buildSectionHeader(
                     icon: Icons.star_rounded,
-                    title: 'More Utilities',
+                    title: Localizations.localeOf(context).languageCode == 'hi'
+                        ? 'अन्य यूटिलिटीज़'
+                        : 'More Utilities',
                     isDark: isDark,
                     onSeeAll: () => _showMoreUtilitiesSheet(),
                   ),
@@ -544,7 +558,9 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                   // ==================== 5B. VOICE & EXAM UTILITIES (NEW ROW) ====================
                   _buildSectionHeader(
                     icon: Icons.mic_rounded,
-                    title: 'Voice & Exam Utilities',
+                    title: Localizations.localeOf(context).languageCode == 'hi'
+                        ? 'वॉयस और परीक्षा टूल्स'
+                        : 'Voice & Exam Utilities',
                     isDark: isDark,
                     onSeeAll: () => Navigator.push(
                       context,

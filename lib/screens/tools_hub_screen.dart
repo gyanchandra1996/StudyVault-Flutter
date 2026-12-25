@@ -505,9 +505,11 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
       backgroundColor:
           isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
       appBar: AppBar(
-        title: const Text(
-          'Exam Utility Suite',
-          style: TextStyle(
+        title: Text(
+          Localizations.localeOf(context).languageCode == 'hi'
+              ? 'परीक्षा यूटिलिटी सूट'
+              : 'Exam Utility Suite',
+          style: const TextStyle(
               fontWeight: FontWeight.w800, fontSize: 16.5, color: Colors.white),
         ),
         backgroundColor: primaryBlue,
@@ -555,21 +557,25 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
                         color: Colors.white, size: 30),
                   ),
                   const SizedBox(width: 14),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Study & PDF Tools Suite',
-                          style: TextStyle(
+                          Localizations.localeOf(context).languageCode == 'hi'
+                              ? 'अध्ययन और PDF टूल्स सूट'
+                              : 'Study & PDF Tools Suite',
+                          style: const TextStyle(
                               color: Colors.white,
                               fontSize: 14.5,
                               fontWeight: FontWeight.bold),
                         ),
-                        SizedBox(height: 4),
+                        const SizedBox(height: 4),
                         Text(
-                          'PDF generator, merge/split, AI notes to PDF, syllabus tracker, analytics & brain games.',
-                          style: TextStyle(
+                          Localizations.localeOf(context).languageCode == 'hi'
+                              ? 'PDF जनरेटर, मर्ज/स्प्लिट, AI नोट्स से PDF, सिलेबस ट्रैकर, एनालिटिक्स और ब्रेन गेम्स।'
+                              : 'PDF generator, merge/split, AI notes to PDF, syllabus tracker, analytics & brain games.',
+                          style: const TextStyle(
                               color: Colors.white70,
                               fontSize: 10.5,
                               height: 1.3),
@@ -588,19 +594,32 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
               child: Row(
                 children: [
                   _buildFilterPill(
-                      'all', 'All Tools (${_allTools.length})', Icons.apps),
+                      'all',
+                      Localizations.localeOf(context).languageCode == 'hi'
+                          ? 'सभी टूल्स (${_allTools.length})'
+                          : 'All Tools (${_allTools.length})',
+                      Icons.apps),
                   const SizedBox(width: 8),
                   _buildFilterPill(
                       'study',
-                      'Study & Exam (${_allTools.where((t) => t['category'] == 'study').length})',
+                      Localizations.localeOf(context).languageCode == 'hi'
+                          ? 'स्टडी और परीक्षा (${_allTools.where((t) => t['category'] == 'study').length})'
+                          : 'Study & Exam (${_allTools.where((t) => t['category'] == 'study').length})',
                       Icons.school),
                   const SizedBox(width: 8),
                   _buildFilterPill(
                       'pdf',
-                      'PDF Tools (${_allTools.where((t) => t['category'] == 'pdf').length})',
+                      Localizations.localeOf(context).languageCode == 'hi'
+                          ? 'PDF टूल्स (${_allTools.where((t) => t['category'] == 'pdf').length})'
+                          : 'PDF Tools (${_allTools.where((t) => t['category'] == 'pdf').length})',
                       Icons.picture_as_pdf),
                   const SizedBox(width: 8),
-                  _buildFilterPill('ai', 'AI Generation', Icons.auto_awesome),
+                  _buildFilterPill(
+                      'ai',
+                      Localizations.localeOf(context).languageCode == 'hi'
+                          ? 'AI जनरेशन'
+                          : 'AI Generation',
+                      Icons.auto_awesome),
                 ],
               ),
             ),

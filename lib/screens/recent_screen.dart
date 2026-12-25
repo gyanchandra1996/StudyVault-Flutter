@@ -45,6 +45,7 @@ class _RecentScreenState extends State<RecentScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isHi = Localizations.localeOf(context).languageCode == 'hi';
     return Scaffold(
       backgroundColor:
           isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
@@ -53,7 +54,7 @@ class _RecentScreenState extends State<RecentScreen> {
         foregroundColor: isDark ? Colors.white : AppDesign.textPrimaryLight,
         elevation: 0,
         scrolledUnderElevation: 0.5,
-        title: const Text('Reading History'),
+        title: Text(isHi ? 'पठन इतिहास' : 'Reading History'),
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -71,7 +72,9 @@ class _RecentScreenState extends State<RecentScreen> {
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          'No Recent Reading History',
+                          isHi
+                              ? 'कोई हालिया पठन इतिहास नहीं'
+                              : 'No Recent Reading History',
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
@@ -82,7 +85,9 @@ class _RecentScreenState extends State<RecentScreen> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Your recently opened PDF documents will appear here.',
+                          isHi
+                              ? 'आपकी हाल में खोली गई PDF फ़ाइलें यहाँ दिखेंगी।'
+                              : 'Your recently opened PDF documents will appear here.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                               color: AppDesign.subtitleColor(isDark)),
@@ -126,14 +131,18 @@ class _RecentScreenState extends State<RecentScreen> {
                           children: [
                             const SizedBox(height: 2),
                             Text(
-                              'Last opened: ${_formatDate(pdf.lastOpenedAt)}',
+                              isHi
+                                  ? 'अंतिम बार खोला गया: ${_formatDate(pdf.lastOpenedAt)}'
+                                  : 'Last opened: ${_formatDate(pdf.lastOpenedAt)}',
                               style: TextStyle(
                                 fontSize: 11,
                                 color: AppDesign.subtitleColor(isDark),
                               ),
                             ),
                             Text(
-                              'Progress: Page ${pdf.lastPage} of ${pdf.totalPages}',
+                              isHi
+                                  ? 'प्रगति: पृष्ठ ${pdf.lastPage} / ${pdf.totalPages}'
+                                  : 'Progress: Page ${pdf.lastPage} of ${pdf.totalPages}',
                               style: TextStyle(
                                 fontSize: 11,
                                 color: AppDesign.subtitleColor(isDark),

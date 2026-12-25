@@ -266,6 +266,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
     final accent = settings.activeAccentColor;
     final canUseAi = settings.isAiEnabled && settings.isAiFlashcardsEnabled;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isHi = Localizations.localeOf(context).languageCode == 'hi';
     final fgAccent = AppDesign.brightenForDark(accent, isDark, 0.34);
 
     return Scaffold(
@@ -276,13 +277,16 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
         foregroundColor: isDark ? Colors.white : AppDesign.textPrimaryLight,
         elevation: 0,
         scrolledUnderElevation: 0.5,
-        title: const Text('Flashcards & Memory Deck',
-            style: TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(
+            isHi ? 'फ्लैशकार्ड और मेमोरी डेक' : 'Flashcards & Memory Deck',
+            style: const TextStyle(fontWeight: FontWeight.bold)),
         actions: [
           if (canUseAi && settings.canEdit)
             IconButton(
               icon: Icon(Icons.auto_awesome, color: AppDesign.accentFor(isDark)),
-              tooltip: 'Generate Flashcards with AI',
+              tooltip: isHi
+                  ? 'AI से फ्लैशकार्ड बनाएं'
+                  : 'Generate Flashcards with AI',
               onPressed: () {
                 showDialog(
                   context: context,
@@ -293,7 +297,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
           if (settings.canEdit)
             IconButton(
               icon: const Icon(Icons.add),
-              tooltip: 'Add Flashcard',
+              tooltip: isHi ? 'फ्लैशकार्ड जोड़ें' : 'Add Flashcard',
               onPressed: () => _showAddEditCardDialog(),
             ),
         ],
@@ -306,11 +310,15 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
           tabs: [
             Tab(
               icon: const Icon(Icons.play_circle_outline, size: 20),
-              text: 'Due Review (${_dueCards.length})',
+              text: isHi
+                  ? 'रिव्यू (${_dueCards.length})'
+                  : 'Due Review (${_dueCards.length})',
             ),
             Tab(
               icon: const Icon(Icons.folder_copy_outlined, size: 20),
-              text: 'All Stored Cards (${_allCards.length})',
+              text: isHi
+                  ? 'सभी कार्ड (${_allCards.length})'
+                  : 'All Stored Cards (${_allCards.length})',
             ),
           ],
         ),
@@ -333,6 +341,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
   // ---------------- TAB 1: REVIEW DECK VIEW ----------------
   Widget _buildReviewDeckTab(
       bool canUseAi, Color accent, bool isDark, SettingsProvider settings) {
+    final isHi = Localizations.localeOf(context).languageCode == 'hi';
     if (_dueCards.isEmpty || _currentIndex >= _dueCards.length) {
       return Center(
         child: Padding(
@@ -343,15 +352,21 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
               const Icon(Icons.check_circle_outline,
                   size: 72, color: Colors.green),
               const SizedBox(height: 16),
-              const Text(
-                'All Caught Up for Today! 🎉',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              Text(
+                isHi
+                    ? 'आज के लिए सब तैयार! 🎉'
+                    : 'All Caught Up for Today! 🎉',
+                style:
+                    const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
               Text(
-                'You have ${_allCards.length} total flashcards stored in your deck.\nNo cards are currently due for review.',
+                isHi
+                    ? 'आपके डेक में कुल ${_allCards.length} फ्लैशकार्ड हैं।\nअभी कोई कार्ड रिव्यू के लिए बाकी नहीं है।'
+                    : 'You have ${_allCards.length} total flashcards stored in your deck.\nNo cards are currently due for review.',
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.grey, height: 1.4),
+                style: TextStyle(
+                    color: AppDesign.subtitleColor(isDark), height: 1.4),
               ),
               const SizedBox(height: 24),
               Wrap(
@@ -369,7 +384,9 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
                           borderRadius: BorderRadius.circular(10)),
                     ),
                     icon: const Icon(Icons.shuffle_rounded, size: 18),
-                    label: const Text('Practice All Cards (Shuffle)'),
+                    label: Text(isHi
+                        ? 'सभी कार्ड अभ्यास (शफ़ल)'
+                        : 'Practice All Cards (Shuffle)'),
                     onPressed: () {
                       setState(() {
                         _dueCards = List.from(_allCards)..shuffle();
@@ -380,7 +397,8 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
                   ),
                   OutlinedButton.icon(
                     icon: const Icon(Icons.folder_open),
-                    label: const Text('Browse All Stored Cards'),
+                    label: Text(
+                        isHi ? 'सभी कार्ड देखें' : 'Browse All Stored Cards'),
                     onPressed: () => _tabController.animateTo(1),
                   ),
                   if (canUseAi && settings.canEdit)
@@ -397,7 +415,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
                         );
                       },
                       icon: const Icon(Icons.auto_awesome, size: 18),
-                      label: const Text('AI Generate Deck'),
+                      label: Text(isHi ? 'AI डेक बनाएं' : 'AI Generate Deck'),
                     ),
                   if (settings.canEdit)
                     ElevatedButton.icon(
@@ -407,7 +425,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
                       ),
                       onPressed: () => _showAddEditCardDialog(),
                       icon: const Icon(Icons.add, size: 18),
-                      label: const Text('Add Card'),
+                      label: Text(isHi ? 'कार्ड जोड़ें' : 'Add Card'),
                     ),
                 ],
               ),

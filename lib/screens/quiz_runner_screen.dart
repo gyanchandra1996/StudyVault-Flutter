@@ -74,22 +74,24 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
   }
 
   Future<bool> _onWillPop() async {
+    final isHi = Localizations.localeOf(context).languageCode == 'hi';
     final shouldExit = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Exit Quiz?'),
-        content: const Text(
-            'Your current progress will not be saved if you exit now.'),
+        title: Text(isHi ? 'क्विज़ छोड़ें?' : 'Exit Quiz?'),
+        content: Text(isHi
+            ? 'यदि आप अभी बाहर निकलते हैं तो आपकी वर्तमान प्रगति सहेजी नहीं जाएगी।'
+            : 'Your current progress will not be saved if you exit now.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Continue Quiz'),
+            child: Text(isHi ? 'क्विज़ जारी रखें' : 'Continue Quiz'),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.red, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Exit'),
+            child: Text(isHi ? 'बाहर निकलें' : 'Exit'),
           ),
         ],
       ),
@@ -98,6 +100,7 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
   }
 
   void _confirmSubmit() {
+    final isHi = Localizations.localeOf(context).languageCode == 'hi';
     final answered = _selectedAnswers.length;
     final total = widget.questions.length;
     final unanswered = total - answered;
@@ -105,31 +108,42 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Submit Assessment?'),
+        title: Text(isHi ? 'क्विज़ सबमिट करें?' : 'Submit Assessment?'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Quiz: ${widget.quizTitle}',
+            Text(
+                isHi
+                    ? 'क्विज़: ${widget.quizTitle}'
+                    : 'Quiz: ${widget.quizTitle}',
                 style: const TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(height: 10),
-            Text('• Total Questions: $total'),
-            Text('• Answered: $answered',
+            Text(isHi
+                ? '• कुल प्रश्न: $total'
+                : '• Total Questions: $total'),
+            Text(isHi ? '• उत्तर दिए: $answered' : '• Answered: $answered',
                 style: const TextStyle(
                     color: Colors.green, fontWeight: FontWeight.w600)),
             if (unanswered > 0)
-              Text('• Unanswered: $unanswered',
+              Text(
+                  isHi
+                      ? '• छोड़े गए: $unanswered'
+                      : '• Unanswered: $unanswered',
                   style: const TextStyle(
                       color: Colors.orange, fontWeight: FontWeight.w600)),
             const SizedBox(height: 12),
-            Text('⏱️ Time Elapsed: ${_formatDuration(_secondsElapsed)}',
+            Text(
+                isHi
+                    ? '⏱️ बिताया समय: ${_formatDuration(_secondsElapsed)}'
+                    : '⏱️ Time Elapsed: ${_formatDuration(_secondsElapsed)}',
                 style: const TextStyle(fontWeight: FontWeight.w500)),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Review Answers'),
+            child: Text(isHi ? 'उत्तर जांचें' : 'Review Answers'),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -140,7 +154,7 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
               Navigator.pop(ctx);
               _finishQuiz();
             },
-            child: const Text('Submit Now'),
+            child: Text(isHi ? 'अभी सबमिट करें' : 'Submit Now'),
           ),
         ],
       ),
@@ -234,10 +248,13 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isHi = Localizations.localeOf(context).languageCode == 'hi';
     if (widget.questions.isEmpty) {
       return Scaffold(
         appBar: AppBar(title: Text(widget.quizTitle)),
-        body: const Center(child: Text('No questions available.')),
+        body: Center(
+          child: Text(isHi ? 'कोई प्रश्न उपलब्ध नहीं है।' : 'No questions available.'),
+        ),
       );
     }
 
@@ -280,7 +297,9 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
                 overflow: TextOverflow.ellipsis,
               ),
               Text(
-                'Question ${_currentIndex + 1} of ${widget.questions.length}',
+                isHi
+                    ? 'प्रश्न ${_currentIndex + 1} / ${widget.questions.length}'
+                    : 'Question ${_currentIndex + 1} of ${widget.questions.length}',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.normal,
@@ -316,7 +335,9 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      _isTimed ? '$timeStr left' : timeStr,
+                      _isTimed
+                          ? (isHi ? '$timeStr शेष' : '$timeStr left')
+                          : timeStr,
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         color: timerColor,
@@ -554,7 +575,7 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
                   if (_currentIndex > 0)
                     OutlinedButton.icon(
                       icon: const Icon(Icons.arrow_back),
-                      label: const Text('Previous'),
+                      label: Text(isHi ? 'पिछला' : 'Previous'),
                       onPressed: () => setState(() => _currentIndex--),
                     )
                   else
@@ -568,7 +589,7 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
                             horizontal: 20, vertical: 12),
                       ),
                       icon: const Icon(Icons.arrow_forward),
-                      label: const Text('Next'),
+                      label: Text(isHi ? 'अगला' : 'Next'),
                       onPressed: () => setState(() => _currentIndex++),
                     )
                   else
@@ -580,7 +601,7 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
                             horizontal: 20, vertical: 12),
                       ),
                       icon: const Icon(Icons.check_circle),
-                      label: const Text('Submit Quiz'),
+                      label: Text(isHi ? 'क्विज़ सबमिट करें' : 'Submit Quiz'),
                       onPressed: _confirmSubmit,
                     ),
                 ],

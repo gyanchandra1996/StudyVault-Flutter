@@ -677,10 +677,13 @@ class _EbookLibraryScreenState extends State<EbookLibraryScreen> {
                   color: primaryPurple, size: 20),
             ),
             const SizedBox(width: 10),
-            const Expanded(
+            Expanded(
               child: Text(
-                'E-Book Library & Reader',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16.5),
+                Localizations.localeOf(context).languageCode == 'hi'
+                    ? 'ई-बुक लाइब्रेरी और रीडर'
+                    : 'E-Book Library & Reader',
+                style:
+                    const TextStyle(fontWeight: FontWeight.w800, fontSize: 16.5),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -692,7 +695,9 @@ class _EbookLibraryScreenState extends State<EbookLibraryScreen> {
             builder: (context, _) {
               final count = TaskReminderService.instance.activeCount;
               return IconButton(
-                tooltip: 'Task Reminders',
+                tooltip: Localizations.localeOf(context).languageCode == 'hi'
+                    ? 'टास्क रिमाइंडर'
+                    : 'Task Reminders',
                 onPressed: () => showTaskReminderSheet(context),
                 icon: Stack(
                   clipBehavior: Clip.none,
