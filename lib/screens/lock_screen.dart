@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/study_provider.dart';
 import '../services/biometric_service.dart';
+import '../theme/app_design.dart';
 
 class LockScreen extends StatefulWidget {
   const LockScreen({super.key});
@@ -107,8 +108,10 @@ class _LockScreenState extends State<LockScreen> {
     }
   }
 
-  Widget _buildKeypadButton(String label, VoidCallback onTap, Color accent,
+  Widget _buildKeypadButton(
+      String label, VoidCallback onTap, Color accent, bool isDark,
       {IconData? icon}) {
+    final fgAccent = AppDesign.brightenForDark(accent, isDark, 0.34);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(40),
@@ -118,15 +121,22 @@ class _LockScreenState extends State<LockScreen> {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: accent.withOpacity(0.08),
-          border: Border.all(color: accent.withOpacity(0.18)),
+          color: isDark ? AppDesign.cardDark : accent.withOpacity(0.08),
+          border: Border.all(
+            color: isDark
+                ? fgAccent.withOpacity(0.32)
+                : accent.withOpacity(0.18),
+          ),
         ),
         child: icon != null
-            ? Icon(icon, size: 26, color: accent)
+            ? Icon(icon, size: 26, color: fgAccent)
             : Text(
                 label,
-                style:
-                    const TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? Colors.white : AppDesign.textPrimaryLight,
+                ),
               ),
       ),
     );
@@ -135,7 +145,9 @@ class _LockScreenState extends State<LockScreen> {
   @override
   Widget build(BuildContext context) {
     final settings = Provider.of<SettingsProvider>(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final accent = settings.activeAccentColor;
+    final fgAccent = AppDesign.brightenForDark(accent, isDark, 0.34);
     final profile = settings.userProfile;
     final profiles = settings.allProfiles;
     final showPin = settings.isLockEnabled;
@@ -145,8 +157,12 @@ class _LockScreenState extends State<LockScreen> {
         File(profile.profilePicturePath).existsSync();
 
     return Scaffold(
-      body: SafeArea(
-        child: SingleChildScrollView(
+      backgroundColor:
+          isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
+      body: SmartDeskBackdrop(
+        forceDark: isDark,
+        child: SafeArea(
+          child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 28.0, vertical: 16),
           child: Column(
             children: [
@@ -317,36 +333,36 @@ class _LockScreenState extends State<LockScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
-                        _buildKeypadButton(
-                            '1', () => _onDigitPress('1', settings), accent),
-                        _buildKeypadButton(
-                            '2', () => _onDigitPress('2', settings), accent),
-                        _buildKeypadButton(
-                            '3', () => _onDigitPress('3', settings), accent),
+                        _buildKeypadButton('1',
+                            () => _onDigitPress('1', settings), accent, isDark),
+                        _buildKeypadButton('2',
+                            () => _onDigitPress('2', settings), accent, isDark),
+                        _buildKeypadButton('3',
+                            () => _onDigitPress('3', settings), accent, isDark),
                       ],
                     ),
                     const SizedBox(height: 16),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
-                        _buildKeypadButton(
-                            '4', () => _onDigitPress('4', settings), accent),
-                        _buildKeypadButton(
-                            '5', () => _onDigitPress('5', settings), accent),
-                        _buildKeypadButton(
-                            '6', () => _onDigitPress('6', settings), accent),
+                        _buildKeypadButton('4',
+                            () => _onDigitPress('4', settings), accent, isDark),
+                        _buildKeypadButton('5',
+                            () => _onDigitPress('5', settings), accent, isDark),
+                        _buildKeypadButton('6',
+                            () => _onDigitPress('6', settings), accent, isDark),
                       ],
                     ),
                     const SizedBox(height: 16),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
-                        _buildKeypadButton(
-                            '7', () => _onDigitPress('7', settings), accent),
-                        _buildKeypadButton(
-                            '8', () => _onDigitPress('8', settings), accent),
-                        _buildKeypadButton(
-                            '9', () => _onDigitPress('9', settings), accent),
+                        _buildKeypadButton('7',
+                            () => _onDigitPress('7', settings), accent, isDark),
+                        _buildKeypadButton('8',
+                            () => _onDigitPress('8', settings), accent, isDark),
+                        _buildKeypadButton('9',
+                            () => _onDigitPress('9', settings), accent, isDark),
                       ],
                     ),
                     const SizedBox(height: 16),
@@ -358,13 +374,14 @@ class _LockScreenState extends State<LockScreen> {
                             '',
                             () => _triggerBiometric(settings),
                             accent,
+                            isDark,
                             icon: Icons.fingerprint_rounded,
                           )
                         else
                           const SizedBox(width: 72, height: 72),
-                        _buildKeypadButton(
-                            '0', () => _onDigitPress('0', settings), accent),
-                        _buildKeypadButton('', _onDeletePress, accent,
+                        _buildKeypadButton('0',
+                            () => _onDigitPress('0', settings), accent, isDark),
+                        _buildKeypadButton('', _onDeletePress, accent, isDark,
                             icon: Icons.backspace_outlined),
                       ],
                     ),
@@ -380,21 +397,25 @@ class _LockScreenState extends State<LockScreen> {
                     height: 112,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: accent.withOpacity(0.12),
-                      border: Border.all(color: accent, width: 2.5),
+                      color: fgAccent.withOpacity(0.14),
+                      border: Border.all(color: fgAccent, width: 2.5),
                     ),
                     child: _isAuthenticatingBio
                         ? Padding(
                             padding: const EdgeInsets.all(34),
                             child: CircularProgressIndicator(
-                                color: accent, strokeWidth: 3),
+                                color: fgAccent, strokeWidth: 3),
                           )
                         : Icon(Icons.fingerprint_rounded,
-                            size: 58, color: accent),
+                            size: 58, color: fgAccent),
                   ),
                 ),
                 const SizedBox(height: 22),
                 ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: accent,
+                    foregroundColor: Colors.white,
+                  ),
                   icon: const Icon(Icons.fingerprint_rounded,
                       color: Colors.white),
                   label: Text(
@@ -421,19 +442,20 @@ class _LockScreenState extends State<LockScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(Icons.verified_user_outlined,
-                      size: 14, color: Colors.grey.shade500),
+                      size: 14, color: AppDesign.subtitleColor(isDark)),
                   const SizedBox(width: 6),
                   Text(
                     'StudyVault • Developed by Gyanchandra',
                     style: TextStyle(
                         fontSize: 12,
-                        color: Colors.grey.shade500,
+                        color: AppDesign.subtitleColor(isDark),
                         fontWeight: FontWeight.w500),
                   ),
                 ],
               ),
             ],
           ),
+        ),
         ),
       ),
     );

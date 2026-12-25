@@ -36,6 +36,7 @@ class QuizScorecardScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final total = questions.length;
     final answeredCount = selectedAnswers.length;
     final skippedCount = total - answeredCount;
@@ -52,14 +53,21 @@ class QuizScorecardScreen extends StatelessWidget {
     final isPassed = displayPercentage >= 60;
     final isMastery = displayPercentage >= 80;
 
-    Color themeColor = isMastery
+    final baseThemeColor = isMastery
         ? Colors.green
         : isPassed
             ? AppDesign.primary
             : Colors.orange;
+    final themeColor = AppDesign.brightenForDark(baseThemeColor, isDark, 0.30);
 
     return Scaffold(
+      backgroundColor:
+          isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
       appBar: AppBar(
+        backgroundColor: isDark ? AppDesign.cardDark : Colors.white,
+        foregroundColor: isDark ? Colors.white : AppDesign.textPrimaryLight,
+        elevation: 0,
+        scrolledUnderElevation: 0.5,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -69,7 +77,8 @@ class QuizScorecardScreen extends StatelessWidget {
                     const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             if (categoryName != null && categoryName!.isNotEmpty)
               Text('📁 $categoryName',
-                  style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                  style: TextStyle(
+                      fontSize: 11, color: AppDesign.subtitleColor(isDark))),
           ],
         ),
         leading: IconButton(
@@ -131,7 +140,7 @@ class QuizScorecardScreen extends StatelessWidget {
                   quizTitle,
                   style: TextStyle(
                       fontSize: 13,
-                      color: Colors.grey.shade700,
+                      color: AppDesign.subtitleColor(isDark),
                       fontWeight: FontWeight.w500),
                   textAlign: TextAlign.center,
                 ),
@@ -144,14 +153,16 @@ class QuizScorecardScreen extends StatelessWidget {
                       label: 'Score',
                       value: '$correctCount/$total',
                       icon: Icons.check_circle_outline,
-                      color: Colors.green,
+                      color: AppDesign.brightenForDark(Colors.green, isDark, 0.3),
+                      isDark: isDark,
                     ),
                     const SizedBox(width: 8),
                     _buildMetricCard(
                       label: 'Time Taken',
                       value: _formatDuration(durationSeconds),
                       icon: Icons.timer_outlined,
-                      color: AppDesign.primary,
+                      color: AppDesign.accentFor(isDark),
+                      isDark: isDark,
                     ),
                     const SizedBox(width: 8),
                     _buildMetricCard(
@@ -159,6 +170,7 @@ class QuizScorecardScreen extends StatelessWidget {
                       value: '$percentage%',
                       icon: Icons.track_changes,
                       color: themeColor,
+                      isDark: isDark,
                     ),
                   ],
                 ),
@@ -187,51 +199,74 @@ class QuizScorecardScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color: Colors.amber.shade50,
+                color: isDark
+                    ? const Color(0xFF2B2212)
+                    : Colors.amber.shade50,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.amber.shade300),
+                border: Border.all(
+                  color: isDark
+                      ? Colors.amber.withOpacity(0.4)
+                      : Colors.amber.shade300,
+                ),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   Column(
                     children: [
-                      const Text('Gross Marks',
-                          style: TextStyle(fontSize: 11, color: Colors.grey)),
+                      Text('Gross Marks',
+                          style: TextStyle(
+                              fontSize: 11,
+                              color: AppDesign.subtitleColor(isDark))),
                       const SizedBox(height: 2),
                       Text('+${grossMarks.toStringAsFixed(1)}',
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 16,
-                              color: Colors.green)),
+                              color: AppDesign.brightenForDark(
+                                  Colors.green, isDark, 0.3))),
                     ],
                   ),
-                  Container(width: 1, height: 28, color: Colors.amber.shade300),
+                  Container(
+                      width: 1,
+                      height: 28,
+                      color: isDark
+                          ? Colors.amber.withOpacity(0.35)
+                          : Colors.amber.shade300),
                   Column(
                     children: [
                       Text('Negative (${(negativeRate * 100).round()}%)',
-                          style: const TextStyle(
-                              fontSize: 11, color: Colors.grey)),
+                          style: TextStyle(
+                              fontSize: 11,
+                              color: AppDesign.subtitleColor(isDark))),
                       const SizedBox(height: 2),
                       Text('-${penaltyMarks.toStringAsFixed(2)}',
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 16,
-                              color: Colors.red)),
+                              color: AppDesign.brightenForDark(
+                                  Colors.red, isDark, 0.3))),
                     ],
                   ),
-                  Container(width: 1, height: 28, color: Colors.amber.shade300),
+                  Container(
+                      width: 1,
+                      height: 28,
+                      color: isDark
+                          ? Colors.amber.withOpacity(0.35)
+                          : Colors.amber.shade300),
                   Column(
                     children: [
-                      const Text('Net Score',
-                          style: TextStyle(fontSize: 11, color: Colors.grey)),
+                      Text('Net Score',
+                          style: TextStyle(
+                              fontSize: 11,
+                              color: AppDesign.subtitleColor(isDark))),
                       const SizedBox(height: 2),
                       Text(
                           '${netMarks.toStringAsFixed(2)} / ${totalMarks.toStringAsFixed(0)}',
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 16,
-                              color: AppDesign.primary)),
+                              color: AppDesign.accentFor(isDark))),
                     ],
                   ),
                 ],
@@ -377,10 +412,12 @@ class QuizScorecardScreen extends StatelessWidget {
 
             return Card(
               margin: const EdgeInsets.only(bottom: 14),
+              elevation: 0,
+              color: isDark ? AppDesign.cardDark : Colors.white,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
                 side:
-                    BorderSide(color: statusColor.withOpacity(0.3), width: 1.2),
+                    BorderSide(color: statusColor.withOpacity(0.32), width: 1.2),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(14),
@@ -492,7 +529,9 @@ class QuizScorecardScreen extends StatelessWidget {
                                   fontWeight: FontWeight.bold,
                                   color: (isCorrectOption || isUserChoice)
                                       ? Colors.white
-                                      : Colors.black87,
+                                      : (isDark
+                                          ? Colors.white70
+                                          : Colors.black87),
                                 ),
                               ),
                             ),
@@ -520,10 +559,11 @@ class QuizScorecardScreen extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: Colors.blue.withOpacity(0.08),
+                          color: Colors.blue.withOpacity(isDark ? 0.16 : 0.08),
                           borderRadius: BorderRadius.circular(8),
-                          border:
-                              Border.all(color: Colors.blue.withOpacity(0.2)),
+                          border: Border.all(
+                              color:
+                                  Colors.blue.withOpacity(isDark ? 0.35 : 0.2)),
                         ),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -534,7 +574,9 @@ class QuizScorecardScreen extends StatelessWidget {
                                 'Explanation: ${q.explanation}',
                                 style: TextStyle(
                                     fontSize: 12,
-                                    color: Colors.blue.shade900,
+                                    color: isDark
+                                        ? const Color(0xFFBFDBFE)
+                                        : Colors.blue.shade900,
                                     height: 1.3),
                               ),
                             ),
@@ -589,14 +631,15 @@ class QuizScorecardScreen extends StatelessWidget {
     required String value,
     required IconData icon,
     required Color color,
+    required bool isDark,
   }) {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: isDark ? AppDesign.cardDark : Colors.white,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: color.withOpacity(0.2)),
+          border: Border.all(color: color.withOpacity(isDark ? 0.32 : 0.2)),
         ),
         child: Column(
           children: [
@@ -609,7 +652,8 @@ class QuizScorecardScreen extends StatelessWidget {
             ),
             Text(
               label,
-              style: TextStyle(fontSize: 10, color: Colors.grey.shade600),
+              style: TextStyle(
+                  fontSize: 10, color: AppDesign.subtitleColor(isDark)),
             ),
           ],
         ),

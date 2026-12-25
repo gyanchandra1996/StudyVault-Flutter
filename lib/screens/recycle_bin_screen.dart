@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../database/pdf_repo.dart';
 import '../models/pdf_document.dart';
 import '../providers/settings_provider.dart';
+import '../theme/app_design.dart';
 
 class RecycleBinScreen extends StatefulWidget {
   const RecycleBinScreen({super.key});
@@ -100,17 +101,31 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final settings = Provider.of<SettingsProvider>(context);
     return Scaffold(
+      backgroundColor:
+          isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
       appBar: AppBar(
+        backgroundColor: isDark ? AppDesign.cardDark : Colors.white,
+        foregroundColor: isDark ? Colors.white : AppDesign.textPrimaryLight,
+        elevation: 0,
+        scrolledUnderElevation: 0.5,
         title: const Text('Recycle Bin'),
         actions: [
           if (_binList.isNotEmpty && settings.canDelete)
             TextButton.icon(
               onPressed: _emptyBin,
-              icon: const Icon(Icons.delete_forever, color: Colors.red),
-              label:
-                  const Text('Empty Bin', style: TextStyle(color: Colors.red)),
+              icon: Icon(
+                Icons.delete_forever,
+                color: AppDesign.brightenForDark(Colors.red, isDark, 0.3),
+              ),
+              label: Text(
+                'Empty Bin',
+                style: TextStyle(
+                  color: AppDesign.brightenForDark(Colors.red, isDark, 0.3),
+                ),
+              ),
             ),
         ],
       ),
@@ -118,59 +133,91 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
           ? const Center(child: CircularProgressIndicator())
           : _binList.isEmpty
               ? Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.delete_outline,
-                          size: 64, color: Colors.grey[400]),
-                      const SizedBox(height: 16),
-                      const Text(
-                        'Recycle Bin is Empty',
-                        style: TextStyle(
-                            fontSize: 18, fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Soft-deleted study notes will stay here safely until you restore or permanently delete them.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.grey),
-                      ),
-                    ],
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 28),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.delete_outline,
+                          size: 64,
+                          color: AppDesign.subtitleColor(isDark),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Recycle Bin is Empty',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: isDark
+                                ? Colors.white
+                                : AppDesign.textPrimaryLight,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Soft-deleted study notes will stay here safely until you restore or permanently delete them.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              color: AppDesign.subtitleColor(isDark)),
+                        ),
+                      ],
+                    ),
                   ),
                 )
               : ListView.builder(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(14),
                   itemCount: _binList.length,
                   itemBuilder: (ctx, index) {
                     final pdf = _binList[index];
-                    return Card(
+                    return Container(
                       margin: const EdgeInsets.only(bottom: 10),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
+                      decoration: AppDesign.cardDecoration(isDark, radius: 14),
                       child: ListTile(
-                        leading: const CircleAvatar(
-                          backgroundColor: Color(0xFFFEE2E2),
-                          child: Icon(Icons.delete_outline, color: Colors.red),
+                        leading: CircleAvatar(
+                          backgroundColor: isDark
+                              ? Colors.red.withOpacity(0.22)
+                              : const Color(0xFFFEE2E2),
+                          child: Icon(
+                            Icons.delete_outline,
+                            color: AppDesign.brightenForDark(
+                                Colors.red, isDark, 0.3),
+                          ),
                         ),
-                        title: Text(pdf.title,
-                            style:
-                                const TextStyle(fontWeight: FontWeight.bold)),
+                        title: Text(
+                          pdf.title,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: isDark
+                                ? Colors.white
+                                : AppDesign.textPrimaryLight,
+                          ),
+                        ),
                         subtitle: Text(
-                            '${(pdf.fileSize / 1024 / 1024).toStringAsFixed(1)} MB • ${pdf.totalPages} pages'),
+                          '${(pdf.fileSize / 1024 / 1024).toStringAsFixed(1)} MB • ${pdf.totalPages} pages',
+                          style:
+                              TextStyle(color: AppDesign.subtitleColor(isDark)),
+                        ),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             if (settings.canManageFiles || settings.canEdit)
                               IconButton(
-                                icon: const Icon(Icons.restore,
-                                    color: Color(0xFF10B981)),
+                                icon: Icon(
+                                  Icons.restore,
+                                  color: AppDesign.brightenForDark(
+                                      AppDesign.greenVivid, isDark, 0.25),
+                                ),
                                 tooltip: 'Restore',
                                 onPressed: () => _restorePdf(pdf),
                               ),
                             if (settings.canDelete)
                               IconButton(
-                                icon: const Icon(Icons.delete_forever,
-                                    color: Colors.red),
+                                icon: Icon(
+                                  Icons.delete_forever,
+                                  color: AppDesign.brightenForDark(
+                                      Colors.red, isDark, 0.3),
+                                ),
                                 tooltip: 'Delete Forever',
                                 onPressed: () => _permanentDelete(pdf),
                               ),

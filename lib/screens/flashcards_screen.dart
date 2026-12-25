@@ -266,16 +266,22 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
     final accent = settings.activeAccentColor;
     final canUseAi = settings.isAiEnabled && settings.isAiFlashcardsEnabled;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final fgAccent = AppDesign.brightenForDark(accent, isDark, 0.34);
 
     return Scaffold(
+      backgroundColor:
+          isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
       appBar: AppBar(
+        backgroundColor: isDark ? AppDesign.cardDark : Colors.white,
+        foregroundColor: isDark ? Colors.white : AppDesign.textPrimaryLight,
+        elevation: 0,
+        scrolledUnderElevation: 0.5,
         title: const Text('Flashcards & Memory Deck',
             style: TextStyle(fontWeight: FontWeight.bold)),
         actions: [
           if (canUseAi && settings.canEdit)
             IconButton(
-              icon:
-                  const Icon(Icons.auto_awesome, color: AppDesign.primaryLight),
+              icon: Icon(Icons.auto_awesome, color: AppDesign.accentFor(isDark)),
               tooltip: 'Generate Flashcards with AI',
               onPressed: () {
                 showDialog(
@@ -293,9 +299,9 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
         ],
         bottom: TabBar(
           controller: _tabController,
-          indicatorColor: accent,
-          labelColor: accent,
-          unselectedLabelColor: isDark ? Colors.white60 : Colors.black54,
+          indicatorColor: fgAccent,
+          labelColor: fgAccent,
+          unselectedLabelColor: AppDesign.subtitleColor(isDark),
           indicatorWeight: 3,
           tabs: [
             Tab(

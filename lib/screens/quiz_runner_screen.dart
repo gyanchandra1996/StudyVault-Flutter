@@ -241,12 +241,14 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
       );
     }
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final q = widget.questions[_currentIndex];
     final selectedOption = _selectedAnswers[_currentIndex];
     final isLowTime = _isTimed && _secondsRemaining <= 60;
+    final accent = AppDesign.accentFor(isDark);
     final timerColor = _isTimed
-        ? (isLowTime ? Colors.red : AppDesign.primary)
-        : AppDesign.primary;
+        ? (isLowTime ? (isDark ? const Color(0xFFF87171) : Colors.red) : accent)
+        : accent;
     final timeStr = _isTimed
         ? _formatDuration(_secondsRemaining)
         : _formatDuration(_secondsElapsed);
@@ -261,7 +263,13 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
         }
       },
       child: Scaffold(
+        backgroundColor:
+            isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
         appBar: AppBar(
+          backgroundColor: isDark ? AppDesign.cardDark : Colors.white,
+          foregroundColor: isDark ? Colors.white : AppDesign.textPrimaryLight,
+          elevation: 0,
+          scrolledUnderElevation: 0.5,
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -273,8 +281,11 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
               ),
               Text(
                 'Question ${_currentIndex + 1} of ${widget.questions.length}',
-                style: const TextStyle(
-                    fontSize: 12, fontWeight: FontWeight.normal),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.normal,
+                  color: AppDesign.subtitleColor(isDark),
+                ),
               ),
             ],
           ),
@@ -346,14 +357,22 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
                     final isCurrent = idx == _currentIndex;
                     final isAnswered = _selectedAnswers.containsKey(idx);
 
-                    Color bg = Colors.grey.shade200;
-                    Color text = Colors.grey.shade700;
+                    Color bg = isDark
+                        ? AppDesign.cardDark
+                        : Colors.grey.shade200;
+                    Color text = isDark
+                        ? AppDesign.textSecondaryDark
+                        : Colors.grey.shade700;
                     if (isCurrent) {
                       bg = AppDesign.primary;
                       text = Colors.white;
                     } else if (isAnswered) {
-                      bg = Colors.green.shade100;
-                      text = Colors.green.shade900;
+                      bg = isDark
+                          ? AppDesign.greenAccent.withOpacity(0.28)
+                          : Colors.green.shade100;
+                      text = isDark
+                          ? const Color(0xFF86EFAC)
+                          : Colors.green.shade900;
                     }
 
                     return GestureDetector(
@@ -387,10 +406,16 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
               // Question Text Card
               Card(
                 elevation: 0,
-                color: AppDesign.primary.withOpacity(0.04),
+                color: isDark
+                    ? AppDesign.cardDark
+                    : AppDesign.primary.withOpacity(0.05),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: BorderSide(color: AppDesign.primary.withOpacity(0.15)),
+                  borderRadius: BorderRadius.circular(14),
+                  side: BorderSide(
+                    color: isDark
+                        ? AppDesign.primaryTextDark.withOpacity(0.28)
+                        : AppDesign.primary.withOpacity(0.15),
+                  ),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -420,7 +445,7 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
                               q.subject,
                               style: TextStyle(
                                   fontSize: 11,
-                                  color: Colors.grey.shade600,
+                                  color: AppDesign.subtitleColor(isDark),
                                   fontStyle: FontStyle.italic),
                             ),
                         ],
@@ -428,10 +453,13 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
                       const SizedBox(height: 10),
                       Text(
                         q.questionText,
-                        style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            height: 1.4),
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          height: 1.4,
+                          color:
+                              isDark ? Colors.white : AppDesign.textPrimaryLight,
+                        ),
                       ),
                     ],
                   ),
@@ -449,16 +477,20 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
                       margin: const EdgeInsets.only(bottom: 10),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? AppDesign.primary.withOpacity(0.08)
-                            : Colors.white,
+                            ? AppDesign.primary.withOpacity(isDark ? 0.22 : 0.08)
+                            : (isDark ? AppDesign.cardDark : Colors.white),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: isSelected
-                              ? AppDesign.primary
-                              : Colors.grey.withOpacity(0.3),
-                          width: isSelected ? 2 : 1,
+                              ? (isDark
+                                  ? AppDesign.primaryTextDark
+                                  : AppDesign.primary)
+                              : (isDark
+                                  ? AppDesign.borderDark
+                                  : AppDesign.borderLight),
+                          width: isSelected ? 1.8 : 1,
                         ),
-                        boxShadow: isSelected
+                        boxShadow: isSelected && !isDark
                             ? [
                                 BoxShadow(
                                     color: AppDesign.primary.withOpacity(0.1),
@@ -474,13 +506,17 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
                           radius: 14,
                           backgroundColor: isSelected
                               ? AppDesign.primary
-                              : Colors.grey.withOpacity(0.15),
+                              : (isDark
+                                  ? Colors.white.withOpacity(0.12)
+                                  : Colors.grey.withOpacity(0.15)),
                           child: Text(
                             String.fromCharCode(65 + idx),
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
-                              color: isSelected ? Colors.white : Colors.black87,
+                              color: isSelected
+                                  ? Colors.white
+                                  : (isDark ? Colors.white70 : Colors.black87),
                             ),
                           ),
                         ),
@@ -488,14 +524,17 @@ class _QuizRunnerScreenState extends State<QuizRunnerScreen> {
                           q.options[idx],
                           style: TextStyle(
                             fontSize: 14,
+                            color: isDark
+                                ? Colors.white
+                                : AppDesign.textPrimaryLight,
                             fontWeight: isSelected
                                 ? FontWeight.w600
                                 : FontWeight.normal,
                           ),
                         ),
                         trailing: isSelected
-                            ? const Icon(Icons.check_circle,
-                                color: AppDesign.primary, size: 20)
+                            ? Icon(Icons.check_circle,
+                                color: accent, size: 20)
                             : null,
                         onTap: () {
                           setState(() {

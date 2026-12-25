@@ -623,6 +623,7 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
                 final color = tool['color'] as Color;
                 final isDark = Theme.of(context).brightness == Brightness.dark;
 
+                final fgColor = AppDesign.brightenForDark(color, isDark, 0.34);
                 return Material(
                   color: Colors.transparent,
                   child: InkWell(
@@ -632,20 +633,23 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 6, vertical: 10),
                       decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                        color: isDark ? AppDesign.cardDark : Colors.white,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color:
-                              isDark ? Colors.white10 : const Color(0xFFE2E8F0),
-                          width: 1.2,
+                          color: isDark
+                              ? AppDesign.borderDark
+                              : AppDesign.borderLight,
+                          width: 1.0,
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.03),
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
+                        boxShadow: isDark
+                            ? null
+                            : [
+                                BoxShadow(
+                                  color: AppDesign.primary.withOpacity(0.05),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
                       ),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -657,11 +661,11 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
                             height: 44,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: color.withOpacity(0.12),
+                              color: color.withOpacity(isDark ? 0.22 : 0.12),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Icon(tool['icon'] as IconData,
-                                color: color, size: 23),
+                                color: fgColor, size: 23),
                           ),
                           const SizedBox(height: 8),
 
@@ -677,7 +681,7 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
                               height: 1.2,
                               color: isDark
                                   ? Colors.white
-                                  : const Color(0xFF1E293B),
+                                  : AppDesign.textPrimaryLight,
                             ),
                           ),
                         ],
@@ -694,17 +698,29 @@ class _ToolsHubScreenState extends State<ToolsHubScreen> {
   }
 
   Widget _buildFilterPill(String id, String label, IconData icon) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isSel = _selectedFilter == id;
     return ChoiceChip(
-      avatar:
-          Icon(icon, size: 16, color: isSel ? Colors.white : AppDesign.primary),
+      avatar: Icon(
+        icon,
+        size: 16,
+        color: isSel ? Colors.white : AppDesign.accentFor(isDark),
+      ),
       label: Text(label),
       selected: isSel,
       selectedColor: AppDesign.primary,
+      backgroundColor: isDark ? AppDesign.cardDark : null,
+      side: BorderSide(
+        color: isSel
+            ? AppDesign.primary
+            : (isDark ? AppDesign.borderDark : AppDesign.borderLight),
+      ),
       labelStyle: TextStyle(
         fontSize: 12,
         fontWeight: FontWeight.bold,
-        color: isSel ? Colors.white : null,
+        color: isSel
+            ? Colors.white
+            : (isDark ? Colors.white : AppDesign.textPrimaryLight),
       ),
       onSelected: (val) {
         if (val) setState(() => _selectedFilter = id);
@@ -1013,7 +1029,10 @@ class _PassportPhotoDialogState extends State<_PassportPhotoDialog> {
                           width: 154,
                           height: 198,
                           decoration: BoxDecoration(
-                            color: Colors.grey.shade100,
+                            color: Theme.of(context).brightness ==
+                                    Brightness.dark
+                                ? AppDesign.cardDark
+                                : Colors.grey.shade100,
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(color: Colors.blue, width: 2),
                             boxShadow: [

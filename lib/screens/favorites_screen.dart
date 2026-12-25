@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../database/pdf_repo.dart';
 import '../models/pdf_document.dart';
+import '../theme/app_design.dart';
 import 'pdf_reader_screen.dart';
 
 class FavoritesScreen extends StatefulWidget {
@@ -44,53 +45,88 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
+      backgroundColor:
+          isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
       appBar: AppBar(
+        backgroundColor: isDark ? AppDesign.cardDark : Colors.white,
+        foregroundColor: isDark ? Colors.white : AppDesign.textPrimaryLight,
+        elevation: 0,
+        scrolledUnderElevation: 0.5,
         title: const Text('Favorite Documents'),
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _favorites.isEmpty
               ? Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.star_outline,
-                          size: 64, color: Colors.grey[400]),
-                      const SizedBox(height: 16),
-                      const Text(
-                        'No Favorites Yet',
-                        style: TextStyle(
-                            fontSize: 18, fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Star any PDF note to access it quickly here.',
-                        style: TextStyle(color: Colors.grey),
-                      ),
-                    ],
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 28),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.star_outline,
+                          size: 64,
+                          color: AppDesign.subtitleColor(isDark),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'No Favorites Yet',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: isDark
+                                ? Colors.white
+                                : AppDesign.textPrimaryLight,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Star any PDF note to access it quickly here.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              color: AppDesign.subtitleColor(isDark)),
+                        ),
+                      ],
+                    ),
                   ),
                 )
               : ListView.builder(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(14),
                   itemCount: _favorites.length,
                   itemBuilder: (ctx, index) {
                     final pdf = _favorites[index];
-                    return Card(
+                    return Container(
                       margin: const EdgeInsets.only(bottom: 10),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
+                      decoration: AppDesign.cardDecoration(isDark, radius: 14),
                       child: ListTile(
-                        leading: const CircleAvatar(
-                          backgroundColor: Color(0xFFEFF6FF),
-                          child: Icon(Icons.picture_as_pdf,
-                              color: Color(0xFF3B82F6)),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14)),
+                        leading: CircleAvatar(
+                          backgroundColor: isDark
+                              ? AppDesign.blueAccent.withOpacity(0.22)
+                              : const Color(0xFFEFF6FF),
+                          child: Icon(
+                            Icons.picture_as_pdf,
+                            color: AppDesign.brightenForDark(
+                                AppDesign.blueAccent, isDark, 0.34),
+                          ),
                         ),
-                        title: Text(pdf.title,
-                            style:
-                                const TextStyle(fontWeight: FontWeight.bold)),
-                        subtitle:
-                            Text('Page ${pdf.lastPage} of ${pdf.totalPages}'),
+                        title: Text(
+                          pdf.title,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: isDark
+                                ? Colors.white
+                                : AppDesign.textPrimaryLight,
+                          ),
+                        ),
+                        subtitle: Text(
+                          'Page ${pdf.lastPage} of ${pdf.totalPages}',
+                          style:
+                              TextStyle(color: AppDesign.subtitleColor(isDark)),
+                        ),
                         trailing: IconButton(
                           icon: const Icon(Icons.star, color: Colors.amber),
                           onPressed: () => _removeFavorite(pdf),

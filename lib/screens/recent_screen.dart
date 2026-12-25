@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../database/pdf_repo.dart';
 import '../models/pdf_document.dart';
+import '../theme/app_design.dart';
 import 'pdf_reader_screen.dart';
 
 class RecentScreen extends StatefulWidget {
@@ -43,64 +44,107 @@ class _RecentScreenState extends State<RecentScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
+      backgroundColor:
+          isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
       appBar: AppBar(
+        backgroundColor: isDark ? AppDesign.cardDark : Colors.white,
+        foregroundColor: isDark ? Colors.white : AppDesign.textPrimaryLight,
+        elevation: 0,
+        scrolledUnderElevation: 0.5,
         title: const Text('Reading History'),
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _recentPdfs.isEmpty
               ? Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.history, size: 64, color: Colors.grey[400]),
-                      const SizedBox(height: 16),
-                      const Text(
-                        'No Recent Reading History',
-                        style: TextStyle(
-                            fontSize: 18, fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Your recently opened PDF documents will appear here.',
-                        style: TextStyle(color: Colors.grey),
-                      ),
-                    ],
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 28),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.history,
+                          size: 64,
+                          color: AppDesign.subtitleColor(isDark),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'No Recent Reading History',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: isDark
+                                ? Colors.white
+                                : AppDesign.textPrimaryLight,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Your recently opened PDF documents will appear here.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              color: AppDesign.subtitleColor(isDark)),
+                        ),
+                      ],
+                    ),
                   ),
                 )
               : ListView.builder(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(14),
                   itemCount: _recentPdfs.length,
                   itemBuilder: (ctx, index) {
                     final pdf = _recentPdfs[index];
-                    return Card(
+                    return Container(
                       margin: const EdgeInsets.only(bottom: 10),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
+                      decoration: AppDesign.cardDecoration(isDark, radius: 14),
                       child: ListTile(
-                        leading: const CircleAvatar(
-                          backgroundColor: Color(0xFFF0FDF4),
-                          child: Icon(Icons.history, color: Color(0xFF10B981)),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14)),
+                        leading: CircleAvatar(
+                          backgroundColor: isDark
+                              ? AppDesign.greenVivid.withOpacity(0.22)
+                              : const Color(0xFFF0FDF4),
+                          child: Icon(
+                            Icons.history,
+                            color: AppDesign.brightenForDark(
+                                AppDesign.greenVivid, isDark, 0.25),
+                          ),
                         ),
-                        title: Text(pdf.title,
-                            style:
-                                const TextStyle(fontWeight: FontWeight.bold)),
+                        title: Text(
+                          pdf.title,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: isDark
+                                ? Colors.white
+                                : AppDesign.textPrimaryLight,
+                          ),
+                        ),
                         subtitle: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const SizedBox(height: 2),
                             Text(
-                                'Last opened: ${_formatDate(pdf.lastOpenedAt)}',
-                                style: const TextStyle(fontSize: 11)),
+                              'Last opened: ${_formatDate(pdf.lastOpenedAt)}',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: AppDesign.subtitleColor(isDark),
+                              ),
+                            ),
                             Text(
-                                'Progress: Page ${pdf.lastPage} of ${pdf.totalPages}',
-                                style: const TextStyle(
-                                    fontSize: 11, color: Colors.grey)),
+                              'Progress: Page ${pdf.lastPage} of ${pdf.totalPages}',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: AppDesign.subtitleColor(isDark),
+                              ),
+                            ),
                           ],
                         ),
-                        trailing:
-                            const Icon(Icons.chevron_right, color: Colors.grey),
+                        trailing: Icon(
+                          Icons.chevron_right,
+                          color: AppDesign.subtitleColor(isDark),
+                        ),
                         onTap: () {
                           Navigator.push(
                             context,

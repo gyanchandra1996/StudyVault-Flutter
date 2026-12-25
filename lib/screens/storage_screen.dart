@@ -41,6 +41,7 @@ class _StorageScreenState extends State<StorageScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final activeBytes = (_stats['activeBytes'] as int?) ?? 0;
     final binBytes = (_stats['binBytes'] as int?) ?? 0;
     final totalBytes = (_stats['totalBytes'] as int?) ?? 0;
@@ -48,7 +49,13 @@ class _StorageScreenState extends State<StorageScreen> {
     final binCount = (_stats['binCount'] as int?) ?? 0;
 
     return Scaffold(
+      backgroundColor:
+          isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
       appBar: AppBar(
+        backgroundColor: isDark ? AppDesign.cardDark : Colors.white,
+        foregroundColor: isDark ? Colors.white : AppDesign.textPrimaryLight,
+        elevation: 0,
+        scrolledUnderElevation: 0.5,
         title: const Text('Device Storage Breakdown'),
       ),
       body: _isLoading
@@ -57,10 +64,22 @@ class _StorageScreenState extends State<StorageScreen> {
               padding: const EdgeInsets.all(16),
               children: [
                 // Total Storage Banner
-                Card(
-                  color: AppDesign.primary,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16)),
+                Container(
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: AppDesign.primaryGradient,
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppDesign.primary.withOpacity(0.24),
+                        blurRadius: 14,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
+                  ),
                   child: Padding(
                     padding: const EdgeInsets.all(20),
                     child: Column(
@@ -95,42 +114,84 @@ class _StorageScreenState extends State<StorageScreen> {
                 const SizedBox(height: 16),
 
                 // Active Documents
-                Card(
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14)),
+                Container(
+                  decoration: AppDesign.cardDecoration(isDark, radius: 14),
                   child: ListTile(
-                    leading: const CircleAvatar(
-                      backgroundColor: Color(0xFFEFF6FF),
-                      child:
-                          Icon(Icons.picture_as_pdf, color: Color(0xFF3B82F6)),
+                    leading: CircleAvatar(
+                      backgroundColor: isDark
+                          ? AppDesign.blueAccent.withOpacity(0.22)
+                          : const Color(0xFFEFF6FF),
+                      child: Icon(
+                        Icons.picture_as_pdf,
+                        color: AppDesign.brightenForDark(
+                            AppDesign.blueAccent, isDark, 0.34),
+                      ),
                     ),
-                    title: const Text('Active Study Notes',
-                        style: TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: Text('$activeCount documents in categories'),
-                    trailing: Text('${_formatMB(activeBytes)} MB',
-                        style: const TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 15)),
+                    title: Text(
+                      'Active Study Notes',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: isDark
+                            ? Colors.white
+                            : AppDesign.textPrimaryLight,
+                      ),
+                    ),
+                    subtitle: Text(
+                      '$activeCount documents in categories',
+                      style: TextStyle(color: AppDesign.subtitleColor(isDark)),
+                    ),
+                    trailing: Text(
+                      '${_formatMB(activeBytes)} MB',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                        color: isDark
+                            ? Colors.white
+                            : AppDesign.textPrimaryLight,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 10),
 
                 // Recycle Bin Storage
-                Card(
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14)),
+                Container(
+                  decoration: AppDesign.cardDecoration(isDark, radius: 14),
                   child: ListTile(
-                    leading: const CircleAvatar(
-                      backgroundColor: Color(0xFFFEE2E2),
-                      child: Icon(Icons.delete_outline, color: Colors.red),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14)),
+                    leading: CircleAvatar(
+                      backgroundColor: isDark
+                          ? Colors.red.withOpacity(0.22)
+                          : const Color(0xFFFEE2E2),
+                      child: Icon(
+                        Icons.delete_outline,
+                        color:
+                            AppDesign.brightenForDark(Colors.red, isDark, 0.3),
+                      ),
                     ),
-                    title: const Text('Recycle Bin Waste',
-                        style: TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: Text('$binCount soft-deleted documents'),
-                    trailing: Text('${_formatMB(binBytes)} MB',
-                        style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 15,
-                            color: Colors.red)),
+                    title: Text(
+                      'Recycle Bin Waste',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: isDark
+                            ? Colors.white
+                            : AppDesign.textPrimaryLight,
+                      ),
+                    ),
+                    subtitle: Text(
+                      '$binCount soft-deleted documents',
+                      style: TextStyle(color: AppDesign.subtitleColor(isDark)),
+                    ),
+                    trailing: Text(
+                      '${_formatMB(binBytes)} MB',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                        color:
+                            AppDesign.brightenForDark(Colors.red, isDark, 0.3),
+                      ),
+                    ),
                     onTap: () {
                       Navigator.push(
                         context,
@@ -144,31 +205,53 @@ class _StorageScreenState extends State<StorageScreen> {
 
                 // Clean Recommendations
                 if (binBytes > 0)
-                  Card(
-                    color: const Color(0xFFFFFBEB),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14)),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF2B2212)
+                          : const Color(0xFFFFFBEB),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: isDark
+                            ? Colors.amber.withOpacity(0.36)
+                            : const Color(0xFFFDE68A),
+                      ),
+                    ),
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Row(
+                          Row(
                             children: [
-                              Icon(Icons.cleaning_services,
-                                  color: Color(0xFFD97706), size: 20),
-                              SizedBox(width: 8),
-                              Text('Quick Storage Cleanup',
-                                  style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      color: Color(0xFF92400E))),
+                              Icon(
+                                Icons.cleaning_services,
+                                color: isDark
+                                    ? const Color(0xFFFBBF24)
+                                    : const Color(0xFFD97706),
+                                size: 20,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Quick Storage Cleanup',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: isDark
+                                      ? const Color(0xFFFDE68A)
+                                      : const Color(0xFF92400E),
+                                ),
+                              ),
                             ],
                           ),
                           const SizedBox(height: 8),
                           Text(
                             'You can instantly free up ${_formatMB(binBytes)} MB by emptying your recycle bin.',
-                            style: const TextStyle(
-                                color: Color(0xFF78350F), fontSize: 13),
+                            style: TextStyle(
+                              color: isDark
+                                  ? const Color(0xFFFEF3C7)
+                                  : const Color(0xFF78350F),
+                              fontSize: 13,
+                            ),
                           ),
                           const SizedBox(height: 12),
                           ElevatedButton.icon(

@@ -716,11 +716,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     if (settings.allProfiles.length > 1) ...[
                       const Divider(height: 16),
-                      const Text('Switch Saved Profile',
+                      Text('Switch Saved Profile',
                           style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: Colors.grey)),
+                              color: AppDesign.subtitleColor(isDark))),
                       const SizedBox(height: 6),
                       Wrap(
                         spacing: 8,
@@ -739,7 +739,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               size: 15,
                               color: isCurrent
                                   ? Colors.white
-                                  : settings.activeAccentColor,
+                                  : AppDesign.brightenForDark(
+                                      settings.activeAccentColor, isDark, 0.34),
                             ),
                             label: Text(p.name.isNotEmpty ? p.name : 'Student'),
                             selected: isCurrent,

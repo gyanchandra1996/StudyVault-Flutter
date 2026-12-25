@@ -648,15 +648,20 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                                       color: AppDesign.primary.withOpacity(0.1),
                                       shape: BoxShape.circle,
                                     ),
-                                    child: const Icon(Icons.shield_outlined,
-                                        size: 52, color: AppDesign.primary),
+                                    child: Icon(Icons.shield_outlined,
+                                        size: 52,
+                                        color: AppDesign.accentFor(isDark)),
                                   ),
                                   const SizedBox(height: 14),
-                                  const Text(
+                                  Text(
                                     'ID Vault is Empty',
                                     style: TextStyle(
-                                        fontSize: 17,
-                                        fontWeight: FontWeight.bold),
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.bold,
+                                      color: isDark
+                                          ? Colors.white
+                                          : AppDesign.textPrimaryLight,
+                                    ),
                                   ),
                                   const SizedBox(height: 6),
                                   Padding(
@@ -666,7 +671,7 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                                       'Scan or save your Aadhaar card, PAN card, exam admit cards, and certificates offline safely.',
                                       textAlign: TextAlign.center,
                                       style: TextStyle(
-                                          color: Colors.grey.shade600,
+                                          color: AppDesign.subtitleColor(isDark),
                                           fontSize: 13),
                                     ),
                                   ),
@@ -723,15 +728,15 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                                             horizontal: 6, vertical: 10),
                                         decoration: BoxDecoration(
                                           color: isDark
-                                              ? const Color(0xFF1E293B)
+                                              ? AppDesign.cardDark
                                               : Colors.white,
                                           borderRadius:
                                               BorderRadius.circular(16),
                                           border: Border.all(
                                             color: isDark
-                                                ? Colors.white10
-                                                : const Color(0xFFE2E8F0),
-                                            width: 1.2,
+                                                ? AppDesign.borderDark
+                                                : AppDesign.borderLight,
+                                            width: 1.0,
                                           ),
                                           boxShadow: [
                                             BoxShadow(

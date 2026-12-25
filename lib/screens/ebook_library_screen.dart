@@ -658,10 +658,10 @@ class _EbookLibraryScreenState extends State<EbookLibraryScreen> {
 
     return Scaffold(
       backgroundColor:
-          isDark ? const Color(0xFF0F172A) : const Color(0xFFF6F5FF),
+          isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
       appBar: AppBar(
         backgroundColor:
-            isDark ? const Color(0xFF1E293B) : const Color(0xFFF6F5FF),
+            isDark ? AppDesign.cardDark : AppDesign.scaffoldLight,
         elevation: 0,
         titleSpacing: 0,
         title: Row(
@@ -1250,17 +1250,20 @@ class _EbookLibraryScreenState extends State<EbookLibraryScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: isDark ? AppDesign.cardDark : Colors.white,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
-            color: isDark ? Colors.white12 : const Color(0xFFE9E5FF)),
-        boxShadow: [
-          BoxShadow(
-            color: primaryPurple.withOpacity(0.06),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+          color: isDark ? AppDesign.borderDark : AppDesign.borderLight,
+        ),
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: primaryPurple.withOpacity(0.06),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
       ),
       child: InkWell(
         onTap: () => _openEbook(ebook),

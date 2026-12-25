@@ -117,8 +117,8 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                               : AppDesign.primarySoft,
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: const Icon(Icons.handyman_rounded,
-                            color: _purple, size: 18),
+                        child: Icon(Icons.handyman_rounded,
+                            color: AppDesign.accentFor(isDark), size: 18),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -232,8 +232,8 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                                     cacheWidth: 96,
                                     errorBuilder: (_, __, ___) => Text(
                                       userName[0].toUpperCase(),
-                                      style: const TextStyle(
-                                          color: _purple,
+                                      style: TextStyle(
+                                          color: AppDesign.accentFor(isDark),
                                           fontWeight: FontWeight.bold,
                                           fontSize: 13),
                                     ),
@@ -241,8 +241,8 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                                 )
                               : Text(
                                   userName[0].toUpperCase(),
-                                  style: const TextStyle(
-                                      color: _purple,
+                                  style: TextStyle(
+                                      color: AppDesign.accentFor(isDark),
                                       fontWeight: FontWeight.bold,
                                       fontSize: 13),
                                 ),
@@ -630,7 +630,7 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                               pomodoro.alarmEnabled
                                   ? Icons.timer_outlined
                                   : Icons.timer_off_outlined,
-                              color: _purple,
+                              color: AppDesign.accentFor(isDark),
                               size: 19,
                             ),
                           ),
@@ -647,7 +647,7 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                                 const SizedBox(height: 1),
                                 Text(
                                   '${pomodoro.isWorkMode ? "Focus" : "Break"} • Alarm ${pomodoro.alarmEnabled ? "ON" : "OFF"}',
-                                  style: AppDesign.cardSubtitle
+                                  style: AppDesign.cardSubtitleStyle(isDark)
                                       .copyWith(fontSize: 9.5),
                                 ),
                               ],
@@ -845,26 +845,36 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (ctx) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('More Study & File Utilities',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 10),
-              ListTile(
-                leading: const Icon(Icons.mic_rounded, color: _purple),
-                title: const Text('Audio Recorder & Voice Memos'),
-                subtitle: const Text(
-                    'Record lectures, pause/resume, play & share audio notes'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  showAudioRecorderSheet(context);
-                },
-              ),
+      builder: (ctx) {
+        final isSheetDark = Theme.of(ctx).brightness == Brightness.dark;
+        final sheetAccent = AppDesign.accentFor(isSheetDark);
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'More Study & File Utilities',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                    color:
+                        isSheetDark ? Colors.white : AppDesign.textPrimaryLight,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                ListTile(
+                  leading: Icon(Icons.mic_rounded, color: sheetAccent),
+                  title: const Text('Audio Recorder & Voice Memos'),
+                  subtitle: const Text(
+                      'Record lectures, pause/resume, play & share audio notes'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    showAudioRecorderSheet(context);
+                  },
+                ),
               ListTile(
                 leading:
                     const Icon(Icons.cake_rounded, color: Color(0xFFE11D48)),
@@ -897,7 +907,7 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.timer_rounded, color: _purple),
+                leading: Icon(Icons.timer_rounded, color: sheetAccent),
                 title: const Text('Pomodoro Focus Timer & Alarm'),
                 subtitle: const Text('Floating timer & session alarm settings'),
                 onTap: () {
@@ -936,7 +946,7 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.auto_awesome_rounded, color: _purple),
+                leading: Icon(Icons.auto_awesome_rounded, color: sheetAccent),
                 title: const Text('AI Notes to PDF Generator'),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -971,8 +981,7 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                 },
               ),
               ListTile(
-                leading:
-                    const Icon(Icons.shield_rounded, color: AppDesign.primary),
+                leading: Icon(Icons.shield_rounded, color: sheetAccent),
                 title: const Text('ID & Document Vault'),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -983,8 +992,7 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.checklist_rtl_rounded,
-                    color: AppDesign.primary),
+                leading: Icon(Icons.checklist_rtl_rounded, color: sheetAccent),
                 title: const Text('Syllabus Tracker'),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -994,8 +1002,9 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.insights_rounded,
-                    color: AppDesign.greenAccent),
+                leading: Icon(Icons.insights_rounded,
+                    color: AppDesign.brightenForDark(
+                        AppDesign.greenAccent, isSheetDark, 0.3)),
                 title: const Text('Mock Test Analytics & Heatmap'),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -1005,8 +1014,9 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.auto_stories_rounded,
-                    color: AppDesign.amberAccent),
+                leading: Icon(Icons.auto_stories_rounded,
+                    color: AppDesign.brightenForDark(
+                        AppDesign.amberAccent, isSheetDark, 0.25)),
                 title: const Text('Quick Revision Handbook'),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -1017,7 +1027,7 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.backup_rounded, color: _purple),
+                leading: Icon(Icons.backup_rounded, color: sheetAccent),
                 title: const Text('Backup & Restore Vault'),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -1029,7 +1039,8 @@ class _UtilityHubScreenState extends State<UtilityHubScreen>
             ],
           ),
         ),
-      ),
+        );
+      },
     );
   }
 
