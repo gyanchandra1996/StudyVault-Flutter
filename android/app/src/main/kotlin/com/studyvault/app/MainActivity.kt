@@ -36,6 +36,7 @@ import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.util.Locale
 import java.util.concurrent.Executors
@@ -303,6 +304,38 @@ class MainActivity: FlutterFragmentActivity() {
                         result.error("BYTES_NULL", "Image bytes are null", null)
                     }
                 }
+                "saveBackupFileToPublicDocuments" -> {
+                    val sourcePath = call.argument<String>("sourcePath")
+                    val fileName = call.argument<String>("fileName") ?: "SmartDesk_AutoBackup.zip"
+                    if (!sourcePath.isNullOrEmpty()) {
+                        Thread {
+                            try {
+                                val savedLocation = saveBackupFileToDocumentsSmartDesk(sourcePath, fileName)
+                                runOnUiThread { result.success(savedLocation) }
+                            } catch (e: Throwable) {
+                                runOnUiThread { result.error("BACKUP_SAVE_ERROR", e.message ?: e.javaClass.simpleName, null) }
+                            }
+                        }.start()
+                    } else {
+                        result.error("PATH_NULL", "Backup source path is empty", null)
+                    }
+                }
+                "copyBackupFromPublicDocumentsToFile" -> {
+                    val fileName = call.argument<String>("fileName") ?: "SmartDesk_AutoBackup.zip"
+                    val destPath = call.argument<String>("destPath")
+                    if (!destPath.isNullOrEmpty()) {
+                        Thread {
+                            try {
+                                val meta = copyBackupFromDocumentsSmartDeskToFile(fileName, destPath)
+                                runOnUiThread { result.success(meta) }
+                            } catch (e: Throwable) {
+                                runOnUiThread { result.success(null) }
+                            }
+                        }.start()
+                    } else {
+                        result.success(null)
+                    }
+                }
                 "saveBackupToPublicDocuments" -> {
                     val bytes = call.argument<ByteArray>("bytes")
                     val fileName = call.argument<String>("fileName") ?: "SmartDesk_AutoBackup.zip"
@@ -311,7 +344,7 @@ class MainActivity: FlutterFragmentActivity() {
                             try {
                                 val savedLocation = saveBackupToDocumentsSmartDesk(bytes, fileName)
                                 runOnUiThread { result.success(savedLocation) }
-                            } catch (e: Exception) {
+                            } catch (e: Throwable) {
                                 runOnUiThread { result.error("BACKUP_SAVE_ERROR", e.message, null) }
                             }
                         }.start()
@@ -902,6 +935,180 @@ class MainActivity: FlutterFragmentActivity() {
                 out.flush()
             }
             return outFile.absolutePath
+        }
+    }
+
+    private fun backupMimeTypeFor(fileName: String): String {
+        val lower = fileName.lowercase(Locale.US)
+        return when {
+            lower.endsWith(".json") -> "application/json"
+            lower.endsWith(".sbak") -> "application/octet-stream"
+            else -> "application/zip"
+        }
+    }
+
+    private fun saveBackupFileToDocumentsSmartDesk(sourcePath: String, fileName: String): String {
+        val sourceFile = File(sourcePath)
+        if (!sourceFile.exists() || !sourceFile.canRead()) {
+            throw IllegalStateException("Source backup file not found or unreadable: $sourcePath")
+        }
+        val relativePath = Environment.DIRECTORY_DOCUMENTS + "/SmartDesk/"
+        val buffer = ByteArray(64 * 1024)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val collection = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+            // Remove existing entry with the same name so we keep a clean copy
+            val selection = "${MediaStore.MediaColumns.DISPLAY_NAME} = ? AND ${MediaStore.MediaColumns.RELATIVE_PATH} = ?"
+            val args = arrayOf(fileName, relativePath)
+            try {
+                contentResolver.query(
+                    collection,
+                    arrayOf(MediaStore.MediaColumns._ID),
+                    selection,
+                    args,
+                    null
+                )?.use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val id = cursor.getLong(0)
+                        val existingUri = Uri.withAppendedPath(collection, id.toString())
+                        contentResolver.delete(existingUri, null, null)
+                    }
+                }
+            } catch (_: Exception) {}
+
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+                put(MediaStore.MediaColumns.MIME_TYPE, backupMimeTypeFor(fileName))
+                put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
+            }
+            val uri = contentResolver.insert(collection, values)
+                ?: throw IllegalStateException("Failed to create MediaStore backup entry")
+
+            try {
+                FileInputStream(sourceFile).use { input ->
+                    val output = contentResolver.openOutputStream(uri, "w")
+                        ?: throw IllegalStateException("Failed to open backup output stream")
+                    output.use { out ->
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read <= 0) break
+                            out.write(buffer, 0, read)
+                        }
+                        out.flush()
+                    }
+                }
+                val doneValues = ContentValues().apply {
+                    put(MediaStore.MediaColumns.IS_PENDING, 0)
+                }
+                contentResolver.update(uri, doneValues, null, null)
+                return "Documents/SmartDesk/$fileName"
+            } catch (e: Throwable) {
+                try {
+                    contentResolver.delete(uri, null, null)
+                } catch (_: Exception) {}
+                throw e
+            }
+        } else {
+            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "SmartDesk")
+            if (!dir.exists()) dir.mkdirs()
+            val outFile = File(dir, fileName)
+            try {
+                FileInputStream(sourceFile).use { input ->
+                    FileOutputStream(outFile).use { out ->
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read <= 0) break
+                            out.write(buffer, 0, read)
+                        }
+                        out.flush()
+                    }
+                }
+                return outFile.absolutePath
+            } catch (e: Throwable) {
+                try {
+                    if (outFile.exists()) outFile.delete()
+                } catch (_: Exception) {}
+                throw e
+            }
+        }
+    }
+
+    private fun copyBackupFromDocumentsSmartDeskToFile(fileName: String, destPath: String): Map<String, Any>? {
+        val destFile = File(destPath)
+        destFile.parentFile?.let { if (!it.exists()) it.mkdirs() }
+        val buffer = ByteArray(64 * 1024)
+        val relativePath = Environment.DIRECTORY_DOCUMENTS + "/SmartDesk/"
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            try {
+                val collection = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+                val selection = "${MediaStore.MediaColumns.DISPLAY_NAME} = ? AND ${MediaStore.MediaColumns.RELATIVE_PATH} = ?"
+                val args = arrayOf(fileName, relativePath)
+                contentResolver.query(
+                    collection,
+                    arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DATE_MODIFIED),
+                    selection,
+                    args,
+                    "${MediaStore.MediaColumns.DATE_MODIFIED} DESC"
+                )?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val id = cursor.getLong(0)
+                        val modifiedSec = cursor.getLong(1)
+                        val uri = Uri.withAppendedPath(collection, id.toString())
+                        contentResolver.openInputStream(uri)?.use { input ->
+                            FileOutputStream(destFile).use { out ->
+                                while (true) {
+                                    val read = input.read(buffer)
+                                    if (read <= 0) break
+                                    out.write(buffer, 0, read)
+                                }
+                                out.flush()
+                            }
+                        }
+                        if (destFile.exists() && destFile.length() > 0L) {
+                            return mapOf(
+                                "path" to destFile.absolutePath,
+                                "modifiedAtMs" to (modifiedSec * 1000L),
+                                "location" to "Documents/SmartDesk/$fileName"
+                            )
+                        }
+                    }
+                }
+            } catch (_: Throwable) {
+                try {
+                    if (destFile.exists()) destFile.delete()
+                } catch (_: Exception) {}
+            }
+        }
+
+        // Fallback direct file path (Android 9- or legacy access)
+        return try {
+            val file = File(File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "SmartDesk"), fileName)
+            if (file.exists() && file.canRead() && file.length() > 0L) {
+                FileInputStream(file).use { input ->
+                    FileOutputStream(destFile).use { out ->
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read <= 0) break
+                            out.write(buffer, 0, read)
+                        }
+                        out.flush()
+                    }
+                }
+                mapOf(
+                    "path" to destFile.absolutePath,
+                    "modifiedAtMs" to file.lastModified(),
+                    "location" to file.absolutePath
+                )
+            } else {
+                null
+            }
+        } catch (_: Throwable) {
+            try {
+                if (destFile.exists()) destFile.delete()
+            } catch (_: Exception) {}
+            null
         }
     }
 

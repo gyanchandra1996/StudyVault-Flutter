@@ -52,6 +52,74 @@ class ShareService {
     }
   }
 
+  /// Streams a backup file directly from disk to public `Documents/SmartDesk/<fileName>`
+  /// without loading the entire archive into RAM (safe for 500 MB+ backups).
+  /// Throws a descriptive exception on failure instead of swallowing errors.
+  static Future<String?> saveBackupFileToPublicDocuments(
+      String sourcePath, String fileName) async {
+    final sourceFile = File(sourcePath);
+    if (!await sourceFile.exists()) {
+      throw FileSystemException('Backup file not found', sourcePath);
+    }
+    if (Platform.isAndroid) {
+      return await _channel.invokeMethod<String>(
+        'saveBackupFileToPublicDocuments',
+        {
+          'sourcePath': sourcePath,
+          'fileName': fileName,
+        },
+      );
+    }
+    final dir = await getApplicationDocumentsDirectory();
+    final smartDeskDir = Directory('${dir.path}/SmartDesk');
+    if (!await smartDeskDir.exists()) {
+      await smartDeskDir.create(recursive: true);
+    }
+    final destPath = '${smartDeskDir.path}/$fileName';
+    await sourceFile.copy(destPath);
+    return destPath;
+  }
+
+  /// Streams an existing backup archive from public `Documents/SmartDesk/<fileName>`
+  /// directly to [destPath] without loading the entire file into RAM.
+  static Future<({String path, int modifiedAtMs, String location})?>
+      copyBackupFromPublicDocumentsToFile(
+    String fileName,
+    String destPath,
+  ) async {
+    try {
+      if (Platform.isAndroid) {
+        final raw = await _channel.invokeMethod<Map<dynamic, dynamic>>(
+          'copyBackupFromPublicDocumentsToFile',
+          {
+            'fileName': fileName,
+            'destPath': destPath,
+          },
+        );
+        if (raw == null) return null;
+        final path = raw['path'] as String?;
+        if (path == null || path.isEmpty) return null;
+        return (
+          path: path,
+          modifiedAtMs: (raw['modifiedAtMs'] as num?)?.toInt() ?? 0,
+          location:
+              (raw['location'] as String?) ?? 'Documents/SmartDesk/$fileName',
+        );
+      }
+      final dir = await getApplicationDocumentsDirectory();
+      final file = File('${dir.path}/SmartDesk/$fileName');
+      if (!await file.exists()) return null;
+      await file.copy(destPath);
+      return (
+        path: destPath,
+        modifiedAtMs: (await file.lastModified()).millisecondsSinceEpoch,
+        location: file.path,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Writes a rolling backup archive to public `Documents/SmartDesk/<fileName>` on Android
   /// so it survives app uninstall and can be restored after reinstalling.
   static Future<String?> saveBackupToPublicDocuments(

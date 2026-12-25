@@ -687,10 +687,9 @@ class BackupService {
     _lastAutoBackupAt = now;
     try {
       final zipFile = await exportBackup(includeAudio: true);
-      final bytes = await zipFile.readAsBytes();
-      if (bytes.isEmpty) return null;
-      return await ShareService.saveBackupToPublicDocuments(
-          bytes, autoBackupFileName);
+      if (!await zipFile.exists() || await zipFile.length() == 0) return null;
+      return await ShareService.saveBackupFileToPublicDocuments(
+          zipFile.path, autoBackupFileName);
     } catch (_) {
       return null;
     }
@@ -701,16 +700,17 @@ class BackupService {
   static Future<({String path, String location, BackupInspection inspection})?>
       findPublicAutoBackup() async {
     try {
-      final remote =
-          await ShareService.readBackupFromPublicDocuments(autoBackupFileName);
-      if (remote != null && remote.bytes.isNotEmpty) {
-        final tempDir = await getTemporaryDirectory();
-        final tempFile = File(p.join(tempDir.path, autoBackupFileName));
-        await tempFile.writeAsBytes(remote.bytes, flush: true);
-        final inspection = await inspectBackup(tempFile.path);
+      final tempDir = await getTemporaryDirectory();
+      final tempPath = p.join(tempDir.path, autoBackupFileName);
+      final remote = await ShareService.copyBackupFromPublicDocumentsToFile(
+        autoBackupFileName,
+        tempPath,
+      );
+      if (remote != null) {
+        final inspection = await inspectBackup(remote.path);
         if (inspection.isValid) {
           return (
-            path: tempFile.path,
+            path: remote.path,
             location: remote.location,
             inspection: inspection
           );

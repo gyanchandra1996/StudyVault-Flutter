@@ -50,6 +50,15 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
     }
   }
 
+  String _formatBytes(int bytes) {
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    if (bytes < 1024 * 1024 * 1024) {
+      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    }
+    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
+  }
+
   Future<void> _handleExport() async {
     if (_useEncryption && _passwordCtrl.text.trim().length < 4) {
       setState(() {
@@ -74,14 +83,14 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
         includePdfs: _includePdfs,
         password: _useEncryption ? _passwordCtrl.text.trim() : null,
       );
-      final sizeKb = (await file.length()) / 1024;
+      final sizeLabel = _formatBytes(await file.length());
       if (!mounted) return;
       setState(() {
         _isProcessing = false;
         _isSuccess = true;
         _lastExportedPath = file.path;
         _statusMessage =
-            'Backup created (${sizeKb.toStringAsFixed(1)} KB)${_useEncryption ? " • Encrypted" : ""}!\nSaved to: ${file.path}';
+            'Backup created ($sizeLabel)${_useEncryption ? " • Encrypted" : ""}!\nSaved to: ${file.path}';
       });
       await _loadExistingBackups();
     } catch (e) {
@@ -115,18 +124,30 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
         });
         return;
       }
-      final bytes = await file.readAsBytes();
+      final sizeLabel = _formatBytes(await file.length());
       final fileName = p.basename(filePath);
+      if (mounted) {
+        setState(() {
+          _isProcessing = true;
+          _isSuccess = false;
+          _statusMessage =
+              'Saving backup ($sizeLabel) to Documents/SmartDesk/...';
+        });
+      }
       final savedLocation =
-          await ShareService.saveBackupToPublicDocuments(bytes, fileName);
+          await ShareService.saveBackupFileToPublicDocuments(
+              filePath, fileName);
       if (!mounted) return;
       if (savedLocation != null && savedLocation.isNotEmpty) {
         setState(() {
+          _isProcessing = false;
           _isSuccess = true;
-          _statusMessage = 'Saved to external folder:\n$savedLocation';
+          _statusMessage =
+              'Saved ($sizeLabel) to external folder:\n$savedLocation';
         });
       } else {
         setState(() {
+          _isProcessing = false;
           _isSuccess = false;
           _statusMessage = 'Could not save backup to external folder.';
         });
@@ -134,6 +155,7 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
+        _isProcessing = false;
         _isSuccess = false;
         _statusMessage = 'Save failed: $e';
       });
