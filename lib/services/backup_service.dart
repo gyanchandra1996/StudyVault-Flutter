@@ -297,12 +297,11 @@ class BackupService {
     }
 
     // Build .zip bundle containing backup.json + optional PDFs & audio recordings
-    final archive = Archive();
-    final jsonBytes = utf8.encode(jsonString);
-    archive.addFile(ArchiveFile('backup.json', jsonBytes.length, jsonBytes));
-
     final appDir = await getApplicationDocumentsDirectory();
+    final outFile =
+        File(p.join(backupDir.path, 'smartdesk_backup_$timestamp.zip'));
 
+    final audioFilePaths = <String, String>{}; // baseName -> path
     if (includeAudio) {
       final audioPaths = _collectAudioFilePaths(
           prefsPayload['gyansetu_voice_memos_v1']?.toString());
@@ -312,35 +311,63 @@ class BackupService {
           if (entity is File) audioPaths.add(entity.path);
         }
       }
-      final addedAudioNames = <String>{};
       for (final path in audioPaths) {
         final f = File(path);
         if (await f.exists()) {
           final baseName = p.basename(path);
-          if (!addedAudioNames.add(baseName)) continue;
-          final bytes = await f.readAsBytes();
-          archive.addFile(ArchiveFile('audio/$baseName', bytes.length, bytes));
+          audioFilePaths.putIfAbsent(baseName, () => path);
         }
       }
     }
 
+    final pdfFilePaths = <String, String>{}; // baseName -> path
     if (includePdfs) {
       final pdfPaths = _collectPdfFilePaths(tablesData['pdfs'], appDir);
-      final addedPdfNames = <String>{};
       for (final path in pdfPaths) {
         final f = File(path);
         if (await f.exists()) {
           final baseName = p.basename(path);
-          if (!addedPdfNames.add(baseName)) continue;
-          final bytes = await f.readAsBytes();
-          archive.addFile(ArchiveFile('pdfs/$baseName', bytes.length, bytes));
+          pdfFilePaths.putIfAbsent(baseName, () => path);
         }
       }
     }
 
+    if (Platform.isAndroid) {
+      final tempDir = await getTemporaryDirectory();
+      final tempJsonFile =
+          File(p.join(tempDir.path, 'smartdesk_backup_meta_$timestamp.json'));
+      await tempJsonFile.writeAsString(jsonString, flush: true);
+      try {
+        final entries = <Map<String, String>>[
+          {'name': 'backup.json', 'path': tempJsonFile.path},
+          for (final e in audioFilePaths.entries)
+            {'name': 'audio/${e.key}', 'path': e.value},
+          for (final e in pdfFilePaths.entries)
+            {'name': 'pdfs/${e.key}', 'path': e.value},
+        ];
+        await ShareService.createBackupZip(outFile.path, entries);
+        return outFile;
+      } finally {
+        try {
+          if (await tempJsonFile.exists()) await tempJsonFile.delete();
+        } catch (_) {}
+      }
+    }
+
+    // Fallback for non-Android / unit test environments
+    final archive = Archive();
+    final jsonBytes = utf8.encode(jsonString);
+    archive.addFile(ArchiveFile('backup.json', jsonBytes.length, jsonBytes));
+    for (final e in audioFilePaths.entries) {
+      final bytes = await File(e.value).readAsBytes();
+      archive.addFile(ArchiveFile('audio/${e.key}', bytes.length, bytes));
+    }
+    for (final e in pdfFilePaths.entries) {
+      final bytes = await File(e.value).readAsBytes();
+      archive.addFile(ArchiveFile('pdfs/${e.key}', bytes.length, bytes));
+    }
+
     final zipBytes = ZipEncoder().encode(archive);
-    final outFile =
-        File(p.join(backupDir.path, 'smartdesk_backup_$timestamp.zip'));
     await outFile.writeAsBytes(zipBytes ?? jsonBytes, flush: true);
     return outFile;
   }
@@ -435,8 +462,8 @@ class BackupService {
         exportedAt: loaded.exportedAt,
         fileSizeBytes: sizeBytes,
         tableCounts: counts,
-        mediaCount: loaded.audioEntries.length,
-        pdfCount: loaded.pdfEntries.length,
+        mediaCount: loaded.audioCount,
+        pdfCount: loaded.pdfCount,
       );
     } catch (e) {
       return BackupInspection(
@@ -540,12 +567,29 @@ class BackupService {
       }
     }
 
-    // 2. Restore bundled PDF files first so DB rows can remap local_path
+    // 2. Restore bundled PDF & audio files first via streaming on Android
+    // (avoids loading 500 MB+ archives into RAM) so DB rows can remap local_path.
     final appDir = await getApplicationDocumentsDirectory();
     final pdfDir = Directory(p.join(appDir.path, 'pdfs'));
+    final audioDir = Directory(p.join(appDir.path, 'voice_memos'));
+    final wantPdfs = restoreAll || selectedCategories.contains('study_notes');
+    final wantAudio = restoreAll || selectedCategories.contains('media_files');
     final restoredPdfPathMap = <String, String>{};
-    if ((restoreAll || selectedCategories.contains('study_notes')) &&
-        loaded.pdfEntries.isNotEmpty) {
+    final ext = p.extension(file.path).toLowerCase();
+    final isZipBundle = ext == '.zip' || ext == '.sbak';
+    bool extractedAudioStreaming = false;
+
+    if (Platform.isAndroid && isZipBundle && (wantPdfs || wantAudio)) {
+      final extracted = await ShareService.extractBackupZipMedia(
+        zipPath: file.path,
+        pdfDestDir: wantPdfs ? pdfDir.path : null,
+        audioDestDir: wantAudio ? audioDir.path : null,
+      );
+      if (extracted != null) {
+        restoredPdfPathMap.addAll(extracted.pdfPaths);
+        extractedAudioStreaming = true;
+      }
+    } else if (wantPdfs && loaded.pdfEntries.isNotEmpty) {
       if (!await pdfDir.exists()) await pdfDir.create(recursive: true);
       for (final entry in loaded.pdfEntries.entries) {
         final baseName = p.basename(entry.key.replaceAll('\\', '/'));
@@ -652,10 +696,10 @@ class BackupService {
       await db.execute('PRAGMA foreign_keys = ON');
     }
 
-    // 5. Restore bundled audio files if present
-    if ((restoreAll || selectedCategories.contains('media_files')) &&
+    // 5. Restore bundled audio files if present (non-Android fallback)
+    if (!extractedAudioStreaming &&
+        wantAudio &&
         loaded.audioEntries.isNotEmpty) {
-      final audioDir = Directory(p.join(appDir.path, 'voice_memos'));
       if (!await audioDir.exists()) await audioDir.create(recursive: true);
       for (final entry in loaded.audioEntries.entries) {
         final outFile = File(p.join(audioDir.path, p.basename(entry.key)));
@@ -765,35 +809,66 @@ class BackupService {
 
   static Future<_EnvelopeReadResult> _readEnvelope(File file,
       {String? password}) async {
-    final bytes = await file.readAsBytes();
     final ext = p.extension(file.path).toLowerCase();
     String jsonText;
     final audioEntries = <String, Uint8List>{};
     final pdfEntries = <String, Uint8List>{};
+    int audioCount = 0;
+    int pdfCount = 0;
 
     if (ext == '.zip' || ext == '.sbak') {
-      final archive = ZipDecoder().decodeBytes(bytes);
-      ArchiveFile? backupEntry;
-      for (final entry in archive) {
-        final lower = entry.name.replaceAll('\\', '/').toLowerCase();
-        if (lower == 'backup.json' || lower.endsWith('/backup.json')) {
-          backupEntry = entry;
-        } else if (lower.startsWith('audio/') && entry.content is List<int>) {
-          audioEntries[entry.name] =
-              Uint8List.fromList(entry.content as List<int>);
-        } else if (lower.startsWith('pdfs/') && entry.content is List<int>) {
-          pdfEntries[entry.name] =
-              Uint8List.fromList(entry.content as List<int>);
+      if (Platform.isAndroid) {
+        // Stream only backup.json out of the ZIP without loading 500 MB+ media into RAM
+        final tempDir = await getTemporaryDirectory();
+        final tempJsonPath = p.join(
+          tempDir.path,
+          'smartdesk_inspect_${DateTime.now().microsecondsSinceEpoch}.json',
+        );
+        final tempJsonFile = File(tempJsonPath);
+        try {
+          final info = await ShareService.inspectBackupZip(
+            file.path,
+            tempJsonPath,
+          );
+          if (info == null || !info.hasJson || !await tempJsonFile.exists()) {
+            return const _EnvelopeReadResult(
+                error: 'ZIP bundle does not contain backup.json.');
+          }
+          jsonText = await tempJsonFile.readAsString();
+          audioCount = info.audioCount;
+          pdfCount = info.pdfCount;
+        } finally {
+          try {
+            if (await tempJsonFile.exists()) await tempJsonFile.delete();
+          } catch (_) {}
         }
+      } else {
+        final bytes = await file.readAsBytes();
+        final archive = ZipDecoder().decodeBytes(bytes);
+        ArchiveFile? backupEntry;
+        for (final entry in archive) {
+          final lower = entry.name.replaceAll('\\', '/').toLowerCase();
+          if (lower == 'backup.json' || lower.endsWith('/backup.json')) {
+            backupEntry = entry;
+          } else if (lower.startsWith('audio/') && entry.content is List<int>) {
+            audioEntries[entry.name] =
+                Uint8List.fromList(entry.content as List<int>);
+          } else if (lower.startsWith('pdfs/') && entry.content is List<int>) {
+            pdfEntries[entry.name] =
+                Uint8List.fromList(entry.content as List<int>);
+          }
+        }
+        if (backupEntry == null || backupEntry.content is! List<int>) {
+          return const _EnvelopeReadResult(
+              error: 'ZIP bundle does not contain backup.json.');
+        }
+        jsonText =
+            utf8.decode(backupEntry.content as List<int>, allowMalformed: true);
+        audioCount = audioEntries.length;
+        pdfCount = pdfEntries.length;
       }
-      if (backupEntry == null || backupEntry.content is! List<int>) {
-        return const _EnvelopeReadResult(
-            error: 'ZIP bundle does not contain backup.json.');
-      }
-      jsonText =
-          utf8.decode(backupEntry.content as List<int>, allowMalformed: true);
     } else {
-      jsonText = utf8.decode(bytes, allowMalformed: true);
+      jsonText = await file.readAsString();
     }
 
     final decoded = jsonDecode(jsonText);
@@ -814,6 +889,8 @@ class BackupService {
           exportedAt: exportedAt,
           audioEntries: audioEntries,
           pdfEntries: pdfEntries,
+          audioCount: audioCount,
+          pdfCount: pdfCount,
         );
       }
       final saltB64 = decoded['salt']?.toString() ?? '';
@@ -852,6 +929,8 @@ class BackupService {
         payload: inner,
         audioEntries: audioEntries,
         pdfEntries: pdfEntries,
+        audioCount: audioCount,
+        pdfCount: pdfCount,
       );
     }
 
@@ -883,6 +962,8 @@ class BackupService {
       payload: decoded,
       audioEntries: audioEntries,
       pdfEntries: pdfEntries,
+      audioCount: audioCount,
+      pdfCount: pdfCount,
     );
   }
 
@@ -923,6 +1004,8 @@ class _EnvelopeReadResult {
   final Map<String, dynamic>? payload;
   final Map<String, Uint8List> audioEntries;
   final Map<String, Uint8List> pdfEntries;
+  final int audioCount;
+  final int pdfCount;
   final String? error;
 
   const _EnvelopeReadResult({
@@ -934,6 +1017,8 @@ class _EnvelopeReadResult {
     this.payload,
     this.audioEntries = const {},
     this.pdfEntries = const {},
+    this.audioCount = 0,
+    this.pdfCount = 0,
     this.error,
   });
 }

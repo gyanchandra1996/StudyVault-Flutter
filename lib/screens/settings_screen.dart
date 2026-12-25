@@ -1410,9 +1410,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       backgroundColor: Color(0xFFF3E8FF),
                       child: Icon(Icons.style, color: Color(0xFF9333EA)),
                     ),
-                    title: const Text('Flashcards & Spaced Repetition',
-                        style: TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: const Text('SM-2 Algorithm memory deck'),
+                    title: Text(
+                        isHi
+                            ? 'फ्लैशकार्ड और मेमोरी डेक'
+                            : 'Flashcards & Spaced Repetition',
+                        style: const TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: Text(isHi
+                        ? 'SM-2 एल्गोरिदम मेमोरी डेक'
+                        : 'SM-2 Algorithm memory deck'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.push(
                       context,
@@ -1427,9 +1432,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       child: Icon(Icons.note_alt_outlined,
                           color: Color(0xFFD97706)),
                     ),
-                    title: const Text('Study Notes & Bookmarks',
-                        style: TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: const Text('Quick exam references & highlights'),
+                    title: Text(
+                        isHi
+                            ? 'स्टडी नोट्स और बुकमार्क'
+                            : 'Study Notes & Bookmarks',
+                        style: const TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: Text(isHi
+                        ? 'त्वरित परीक्षा संदर्भ और हाइलाइट्स'
+                        : 'Quick exam references & highlights'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.push(
                       context,
@@ -1442,9 +1452,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       backgroundColor: Color(0xFFE0E7FF),
                       child: Icon(Icons.history, color: Color(0xFF4F46E5)),
                     ),
-                    title: const Text('Recent Study Materials',
-                        style: TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: const Text('Chronological document history'),
+                    title: Text(
+                        isHi
+                            ? 'हालिया अध्ययन सामग्री'
+                            : 'Recent Study Materials',
+                        style: const TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: Text(isHi
+                        ? 'तिथि अनुसार दस्तावेज़ इतिहास'
+                        : 'Chronological document history'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.push(
                       context,
@@ -1458,9 +1473,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       child: Icon(Icons.pie_chart_outline,
                           color: AppDesign.primary),
                     ),
-                    title: const Text('Storage Usage',
-                        style: TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: const Text('View and clean offline storage'),
+                    title: Text(isHi ? 'स्टोरेज उपयोग' : 'Storage Usage',
+                        style: const TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: Text(isHi
+                        ? 'ऑफ़लाइन स्टोरेज देखें और साफ़ करें'
+                        : 'View and clean offline storage'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.push(
                       context,
@@ -1473,9 +1490,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       backgroundColor: Color(0xFFFEE2E2),
                       child: Icon(Icons.delete_outline, color: Colors.red),
                     ),
-                    title: const Text('Recycle Bin',
-                        style: TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: const Text('Soft-deleted documents'),
+                    title: Text(isHi ? 'रीसायकल बिन' : 'Recycle Bin',
+                        style: const TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: Text(isHi
+                        ? 'हटाए गए दस्तावेज़'
+                        : 'Soft-deleted documents'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.push(
                       context,
@@ -1489,10 +1508,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       backgroundColor: Color(0xFFE0F2FE),
                       child: Icon(Icons.cloud_sync, color: Color(0xFF0284C7)),
                     ),
-                    title: const Text('1-Click Backup & Restore',
-                        style: TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: const Text(
-                        'Export/import offline SQLite data & questions'),
+                    title: Text(
+                        isHi
+                            ? '1-क्लिक बैकअप और रिस्टोर'
+                            : '1-Click Backup & Restore',
+                        style: const TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: Text(isHi
+                        ? 'ऑफ़लाइन SQLite डेटा व प्रश्न एक्सपोर्ट/इम्पोर्ट करें'
+                        : 'Export/import offline SQLite data & questions'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => showDialog(
                       context: context,
@@ -1506,10 +1529,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       child: Icon(Icons.table_view_rounded,
                           color: Color(0xFF0F766E)),
                     ),
-                    title: const Text('Master Import Data (Excel / CSV)',
-                        style: TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: const Text(
-                        'Bulk import Handbook formulas, Quizzes, Flashcards, Categories & Notes together'),
+                    title: Text(
+                        isHi
+                            ? 'मास्टर डेटा इम्पोर्ट (Excel / CSV)'
+                            : 'Master Import Data (Excel / CSV)',
+                        style: const TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: Text(isHi
+                        ? 'हैंडबुक, क्विज़, फ्लैशकार्ड, श्रेणियां व नोट्स एक साथ इम्पोर्ट करें'
+                        : 'Bulk import Handbook formulas, Quizzes, Flashcards, Categories & Notes together'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => showDialog(
                       context: context,

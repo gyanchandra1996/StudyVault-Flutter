@@ -504,6 +504,7 @@ class _StudyHubScreenState extends State<StudyHubScreen>
     final study = Provider.of<StudyProvider>(context);
     final settings = Provider.of<SettingsProvider>(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isHi = Localizations.localeOf(context).languageCode == 'hi';
 
     const primaryBlue = Color(0xFF5B3DF5);
 
@@ -745,7 +746,9 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                             index: 0,
                             activeIndex: activeIdx,
                             icon: Icons.menu_book_rounded,
-                            label: 'Notes (${filteredCategories.length})',
+                            label: isHi
+                                ? 'नोट्स (${filteredCategories.length})'
+                                : 'Notes (${filteredCategories.length})',
                             isDark: isDark,
                           ),
                         ),
@@ -755,7 +758,7 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                             index: 1,
                             activeIndex: activeIdx,
                             icon: Icons.quiz_rounded,
-                            label: 'Quiz',
+                            label: isHi ? 'क्विज़' : 'Quiz',
                             isDark: isDark,
                           ),
                         ),
@@ -765,7 +768,9 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                             index: 2,
                             activeIndex: activeIdx,
                             icon: Icons.error_outline_rounded,
-                            label: 'Mistake (${_mistakeQuestions.length})',
+                            label: isHi
+                                ? 'गलतियाँ (${_mistakeQuestions.length})'
+                                : 'Mistake (${_mistakeQuestions.length})',
                             isDark: isDark,
                           ),
                         ),
@@ -832,9 +837,11 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                                                         CrossAxisAlignment
                                                             .start,
                                                     children: [
-                                                      const Text(
-                                                        'Learn Smarter,\nGrow Better',
-                                                        style: TextStyle(
+                                                      Text(
+                                                        isHi
+                                                            ? 'स्मार्ट सीखें,\nबेहतर बढ़ें'
+                                                            : 'Learn Smarter,\nGrow Better',
+                                                        style: const TextStyle(
                                                           fontSize: 18.5,
                                                           fontWeight:
                                                               FontWeight.w800,
@@ -844,7 +851,9 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                                                       ),
                                                       const SizedBox(height: 5),
                                                       Text(
-                                                        'Your smart study companion',
+                                                        isHi
+                                                            ? 'आपका स्मार्ट अध्ययन साथी'
+                                                            : 'Your smart study companion',
                                                         style: TextStyle(
                                                           fontSize: 11.5,
                                                           color: Colors.white
@@ -883,21 +892,24 @@ class _StudyHubScreenState extends State<StudyHubScreen>
                                                         onPressed: () =>
                                                             _eduTabController
                                                                 .animateTo(1),
-                                                        child: const Row(
+                                                        child: Row(
                                                           mainAxisSize:
                                                               MainAxisSize.min,
                                                           children: [
                                                             Text(
-                                                              'Explore',
-                                                              style: TextStyle(
+                                                              isHi
+                                                                  ? 'देखें'
+                                                                  : 'Explore',
+                                                              style: const TextStyle(
                                                                   fontSize:
                                                                       12.5,
                                                                   fontWeight:
                                                                       FontWeight
                                                                           .w800),
                                                             ),
-                                                            SizedBox(width: 5),
-                                                            Icon(
+                                                            const SizedBox(
+                                                                width: 5),
+                                                            const Icon(
                                                                 Icons
                                                                     .arrow_forward_rounded,
                                                                 size: 15),

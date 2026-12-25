@@ -659,6 +659,7 @@ class _QuizHubScreenState extends State<QuizHubScreen>
     final study = Provider.of<StudyProvider>(context);
     final settings = Provider.of<SettingsProvider>(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isHi = Localizations.localeOf(context).languageCode == 'hi';
     const primaryBlue = Color(0xFF5B3DF5);
 
     if (!_isFetching &&
@@ -776,35 +777,42 @@ class _QuizHubScreenState extends State<QuizHubScreen>
     final quizTabItems = <(IconData, String)>[
       (
         Icons.quiz_rounded,
-        'Quizzes & Tests (${_selectedCategory == null ? _categories.where((c) => _questionCountForCategory(c) > 0).length : _filteredSavedItems.length + (filteredQuestions.isNotEmpty ? 2 : 0)})',
+        isHi
+            ? 'क्विज़ और टेस्ट (${_selectedCategory == null ? _categories.where((c) => _questionCountForCategory(c) > 0).length : _filteredSavedItems.length + (filteredQuestions.isNotEmpty ? 2 : 0)})'
+            : 'Quizzes & Tests (${_selectedCategory == null ? _categories.where((c) => _questionCountForCategory(c) > 0).length : _filteredSavedItems.length + (filteredQuestions.isNotEmpty ? 2 : 0)})',
       ),
       if (!widget.embeddedInEduSpace)
         (
           Icons.error_outline_rounded,
-          'Mistake Bank (${filteredMistakes.length})'
+          isHi
+              ? 'गलतियाँ (${filteredMistakes.length})'
+              : 'Mistake Bank (${filteredMistakes.length})'
         ),
       (
         Icons.library_books_rounded,
-        'Question Bank (${filteredQuestions.length})'
+        isHi
+            ? 'प्रश्न बैंक (${filteredQuestions.length})'
+            : 'Question Bank (${filteredQuestions.length})'
       ),
     ];
 
     return Scaffold(
       backgroundColor:
-          isDark ? const Color(0xFF0F172A) : const Color(0xFFF5F3FF),
+          isDark ? AppDesign.scaffoldDark : const Color(0xFFF5F3FF),
       appBar: widget.embeddedInEduSpace
           ? null
           : AppBar(
-              backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+              backgroundColor: isDark ? AppDesign.cardDark : Colors.white,
               leading: widget.onOpenDrawer != null
                   ? IconButton(
                       icon: const Icon(Icons.menu_rounded),
-                      tooltip: 'Open Navigation Menu',
+                      tooltip: isHi ? 'मेनू खोलें' : 'Open Navigation Menu',
                       onPressed: widget.onOpenDrawer,
                     )
                   : null,
-              title: const Text('Assessments & Quizzes',
-                  style: TextStyle(fontWeight: FontWeight.bold)),
+              title: Text(
+                  isHi ? 'मूल्यांकन और क्विज़' : 'Assessments & Quizzes',
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
               elevation: 0,
               actions: actionWidgets,
             ),

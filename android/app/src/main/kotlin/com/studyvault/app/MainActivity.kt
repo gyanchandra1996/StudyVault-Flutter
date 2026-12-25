@@ -35,10 +35,15 @@ import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.util.Locale
+import java.util.zip.Deflater
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
 import java.util.concurrent.Executors
 
 class MainActivity: FlutterFragmentActivity() {
@@ -302,6 +307,61 @@ class MainActivity: FlutterFragmentActivity() {
                         }
                     } else {
                         result.error("BYTES_NULL", "Image bytes are null", null)
+                    }
+                }
+                "createBackupZip" -> {
+                    val zipPath = call.argument<String>("zipPath")
+                    val rawEntries = call.argument<List<Map<String, Any?>>>("entries")
+                    if (!zipPath.isNullOrEmpty() && rawEntries != null) {
+                        Thread {
+                            try {
+                                val outPath = createBackupZipStreaming(zipPath, rawEntries)
+                                runOnUiThread { result.success(outPath) }
+                            } catch (e: Throwable) {
+                                runOnUiThread {
+                                    result.error("BACKUP_ZIP_ERROR", e.message ?: e.javaClass.simpleName, null)
+                                }
+                            }
+                        }.start()
+                    } else {
+                        result.error("ARGS_INVALID", "zipPath or entries missing", null)
+                    }
+                }
+                "inspectBackupZip" -> {
+                    val zipPath = call.argument<String>("zipPath")
+                    val jsonOutPath = call.argument<String>("jsonOutPath")
+                    if (!zipPath.isNullOrEmpty() && !jsonOutPath.isNullOrEmpty()) {
+                        Thread {
+                            try {
+                                val info = inspectBackupZipStreaming(zipPath, jsonOutPath)
+                                runOnUiThread { result.success(info) }
+                            } catch (e: Throwable) {
+                                runOnUiThread {
+                                    result.error("BACKUP_INSPECT_ERROR", e.message ?: e.javaClass.simpleName, null)
+                                }
+                            }
+                        }.start()
+                    } else {
+                        result.error("ARGS_INVALID", "zipPath or jsonOutPath missing", null)
+                    }
+                }
+                "extractBackupZipMedia" -> {
+                    val zipPath = call.argument<String>("zipPath")
+                    val pdfDestDir = call.argument<String>("pdfDestDir")
+                    val audioDestDir = call.argument<String>("audioDestDir")
+                    if (!zipPath.isNullOrEmpty()) {
+                        Thread {
+                            try {
+                                val info = extractBackupZipMediaStreaming(zipPath, pdfDestDir, audioDestDir)
+                                runOnUiThread { result.success(info) }
+                            } catch (e: Throwable) {
+                                runOnUiThread {
+                                    result.error("BACKUP_EXTRACT_ERROR", e.message ?: e.javaClass.simpleName, null)
+                                }
+                            }
+                        }.start()
+                    } else {
+                        result.error("ARGS_INVALID", "zipPath missing", null)
                     }
                 }
                 "saveBackupFileToPublicDocuments" -> {
@@ -936,6 +996,157 @@ class MainActivity: FlutterFragmentActivity() {
             }
             return outFile.absolutePath
         }
+    }
+
+    private fun createBackupZipStreaming(zipPath: String, entries: List<Map<String, Any?>>): String {
+        val outFile = File(zipPath)
+        outFile.parentFile?.let { if (!it.exists()) it.mkdirs() }
+        val buffer = ByteArray(64 * 1024)
+        try {
+            ZipOutputStream(BufferedOutputStream(FileOutputStream(outFile), 64 * 1024)).use { zos ->
+                zos.setLevel(Deflater.BEST_SPEED)
+                val addedNames = HashSet<String>()
+                for (item in entries) {
+                    val entryName = (item["name"] as? String)?.trim() ?: continue
+                    val filePath = (item["path"] as? String)?.trim() ?: continue
+                    if (entryName.isEmpty() || !addedNames.add(entryName)) continue
+                    val src = File(filePath)
+                    if (!src.exists() || !src.isFile || !src.canRead()) continue
+                    val entry = ZipEntry(entryName)
+                    entry.time = src.lastModified()
+                    zos.putNextEntry(entry)
+                    FileInputStream(src).use { input ->
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read <= 0) break
+                            zos.write(buffer, 0, read)
+                        }
+                    }
+                    zos.closeEntry()
+                }
+                zos.flush()
+            }
+            return outFile.absolutePath
+        } catch (e: Throwable) {
+            try {
+                if (outFile.exists()) outFile.delete()
+            } catch (_: Exception) {}
+            throw e
+        }
+    }
+
+    private fun inspectBackupZipStreaming(zipPath: String, jsonOutPath: String): Map<String, Any> {
+        val zipFileObj = File(zipPath)
+        if (!zipFileObj.exists() || !zipFileObj.canRead()) {
+            throw IllegalStateException("Backup ZIP not found or unreadable: $zipPath")
+        }
+        val jsonOutFile = File(jsonOutPath)
+        jsonOutFile.parentFile?.let { if (!it.exists()) it.mkdirs() }
+        var hasJson = false
+        var audioCount = 0
+        var pdfCount = 0
+        val buffer = ByteArray(64 * 1024)
+
+        ZipFile(zipFileObj).use { zf ->
+            val enumEntries = zf.entries()
+            while (enumEntries.hasMoreElements()) {
+                val entry = enumEntries.nextElement()
+                if (entry.isDirectory) continue
+                val norm = entry.name.replace('\\', '/')
+                val lower = norm.lowercase(Locale.US)
+                if (!hasJson && (lower == "backup.json" || lower.endsWith("/backup.json"))) {
+                    zf.getInputStream(entry).use { input ->
+                        FileOutputStream(jsonOutFile).use { out ->
+                            while (true) {
+                                val read = input.read(buffer)
+                                if (read <= 0) break
+                                out.write(buffer, 0, read)
+                            }
+                            out.flush()
+                        }
+                    }
+                    hasJson = true
+                } else if (lower.startsWith("audio/")) {
+                    val base = norm.substringAfterLast('/')
+                    if (base.isNotEmpty() && base != "." && base != "..") {
+                        audioCount++
+                    }
+                } else if (lower.startsWith("pdfs/")) {
+                    val base = norm.substringAfterLast('/')
+                    if (base.isNotEmpty() && base != "." && base != "..") {
+                        pdfCount++
+                    }
+                }
+            }
+        }
+
+        return mapOf(
+            "hasJson" to hasJson,
+            "jsonPath" to if (hasJson) jsonOutFile.absolutePath else "",
+            "audioCount" to audioCount,
+            "pdfCount" to pdfCount
+        )
+    }
+
+    private fun extractBackupZipMediaStreaming(
+        zipPath: String,
+        pdfDestDir: String?,
+        audioDestDir: String?
+    ): Map<String, Any> {
+        val zipFileObj = File(zipPath)
+        if (!zipFileObj.exists() || !zipFileObj.canRead()) {
+            throw IllegalStateException("Backup ZIP not found or unreadable: $zipPath")
+        }
+        val pdfDir = pdfDestDir?.takeIf { it.isNotEmpty() }?.let { File(it).also { d -> if (!d.exists()) d.mkdirs() } }
+        val audioDir = audioDestDir?.takeIf { it.isNotEmpty() }?.let { File(it).also { d -> if (!d.exists()) d.mkdirs() } }
+        val pdfPaths = HashMap<String, String>()
+        var audioCount = 0
+        val buffer = ByteArray(64 * 1024)
+
+        ZipFile(zipFileObj).use { zf ->
+            val enumEntries = zf.entries()
+            while (enumEntries.hasMoreElements()) {
+                val entry = enumEntries.nextElement()
+                if (entry.isDirectory) continue
+                val norm = entry.name.replace('\\', '/')
+                val lower = norm.lowercase(Locale.US)
+                val baseName = norm.substringAfterLast('/')
+                if (baseName.isEmpty() || baseName == "." || baseName == "..") continue
+
+                if (pdfDir != null && lower.startsWith("pdfs/")) {
+                    val outFile = File(pdfDir, baseName)
+                    zf.getInputStream(entry).use { input ->
+                        FileOutputStream(outFile).use { out ->
+                            while (true) {
+                                val read = input.read(buffer)
+                                if (read <= 0) break
+                                out.write(buffer, 0, read)
+                            }
+                            out.flush()
+                        }
+                    }
+                    pdfPaths[baseName] = outFile.absolutePath
+                } else if (audioDir != null && lower.startsWith("audio/")) {
+                    val outFile = File(audioDir, baseName)
+                    zf.getInputStream(entry).use { input ->
+                        FileOutputStream(outFile).use { out ->
+                            while (true) {
+                                val read = input.read(buffer)
+                                if (read <= 0) break
+                                out.write(buffer, 0, read)
+                            }
+                            out.flush()
+                        }
+                    }
+                    audioCount++
+                }
+            }
+        }
+
+        return mapOf(
+            "pdfPaths" to pdfPaths,
+            "audioCount" to audioCount
+        )
     }
 
     private fun backupMimeTypeFor(fileName: String): String {

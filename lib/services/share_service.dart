@@ -52,6 +52,70 @@ class ShareService {
     }
   }
 
+  /// Streams multiple local files into a ZIP archive natively on Android
+  /// using `ZipOutputStream` (64 KB buffer, zero full-file RAM buffering).
+  static Future<String?> createBackupZip(
+    String zipPath,
+    List<Map<String, String>> entries,
+  ) async {
+    if (!Platform.isAndroid) return null;
+    return await _channel.invokeMethod<String>('createBackupZip', {
+      'zipPath': zipPath,
+      'entries': entries,
+    });
+  }
+
+  /// Inspects a backup ZIP natively on Android using `ZipFile` without
+  /// decompressing PDFs/audio into RAM. Extracts only `backup.json` to [jsonOutPath].
+  static Future<({bool hasJson, String jsonPath, int audioCount, int pdfCount})?>
+      inspectBackupZip(String zipPath, String jsonOutPath) async {
+    if (!Platform.isAndroid) return null;
+    final raw = await _channel.invokeMethod<Map<dynamic, dynamic>>(
+      'inspectBackupZip',
+      {'zipPath': zipPath, 'jsonOutPath': jsonOutPath},
+    );
+    if (raw == null) return null;
+    return (
+      hasJson: raw['hasJson'] == true,
+      jsonPath: (raw['jsonPath'] as String?) ?? '',
+      audioCount: (raw['audioCount'] as num?)?.toInt() ?? 0,
+      pdfCount: (raw['pdfCount'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  /// Streams `pdfs/*` and `audio/*` entries out of a backup ZIP directly to disk
+  /// natively on Android without loading the archive into RAM.
+  static Future<({Map<String, String> pdfPaths, int audioCount})?>
+      extractBackupZipMedia({
+    required String zipPath,
+    String? pdfDestDir,
+    String? audioDestDir,
+  }) async {
+    if (!Platform.isAndroid) return null;
+    final raw = await _channel.invokeMethod<Map<dynamic, dynamic>>(
+      'extractBackupZipMedia',
+      {
+        'zipPath': zipPath,
+        if (pdfDestDir != null) 'pdfDestDir': pdfDestDir,
+        if (audioDestDir != null) 'audioDestDir': audioDestDir,
+      },
+    );
+    if (raw == null) return null;
+    final rawPdfMap = raw['pdfPaths'];
+    final pdfPaths = <String, String>{};
+    if (rawPdfMap is Map) {
+      rawPdfMap.forEach((k, v) {
+        if (k != null && v != null) {
+          pdfPaths[k.toString()] = v.toString();
+        }
+      });
+    }
+    return (
+      pdfPaths: pdfPaths,
+      audioCount: (raw['audioCount'] as num?)?.toInt() ?? 0,
+    );
+  }
+
   /// Streams a backup file directly from disk to public `Documents/SmartDesk/<fileName>`
   /// without loading the entire archive into RAM (safe for 500 MB+ backups).
   /// Throws a descriptive exception on failure instead of swallowing errors.
