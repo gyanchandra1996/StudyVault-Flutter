@@ -92,7 +92,7 @@ class BackupInspection {
 }
 
 class BackupService {
-  static const int currentFormatVersion = 6;
+  static const int currentFormatVersion = 7;
   static const String autoBackupFileName = 'SmartDesk_AutoBackup.zip';
   static DateTime? _lastAutoBackupAt;
 
@@ -296,12 +296,63 @@ class BackupService {
       return file;
     }
 
-    // Build .zip bundle containing backup.json + optional PDFs & audio recordings
+    // Build .zip bundle containing backup.json + ALL app files (PDFs, E-Books,
+    // E-Book image pages, ID Vault docs, Profile pics, Category images, Edited PDFs, Audio, etc.)
     final appDir = await getApplicationDocumentsDirectory();
     final outFile =
         File(p.join(backupDir.path, 'smartdesk_backup_$timestamp.zip'));
 
-    final audioFilePaths = <String, String>{}; // baseName -> path
+    final appDirNorm = p.normalize(appDir.absolute.path);
+    final zipEntriesByName = <String, String>{}; // entryName -> absolutePath
+
+    bool shouldSkipAppFile(String relPath) {
+      final norm = relPath.replaceAll('\\', '/');
+      final lower = norm.toLowerCase();
+      if (lower.startsWith('studyvault_backups/') ||
+          lower == 'studyvault_backups' ||
+          lower.startsWith('smartdesk/') ||
+          lower.startsWith('restored_ext/')) {
+        return true;
+      }
+      final base = p.basename(norm).toLowerCase();
+      if (base.startsWith('smartdesk_backup_') ||
+          base.startsWith('smartdesk_inspect_') ||
+          base.endsWith('.db') ||
+          base.endsWith('.db-wal') ||
+          base.endsWith('.db-shm') ||
+          base.endsWith('.db-journal') ||
+          base.endsWith('.lock')) {
+        return true;
+      }
+      if (!includeAudio && lower.startsWith('voice_memos/')) {
+        return true;
+      }
+      return false;
+    }
+
+    String? relWithinAppDir(String absPath) {
+      final norm = p.normalize(File(absPath).absolute.path);
+      if (norm.startsWith('$appDirNorm${Platform.pathSeparator}')) {
+        return norm
+            .substring(appDirNorm.length + 1)
+            .replaceAll('\\', '/');
+      }
+      return null;
+    }
+
+    // 1. Recursively collect EVERY file under appDir (ebooks, vault, pdfs, images, etc.)
+    if (includePdfs) {
+      try {
+        for (final entity in appDir.listSync(recursive: true, followLinks: false)) {
+          if (entity is! File) continue;
+          final rel = relWithinAppDir(entity.path);
+          if (rel == null || shouldSkipAppFile(rel)) continue;
+          zipEntriesByName.putIfAbsent('files/$rel', () => entity.path);
+        }
+      } catch (_) {}
+    }
+
+    // 2. Also collect voice memos if requested (even if includePdfs is false)
     if (includeAudio) {
       final audioPaths = _collectAudioFilePaths(
           prefsPayload['gyansetu_voice_memos_v1']?.toString());
@@ -313,21 +364,34 @@ class BackupService {
       }
       for (final path in audioPaths) {
         final f = File(path);
-        if (await f.exists()) {
-          final baseName = p.basename(path);
-          audioFilePaths.putIfAbsent(baseName, () => path);
+        if (!await f.exists()) continue;
+        final rel = relWithinAppDir(path);
+        if (rel != null) {
+          zipEntriesByName.putIfAbsent('files/$rel', () => path);
+        } else {
+          zipEntriesByName.putIfAbsent('audio/${p.basename(path)}', () => path);
         }
       }
     }
 
-    final pdfFilePaths = <String, String>{}; // baseName -> path
+    // 3. Collect ANY external file paths referenced in SQLite tables & profile prefs
+    // (ebooks, ebook image pages, vault documents, pdfs, category images, profile pic)
     if (includePdfs) {
-      final pdfPaths = _collectPdfFilePaths(tablesData['pdfs'], appDir);
-      for (final path in pdfPaths) {
+      final externalPaths = _collectAllReferencedFilePaths(
+        tablesData: tablesData,
+        prefsPayload: prefsPayload,
+        appDir: appDir,
+      );
+      for (final path in externalPaths) {
         final f = File(path);
-        if (await f.exists()) {
-          final baseName = p.basename(path);
-          pdfFilePaths.putIfAbsent(baseName, () => path);
+        if (!await f.exists()) continue;
+        final rel = relWithinAppDir(path);
+        if (rel != null) {
+          if (!shouldSkipAppFile(rel)) {
+            zipEntriesByName.putIfAbsent('files/$rel', () => path);
+          }
+        } else {
+          zipEntriesByName.putIfAbsent('ext/${p.basename(path)}', () => path);
         }
       }
     }
@@ -340,10 +404,8 @@ class BackupService {
       try {
         final entries = <Map<String, String>>[
           {'name': 'backup.json', 'path': tempJsonFile.path},
-          for (final e in audioFilePaths.entries)
-            {'name': 'audio/${e.key}', 'path': e.value},
-          for (final e in pdfFilePaths.entries)
-            {'name': 'pdfs/${e.key}', 'path': e.value},
+          for (final e in zipEntriesByName.entries)
+            {'name': e.key, 'path': e.value},
         ];
         await ShareService.createBackupZip(outFile.path, entries);
         return outFile;
@@ -358,18 +420,88 @@ class BackupService {
     final archive = Archive();
     final jsonBytes = utf8.encode(jsonString);
     archive.addFile(ArchiveFile('backup.json', jsonBytes.length, jsonBytes));
-    for (final e in audioFilePaths.entries) {
-      final bytes = await File(e.value).readAsBytes();
-      archive.addFile(ArchiveFile('audio/${e.key}', bytes.length, bytes));
-    }
-    for (final e in pdfFilePaths.entries) {
-      final bytes = await File(e.value).readAsBytes();
-      archive.addFile(ArchiveFile('pdfs/${e.key}', bytes.length, bytes));
+    for (final e in zipEntriesByName.entries) {
+      final f = File(e.value);
+      if (await f.exists()) {
+        final bytes = await f.readAsBytes();
+        archive.addFile(ArchiveFile(e.key, bytes.length, bytes));
+      }
     }
 
     final zipBytes = ZipEncoder().encode(archive);
     await outFile.writeAsBytes(zipBytes, flush: true);
     return outFile;
+  }
+
+  static Set<String> _collectAllReferencedFilePaths({
+    required Map<String, List<Map<String, dynamic>>> tablesData,
+    required Map<String, dynamic> prefsPayload,
+    required Directory appDir,
+  }) {
+    final paths = <String>{};
+
+    void addIfNotEmpty(dynamic raw) {
+      final s = raw?.toString().trim() ?? '';
+      if (s.isNotEmpty) paths.add(s);
+    }
+
+    // Study PDFs
+    paths.addAll(_collectPdfFilePaths(tablesData['pdfs'], appDir));
+
+    // E-Books (PDF, cover, AND extra image pages!)
+    final ebooks = tablesData['ebooks'];
+    if (ebooks != null) {
+      for (final row in ebooks) {
+        addIfNotEmpty(row['file_path']);
+        addIfNotEmpty(row['cover_path']);
+        final extraJson = row['extra_paths_json']?.toString() ?? '';
+        if (extraJson.isNotEmpty && extraJson != '[]') {
+          try {
+            final list = jsonDecode(extraJson);
+            if (list is List) {
+              for (final item in list) {
+                addIfNotEmpty(item);
+              }
+            }
+          } catch (_) {}
+        }
+      }
+    }
+
+    // ID Vault / DigiLocker Documents
+    final docs = tablesData['personal_documents'];
+    if (docs != null) {
+      for (final row in docs) {
+        addIfNotEmpty(row['file_path']);
+      }
+    }
+
+    // Categories (any custom image/icon file path)
+    final cats = tablesData['categories'];
+    if (cats != null) {
+      for (final row in cats) {
+        for (final entry in row.entries) {
+          final v = entry.value?.toString().trim() ?? '';
+          if (v.startsWith('/') || RegExp(r'^[A-Za-z]:\\').hasMatch(v)) {
+            paths.add(v);
+          }
+        }
+      }
+    }
+
+    // Profile Picture
+    final profileRaw =
+        prefsPayload['user_local_profile_aarna_v1']?.toString() ?? '';
+    if (profileRaw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(profileRaw);
+        if (decoded is Map) {
+          addIfNotEmpty(decoded['profilePicturePath']);
+        }
+      } catch (_) {}
+    }
+
+    return paths;
   }
 
   static Set<String> _collectPdfFilePaths(
@@ -567,37 +699,92 @@ class BackupService {
       }
     }
 
-    // 2. Restore bundled PDF & audio files first via streaming on Android
-    // (avoids loading 500 MB+ archives into RAM) so DB rows can remap local_path.
+    // 2. Restore ALL bundled files (files/*, ext/*, legacy pdfs/* & audio/*) via streaming on Android
+    // so PDFs, E-Books, E-Book images, ID Vault docs, Profile pics, Category images & Audio all restore!
     final appDir = await getApplicationDocumentsDirectory();
     final pdfDir = Directory(p.join(appDir.path, 'pdfs'));
     final audioDir = Directory(p.join(appDir.path, 'voice_memos'));
-    final wantPdfs = restoreAll || selectedCategories.contains('study_notes');
+    final wantFiles = restoreAll ||
+        selectedCategories.contains('study_notes') ||
+        selectedCategories.contains('reading_ebooks') ||
+        selectedCategories.contains('profile_settings');
     final wantAudio = restoreAll || selectedCategories.contains('media_files');
     final restoredPdfPathMap = <String, String>{};
+    final restoredByBaseName = <String, String>{};
     final ext = p.extension(file.path).toLowerCase();
     final isZipBundle = ext == '.zip' || ext == '.sbak';
     bool extractedAudioStreaming = false;
 
-    if (Platform.isAndroid && isZipBundle && (wantPdfs || wantAudio)) {
+    if (Platform.isAndroid && isZipBundle && (wantFiles || wantAudio)) {
       final extracted = await ShareService.extractBackupZipMedia(
         zipPath: file.path,
-        pdfDestDir: wantPdfs ? pdfDir.path : null,
+        pdfDestDir: wantFiles ? pdfDir.path : null,
         audioDestDir: wantAudio ? audioDir.path : null,
+        appDestDir: wantFiles ? appDir.path : null,
       );
       if (extracted != null) {
         restoredPdfPathMap.addAll(extracted.pdfPaths);
+        restoredByBaseName.addAll(extracted.byBaseName);
         extractedAudioStreaming = true;
       }
-    } else if (wantPdfs && loaded.pdfEntries.isNotEmpty) {
-      if (!await pdfDir.exists()) await pdfDir.create(recursive: true);
+    } else if (wantFiles && loaded.pdfEntries.isNotEmpty) {
       for (final entry in loaded.pdfEntries.entries) {
-        final baseName = p.basename(entry.key.replaceAll('\\', '/'));
-        if (baseName.isEmpty) continue;
-        final outFile = File(p.join(pdfDir.path, baseName));
+        final norm = entry.key.replaceAll('\\', '/');
+        final lower = norm.toLowerCase();
+        File outFile;
+        if (lower.startsWith('files/')) {
+          final rel = norm.substring(6);
+          if (rel.contains('..')) continue;
+          outFile = File(p.join(appDir.path, rel));
+          if (!await outFile.parent.exists()) {
+            await outFile.parent.create(recursive: true);
+          }
+        } else if (lower.startsWith('ext/')) {
+          final baseName = p.basename(norm);
+          if (baseName.isEmpty) continue;
+          final extDir = Directory(p.join(appDir.path, 'restored_ext'));
+          if (!await extDir.exists()) await extDir.create(recursive: true);
+          outFile = File(p.join(extDir.path, baseName));
+        } else {
+          final baseName = p.basename(norm);
+          if (baseName.isEmpty) continue;
+          if (!await pdfDir.exists()) await pdfDir.create(recursive: true);
+          outFile = File(p.join(pdfDir.path, baseName));
+        }
         await outFile.writeAsBytes(entry.value, flush: true);
-        restoredPdfPathMap[baseName] = outFile.path;
+        final base = p.basename(outFile.path);
+        restoredPdfPathMap[base] = outFile.path;
+        restoredByBaseName.putIfAbsent(base, () => outFile.path);
       }
+    }
+
+    String remapPath(String rawPath) {
+      final trimmed = rawPath.trim();
+      if (trimmed.isEmpty) return trimmed;
+      if (File(trimmed).existsSync()) return trimmed;
+      final baseName = p.basename(trimmed.replaceAll('\\', '/'));
+      return restoredByBaseName[baseName] ??
+          restoredPdfPathMap[baseName] ??
+          trimmed;
+    }
+
+    // Remap profile picture path in SharedPreferences if appDir path changed
+    if (restoreAll || selectedCategories.contains('profile_settings')) {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final profileRaw = prefs.getString('user_local_profile_aarna_v1') ?? '';
+        if (profileRaw.isNotEmpty) {
+          final decodedProfile = jsonDecode(profileRaw);
+          if (decodedProfile is Map) {
+            final pic = decodedProfile['profilePicturePath']?.toString() ?? '';
+            if (pic.isNotEmpty) {
+              decodedProfile['profilePicturePath'] = remapPath(pic);
+              await prefs.setString(
+                  'user_local_profile_aarna_v1', jsonEncode(decodedProfile));
+            }
+          }
+        }
+      } catch (_) {}
     }
 
     // 3. Determine target SQLite tables
@@ -639,15 +826,42 @@ class BackupService {
             if (table == 'pdfs') {
               final rawPath = map['local_path']?.toString().trim() ?? '';
               if (rawPath.isNotEmpty) {
-                final baseName = p.basename(rawPath.replaceAll('\\', '/'));
-                final remapped = restoredPdfPathMap[baseName];
-                if (remapped != null) {
-                  map['local_path'] = remapped;
+                final mapped = remapPath(rawPath);
+                if (File(mapped).existsSync()) {
+                  map['local_path'] = mapped;
                 } else {
+                  final baseName = p.basename(rawPath.replaceAll('\\', '/'));
                   final candidate = File(p.join(pdfDir.path, baseName));
                   if (candidate.existsSync()) {
                     map['local_path'] = candidate.path;
                   }
+                }
+              }
+            } else if (table == 'ebooks') {
+              final fp = map['file_path']?.toString() ?? '';
+              if (fp.isNotEmpty) map['file_path'] = remapPath(fp);
+              final cp = map['cover_path']?.toString() ?? '';
+              if (cp.isNotEmpty) map['cover_path'] = remapPath(cp);
+              final extraRaw = map['extra_paths_json']?.toString() ?? '';
+              if (extraRaw.isNotEmpty && extraRaw != '[]') {
+                try {
+                  final list = jsonDecode(extraRaw);
+                  if (list is List) {
+                    map['extra_paths_json'] = jsonEncode(
+                      list.map((e) => remapPath(e.toString())).toList(),
+                    );
+                  }
+                } catch (_) {}
+              }
+            } else if (table == 'personal_documents' ||
+                table == 'recent_files') {
+              final fp = map['file_path']?.toString() ?? '';
+              if (fp.isNotEmpty) map['file_path'] = remapPath(fp);
+            } else if (table == 'categories') {
+              for (final k in map.keys.toList()) {
+                final v = map[k]?.toString() ?? '';
+                if (v.startsWith('/') || RegExp(r'^[A-Za-z]:\\').hasMatch(v)) {
+                  map[k] = remapPath(v);
                 }
               }
             }
@@ -770,7 +984,8 @@ class BackupService {
     }
     _lastAutoBackupAt = now;
     try {
-      final zipFile = await exportBackup(includeAudio: true);
+      final zipFile =
+          await exportBackup(includeAudio: true, includePdfs: true);
       if (!await zipFile.exists()) return null;
       final sizeBytes = await zipFile.length();
       if (sizeBytes == 0) return null;
@@ -883,7 +1098,7 @@ class BackupService {
           }
           jsonText = await tempJsonFile.readAsString();
           audioCount = info.audioCount;
-          pdfCount = info.pdfCount;
+          pdfCount = info.pdfCount > 0 ? info.pdfCount : info.fileCount;
         } finally {
           try {
             if (await tempJsonFile.exists()) await tempJsonFile.delete();
@@ -899,7 +1114,9 @@ class BackupService {
             backupEntry = entry;
           } else if (lower.startsWith('audio/')) {
             audioEntries[entry.name] = Uint8List.fromList(entry.content);
-          } else if (lower.startsWith('pdfs/')) {
+          } else if (lower.startsWith('pdfs/') ||
+              lower.startsWith('files/') ||
+              lower.startsWith('ext/')) {
             pdfEntries[entry.name] = Uint8List.fromList(entry.content);
           }
         }

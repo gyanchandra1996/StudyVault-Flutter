@@ -111,8 +111,14 @@ class ShareService {
 
   /// Inspects a backup ZIP natively on Android using `ZipFile` without
   /// decompressing PDFs/audio into RAM. Extracts only `backup.json` to [jsonOutPath].
-  static Future<({bool hasJson, String jsonPath, int audioCount, int pdfCount})?>
-      inspectBackupZip(String zipPath, String jsonOutPath) async {
+  static Future<
+      ({
+        bool hasJson,
+        String jsonPath,
+        int audioCount,
+        int pdfCount,
+        int fileCount
+      })?> inspectBackupZip(String zipPath, String jsonOutPath) async {
     if (!Platform.isAndroid) return null;
     final raw = await _channel.invokeMethod<Map<dynamic, dynamic>>(
       'inspectBackupZip',
@@ -124,16 +130,24 @@ class ShareService {
       jsonPath: (raw['jsonPath'] as String?) ?? '',
       audioCount: (raw['audioCount'] as num?)?.toInt() ?? 0,
       pdfCount: (raw['pdfCount'] as num?)?.toInt() ?? 0,
+      fileCount: (raw['fileCount'] as num?)?.toInt() ?? 0,
     );
   }
 
-  /// Streams `pdfs/*` and `audio/*` entries out of a backup ZIP directly to disk
-  /// natively on Android without loading the archive into RAM.
-  static Future<({Map<String, String> pdfPaths, int audioCount})?>
-      extractBackupZipMedia({
+  /// Streams `files/*`, `ext/*`, `pdfs/*`, and `audio/*` entries out of a backup ZIP
+  /// directly to disk natively on Android without loading the archive into RAM.
+  static Future<
+      ({
+        Map<String, String> pdfPaths,
+        Map<String, String> filePaths,
+        Map<String, String> byBaseName,
+        int audioCount,
+        int fileCount,
+      })?> extractBackupZipMedia({
     required String zipPath,
     String? pdfDestDir,
     String? audioDestDir,
+    String? appDestDir,
   }) async {
     if (!Platform.isAndroid) return null;
     final raw = await _channel.invokeMethod<Map<dynamic, dynamic>>(
@@ -142,21 +156,26 @@ class ShareService {
         'zipPath': zipPath,
         if (pdfDestDir != null) 'pdfDestDir': pdfDestDir,
         if (audioDestDir != null) 'audioDestDir': audioDestDir,
+        if (appDestDir != null) 'appDestDir': appDestDir,
       },
     );
     if (raw == null) return null;
-    final rawPdfMap = raw['pdfPaths'];
-    final pdfPaths = <String, String>{};
-    if (rawPdfMap is Map) {
-      rawPdfMap.forEach((k, v) {
-        if (k != null && v != null) {
-          pdfPaths[k.toString()] = v.toString();
-        }
-      });
+    Map<String, String> parseMap(dynamic m) {
+      final out = <String, String>{};
+      if (m is Map) {
+        m.forEach((k, v) {
+          if (k != null && v != null) out[k.toString()] = v.toString();
+        });
+      }
+      return out;
     }
+
     return (
-      pdfPaths: pdfPaths,
+      pdfPaths: parseMap(raw['pdfPaths']),
+      filePaths: parseMap(raw['filePaths']),
+      byBaseName: parseMap(raw['byBaseName']),
       audioCount: (raw['audioCount'] as num?)?.toInt() ?? 0,
+      fileCount: (raw['fileCount'] as num?)?.toInt() ?? 0,
     );
   }
 

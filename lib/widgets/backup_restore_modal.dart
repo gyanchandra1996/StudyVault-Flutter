@@ -26,7 +26,7 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
   bool _isSuccess = false;
   String? _lastExportedPath;
   bool _includePdfs = true;
-  bool _includeAudio = false;
+  bool _includeAudio = true;
   bool _useEncryption = false;
   final TextEditingController _passwordCtrl = TextEditingController();
   List<BackupFileInfo> _existingBackups = [];
@@ -754,12 +754,12 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
                             contentPadding: EdgeInsets.zero,
                             value: _includePdfs,
                             title: const Text(
-                                'Include PDF Files (.zip bundle)',
+                                'Include All Files: PDFs, E-Books, Vault & Images',
                                 style: TextStyle(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w600)),
                             subtitle: const Text(
-                                'Packs actual PDFs so they restore on reinstall or another device',
+                                'Packs all E-Books, image pages, ID Vault docs, PDFs, profile & category images (.zip)',
                                 style: TextStyle(fontSize: 10.5)),
                             onChanged: (v) => setState(() => _includePdfs = v),
                           ),

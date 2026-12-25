@@ -361,10 +361,11 @@ class MainActivity: FlutterFragmentActivity() {
                     val zipPath = call.argument<String>("zipPath")
                     val pdfDestDir = call.argument<String>("pdfDestDir")
                     val audioDestDir = call.argument<String>("audioDestDir")
+                    val appDestDir = call.argument<String>("appDestDir")
                     if (!zipPath.isNullOrEmpty()) {
                         Thread {
                             try {
-                                val info = extractBackupZipMediaStreaming(zipPath, pdfDestDir, audioDestDir)
+                                val info = extractBackupZipMediaStreaming(zipPath, pdfDestDir, audioDestDir, appDestDir)
                                 runOnUiThread { result.success(info) }
                             } catch (e: Throwable) {
                                 runOnUiThread {
@@ -1104,6 +1105,7 @@ class MainActivity: FlutterFragmentActivity() {
         var hasJson = false
         var audioCount = 0
         var pdfCount = 0
+        var fileCount = 0
         val buffer = ByteArray(64 * 1024)
 
         ZipFile(zipFileObj).use { zf ->
@@ -1135,6 +1137,16 @@ class MainActivity: FlutterFragmentActivity() {
                     if (base.isNotEmpty() && base != "." && base != "..") {
                         pdfCount++
                     }
+                } else if (lower.startsWith("files/") || lower.startsWith("ext/")) {
+                    val base = norm.substringAfterLast('/')
+                    if (base.isNotEmpty() && base != "." && base != "..") {
+                        fileCount++
+                        if (lower.startsWith("files/pdfs/") || lower.contains("/ebooks/pdfs/")) {
+                            pdfCount++
+                        } else if (lower.startsWith("files/voice_memos/")) {
+                            audioCount++
+                        }
+                    }
                 }
             }
         }
@@ -1143,14 +1155,24 @@ class MainActivity: FlutterFragmentActivity() {
             "hasJson" to hasJson,
             "jsonPath" to if (hasJson) jsonOutFile.absolutePath else "",
             "audioCount" to audioCount,
-            "pdfCount" to pdfCount
+            "pdfCount" to pdfCount,
+            "fileCount" to fileCount
         )
+    }
+
+    private fun safeRelativePath(raw: String): String? {
+        val cleaned = raw.replace('\\', '/').trimStart('/')
+        if (cleaned.isEmpty()) return null
+        val parts = cleaned.split('/').filter { it.isNotEmpty() && it != "." }
+        if (parts.isEmpty() || parts.any { it == ".." }) return null
+        return parts.joinToString("/")
     }
 
     private fun extractBackupZipMediaStreaming(
         zipPath: String,
         pdfDestDir: String?,
-        audioDestDir: String?
+        audioDestDir: String?,
+        appDestDir: String?
     ): Map<String, Any> {
         val zipFileObj = File(zipPath)
         if (!zipFileObj.exists() || !zipFileObj.canRead()) {
@@ -1158,8 +1180,13 @@ class MainActivity: FlutterFragmentActivity() {
         }
         val pdfDir = pdfDestDir?.takeIf { it.isNotEmpty() }?.let { File(it).also { d -> if (!d.exists()) d.mkdirs() } }
         val audioDir = audioDestDir?.takeIf { it.isNotEmpty() }?.let { File(it).also { d -> if (!d.exists()) d.mkdirs() } }
+        val appDir = appDestDir?.takeIf { it.isNotEmpty() }?.let { File(it).also { d -> if (!d.exists()) d.mkdirs() } }
+        val extDir = appDir?.let { File(it, "restored_ext").also { d -> if (!d.exists()) d.mkdirs() } }
         val pdfPaths = HashMap<String, String>()
+        val filePaths = HashMap<String, String>()
+        val byBaseName = HashMap<String, String>()
         var audioCount = 0
+        var fileCount = 0
         val buffer = ByteArray(64 * 1024)
 
         ZipFile(zipFileObj).use { zf ->
@@ -1173,7 +1200,9 @@ class MainActivity: FlutterFragmentActivity() {
                 val baseName = norm.substringAfterLast('/')
                 if (baseName.isEmpty() || baseName == "." || baseName == "..") continue
                 if ((pdfDir != null && lower.startsWith("pdfs/")) ||
-                    (audioDir != null && lower.startsWith("audio/"))
+                    (audioDir != null && lower.startsWith("audio/")) ||
+                    (appDir != null && lower.startsWith("files/")) ||
+                    (extDir != null && lower.startsWith("ext/"))
                 ) {
                     mediaEntries.add(entry)
                 }
@@ -1185,21 +1214,25 @@ class MainActivity: FlutterFragmentActivity() {
                 val norm = entry.name.replace('\\', '/')
                 val lower = norm.lowercase(Locale.US)
                 val baseName = norm.substringAfterLast('/')
+                var outFile: File? = null
                 if (pdfDir != null && lower.startsWith("pdfs/")) {
-                    val outFile = File(pdfDir, baseName)
-                    zf.getInputStream(entry).use { input ->
-                        FileOutputStream(outFile).use { out ->
-                            while (true) {
-                                val read = input.read(buffer)
-                                if (read <= 0) break
-                                out.write(buffer, 0, read)
-                            }
-                            out.flush()
-                        }
-                    }
-                    pdfPaths[baseName] = outFile.absolutePath
+                    outFile = File(pdfDir, baseName)
                 } else if (audioDir != null && lower.startsWith("audio/")) {
-                    val outFile = File(audioDir, baseName)
+                    outFile = File(audioDir, baseName)
+                    audioCount++
+                } else if (appDir != null && lower.startsWith("files/")) {
+                    val rel = safeRelativePath(norm.substring(6))
+                    if (rel != null) {
+                        val candidate = File(appDir, rel)
+                        if (candidate.canonicalPath.startsWith(appDir.canonicalPath)) {
+                            candidate.parentFile?.let { if (!it.exists()) it.mkdirs() }
+                            outFile = candidate
+                        }
+                    }
+                } else if (extDir != null && lower.startsWith("ext/")) {
+                    outFile = File(extDir, baseName)
+                }
+                if (outFile != null) {
                     zf.getInputStream(entry).use { input ->
                         FileOutputStream(outFile).use { out ->
                             while (true) {
@@ -1210,7 +1243,13 @@ class MainActivity: FlutterFragmentActivity() {
                             out.flush()
                         }
                     }
-                    audioCount++
+                    fileCount++
+                    val absPath = outFile.absolutePath
+                    if (lower.startsWith("pdfs/")) {
+                        pdfPaths[baseName] = absPath
+                    }
+                    filePaths[norm] = absPath
+                    byBaseName.putIfAbsent(baseName, absPath)
                 }
                 doneItems++
                 val now = System.currentTimeMillis()
@@ -1223,7 +1262,10 @@ class MainActivity: FlutterFragmentActivity() {
 
         return mapOf(
             "pdfPaths" to pdfPaths,
-            "audioCount" to audioCount
+            "filePaths" to filePaths,
+            "byBaseName" to byBaseName,
+            "audioCount" to audioCount,
+            "fileCount" to fileCount
         )
     }
 
