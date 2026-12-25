@@ -156,6 +156,8 @@ class BackupService {
 
   static const List<String> _stringPrefKeys = [
     'user_local_profile_aarna_v1',
+    'user_local_profiles_list_v1',
+    'user_active_profile_id_v1',
     'medhavi_gamification_v1',
     'revision_handbook_custom_tabs_v2',
     'syllabus_custom_exams_v2',
@@ -170,6 +172,18 @@ class BackupService {
     'daily_briefing_custom_items_v1',
     'daily_briefing_goals_v1',
     'appLocaleCode',
+    'themeStyle',
+    'accentName',
+    'readerFilter',
+    'scrollDirection',
+    'categoryViewMode',
+    'targetExamName',
+    'targetExamDate',
+    'aiProvider',
+    'aiModel',
+    'ttsPreferredLocale',
+    'ttsPreferredVoiceName',
+    // Legacy aliases preserved for older importers
     'theme_mode',
     'reader_filter',
     'scroll_direction',
@@ -183,12 +197,31 @@ class BackupService {
     'isEditMode',
     'isDeleteEnabled',
     'isFileControlEnabled',
+    'showDeleteActions',
+    'allowEditActions',
+    'allowFileControls',
+    'allowFolderControls',
+    'isStudyFolderAndImportEnabled',
+    'isAiEnabled',
+    'isAiQuizEnabled',
+    'isAiFlashcardsEnabled',
+    'isAiTutorEnabled',
+    'isAiPdfNotesEnabled',
+    'hasCompletedAppTour',
+    'master_control_delete_off_v1',
+    'master_control_edit_default_v2',
   ];
 
   static const List<String> _intPrefKeys = [
     'accentColorValue',
+    'aiFlashcardCount',
     'pomodoro_work_minutes',
     'pomodoro_break_minutes',
+  ];
+
+  static const List<String> _doublePrefKeys = [
+    'ttsSpeechRate',
+    'app_font_scale',
   ];
 
   static const List<String> _stringListPrefKeys = [
@@ -238,6 +271,10 @@ class BackupService {
     }
     for (final k in _intPrefKeys) {
       final v = prefs.getInt(k);
+      if (v != null) prefsPayload[k] = v;
+    }
+    for (final k in _doublePrefKeys) {
+      final v = prefs.getDouble(k);
       if (v != null) prefsPayload[k] = v;
     }
     for (final k in _stringListPrefKeys) {
@@ -647,12 +684,25 @@ class BackupService {
 
       if (restoreAll || selectedCategories.contains('profile_settings')) {
         await setStrIf('user_local_profile_aarna_v1', 'user_profile');
+        await setStrIf('user_local_profiles_list_v1');
+        await setStrIf('user_active_profile_id_v1');
         if (pMap['user_is_registered_v1'] is bool) {
           await prefs.setBool(
               'user_is_registered_v1', pMap['user_is_registered_v1'] as bool);
         }
+        await setStrIf('themeStyle', 'theme_mode');
+        await setStrIf('readerFilter', 'reader_filter');
+        await setStrIf('scrollDirection', 'scroll_direction');
         for (final k in [
           'appLocaleCode',
+          'accentName',
+          'categoryViewMode',
+          'targetExamName',
+          'targetExamDate',
+          'aiProvider',
+          'aiModel',
+          'ttsPreferredLocale',
+          'ttsPreferredVoiceName',
           'theme_mode',
           'reader_filter',
           'scroll_direction',
@@ -666,6 +716,11 @@ class BackupService {
         }
         for (final k in _intPrefKeys) {
           if (pMap[k] is num) await prefs.setInt(k, (pMap[k] as num).toInt());
+        }
+        for (final k in _doublePrefKeys) {
+          if (pMap[k] is num) {
+            await prefs.setDouble(k, (pMap[k] as num).toDouble());
+          }
         }
       }
 

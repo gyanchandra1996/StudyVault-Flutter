@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/ai_service.dart';
@@ -12,14 +11,7 @@ import '../models/user_profile.dart';
 import '../database/user_profile_repo.dart';
 
 class SettingsProvider extends ChangeNotifier {
-  static String get defaultGeminiApiKey {
-    try {
-      return utf8.decode(base64.decode(
-          'QVEuQWI4Uk42SXZaNmpCajZGTVIyY3NMYWhFQnpwNWJPLUdyX3FsUHNPazhJMUJHaTFvbFE='));
-    } catch (_) {
-      return '';
-    }
-  }
+  static String get defaultGeminiApiKey => '';
 
   bool _isAiEnabled = true;
   String _aiProvider =
@@ -226,12 +218,7 @@ class SettingsProvider extends ChangeNotifier {
     if (prefs.containsKey('openaiApiKey')) {
       _openaiApiKey = (savedOpenai ?? '').trim();
     } else {
-      try {
-        _openaiApiKey = utf8.decode(base64.decode(
-            'c2stcHJvai1EVDdFOGpnaktsUTEzZ2JJM0ZpSUlvS1JyQmZqWTdTUHp5NHlDeUFQRk5SWGtYbEZ0eWJ2ZVhwSWhmcXloajZwMGJ6TGpkejY4alQzQmxia0ZKTS1leEVscERjanRfY3JMejFlUnpoWnU1Wmo1UUpUYWZmbjY5Um03d1BfbnJ6R3dPY0otcmQzV3JIeHJlNDJvby12UjRWV2pna0E='));
-      } catch (_) {
-        _openaiApiKey = '';
-      }
+      _openaiApiKey = '';
     }
 
     _claudeApiKey = prefs.getString('claudeApiKey') ?? '';
@@ -240,12 +227,7 @@ class SettingsProvider extends ChangeNotifier {
     if (prefs.containsKey('deepseekApiKey')) {
       _deepseekApiKey = (savedDeepseek ?? '').trim();
     } else {
-      try {
-        _deepseekApiKey = utf8.decode(
-            base64.decode('c2stYmI3YWE2NzgwNzUxNDIxZDhiYzI3ZWQxZDdlZGJkZDM='));
-      } catch (_) {
-        _deepseekApiKey = '';
-      }
+      _deepseekApiKey = '';
     }
 
     _aiModel = (prefs.getString('aiModel') ?? '').trim();

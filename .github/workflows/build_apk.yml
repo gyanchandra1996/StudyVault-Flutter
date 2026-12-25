@@ -30,7 +30,7 @@ jobs:
         with:
           flutter-version: '3.27.4'
           channel: 'stable'
-          cache: false
+          cache: true
 
       - name: Configure Gradle Cache
         uses: actions/cache@v4
@@ -154,27 +154,31 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Read Version from pubspec.yaml
+        id: app_version
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          VER=$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | cut -d'+' -f1 | tr -d '\r')
+          echo "tag=v${VER}" >> $GITHUB_OUTPUT
+          echo "semver=${VER}" >> $GITHUB_OUTPUT
+
       - name: Create or Update GitHub Release with APK
         uses: softprops/action-gh-release@v2
         if: github.ref == 'refs/heads/main'
         with:
-          tag_name: v3.3.0
-          name: "SmartDesk v3.3.0 - Final Release (Uninstall Protection, Streaming >500 MB Backup, Upgraded Packages)"
+          tag_name: ${{ steps.app_version.outputs.tag }}
+          name: "SmartDesk ${{ steps.app_version.outputs.tag }} - Official Release"
           body: |
-            ### 📱 SmartDesk Flutter v3.3.0 Official Final Release APK
-            - **Uninstall Data Safety Protection**:
-              - Android long-press **Export Backup** launcher shortcut (`shortcuts.xml`)
-              - Bilingual **Exit App** dialog showing last external backup status + direct **Backup** button
-              - **Uninstall Protection Active / Export Backup Before Uninstalling** status banner inside Backup modal
-              - Smart 30-min throttle on background rolling auto-backup to `Documents/SmartDesk/SmartDesk_AutoBackup.zip` (plus `android:hasFragileUserData="true"`)
-            - **Zero-RAM Streaming Backup (>500 MB Safe)**: End-to-end 64 KB streaming for ZIP creation, inspection, restore, and external folder save with real-time `%` progress bar.
-            - **Upgraded Packages (Flutter 3.27.4 / Kotlin 2.0.21 compatible)**:
-              - `archive`: `3.6.1` → `4.8.0`
-              - `file_picker`: `8.3.7` → `11.0.3`
-              - `flutter_local_notifications`: `17.2.4` → `19.5.0`
-              - `timezone`: `0.9.4` → `0.10.1`
-              - `flutter_lints`: `3.0.2` → `5.0.0`
-              - `flutter_tts`: pinned at `3.8.5` (`4.2.5` requires Kotlin `2.2.20` / AGP `8.13`)
-            - **Full 3-Column Pastel Card Redesign**: Reusable `SmartActionCard`, Home reordered (`Set Target Exam → Instant Study Actions 3×3 → Weekly Reading Report → Reminder → Continue Reading`), and unified 3-cards/row pastel style across Study Hub, Utility Hub, Tools Hub, ID Vault, E-Book Library, Category Detail, and Brain Games Hub.
+            ### 📱 SmartDesk Flutter ${{ steps.app_version.outputs.tag }} Official Release APK
+            - **Security & Settings Backup Fixes**:
+              - Removed hardcoded API keys from `SettingsProvider` (users enter their own key in Settings; `masterPin` retained)
+              - Fixed backup/restore preference key mismatch so all current theme, reader, font scale, TTS, AI toggle, and multi-profile settings restore cleanly
+            - **Study Hub & Backup v7** (included since v3.3.0):
+              - Backup v7 includes ALL app files, E-Books, images, ID Vault, profile pic & audio with streaming restore
+              - Study Hub: 2 scrollable category rows inside Instant-style card and +16 subject icons/colors
+            - **Android & CI Improvements**:
+              - Added `android:maxSdkVersion="32"` to `READ_EXTERNAL_STORAGE`
+              - Enabled Flutter caching and dynamic `pubspec.yaml` release tagging in GitHub Actions
           files: build/app/outputs/flutter-apk/app-release.apk
           overwrite: true
