@@ -34,6 +34,7 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
   @override
   void initState() {
     super.initState();
+    ShareService.ensureProgressListener();
     _loadExistingBackups();
   }
 
@@ -69,6 +70,7 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
       return;
     }
 
+    ShareService.resetBackupProgress();
     setState(() {
       _isProcessing = true;
       _statusMessage = (_includeAudio || _includePdfs)
@@ -83,6 +85,7 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
         includePdfs: _includePdfs,
         password: _useEncryption ? _passwordCtrl.text.trim() : null,
       );
+      ShareService.resetBackupProgress();
       final sizeLabel = _formatBytes(await file.length());
       if (!mounted) return;
       setState(() {
@@ -126,6 +129,7 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
       }
       final sizeLabel = _formatBytes(await file.length());
       final fileName = p.basename(filePath);
+      ShareService.resetBackupProgress();
       if (mounted) {
         setState(() {
           _isProcessing = true;
@@ -137,6 +141,7 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
       final savedLocation =
           await ShareService.saveBackupFileToPublicDocuments(
               filePath, fileName);
+      ShareService.resetBackupProgress();
       if (!mounted) return;
       if (savedLocation != null && savedLocation.isNotEmpty) {
         setState(() {
@@ -558,11 +563,54 @@ class _BackupRestoreModalState extends State<BackupRestoreModal> {
                   ],
 
                   if (_isProcessing)
-                    const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(20),
-                        child: CircularProgressIndicator(),
-                      ),
+                    ValueListenableBuilder<BackupProgress?>(
+                      valueListenable: ShareService.backupProgress,
+                      builder: (context, prog, _) {
+                        final pct = prog != null
+                            ? (prog.progress * 100).round().clamp(0, 100)
+                            : null;
+                        String label = 'Processing...';
+                        if (prog != null) {
+                          if (prog.stage == 'zip') {
+                            label =
+                                'Compressing: $pct% (${_formatBytes(prog.bytesDone)} / ${_formatBytes(prog.bytesTotal)} • ${prog.currentIndex}/${prog.totalItems} files)';
+                          } else if (prog.stage == 'save') {
+                            label =
+                                'Saving to folder: $pct% (${_formatBytes(prog.bytesDone)} / ${_formatBytes(prog.bytesTotal)})';
+                          } else if (prog.stage == 'extract') {
+                            label =
+                                'Restoring media: $pct% (${prog.currentIndex}/${prog.totalItems} files)';
+                          }
+                        }
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 14),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(8),
+                                child: LinearProgressIndicator(
+                                  value: prog?.progress,
+                                  minHeight: 8,
+                                  backgroundColor:
+                                      AppDesign.primary.withOpacity(0.14),
+                                  color: AppDesign.primary,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                label,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
                     ),
 
                   // Action 1: Create & Export Backup

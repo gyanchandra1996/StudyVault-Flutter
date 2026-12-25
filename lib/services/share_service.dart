@@ -1,10 +1,54 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
+
+class BackupProgress {
+  final String stage; // 'zip', 'save', 'extract'
+  final double progress; // 0.0 .. 1.0
+  final int bytesDone;
+  final int bytesTotal;
+  final int currentIndex;
+  final int totalItems;
+
+  const BackupProgress({
+    required this.stage,
+    required this.progress,
+    this.bytesDone = 0,
+    this.bytesTotal = 0,
+    this.currentIndex = 0,
+    this.totalItems = 0,
+  });
+}
 
 class ShareService {
   static const MethodChannel _channel =
       MethodChannel('com.studyvault.app/share');
+  static final ValueNotifier<BackupProgress?> backupProgress =
+      ValueNotifier<BackupProgress?>(null);
+  static bool _progressHandlerInstalled = false;
+
+  static void ensureProgressListener() {
+    if (_progressHandlerInstalled) return;
+    _progressHandlerInstalled = true;
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'onBackupProgress' && call.arguments is Map) {
+        final m = Map<dynamic, dynamic>.from(call.arguments as Map);
+        backupProgress.value = BackupProgress(
+          stage: (m['stage'] as String?) ?? 'zip',
+          progress: ((m['progress'] as num?)?.toDouble() ?? 0.0).clamp(0.0, 1.0),
+          bytesDone: (m['bytesDone'] as num?)?.toInt() ?? 0,
+          bytesTotal: (m['bytesTotal'] as num?)?.toInt() ?? 0,
+          currentIndex: (m['currentIndex'] as num?)?.toInt() ?? 0,
+          totalItems: (m['totalItems'] as num?)?.toInt() ?? 0,
+        );
+      }
+    });
+  }
+
+  static void resetBackupProgress() {
+    backupProgress.value = null;
+  }
 
   static Future<bool> shareFile(String filePath,
       {String? title, String? mimeType}) async {

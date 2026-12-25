@@ -87,12 +87,14 @@ class _WordToPdfScreenState extends State<WordToPdfScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isHi = Localizations.localeOf(context).languageCode == 'hi';
     return Scaffold(
       backgroundColor:
           isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
       appBar: AppBar(
-        title: const Text('Word to PDF Converter',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+        title: Text(
+            isHi ? 'Word से PDF कन्वर्टर' : 'Word to PDF Converter',
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
         backgroundColor: AppDesign.primary,
         foregroundColor: Colors.white,
       ),

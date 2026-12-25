@@ -69,6 +69,7 @@ class _CategoriesScreenState extends State<CategoriesScreen>
         ],
       ),
     );
+    if (!mounted) return;
     if (confirm == true && cat.id != null) {
       await study.deleteCategory(cat.id!);
     }
@@ -77,9 +78,11 @@ class _CategoriesScreenState extends State<CategoriesScreen>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isHi = Localizations.localeOf(context).languageCode == 'hi';
     final study = Provider.of<StudyProvider>(context);
     final settings = Provider.of<SettingsProvider>(context);
-    final accent = settings.activeAccentColor;
+    final accent = AppDesign.brightenForDark(settings.activeAccentColor, isDark, 0.34);
 
     final filteredCategories = study.categories.where((cat) {
       if (_searchQuery.trim().isEmpty) return true;
@@ -88,14 +91,20 @@ class _CategoriesScreenState extends State<CategoriesScreen>
     }).toList();
 
     return Scaffold(
+      backgroundColor:
+          isDark ? AppDesign.scaffoldDark : AppDesign.scaffoldLight,
       appBar: AppBar(
-        title: const Text('All Categories',
-            style: TextStyle(fontWeight: FontWeight.bold)),
+        backgroundColor: isDark ? AppDesign.cardDark : Colors.white,
+        foregroundColor: isDark ? Colors.white : AppDesign.textPrimaryLight,
+        elevation: 0,
+        scrolledUnderElevation: 0.5,
+        title: Text(isHi ? 'सभी श्रेणियां' : 'All Categories',
+            style: const TextStyle(fontWeight: FontWeight.bold)),
         actions: [
           if (settings.canManageFolders)
             IconButton(
               icon: const Icon(Icons.add),
-              tooltip: 'Add Category',
+              tooltip: isHi ? 'श्रेणी जोड़ें' : 'Add Category',
               onPressed: () => _showAddCategoryDialog(context, study),
             ),
         ],
@@ -111,7 +120,9 @@ class _CategoriesScreenState extends State<CategoriesScreen>
                     controller: _searchController,
                     onChanged: (val) => setState(() => _searchQuery = val),
                     decoration: InputDecoration(
-                      hintText: 'Search subjects & categories...',
+                      hintText: isHi
+                          ? 'विषय और श्रेणियां खोजें...'
+                          : 'Search subjects & categories...',
                       prefixIcon: const Icon(Icons.search, size: 20),
                       suffixIcon: _searchQuery.isNotEmpty
                           ? IconButton(

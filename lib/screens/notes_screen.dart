@@ -252,21 +252,28 @@ class _NotesScreenState extends State<NotesScreen> {
                               if (catParts.isNotEmpty)
                                 Padding(
                                   padding: const EdgeInsets.only(top: 2),
-                                  child: Text(
+                                child: Text(
                                     catParts.join(' › '),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w700,
-                                      color: AppDesign.primary,
+                                      color: AppDesign.accentFor(
+                                        Theme.of(ctx).brightness ==
+                                            Brightness.dark,
+                                      ),
                                     ),
                                   ),
                                 ),
                               Text(
                                 _formatDate(note.updatedAt),
-                                style: const TextStyle(
-                                    fontSize: 9.5, color: Colors.grey),
+                                style: TextStyle(
+                                    fontSize: 9.5,
+                                    color: AppDesign.subtitleColor(
+                                      Theme.of(ctx).brightness ==
+                                          Brightness.dark,
+                                    )),
                               ),
                             ],
                           ),

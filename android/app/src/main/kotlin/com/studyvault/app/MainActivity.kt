@@ -66,6 +66,7 @@ class MainActivity: FlutterFragmentActivity() {
     private var playbackSpeed: Float = 1.0f
     private var alarmChannel: MethodChannel? = null
     private var audioChannel: MethodChannel? = null
+    private var shareChannel: MethodChannel? = null
     private var alarmStateReceiver: BroadcastReceiver? = null
     private var fileIntentChannel: MethodChannel? = null
     private var pendingIncomingFilePath: String? = null
@@ -225,7 +226,8 @@ class MainActivity: FlutterFragmentActivity() {
         super.configureFlutterEngine(flutterEngine)
 
         // Share Channel
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SHARE_CHANNEL).setMethodCallHandler { call, result ->
+        shareChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SHARE_CHANNEL)
+        shareChannel?.setMethodCallHandler { call, result ->
             when (call.method) {
                 "shareFile" -> {
                     val path = call.argument<String>("path")
@@ -998,20 +1000,55 @@ class MainActivity: FlutterFragmentActivity() {
         }
     }
 
+    private fun emitBackupProgress(
+        stage: String,
+        bytesDone: Long,
+        bytesTotal: Long,
+        currentIndex: Int = 0,
+        totalItems: Int = 0
+    ) {
+        val ratio = if (bytesTotal > 0L) (bytesDone.toDouble() / bytesTotal.toDouble()).coerceIn(0.0, 1.0) else 0.0
+        runOnUiThread {
+            try {
+                shareChannel?.invokeMethod(
+                    "onBackupProgress",
+                    mapOf(
+                        "stage" to stage,
+                        "progress" to ratio,
+                        "bytesDone" to bytesDone,
+                        "bytesTotal" to bytesTotal,
+                        "currentIndex" to currentIndex,
+                        "totalItems" to totalItems
+                    )
+                )
+            } catch (_: Exception) {}
+        }
+    }
+
     private fun createBackupZipStreaming(zipPath: String, entries: List<Map<String, Any?>>): String {
         val outFile = File(zipPath)
         outFile.parentFile?.let { if (!it.exists()) it.mkdirs() }
         val buffer = ByteArray(64 * 1024)
+        val validEntries = ArrayList<Pair<String, File>>()
+        val addedNames = HashSet<String>()
+        var totalBytes = 0L
+        for (item in entries) {
+            val entryName = (item["name"] as? String)?.trim() ?: continue
+            val filePath = (item["path"] as? String)?.trim() ?: continue
+            if (entryName.isEmpty() || !addedNames.add(entryName)) continue
+            val src = File(filePath)
+            if (!src.exists() || !src.isFile || !src.canRead()) continue
+            validEntries.add(entryName to src)
+            totalBytes += src.length()
+        }
+        var bytesDone = 0L
+        var lastEmitMs = 0L
+        val totalItems = validEntries.size
         try {
             ZipOutputStream(BufferedOutputStream(FileOutputStream(outFile), 64 * 1024)).use { zos ->
                 zos.setLevel(Deflater.BEST_SPEED)
-                val addedNames = HashSet<String>()
-                for (item in entries) {
-                    val entryName = (item["name"] as? String)?.trim() ?: continue
-                    val filePath = (item["path"] as? String)?.trim() ?: continue
-                    if (entryName.isEmpty() || !addedNames.add(entryName)) continue
-                    val src = File(filePath)
-                    if (!src.exists() || !src.isFile || !src.canRead()) continue
+                for ((idx, pair) in validEntries.withIndex()) {
+                    val (entryName, src) = pair
                     val entry = ZipEntry(entryName)
                     entry.time = src.lastModified()
                     zos.putNextEntry(entry)
@@ -1020,12 +1057,19 @@ class MainActivity: FlutterFragmentActivity() {
                             val read = input.read(buffer)
                             if (read <= 0) break
                             zos.write(buffer, 0, read)
+                            bytesDone += read
+                            val now = System.currentTimeMillis()
+                            if (now - lastEmitMs >= 120L) {
+                                lastEmitMs = now
+                                emitBackupProgress("zip", bytesDone, totalBytes, idx + 1, totalItems)
+                            }
                         }
                     }
                     zos.closeEntry()
                 }
                 zos.flush()
             }
+            emitBackupProgress("zip", totalBytes, totalBytes, totalItems, totalItems)
             return outFile.absolutePath
         } catch (e: Throwable) {
             try {
@@ -1104,15 +1148,28 @@ class MainActivity: FlutterFragmentActivity() {
         val buffer = ByteArray(64 * 1024)
 
         ZipFile(zipFileObj).use { zf ->
-            val enumEntries = zf.entries()
-            while (enumEntries.hasMoreElements()) {
-                val entry = enumEntries.nextElement()
+            val mediaEntries = ArrayList<ZipEntry>()
+            val scanEnum = zf.entries()
+            while (scanEnum.hasMoreElements()) {
+                val entry = scanEnum.nextElement()
                 if (entry.isDirectory) continue
                 val norm = entry.name.replace('\\', '/')
                 val lower = norm.lowercase(Locale.US)
                 val baseName = norm.substringAfterLast('/')
                 if (baseName.isEmpty() || baseName == "." || baseName == "..") continue
-
+                if ((pdfDir != null && lower.startsWith("pdfs/")) ||
+                    (audioDir != null && lower.startsWith("audio/"))
+                ) {
+                    mediaEntries.add(entry)
+                }
+            }
+            val totalItems = mediaEntries.size
+            var doneItems = 0
+            var lastEmitMs = 0L
+            for (entry in mediaEntries) {
+                val norm = entry.name.replace('\\', '/')
+                val lower = norm.lowercase(Locale.US)
+                val baseName = norm.substringAfterLast('/')
                 if (pdfDir != null && lower.startsWith("pdfs/")) {
                     val outFile = File(pdfDir, baseName)
                     zf.getInputStream(entry).use { input ->
@@ -1139,6 +1196,12 @@ class MainActivity: FlutterFragmentActivity() {
                         }
                     }
                     audioCount++
+                }
+                doneItems++
+                val now = System.currentTimeMillis()
+                if (now - lastEmitMs >= 120L || doneItems == totalItems) {
+                    lastEmitMs = now
+                    emitBackupProgress("extract", doneItems.toLong(), totalItems.toLong(), doneItems, totalItems)
                 }
             }
         }
@@ -1197,6 +1260,9 @@ class MainActivity: FlutterFragmentActivity() {
                 ?: throw IllegalStateException("Failed to create MediaStore backup entry")
 
             try {
+                val totalBytes = sourceFile.length()
+                var bytesDone = 0L
+                var lastEmitMs = 0L
                 FileInputStream(sourceFile).use { input ->
                     val output = contentResolver.openOutputStream(uri, "w")
                         ?: throw IllegalStateException("Failed to open backup output stream")
@@ -1205,10 +1271,17 @@ class MainActivity: FlutterFragmentActivity() {
                             val read = input.read(buffer)
                             if (read <= 0) break
                             out.write(buffer, 0, read)
+                            bytesDone += read
+                            val now = System.currentTimeMillis()
+                            if (now - lastEmitMs >= 120L) {
+                                lastEmitMs = now
+                                emitBackupProgress("save", bytesDone, totalBytes)
+                            }
                         }
                         out.flush()
                     }
                 }
+                emitBackupProgress("save", totalBytes, totalBytes)
                 val doneValues = ContentValues().apply {
                     put(MediaStore.MediaColumns.IS_PENDING, 0)
                 }
@@ -1225,16 +1298,26 @@ class MainActivity: FlutterFragmentActivity() {
             if (!dir.exists()) dir.mkdirs()
             val outFile = File(dir, fileName)
             try {
+                val totalBytes = sourceFile.length()
+                var bytesDone = 0L
+                var lastEmitMs = 0L
                 FileInputStream(sourceFile).use { input ->
                     FileOutputStream(outFile).use { out ->
                         while (true) {
                             val read = input.read(buffer)
                             if (read <= 0) break
                             out.write(buffer, 0, read)
+                            bytesDone += read
+                            val now = System.currentTimeMillis()
+                            if (now - lastEmitMs >= 120L) {
+                                lastEmitMs = now
+                                emitBackupProgress("save", bytesDone, totalBytes)
+                            }
                         }
                         out.flush()
                     }
                 }
+                emitBackupProgress("save", totalBytes, totalBytes)
                 return outFile.absolutePath
             } catch (e: Throwable) {
                 try {

@@ -472,17 +472,30 @@ class DigiProfileScreen extends StatelessWidget {
               }),
               const Divider(height: 16),
               ListTile(
-                leading: const CircleAvatar(
-                  backgroundColor: Color(0xFFEDE9FE),
+                leading: CircleAvatar(
+                  backgroundColor: Theme.of(ctx).brightness == Brightness.dark
+                      ? AppDesign.primary.withOpacity(0.24)
+                      : const Color(0xFFEDE9FE),
                   child: Icon(Icons.person_add_alt_1_rounded,
-                      color: AppDesign.primary),
+                      color: AppDesign.accentFor(
+                          Theme.of(ctx).brightness == Brightness.dark)),
                 ),
-                title: const Text('Create New Profile',
+                title: Text(
+                    Localizations.localeOf(context).languageCode == 'hi'
+                        ? 'नया प्रोफ़ाइल बनाएं'
+                        : 'Create New Profile',
                     style: TextStyle(
-                        fontWeight: FontWeight.w700, color: AppDesign.primary)),
-                subtitle: const Text(
-                    'Each profile has its own separate study data & lock settings',
-                    style: TextStyle(fontSize: 11)),
+                        fontWeight: FontWeight.w700,
+                        color: AppDesign.accentFor(
+                            Theme.of(ctx).brightness == Brightness.dark))),
+                subtitle: Text(
+                    Localizations.localeOf(context).languageCode == 'hi'
+                        ? 'हर प्रोफ़ाइल का अपना अलग स्टडी डेटा और लॉक सेटिंग होगी'
+                        : 'Each profile has its own separate study data & lock settings',
+                    style: TextStyle(
+                        fontSize: 11,
+                        color: AppDesign.subtitleColor(
+                            Theme.of(ctx).brightness == Brightness.dark))),
                 onTap: () {
                   Navigator.pop(ctx);
                   Navigator.push(

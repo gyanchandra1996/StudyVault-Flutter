@@ -85,14 +85,20 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
 
   void _toggleFavorite() async {
     final next = !_isFavorite;
+    final isHi = Localizations.localeOf(context).languageCode == 'hi';
     setState(() => _isFavorite = next);
     if (widget.pdf.id != null) {
       await _pdfRepo.toggleFavorite(widget.pdf.id!, next);
     }
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-          content:
-              Text(next ? 'Added to Favorites ★' : 'Removed from Favorites')),
+        content: Text(
+          next
+              ? (isHi ? 'पसंदीदा में जोड़ा गया ★' : 'Added to Favorites ★')
+              : (isHi ? 'पसंदीदा से हटाया गया' : 'Removed from Favorites'),
+        ),
+      ),
     );
   }
 

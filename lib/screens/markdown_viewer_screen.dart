@@ -131,8 +131,10 @@ class _MarkdownViewerScreenState extends State<MarkdownViewerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final title =
-        _filePath != null ? p.basename(_filePath!) : 'Markdown Viewer';
+    final isHi = Localizations.localeOf(context).languageCode == 'hi';
+    final title = _filePath != null
+        ? p.basename(_filePath!)
+        : (isHi ? 'मार्कडाउन व्यूअर' : 'Markdown Viewer');
     return Scaffold(
       backgroundColor: _localDark ? AppDesign.scaffoldDark : Colors.white,
       appBar: AppBar(
@@ -142,25 +144,29 @@ class _MarkdownViewerScreenState extends State<MarkdownViewerScreen> {
         foregroundColor: Colors.white,
         actions: [
           IconButton(
-            tooltip: 'Open .md File',
+            tooltip: isHi ? '.md फ़ाइल खोलें' : 'Open .md File',
             icon: const Icon(Icons.folder_open_rounded),
             onPressed: _pickFile,
           ),
           if (_filePath != null) ...[
             IconButton(
-              tooltip: _rawView ? 'Rendered View' : 'Raw Markdown',
+              tooltip: _rawView
+                  ? (isHi ? 'रेंडर व्यू' : 'Rendered View')
+                  : (isHi ? 'रॉ मार्कडाउन' : 'Raw Markdown'),
               icon: Icon(_rawView ? Icons.preview_rounded : Icons.code_rounded),
               onPressed: () => setState(() => _rawView = !_rawView),
             ),
             IconButton(
-              tooltip: 'Toggle Light / Dark Reader',
+              tooltip: isHi
+                  ? 'लाइट / डार्क रीडर बदलें'
+                  : 'Toggle Light / Dark Reader',
               icon: Icon(_localDark
                   ? Icons.light_mode_rounded
                   : Icons.dark_mode_rounded),
               onPressed: () => setState(() => _localDark = !_localDark),
             ),
             IconButton(
-              tooltip: 'Share Original .md',
+              tooltip: isHi ? 'मूल .md शेयर करें' : 'Share Original .md',
               icon: const Icon(Icons.share_rounded),
               onPressed: () => ShareService.shareFile(_filePath!,
                   title: title, mimeType: 'text/markdown'),
@@ -177,19 +183,30 @@ class _MarkdownViewerScreenState extends State<MarkdownViewerScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.article_rounded,
-                            size: 64, color: AppDesign.primary),
+                        Icon(Icons.article_rounded,
+                            size: 64, color: AppDesign.accentFor(_localDark)),
                         const SizedBox(height: 12),
-                        const Text(
-                          'Open any local .md or .markdown file',
+                        Text(
+                          isHi
+                              ? 'कोई भी .md या .markdown फ़ाइल खोलें'
+                              : 'Open any local .md or .markdown file',
+                          textAlign: TextAlign.center,
                           style: TextStyle(
-                              fontSize: 16, fontWeight: FontWeight.bold),
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: _localDark
+                                ? Colors.white
+                                : AppDesign.textPrimaryLight,
+                          ),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
-                          'Renders headings, tables, code blocks, links, checklists & images.',
+                        Text(
+                          isHi
+                              ? 'हेडिंग, टेबल, कोड ब्लॉक, लिंक, चेकलिस्ट और इमेज सपोर्टेड हैं।'
+                              : 'Renders headings, tables, code blocks, links, checklists & images.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.grey),
+                          style: TextStyle(
+                              color: AppDesign.subtitleColor(_localDark)),
                         ),
                         const SizedBox(height: 18),
                         ElevatedButton.icon(
@@ -197,7 +214,9 @@ class _MarkdownViewerScreenState extends State<MarkdownViewerScreen> {
                               backgroundColor: AppDesign.primary,
                               foregroundColor: Colors.white),
                           icon: const Icon(Icons.folder_open_rounded),
-                          label: const Text('Select Markdown (.md) File'),
+                          label: Text(isHi
+                              ? 'मार्कडाउन (.md) फ़ाइल चुनें'
+                              : 'Select Markdown (.md) File'),
                           onPressed: _pickFile,
                         ),
                       ],
@@ -216,12 +235,16 @@ class _MarkdownViewerScreenState extends State<MarkdownViewerScreen> {
                       child: Row(
                         children: [
                           Text(
-                            _rawView ? 'Raw Source' : 'Rendered Markdown',
+                            _rawView
+                                ? (isHi ? 'रॉ सोर्स' : 'Raw Source')
+                                : (isHi
+                                    ? 'रेंडर मार्कडाउन'
+                                    : 'Rendered Markdown'),
                             style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w700,
                               color: _localDark
-                                  ? Colors.white70
+                                  ? AppDesign.primaryTextDark
                                   : AppDesign.primary,
                             ),
                           ),

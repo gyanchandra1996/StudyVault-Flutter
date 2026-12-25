@@ -158,15 +158,14 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: github.ref == 'refs/heads/main'
         with:
-          tag_name: v3.1.0
-          name: "SmartDesk v3.1.0 - Alarms, Audio Recorder, Hindi/English UI, Continue Reading, PDF Edit, DOCX/MD & Backup"
+          tag_name: v3.2.0
+          name: "SmartDesk v3.2.0 - 3x3 Scrollable Home, Streaming >500 MB Backup, Dark Mode & Hindi/English Polish"
           body: |
-            ### 📱 SmartDesk Flutter v3.1.0 Official Release APK
-            - **1. Reminders, Multi-Alarms & Notification Actions**: Recurring reminders & alarms, ringtone/volume control, boot restore, and Stop/Dismiss/Snooze/Complete directly from notifications.
-            - **2. Audio Recorder & Stopwatch**: Fixed wall-clock `HH:MM:SS` recording timer, background/rotation resilience, Audio Recorder on Home Instant Study Actions, and Stopwatch with `HH:MM:SS.mmm` laps.
-            - **3. Continue Reading & 9-Group Sidebar**: Resume PDFs/E-Books/Office/Markdown docs from Home, plus searchable 9-group expandable Sidebar Navigation.
-            - **4. Hindi + English Localization & 27-Topic User Manual**: Live `EN / हिन्दी` switcher on Registration, Home, and Settings, plus offline 27-topic bilingual User Manual.
-            - **5. GK & Reasoning Games + CSV/XLSX/JSON Import**: 8 Hindi GK categories, 13+ Reasoning categories, bilingual explanations, duplicate detection, and edit/delete support.
-            - **6. DOCX Fix, PDF Edit Library, Word-to-PDF, Markdown & Backup Share**: XML DOCX rendering, PDF annotations/draw/signatures/merge/split, offline DOCX→PDF, Markdown viewer, PPTX recent-file fix, and encrypted/checksummed Backup Share.
+            ### 📱 SmartDesk Flutter v3.2.0 Official Release APK
+            - **1. New Home Page Layout (3×3 Scrollable Actions)**: Reordered Home (`Target Exam → Weekly Reading Report → Instant Study Actions → Reminder → Continue Reading`), with 3 independently horizontally scrollable rows (9 cards visible at once, including **Handbook**), plus polished card chrome & non-truncated greeting banner.
+            - **2. Zero-RAM Streaming Backup (>500 MB Safe)**: End-to-end native Android 64 KB streaming for backup ZIP creation (`ZipOutputStream`), inspection (`ZipFile`), media restore, and saving/restoring in `Documents/SmartDesk/` with real-time `%` progress bar.
+            - **3. Dark Mode & `AppDesign` Polish**: Unified dark/light contrast across Quiz Runner, Quiz Scorecard, Lock Screen, Storage, Recycle Bin, Recent, Favorites, Utility Hub, Tools Hub, Flashcards, E-Book Library, ID Vault, Settings, Notes, Profile, PDF Reader, and Markdown Viewer.
+            - **4. Expanded Hindi / English Localization**: Added bilingual UI across Quiz, Study Hub, Settings, Utility Hub, Tools Hub, Library, Vault, Flashcards, Lock/PIN, Storage, Recycle Bin, Recent, Favorites, Notes, Profile, PDF Reader, Categories, Word-to-PDF, and Markdown Viewer.
+            - **5. Code Cleanup**: Removed unused legacy `home_screen.dart` (3,062 lines) and tightened async `mounted` safety checks.
           files: build/app/outputs/flutter-apk/app-release.apk
           overwrite: true

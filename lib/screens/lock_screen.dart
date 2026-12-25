@@ -146,6 +146,7 @@ class _LockScreenState extends State<LockScreen> {
   Widget build(BuildContext context) {
     final settings = Provider.of<SettingsProvider>(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isHi = Localizations.localeOf(context).languageCode == 'hi';
     final accent = settings.activeAccentColor;
     final fgAccent = AppDesign.brightenForDark(accent, isDark, 0.34);
     final profile = settings.userProfile;
@@ -168,12 +169,14 @@ class _LockScreenState extends State<LockScreen> {
             children: [
               const SizedBox(height: 16),
               if (profiles.length > 1) ...[
-                const Text(
-                  'Switch Profile',
+                Text(
+                  isHi
+                      ? 'प्रोफ़ाइल बदलें'
+                      : 'Switch Profile',
                   style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: Colors.grey),
+                      color: AppDesign.subtitleColor(isDark)),
                 ),
                 const SizedBox(height: 8),
                 SizedBox(
@@ -289,12 +292,19 @@ class _LockScreenState extends State<LockScreen> {
               const SizedBox(height: 6),
               Text(
                 showPin && showBio
-                    ? 'Enter your 4-digit PIN or use Biometrics'
+                    ? (isHi
+                        ? 'अपना 4-अंकों का पिन डालें या बायोमेट्रिक उपयोग करें'
+                        : 'Enter your 4-digit PIN or use Biometrics')
                     : (showPin
-                        ? 'Enter your 4-digit PIN to unlock'
-                        : 'Use Fingerprint / Face to unlock'),
+                        ? (isHi
+                            ? 'अनलॉक करने के लिए 4-अंकों का पिन डालें'
+                            : 'Enter your 4-digit PIN to unlock')
+                        : (isHi
+                            ? 'अनलॉक करने के लिए फ़िंगरप्रिंट / फेस उपयोग करें'
+                            : 'Use Fingerprint / Face to unlock')),
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, color: Colors.grey),
+                style: TextStyle(
+                    fontSize: 13, color: AppDesign.subtitleColor(isDark)),
               ),
               const SizedBox(height: 24),
               if (showPin) ...[
@@ -434,7 +444,9 @@ class _LockScreenState extends State<LockScreen> {
               const SizedBox(height: 20),
               TextButton.icon(
                 icon: const Icon(Icons.logout_rounded, size: 16),
-                label: const Text('Go to Login / Switch Account'),
+                label: Text(isHi
+                    ? 'लॉगिन / अकाउंट बदलें'
+                    : 'Go to Login / Switch Account'),
                 onPressed: () => settings.logout(),
               ),
               const SizedBox(height: 8),
