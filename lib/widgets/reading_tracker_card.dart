@@ -122,6 +122,7 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard>
     final accent =
         context.select<SettingsProvider, Color>((s) => s.activeAccentColor);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isHi = Localizations.localeOf(context).languageCode == 'hi';
 
     final int totalWeekMinutes = _weekData.fold<int>(
       0,
@@ -257,7 +258,7 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard>
           Container(
             decoration: AppDesign.cardDecoration(isDark),
             padding: widget.compact
-                ? const EdgeInsets.fromLTRB(12, 8, 12, 6)
+                ? const EdgeInsets.fromLTRB(12, 9, 12, 8)
                 : const EdgeInsets.fromLTRB(14, 12, 14, 10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -270,7 +271,7 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard>
                         children: [
                           if (widget.compact)
                             const Icon(Icons.bar_chart_rounded,
-                                size: 17, color: AppDesign.primary)
+                                size: 18, color: AppDesign.primary)
                           else
                             Container(
                               padding: const EdgeInsets.all(6),
@@ -286,15 +287,16 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard>
                           SizedBox(width: widget.compact ? 6 : 8),
                           Flexible(
                             child: Text(
-                              Localizations.localeOf(context).languageCode ==
-                                      'hi'
+                              isHi
                                   ? 'साप्ताहिक पठन रिपोर्ट'
                                   : 'Weekly Reading Report',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: widget.compact
-                                  ? AppDesign.sectionTitle(isDark)
-                                      .copyWith(fontSize: 13.2)
+                                  ? AppDesign.sectionTitle(isDark).copyWith(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w800,
+                                    )
                                   : AppDesign.sectionTitle(isDark),
                             ),
                           ),
@@ -304,19 +306,20 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard>
                     const SizedBox(width: 6),
                     Container(
                       padding: EdgeInsets.symmetric(
-                        horizontal: widget.compact ? 8 : 9,
+                        horizontal: widget.compact ? 8.5 : 9,
                         vertical: widget.compact ? 3 : 4,
                       ),
                       decoration: BoxDecoration(
                         color: isDark
-                            ? AppDesign.primary.withOpacity(0.28)
-                            : const Color(0xFFF1EEFF),
+                            ? AppDesign.primary.withOpacity(0.24)
+                            : AppDesign.primarySoft,
                         borderRadius: BorderRadius.circular(14),
-                        border: isDark
-                            ? Border.all(
-                                color:
-                                    AppDesign.primaryTextDark.withOpacity(0.35))
-                            : null,
+                        border: Border.all(
+                          color: isDark
+                              ? AppDesign.primaryTextDark.withOpacity(0.32)
+                              : AppDesign.primary.withOpacity(0.14),
+                          width: 0.85,
+                        ),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -324,7 +327,7 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard>
                           Text(
                             selectedDay != null
                                 ? '${selectedDay['day']}: ${_formatHours((selectedDay['minutes'] as int?) ?? 0)}'
-                                : '${_formatHours(totalWeekMinutes)} total',
+                                : '${_formatHours(totalWeekMinutes)} ${isHi ? 'कुल' : 'total'}',
                             style: TextStyle(
                               fontSize: widget.compact ? 9.8 : 10.5,
                               fontWeight: FontWeight.w700,
@@ -340,14 +343,14 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard>
                     ),
                   ],
                 ),
-                SizedBox(height: widget.compact ? 6 : 10),
+                SizedBox(height: widget.compact ? 8 : 10),
 
                 // 3 Pastel Summary Metrics Pills (Today: Purple, Avg: Blue, Streak: Orange + Star)
                 Row(
                   children: [
                     _buildMiniMetric(
                       icon: Icons.menu_book_rounded,
-                      label: 'Today',
+                      label: isHi ? 'आज' : 'Today',
                       value: _formatHours(_todayMinutes),
                       bgColor: AppDesign.purpleBg,
                       bgEndColor: AppDesign.purpleBgEnd,
@@ -358,7 +361,7 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard>
                     SizedBox(width: widget.compact ? 6 : 8),
                     _buildMiniMetric(
                       icon: Icons.bar_chart_rounded,
-                      label: 'Avg',
+                      label: isHi ? 'औसत' : 'Avg',
                       value: _formatHours(avgDailyMinutes),
                       bgColor: AppDesign.blueBg,
                       bgEndColor: AppDesign.blueBgEnd,
@@ -369,7 +372,7 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard>
                     SizedBox(width: widget.compact ? 6 : 8),
                     _buildMiniMetric(
                       icon: Icons.star_rounded,
-                      label: 'Streak',
+                      label: isHi ? 'स्ट्रीक' : 'Streak',
                       value: '${_streakDays}d',
                       bgColor: AppDesign.orangeBg,
                       bgEndColor: AppDesign.orangeBgEnd,
@@ -445,7 +448,7 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard>
       child: Container(
         padding: EdgeInsets.symmetric(
           horizontal: compact ? 6 : 8,
-          vertical: compact ? 5 : 7,
+          vertical: compact ? 6 : 7,
         ),
         decoration: BoxDecoration(
           gradient: isDark
@@ -457,38 +460,54 @@ class _ReadingTrackerCardState extends State<ReadingTrackerCard>
                 ),
           color: isDark ? color.withOpacity(0.20) : null,
           borderRadius: BorderRadius.circular(compact ? 11 : 12),
-          border: isDark
-              ? Border.all(color: brightColor.withOpacity(0.32), width: 0.9)
-              : null,
+          border: Border.all(
+            color: isDark
+                ? brightColor.withOpacity(0.32)
+                : color.withOpacity(0.14),
+            width: 0.85,
+          ),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(icon, size: compact ? 15 : 17, color: brightColor),
             SizedBox(width: compact ? 5 : 6),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: compact ? 8.8 : 9.5,
-                    color: AppDesign.subtitleColor(isDark),
-                    fontWeight: FontWeight.w600,
-                    height: 1.05,
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: compact ? 8.8 : 9.5,
+                        color: AppDesign.subtitleColor(isDark),
+                        fontWeight: FontWeight.w600,
+                        height: 1.05,
+                      ),
+                    ),
                   ),
-                ),
-                Text(
-                  value,
-                  style: TextStyle(
-                    fontSize: compact ? 11.2 : 12,
-                    fontWeight: FontWeight.w800,
-                    color: isDark ? Colors.white : AppDesign.textPrimaryLight,
-                    height: 1.12,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      value,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: compact ? 11.4 : 12,
+                        fontWeight: FontWeight.w800,
+                        color:
+                            isDark ? Colors.white : AppDesign.textPrimaryLight,
+                        height: 1.15,
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),

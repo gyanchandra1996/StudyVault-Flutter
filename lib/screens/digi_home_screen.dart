@@ -18,6 +18,7 @@ import '../widgets/task_reminder_sheet.dart';
 import '../widgets/study_calendar_sheet.dart';
 import '../widgets/syllabus_tracker_modal.dart';
 import '../widgets/study_utility_tools_dialogs.dart';
+import '../widgets/quick_revision_handbook_modal.dart';
 import '../widgets/cloudy_hero_banner.dart';
 import '../services/alarm_service.dart';
 import '../services/continue_reading_service.dart';
@@ -975,7 +976,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                           ),
                         ),
 
-                        const SizedBox(height: 1),
+                        const SizedBox(height: 3),
 
                         // ==================== 2. CLOUDY WAVY WEATHER + DATE/TIME + AQI + GREETING HERO BANNER ====================
                         ValueListenableBuilder<int>(
@@ -1016,7 +1017,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                         ),
 
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(14, 1, 14, 6),
+                          padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1024,29 +1025,8 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                               // ==================== 3. SET TARGET EXAM CARD ====================
                               Container(
                                 padding:
-                                    const EdgeInsets.fromLTRB(13, 10, 13, 10),
-                                decoration: BoxDecoration(
-                                  color: isDark
-                                      ? AppDesign.cardDark
-                                      : Colors.white,
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(
-                                    color: isDark
-                                        ? Colors.white.withOpacity(0.08)
-                                        : const Color(0xFFECEAF8),
-                                    width: 0.9,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: isDark
-                                          ? Colors.black.withOpacity(0.24)
-                                          : const Color(0xFF5B3DF5)
-                                              .withOpacity(0.08),
-                                      blurRadius: 14,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ],
-                                ),
+                                    const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                                decoration: AppDesign.cardDecoration(isDark),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   mainAxisSize: MainAxisSize.min,
@@ -1057,18 +1037,15 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                       children: [
                                         Row(
                                           children: [
-                                            const TargetDartIcon(size: 20),
-                                            const SizedBox(width: 8),
+                                            const TargetDartIcon(size: 19),
+                                            const SizedBox(width: 7),
                                             Text(
                                               l10n.setTargetExam,
                                               style:
                                                   AppDesign.sectionTitle(isDark)
                                                       .copyWith(
-                                                fontSize: 13.8,
+                                                fontSize: 13.5,
                                                 fontWeight: FontWeight.w800,
-                                                color: isDark
-                                                    ? Colors.white
-                                                    : const Color(0xFF171636),
                                               ),
                                             ),
                                           ],
@@ -1084,31 +1061,23 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                               BorderRadius.circular(8),
                                           child: Padding(
                                             padding: const EdgeInsets.symmetric(
-                                                horizontal: 2, vertical: 2),
+                                                horizontal: 3, vertical: 2),
                                             child: Row(
                                               mainAxisSize: MainAxisSize.min,
                                               children: [
                                                 Text(
                                                   l10n.seeAll,
-                                                  style: TextStyle(
-                                                    fontSize: 10.8,
-                                                    fontWeight: FontWeight.w700,
-                                                    color: isDark
-                                                        ? AppDesign
-                                                            .primaryTextDark
-                                                        : const Color(
-                                                            0xFF3F4BF5),
-                                                  ),
+                                                  style:
+                                                      AppDesign.seeAllStyleFor(
+                                                          isDark),
                                                 ),
-                                                const SizedBox(width: 2.5),
+                                                const SizedBox(width: 2),
                                                 Icon(
-                                                    Icons.arrow_forward_rounded,
-                                                    size: 12.5,
-                                                    color: isDark
-                                                        ? AppDesign
-                                                            .primaryTextDark
-                                                        : const Color(
-                                                            0xFF3F4BF5)),
+                                                  Icons.arrow_forward_rounded,
+                                                  size: 12,
+                                                  color: AppDesign.accentFor(
+                                                      isDark),
+                                                ),
                                               ],
                                             ),
                                           ),
@@ -1121,12 +1090,21 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                 ),
                               ),
 
-                              const SizedBox(height: 5),
+                              const SizedBox(height: 8),
 
-                              // ==================== 4. INSTANT STUDY ACTIONS (Horizontally Scrollable) ====================
+                              // ==================== 4. WEEKLY READING REPORT ====================
+                              ReadingTrackerCard(
+                                refreshSignal: _readingRefreshSignal,
+                                showCurrentlyReading: false,
+                                compact: true,
+                              ),
+
+                              const SizedBox(height: 8),
+
+                              // ==================== 5. INSTANT STUDY ACTIONS (3 Independently Scrollable Rows, 3x3 Visible) ====================
                               Container(
                                 padding:
-                                    const EdgeInsets.fromLTRB(12, 8, 12, 9),
+                                    const EdgeInsets.fromLTRB(12, 10, 12, 11),
                                 decoration: AppDesign.cardDecoration(isDark),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1135,63 +1113,76 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                     Row(
                                       children: [
                                         const Icon(Icons.bolt_rounded,
-                                            color: Colors.amber, size: 17),
+                                            color: Colors.amber, size: 18),
                                         const SizedBox(width: 5),
                                         Expanded(
                                           child: Text(
                                             l10n.instantStudyActions,
                                             style:
                                                 AppDesign.sectionTitle(isDark)
-                                                    .copyWith(fontSize: 13.2),
+                                                    .copyWith(
+                                              fontSize: 13.5,
+                                              fontWeight: FontWeight.w800,
+                                            ),
                                           ),
                                         ),
                                         Container(
                                           padding: const EdgeInsets.symmetric(
-                                              horizontal: 7, vertical: 2),
+                                              horizontal: 8.5, vertical: 3),
                                           decoration: BoxDecoration(
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .primary
-                                                .withOpacity(0.10),
+                                            color: isDark
+                                                ? AppDesign.primary
+                                                    .withOpacity(0.24)
+                                                : AppDesign.primarySoft,
                                             borderRadius:
-                                                BorderRadius.circular(10),
+                                                BorderRadius.circular(12),
+                                            border: Border.all(
+                                              color: isDark
+                                                  ? AppDesign.primaryTextDark
+                                                      .withOpacity(0.32)
+                                                  : AppDesign.primary
+                                                      .withOpacity(0.14),
+                                              width: 0.85,
+                                            ),
                                           ),
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
                                               Text(
-                                                'Swipe',
+                                                settingsState.appLocaleCode ==
+                                                        'hi'
+                                                    ? 'स्वाइप'
+                                                    : 'Swipe',
                                                 style: TextStyle(
-                                                  fontSize: 9.5,
+                                                  fontSize: 9.8,
                                                   fontWeight: FontWeight.w700,
-                                                  color: Theme.of(context)
-                                                      .colorScheme
-                                                      .primary,
+                                                  color: AppDesign.accentFor(
+                                                      isDark),
                                                 ),
                                               ),
-                                              const SizedBox(width: 2),
+                                              const SizedBox(width: 2.5),
                                               Icon(
                                                 Icons.arrow_forward_rounded,
                                                 size: 11,
-                                                color: Theme.of(context)
-                                                    .colorScheme
-                                                    .primary,
+                                                color:
+                                                    AppDesign.accentFor(isDark),
                                               ),
                                             ],
                                           ),
                                         ),
                                       ],
                                     ),
-                                    const SizedBox(height: 7),
+                                    const SizedBox(height: 9),
                                     LayoutBuilder(
                                       builder: (context, constraints) {
-                                        final visibleCount =
-                                            constraints.maxWidth < 280 ? 3 : 4;
                                         const gap = 8.0;
-                                        final tileW = (constraints.maxWidth -
-                                                gap * (visibleCount - 1)) /
-                                            visibleCount;
-                                        final actionTiles = <Widget>[
+                                        final tileW =
+                                            (constraints.maxWidth - gap * 2) /
+                                                3;
+                                        final isHi =
+                                            settingsState.appLocaleCode == 'hi';
+
+                                        final row1Tiles = <Widget>[
                                           SizedBox(
                                             width: tileW,
                                             child: _buildHomeActionSquare(
@@ -1217,7 +1208,6 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                               },
                                             ),
                                           ),
-                                          const SizedBox(width: 8),
                                           SizedBox(
                                             width: tileW,
                                             child: _buildHomeActionSquare(
@@ -1233,7 +1223,6 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                                       context),
                                             ),
                                           ),
-                                          const SizedBox(width: 8),
                                           SizedBox(
                                             width: tileW,
                                             child: _buildHomeActionSquare(
@@ -1242,16 +1231,12 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                               bgColor: const Color(0xFFE0F2FE),
                                               iconColor:
                                                   const Color(0xFF0284C7),
-                                              title:
-                                                  settingsState.appLocaleCode ==
-                                                          'hi'
-                                                      ? 'QR स्कैनर'
-                                                      : 'QR Scanner',
-                                              subtitle:
-                                                  settingsState.appLocaleCode ==
-                                                          'hi'
-                                                      ? 'स्कैन करें'
-                                                      : 'Scan & Open',
+                                              title: isHi
+                                                  ? 'QR स्कैनर'
+                                                  : 'QR Scanner',
+                                              subtitle: isHi
+                                                  ? 'स्कैन करें'
+                                                  : 'Scan & Open',
                                               isDark: isDark,
                                               onTap: () {
                                                 Navigator.push(
@@ -1263,62 +1248,6 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                               },
                                             ),
                                           ),
-                                          const SizedBox(width: 8),
-                                          SizedBox(
-                                            width: tileW,
-                                            child: _buildHomeActionSquare(
-                                              icon: Icons.auto_awesome_rounded,
-                                              bgColor: AppDesign.purpleBg,
-                                              iconColor: AppDesign.primary,
-                                              title: l10n.actionAiCreateQuiz,
-                                              subtitle: settingsState.canEdit
-                                                  ? l10n.actionAiCreateQuizSub
-                                                  : (settingsState
-                                                              .appLocaleCode ==
-                                                          'hi'
-                                                      ? 'लॉक्ड'
-                                                      : 'Locked'),
-                                              isDark: isDark,
-                                              isLocked: !settingsState.canEdit,
-                                              onTap: () {
-                                                if (!settingsState.canEdit) {
-                                                  ScaffoldMessenger.of(context)
-                                                      .showSnackBar(
-                                                    SnackBar(
-                                                      content: Text(
-                                                        settingsState
-                                                                    .appLocaleCode ==
-                                                                'hi'
-                                                            ? 'व्यू-ओनली मोड: क्विज़ बनाने के लिए मास्टर कंट्रोल में एडिट मोड चालू करें।'
-                                                            : 'View-Only Mode: Enable Edit Mode in Master Control to create quizzes.',
-                                                      ),
-                                                      action: SnackBarAction(
-                                                        label: settingsState
-                                                                    .appLocaleCode ==
-                                                                'hi'
-                                                            ? 'कंट्रोल'
-                                                            : 'Controls',
-                                                        onPressed: () =>
-                                                            showMasterControlModal(
-                                                                context),
-                                                      ),
-                                                    ),
-                                                  );
-                                                  return;
-                                                }
-                                                showDialog(
-                                                  context: context,
-                                                  builder: (_) => AiQuizModal(
-                                                    examId: studyState
-                                                        .selectedExamId,
-                                                    onGenerated:
-                                                        _loadAssessmentData,
-                                                  ),
-                                                );
-                                              },
-                                            ),
-                                          ),
-                                          const SizedBox(width: 8),
                                           SizedBox(
                                             width: tileW,
                                             child: _buildHomeActionSquare(
@@ -1341,29 +1270,23 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                               },
                                             ),
                                           ),
-                                          const SizedBox(width: 8),
                                           SizedBox(
                                             width: tileW,
                                             child: _buildHomeActionSquare(
                                               icon: Icons.qr_code_2_rounded,
                                               bgColor: const Color(0xFFEDE9FE),
                                               iconColor: AppDesign.primary,
-                                              title:
-                                                  settingsState.appLocaleCode ==
-                                                          'hi'
-                                                      ? 'QR जनरेटर'
-                                                      : 'QR Generator',
-                                              subtitle:
-                                                  settingsState.appLocaleCode ==
-                                                          'hi'
-                                                      ? 'QR बनाएं'
-                                                      : 'Create QR',
+                                              title: isHi
+                                                  ? 'QR जनरेटर'
+                                                  : 'QR Generator',
+                                              subtitle: isHi
+                                                  ? 'QR बनाएं'
+                                                  : 'Create QR',
                                               isDark: isDark,
                                               onTap: () =>
                                                   showQrCodeToolDialog(context),
                                             ),
                                           ),
-                                          const SizedBox(width: 8),
                                           SizedBox(
                                             width: tileW,
                                             child: _buildHomeActionSquare(
@@ -1371,15 +1294,10 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                               bgColor: AppDesign.blueBg,
                                               iconColor: AppDesign.blueAccent,
                                               title:
-                                                  settingsState.appLocaleCode ==
-                                                          'hi'
-                                                      ? 'सिलेबस'
-                                                      : 'Syllabus',
-                                              subtitle:
-                                                  settingsState.appLocaleCode ==
-                                                          'hi'
-                                                      ? 'टॉपिक ट्रैक'
-                                                      : 'Track Topics',
+                                                  isHi ? 'सिलेबस' : 'Syllabus',
+                                              subtitle: isHi
+                                                  ? 'टॉपिक ट्रैक'
+                                                  : 'Track Topics',
                                               isDark: isDark,
                                               onTap: () {
                                                 showDialog(
@@ -1390,52 +1308,109 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                               },
                                             ),
                                           ),
-                                          const SizedBox(width: 8),
+                                        ];
+
+                                        final row2Tiles = <Widget>[
                                           SizedBox(
                                             width: tileW,
                                             child: _buildHomeActionSquare(
-                                              icon: Icons.extension_rounded,
-                                              bgColor: const Color(0xFFF3E8FF),
-                                              iconColor:
-                                                  const Color(0xFF7E22CE),
-                                              title:
-                                                  settingsState.appLocaleCode ==
-                                                          'hi'
-                                                      ? 'रीज़निंग'
-                                                      : 'Reasoning',
-                                              subtitle:
-                                                  settingsState.appLocaleCode ==
-                                                          'hi'
-                                                      ? 'गेम खेलें'
-                                                      : 'Play Games',
+                                              icon: Icons.auto_awesome_rounded,
+                                              bgColor: AppDesign.purpleBg,
+                                              iconColor: AppDesign.primary,
+                                              title: l10n.actionAiCreateQuiz,
+                                              subtitle: settingsState.canEdit
+                                                  ? l10n.actionAiCreateQuizSub
+                                                  : (isHi ? 'लॉक्ड' : 'Locked'),
+                                              isDark: isDark,
+                                              isLocked: !settingsState.canEdit,
+                                              onTap: () {
+                                                if (!settingsState.canEdit) {
+                                                  ScaffoldMessenger.of(context)
+                                                      .showSnackBar(
+                                                    SnackBar(
+                                                      content: Text(
+                                                        isHi
+                                                            ? 'व्यू-ओनली मोड: क्विज़ बनाने के लिए मास्टर कंट्रोल में एडिट मोड चालू करें।'
+                                                            : 'View-Only Mode: Enable Edit Mode in Master Control to create quizzes.',
+                                                      ),
+                                                      action: SnackBarAction(
+                                                        label: isHi
+                                                            ? 'कंट्रोल'
+                                                            : 'Controls',
+                                                        onPressed: () =>
+                                                            showMasterControlModal(
+                                                                context),
+                                                      ),
+                                                    ),
+                                                  );
+                                                  return;
+                                                }
+                                                showDialog(
+                                                  context: context,
+                                                  builder: (_) => AiQuizModal(
+                                                    examId: studyState
+                                                        .selectedExamId,
+                                                    onGenerated:
+                                                        _loadAssessmentData,
+                                                  ),
+                                                );
+                                              },
+                                            ),
+                                          ),
+                                          SizedBox(
+                                            width: tileW,
+                                            child: _buildHomeActionSquare(
+                                              icon: Icons.lock_rounded,
+                                              bgColor: AppDesign.greenBg,
+                                              iconColor: AppDesign.greenAccent,
+                                              title: l10n.vaultTitle,
+                                              subtitle: l10n.vaultSubtitle,
                                               isDark: isDark,
                                               onTap: () {
                                                 Navigator.push(
                                                   context,
                                                   MaterialPageRoute(
                                                       builder: (_) =>
-                                                          const ReasoningZoneScreen()),
-                                                );
+                                                          const DocumentVaultScreen()),
+                                                ).then((_) =>
+                                                    _loadAssessmentData());
                                               },
                                             ),
                                           ),
-                                          const SizedBox(width: 8),
+                                          SizedBox(
+                                            width: tileW,
+                                            child: _buildHomeActionSquare(
+                                              icon: Icons.menu_book_rounded,
+                                              bgColor: AppDesign.orangeBg,
+                                              iconColor: AppDesign.orangeAccent,
+                                              title: l10n.ebookTitle,
+                                              subtitle: l10n.ebookSubtitle,
+                                              isDark: isDark,
+                                              onTap: () {
+                                                Navigator.push(
+                                                  context,
+                                                  MaterialPageRoute(
+                                                      builder: (_) =>
+                                                          const EbookLibraryScreen()),
+                                                ).then((_) =>
+                                                    ContinueReadingService
+                                                        .instance
+                                                        .refresh());
+                                              },
+                                            ),
+                                          ),
                                           SizedBox(
                                             width: tileW,
                                             child: _buildHomeActionSquare(
                                               icon: Icons.timer_rounded,
                                               bgColor: AppDesign.orangeBg,
                                               iconColor: AppDesign.orangeAccent,
-                                              title:
-                                                  settingsState.appLocaleCode ==
-                                                          'hi'
-                                                      ? 'स्टॉपवॉच'
-                                                      : 'Stopwatch',
-                                              subtitle:
-                                                  settingsState.appLocaleCode ==
-                                                          'hi'
-                                                      ? 'लैप और समय'
-                                                      : 'Laps & Time',
+                                              title: isHi
+                                                  ? 'स्टॉपवॉच'
+                                                  : 'Stopwatch',
+                                              subtitle: isHi
+                                                  ? 'लैप और समय'
+                                                  : 'Laps & Time',
                                               isDark: isDark,
                                               onTap: () {
                                                 Navigator.push(
@@ -1447,7 +1422,6 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                               },
                                             ),
                                           ),
-                                          const SizedBox(width: 8),
                                           SizedBox(
                                             width: tileW,
                                             child: _buildHomeActionSquare(
@@ -1455,16 +1429,12 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                               bgColor: const Color(0xFFFFE4E6),
                                               iconColor:
                                                   const Color(0xFFE11D48),
-                                              title:
-                                                  settingsState.appLocaleCode ==
-                                                          'hi'
-                                                      ? 'उम्र गणना'
-                                                      : 'Age Calc',
-                                              subtitle:
-                                                  settingsState.appLocaleCode ==
-                                                          'hi'
-                                                      ? 'सटीक उम्र'
-                                                      : 'Exact Age',
+                                              title: isHi
+                                                  ? 'उम्र गणना'
+                                                  : 'Age Calc',
+                                              subtitle: isHi
+                                                  ? 'सटीक उम्र'
+                                                  : 'Exact Age',
                                               isDark: isDark,
                                               onTap: () =>
                                                   showScientificCalculatorDialog(
@@ -1472,126 +1442,18 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                                       initialTab: 1),
                                             ),
                                           ),
-                                          const SizedBox(width: 8),
+                                        ];
+
+                                        final row3Tiles = <Widget>[
                                           SizedBox(
                                             width: tileW,
                                             child: _buildHomeActionSquare(
-                                              icon: Icons
-                                                  .currency_exchange_rounded,
-                                              bgColor: AppDesign.greenBg,
-                                              iconColor: AppDesign.greenAccent,
-                                              title:
-                                                  settingsState.appLocaleCode ==
-                                                          'hi'
-                                                      ? 'मुद्रा'
-                                                      : 'Currency',
-                                              subtitle:
-                                                  settingsState.appLocaleCode ==
-                                                          'hi'
-                                                      ? 'FX कन्वर्ट'
-                                                      : 'Convert FX',
-                                              isDark: isDark,
-                                              onTap: () =>
-                                                  showUnitConverterDialog(
-                                                      context,
-                                                      initialTab: 3),
-                                            ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          SizedBox(
-                                            width: tileW,
-                                            child: _buildHomeActionSquare(
-                                              icon: Icons.style_rounded,
-                                              bgColor: AppDesign.purpleBg,
-                                              iconColor: AppDesign.primaryMid,
-                                              title: l10n.flashcardsTitle,
-                                              subtitle:
-                                                  settingsState.appLocaleCode ==
-                                                          'hi'
-                                                      ? 'त्वरित दोहराव'
-                                                      : 'Quick Revise',
-                                              isDark: isDark,
-                                              onTap: () {
-                                                Navigator.push(
-                                                  context,
-                                                  MaterialPageRoute(
-                                                      builder: (_) =>
-                                                          const FlashcardsScreen()),
-                                                );
-                                              },
-                                            ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          SizedBox(
-                                            width: tileW,
-                                            child: _buildHomeActionSquare(
-                                              icon: Icons.shield_rounded,
-                                              bgColor: const Color(0xFFEDE9FE),
-                                              iconColor: AppDesign.primaryDeep,
-                                              title:
-                                                  settingsState.appLocaleCode ==
-                                                          'hi'
-                                                      ? 'ID वॉल्ट'
-                                                      : 'ID Vault',
-                                              subtitle:
-                                                  settingsState.appLocaleCode ==
-                                                          'hi'
-                                                      ? 'डिजीलॉकर'
-                                                      : 'DigiLocker',
-                                              isDark: isDark,
-                                              onTap: () {
-                                                Navigator.push(
-                                                  context,
-                                                  MaterialPageRoute(
-                                                      builder: (_) =>
-                                                          const DocumentVaultScreen()),
-                                                );
-                                              },
-                                            ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          SizedBox(
-                                            width: tileW,
-                                            child: _buildHomeActionSquare(
-                                              icon: Icons.menu_book_rounded,
-                                              bgColor: AppDesign.greenBg,
-                                              iconColor:
-                                                  const Color(0xFF0D9488),
-                                              title:
-                                                  settingsState.appLocaleCode ==
-                                                          'hi'
-                                                      ? 'ई-बुक्स'
-                                                      : 'E-Books',
-                                              subtitle:
-                                                  settingsState.appLocaleCode ==
-                                                          'hi'
-                                                      ? 'लाइब्रेरी पढ़ें'
-                                                      : 'Read Library',
-                                              isDark: isDark,
-                                              onTap: () {
-                                                Navigator.push(
-                                                  context,
-                                                  MaterialPageRoute(
-                                                      builder: (_) =>
-                                                          const EbookLibraryScreen()),
-                                                );
-                                              },
-                                            ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          SizedBox(
-                                            width: tileW,
-                                            child: _buildHomeActionSquare(
-                                              icon: Icons.psychology_rounded,
-                                              bgColor: const Color(0xFFFEF3C7),
-                                              iconColor:
-                                                  const Color(0xFFD97706),
+                                              icon:
+                                                  Icons.sports_esports_rounded,
+                                              bgColor: AppDesign.orangeBg,
+                                              iconColor: AppDesign.orangeAccent,
                                               title: l10n.brainGamesTitle,
-                                              subtitle:
-                                                  settingsState.appLocaleCode ==
-                                                          'hi'
-                                                      ? 'फोकस व स्पीड'
-                                                      : 'Focus & Speed',
+                                              subtitle: l10n.brainGamesSubtitle,
                                               isDark: isDark,
                                               onTap: () {
                                                 Navigator.push(
@@ -1603,14 +1465,104 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                               },
                                             ),
                                           ),
-                                        ];
-                                        return SingleChildScrollView(
-                                          scrollDirection: Axis.horizontal,
-                                          physics:
-                                              const BouncingScrollPhysics(),
-                                          child: Row(
-                                            children: actionTiles,
+                                          SizedBox(
+                                            width: tileW,
+                                            child: _buildHomeActionSquare(
+                                              icon: Icons.style_rounded,
+                                              bgColor: AppDesign.blueBg,
+                                              iconColor: AppDesign.blueAccent,
+                                              title: l10n.flashcardsTitle,
+                                              subtitle: l10n.flashcardsSubtitle,
+                                              isDark: isDark,
+                                              onTap: () {
+                                                Navigator.push(
+                                                  context,
+                                                  MaterialPageRoute(
+                                                      builder: (_) =>
+                                                          const FlashcardsScreen()),
+                                                );
+                                              },
+                                            ),
                                           ),
+                                          SizedBox(
+                                            width: tileW,
+                                            child: _buildHomeActionSquare(
+                                              icon: Icons.auto_stories_rounded,
+                                              bgColor: AppDesign.purpleBg,
+                                              iconColor: AppDesign.primary,
+                                              title:
+                                                  isHi ? 'हैंडबुक' : 'Handbook',
+                                              subtitle: isHi
+                                                  ? 'त्वरित दोहराव'
+                                                  : 'Quick Revision',
+                                              isDark: isDark,
+                                              onTap: () {
+                                                Navigator.push(
+                                                  context,
+                                                  MaterialPageRoute(
+                                                      builder: (_) =>
+                                                          const QuickRevisionHandbookModal()),
+                                                );
+                                              },
+                                            ),
+                                          ),
+                                          SizedBox(
+                                            width: tileW,
+                                            child: _buildHomeActionSquare(
+                                              icon: Icons.extension_rounded,
+                                              bgColor: const Color(0xFFF3E8FF),
+                                              iconColor:
+                                                  const Color(0xFF7E22CE),
+                                              title: isHi
+                                                  ? 'रीज़निंग'
+                                                  : 'Reasoning',
+                                              subtitle: isHi
+                                                  ? 'गेम खेलें'
+                                                  : 'Play Games',
+                                              isDark: isDark,
+                                              onTap: () {
+                                                Navigator.push(
+                                                  context,
+                                                  MaterialPageRoute(
+                                                      builder: (_) =>
+                                                          const ReasoningZoneScreen()),
+                                                );
+                                              },
+                                            ),
+                                          ),
+                                          SizedBox(
+                                            width: tileW,
+                                            child: _buildHomeActionSquare(
+                                              icon: Icons
+                                                  .currency_exchange_rounded,
+                                              bgColor: AppDesign.greenBg,
+                                              iconColor: AppDesign.greenAccent,
+                                              title:
+                                                  isHi ? 'मुद्रा' : 'Currency',
+                                              subtitle: isHi
+                                                  ? 'FX कन्वर्ट'
+                                                  : 'Convert FX',
+                                              isDark: isDark,
+                                              onTap: () =>
+                                                  showUnitConverterDialog(
+                                                      context,
+                                                      initialTab: 3),
+                                            ),
+                                          ),
+                                        ];
+
+                                        return Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            _buildScrollableActionRow(
+                                                row1Tiles, gap),
+                                            const SizedBox(height: gap),
+                                            _buildScrollableActionRow(
+                                                row2Tiles, gap),
+                                            const SizedBox(height: gap),
+                                            _buildScrollableActionRow(
+                                                row3Tiles, gap),
+                                          ],
                                         );
                                       },
                                     ),
@@ -1618,117 +1570,9 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                 ),
                               ),
 
-                              const SizedBox(height: 5),
+                              const SizedBox(height: 8),
 
-                              // ==================== 5. WEEKLY READING REPORT ====================
-                              ReadingTrackerCard(
-                                refreshSignal: _readingRefreshSignal,
-                                showCurrentlyReading: false,
-                                compact: true,
-                              ),
-
-                              const SizedBox(height: 5),
-
-                              // ==================== 6. VAULT, E BOOK, BRAIN GAMES, FLASHCARDS (2x2) ====================
-                              Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: _buildHomeFeaturePill(
-                                          icon: Icons.lock_rounded,
-                                          bgColor: AppDesign.purpleBg,
-                                          bgEndColor: AppDesign.purpleBgEnd,
-                                          iconColor: AppDesign.primary,
-                                          title: l10n.vaultTitle,
-                                          subtitle: l10n.vaultSubtitle,
-                                          isDark: isDark,
-                                          onTap: () {
-                                            Navigator.push(
-                                              context,
-                                              MaterialPageRoute(
-                                                  builder: (_) =>
-                                                      const DocumentVaultScreen()),
-                                            ).then(
-                                                (_) => _loadAssessmentData());
-                                          },
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: _buildHomeFeaturePill(
-                                          icon: Icons.menu_book_rounded,
-                                          bgColor: AppDesign.greenBg,
-                                          bgEndColor: AppDesign.greenBgEnd,
-                                          iconColor: AppDesign.greenAccent,
-                                          title: l10n.ebookTitle,
-                                          subtitle: l10n.ebookSubtitle,
-                                          isDark: isDark,
-                                          onTap: () {
-                                            Navigator.push(
-                                              context,
-                                              MaterialPageRoute(
-                                                  builder: (_) =>
-                                                      const EbookLibraryScreen()),
-                                            ).then((_) => ContinueReadingService
-                                                .instance
-                                                .refresh());
-                                          },
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: _buildHomeFeaturePill(
-                                          icon: Icons.sports_esports_rounded,
-                                          bgColor: AppDesign.orangeBg,
-                                          bgEndColor: AppDesign.orangeBgEnd,
-                                          iconColor: AppDesign.orangeAccent,
-                                          title: l10n.brainGamesTitle,
-                                          subtitle: l10n.brainGamesSubtitle,
-                                          isDark: isDark,
-                                          onTap: () {
-                                            Navigator.push(
-                                              context,
-                                              MaterialPageRoute(
-                                                  builder: (_) =>
-                                                      const BrainGamesHubScreen()),
-                                            );
-                                          },
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: _buildHomeFeaturePill(
-                                          icon: Icons.style_rounded,
-                                          bgColor: AppDesign.blueBg,
-                                          bgEndColor: AppDesign.blueBgEnd,
-                                          iconColor: AppDesign.blueAccent,
-                                          title: l10n.flashcardsTitle,
-                                          subtitle: l10n.flashcardsSubtitle,
-                                          isDark: isDark,
-                                          onTap: () {
-                                            Navigator.push(
-                                              context,
-                                              MaterialPageRoute(
-                                                  builder: (_) =>
-                                                      const FlashcardsScreen()),
-                                            );
-                                          },
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-
-                              const SizedBox(height: 5),
-
-                              // ==================== 7. REMINDER CARD (Fresh Mint Green Reference Style) ====================
+                              // ==================== 6. REMINDER CARD (Fresh Mint Green Reference Style) ====================
                               AnimatedBuilder(
                                 animation: TaskReminderService.instance,
                                 builder: (context, _) {
@@ -1741,8 +1585,8 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                   final badgeDate =
                                       first?.scheduledAt ?? DateTime.now();
                                   return Container(
-                                    padding:
-                                        const EdgeInsets.fromLTRB(12, 7, 12, 8),
+                                    padding: const EdgeInsets.fromLTRB(
+                                        12, 9, 12, 10),
                                     decoration:
                                         AppDesign.cardDecoration(isDark),
                                     child: Column(
@@ -1757,45 +1601,56 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                               color: isDark
                                                   ? Colors.white
                                                   : const Color(0xFF1E1B4B),
-                                              size: 16,
+                                              size: 17,
                                             ),
                                             const SizedBox(width: 6),
                                             Text(
                                               l10n.reminderSectionTitle,
                                               style:
                                                   AppDesign.sectionTitle(isDark)
-                                                      .copyWith(fontSize: 13.2),
+                                                      .copyWith(
+                                                fontSize: 13.5,
+                                                fontWeight: FontWeight.w800,
+                                              ),
                                             ),
                                             const Spacer(),
                                             InkWell(
                                               onTap: () =>
                                                   showTaskReminderSheet(
                                                       context),
-                                              child: Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  Text(l10n.seeAll,
-                                                      style: TextStyle(
-                                                          fontSize: 10.5,
-                                                          fontWeight:
-                                                              FontWeight.w700,
-                                                          color: AppDesign
-                                                              .accentFor(
-                                                                  isDark))),
-                                                  const SizedBox(width: 2),
-                                                  Icon(
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                              child: Padding(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 3,
+                                                        vertical: 2),
+                                                child: Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    Text(
+                                                      l10n.seeAll,
+                                                      style: AppDesign
+                                                          .seeAllStyleFor(
+                                                              isDark),
+                                                    ),
+                                                    const SizedBox(width: 2),
+                                                    Icon(
                                                       Icons
                                                           .arrow_forward_rounded,
                                                       size: 12,
                                                       color:
                                                           AppDesign.accentFor(
-                                                              isDark)),
-                                                ],
+                                                              isDark),
+                                                    ),
+                                                  ],
+                                                ),
                                               ),
                                             ),
                                           ],
                                         ),
-                                        const SizedBox(height: 6),
+                                        const SizedBox(height: 8),
                                         InkWell(
                                           onTap: () =>
                                               showTaskReminderSheet(context),
@@ -2143,9 +1998,9 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                 },
                               ),
 
-                              const SizedBox(height: 6),
+                              const SizedBox(height: 8),
 
-                              // ==================== 8. CONTINUE READING ====================
+                              // ==================== 7. CONTINUE READING ====================
                               AnimatedBuilder(
                                 animation: ContinueReadingService.instance,
                                 builder: (context, _) {
@@ -2154,7 +2009,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                   final preview = items.take(3).toList();
                                   return Container(
                                     padding: const EdgeInsets.fromLTRB(
-                                        12, 8, 12, 10),
+                                        12, 9, 12, 10),
                                     decoration:
                                         AppDesign.cardDecoration(isDark),
                                     child: Column(
@@ -2173,7 +2028,10 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                                 l10n.continueReadingTitle,
                                                 style: AppDesign.sectionTitle(
                                                         isDark)
-                                                    .copyWith(fontSize: 13.2),
+                                                    .copyWith(
+                                                  fontSize: 13.5,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
                                                 overflow: TextOverflow.ellipsis,
                                               ),
                                             ),
@@ -2189,28 +2047,34 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                                                         .instance
                                                         .refresh());
                                               },
-                                              child: Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  Text(
-                                                    l10n.seeAll,
-                                                    style: TextStyle(
-                                                        fontSize: 10.5,
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                        color:
-                                                            AppDesign.accentFor(
-                                                                isDark)),
-                                                  ),
-                                                  const SizedBox(width: 2),
-                                                  Icon(
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                              child: Padding(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 3,
+                                                        vertical: 2),
+                                                child: Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    Text(
+                                                      l10n.seeAll,
+                                                      style: AppDesign
+                                                          .seeAllStyleFor(
+                                                              isDark),
+                                                    ),
+                                                    const SizedBox(width: 2),
+                                                    Icon(
                                                       Icons
                                                           .arrow_forward_rounded,
                                                       size: 12,
                                                       color:
                                                           AppDesign.accentFor(
-                                                              isDark)),
-                                                ],
+                                                              isDark),
+                                                    ),
+                                                  ],
+                                                ),
                                               ),
                                             ),
                                           ],
@@ -2292,63 +2156,17 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
     );
   }
 
-  Widget _buildHomeFeaturePill({
-    required IconData icon,
-    required Color bgColor,
-    required Color bgEndColor,
-    required Color iconColor,
-    required String title,
-    required String subtitle,
-    required bool isDark,
-    required VoidCallback onTap,
-  }) {
-    final brightIcon = AppDesign.brightenForDark(iconColor, isDark, 0.36);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppDesign.tileRadius),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-        decoration: AppDesign.pastelGradientDecoration(
-          isDark: isDark,
-          startColor: bgColor,
-          endColor: bgEndColor,
-          accentColor: iconColor,
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(6.5),
-              decoration: BoxDecoration(
-                color: iconColor.withOpacity(isDark ? 0.24 : 0.16),
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: Icon(icon, color: brightIcon, size: 16.5),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppDesign.cardTitle(isDark).copyWith(fontSize: 12),
-                  ),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppDesign.cardSubtitleStyle(isDark)
-                        .copyWith(fontSize: 9.2),
-                  ),
-                ],
-              ),
-            ),
-            Icon(Icons.chevron_right_rounded, size: 16, color: brightIcon),
+  Widget _buildScrollableActionRow(List<Widget> tiles, double gap) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      physics: const BouncingScrollPhysics(),
+      child: Row(
+        children: [
+          for (int i = 0; i < tiles.length; i++) ...[
+            tiles[i],
+            if (i < tiles.length - 1) SizedBox(width: gap),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -2356,8 +2174,8 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
   Widget _buildFourFileFormatIcons() {
     Widget miniBadge(String label, Color color) {
       return Container(
-        width: 13,
-        height: 12,
+        width: 14,
+        height: 13,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: color,
@@ -2367,7 +2185,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
           label,
           style: const TextStyle(
             color: Colors.white,
-            fontSize: 5.5,
+            fontSize: 5.8,
             fontWeight: FontWeight.w900,
             height: 1.0,
           ),
@@ -2376,8 +2194,8 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
     }
 
     return SizedBox(
-      width: 28,
-      height: 26,
+      width: 31,
+      height: 29,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -2389,7 +2207,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
               miniBadge('X', const Color(0xFF10B981)),
             ],
           ),
-          const SizedBox(height: 1.8),
+          const SizedBox(height: 2),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -2426,31 +2244,44 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
     VoidCallback? onTap,
   }) {
     final brightIcon = AppDesign.brightenForDark(iconColor, isDark, 0.36);
+    final lightEnd = Color.lerp(bgColor, iconColor, 0.08) ?? bgColor;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppDesign.innerRadius),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 6.5),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
         decoration: BoxDecoration(
           gradient: isDark
               ? LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: [
-                    Color.lerp(const Color(0xFF141D33), iconColor, 0.18) ??
+                    Color.lerp(const Color(0xFF141D33), iconColor, 0.22) ??
                         const Color(0xFF141D33),
                     const Color(0xFF111A30),
                   ],
                 )
-              : null,
-          color: isDark ? null : bgColor,
+              : LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [bgColor, lightEnd],
+                ),
           borderRadius: BorderRadius.circular(AppDesign.innerRadius),
           border: Border.all(
             color: isDark
                 ? brightIcon.withOpacity(0.38)
-                : iconColor.withOpacity(0.14),
-            width: isDark ? 1.0 : 0.9,
+                : iconColor.withOpacity(0.15),
+            width: isDark ? 1.0 : 0.85,
           ),
+          boxShadow: isDark
+              ? null
+              : [
+                  BoxShadow(
+                    color: iconColor.withOpacity(0.06),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -2460,11 +2291,20 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
               clipBehavior: Clip.none,
               children: [
                 customIconWidget ??
-                    CircleAvatar(
-                      radius: 13,
-                      backgroundColor:
-                          iconColor.withOpacity(isDark ? 0.24 : 0.18),
-                      child: Icon(icon, color: brightIcon, size: 15),
+                    Container(
+                      width: 31,
+                      height: 31,
+                      decoration: BoxDecoration(
+                        color: iconColor.withOpacity(isDark ? 0.24 : 0.16),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: isDark
+                              ? brightIcon.withOpacity(0.24)
+                              : Colors.white.withOpacity(0.7),
+                          width: 1.0,
+                        ),
+                      ),
+                      child: Icon(icon, color: brightIcon, size: 16.5),
                     ),
                 if (isLocked)
                   Positioned(
@@ -2483,14 +2323,14 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                   ),
               ],
             ),
-            const SizedBox(height: 4.5),
+            const SizedBox(height: 5.5),
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
                 title,
                 maxLines: 1,
                 textAlign: TextAlign.center,
-                style: AppDesign.cardTitle(isDark).copyWith(fontSize: 9.6),
+                style: AppDesign.cardTitle(isDark).copyWith(fontSize: 11.2),
               ),
             ),
             const SizedBox(height: 1.5),
@@ -2501,7 +2341,7 @@ class _DigiHomeScreenState extends State<DigiHomeScreen>
                 maxLines: 1,
                 textAlign: TextAlign.center,
                 style:
-                    AppDesign.cardSubtitleStyle(isDark).copyWith(fontSize: 8.0),
+                    AppDesign.cardSubtitleStyle(isDark).copyWith(fontSize: 9.2),
               ),
             ),
           ],

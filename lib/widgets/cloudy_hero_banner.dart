@@ -953,15 +953,18 @@ class SmartDeskCloudyHeroBanner extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(
-                                greetingPrefix,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: Colors.white.withOpacity(0.90),
-                                  fontSize: 10.2,
-                                  fontWeight: FontWeight.w500,
-                                  height: 1.15,
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  greetingPrefix,
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    color: Colors.white.withOpacity(0.90),
+                                    fontSize: 10.2,
+                                    fontWeight: FontWeight.w500,
+                                    height: 1.15,
+                                  ),
                                 ),
                               ),
                               const SizedBox(height: 2),
